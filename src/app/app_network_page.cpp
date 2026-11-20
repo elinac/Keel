@@ -10,12 +10,14 @@
 #include "network_locations.h"
 #include "network_recent.h"
 #include "selection_caps.h"
+#include "ftp_registry.h"
 #include "server_address.h"
 #include "session.h"
 #include "window_registry.h"
 #include "../common/localization.h"
 #include "../common/utf8_file.h"
 #include "../fs/fs_enum.h"
+#include "../fs/ftp_path.h"
 #include "../ui/confirm_dialog.h"
 #include "../ui/connect_server_dialog.h"
 #include "../ui/fluent_menu.h"
@@ -286,6 +288,21 @@ ui::ConnectServerPreview PreviewServerAddress(const std::wstring& text) {
         preview.ok = true;
         preview.can_map = app::UncShareRoot(address.unc) == address.unc;
         break;
+    case app::ServerAddressKind::Ftp: {
+        std::wstring shown = address.scheme + L"://";
+        if (!address.user.empty()) shown += address.user + L"@";
+        shown += address.host;
+        if (address.port &&
+            !((address.security == app::FtpSecurity::Implicit && address.port == 990) ||
+              (address.security != app::FtpSecurity::Implicit && address.port == 21))) {
+            shown += L":" + std::to_wstring(address.port);
+        }
+        if (!address.remote_path.empty()) shown += L"/" + address.remote_path;
+        swprintf_s(line, l10n::Get(l10n::StringId::ConnectServerUnderstoodFormat).c_str(), shown.c_str());
+        preview.ok = true;
+        preview.ftp = true;  // the dialog opens the FTP fields
+        break;
+    }
     case app::ServerAddressKind::WebDav:
     case app::ServerAddressKind::Unsupported:
         swprintf_s(line, l10n::Get(l10n::StringId::ServerAddressUnsupportedFormat).c_str(),
@@ -319,6 +336,278 @@ void StartMapDrive(AppState& s, const std::wstring& unc, wchar_t letter, bool pi
 }
 }  // namespace
 
+namespace {
+// ---- FTP connections (ftp_registry.h) ---------------------------------------------------------
+
+uint16_t FtpDefaultPort(app::FtpSecurity security) { return security == app::FtpSecurity::Implicit ? 990 : 21; }
+
+// Remote folder text ("/photos/2026") as pulse:ftp:<id>\photos\2026; bad segments are dropped.
+std::wstring FtpLocation(const std::wstring& id, const std::wstring& remote_folder) {
+    fs::FtpPath path;
+    path.id = id;
+    std::wstring segment;
+    const auto flush = [&] {
+        if (!segment.empty() && segment != L"." && segment != L"..") path.parts.push_back(segment);
+        segment.clear();
+    };
+    for (const wchar_t c : remote_folder) {
+        if (c == L'/' || c == L'\\') flush();
+        else segment += c;
+    }
+    flush();
+    return fs::FormatFtpPath(path);
+}
+
+// ftp://user@host[:port] as the address bar shows it (ftps:// for either TLS mode).
+std::wstring FtpDisplayUrl(const app::FtpConnection& conn) {
+    std::wstring url = conn.security == app::FtpSecurity::None ? L"ftp://" : L"ftps://";
+    if (!conn.anonymous && !conn.user.empty()) url += conn.user + L"@";
+    url += conn.host;
+    if (conn.port && conn.port != FtpDefaultPort(conn.security)) url += L":" + std::to_wstring(conn.port);
+    return url;
+}
+
+ui::ConnectServerFtpForm FtpFormFromConnection(const app::FtpConnection& conn, bool password_saved) {
+    ui::ConnectServerFtpForm form;
+    form.name = conn.name;
+    form.host = conn.host;
+    form.port = conn.port ? conn.port : FtpDefaultPort(conn.security);
+    form.security = static_cast<uint8_t>(conn.security);
+    form.user = conn.user;
+    form.anonymous = conn.anonymous;
+    form.passive = conn.passive;
+    form.remember_password = password_saved && !conn.anonymous;
+    form.start_path = conn.start_path.empty() ? std::wstring(L"/") : conn.start_path;
+    form.pin_sha256 = conn.pin_sha256;
+    form.record_id = conn.id;
+    return form;
+}
+
+// A new connection's form from what was typed in the address bar.
+ui::ConnectServerFtpForm FtpFormFromAddress(const app::ServerAddress& address) {
+    app::FtpConnection conn;
+    conn.host = address.host;
+    conn.security = address.security;
+    conn.port = address.port ? address.port : FtpDefaultPort(address.security);
+    conn.anonymous = address.user.empty() || _wcsicmp(address.user.c_str(), L"anonymous") == 0;
+    conn.user = conn.anonymous ? std::wstring(L"anonymous") : address.user;
+    conn.name = address.host;
+    conn.start_path = address.remote_path.empty() ? std::wstring(L"/") : L"/" + address.remote_path;
+    ui::ConnectServerFtpForm form = FtpFormFromConnection(conn, false);
+    form.record_id.clear();
+    return form;
+}
+
+app::FtpConnection FtpConnectionFromForm(const ui::ConnectServerFtpForm& form) {
+    app::FtpConnection conn;
+    conn.name = form.name.empty() ? form.host : form.name;
+    conn.host = form.host;
+    conn.security = form.security == 2 ? app::FtpSecurity::Implicit
+                  : form.security == 1 ? app::FtpSecurity::Explicit : app::FtpSecurity::None;
+    conn.port = form.port ? form.port : FtpDefaultPort(conn.security);
+    conn.anonymous = form.anonymous;
+    conn.user = form.anonymous ? std::wstring(L"anonymous") : form.user;
+    conn.passive = form.passive;
+    conn.start_path = form.start_path.empty() ? std::wstring(L"/") : form.start_path;
+    conn.pin_sha256 = form.pin_sha256;
+    return conn;
+}
+
+// Worker thread (the dialog's 测试连接 / 连接): login + PWD, answered as dialog text.
+ui::ConnectServerFtpProbe ProbeFtpForm(const ui::ConnectServerFtpForm& form, const std::atomic_bool& cancel) {
+    const auto text = [](l10n::StringId format, const std::wstring& value) {
+        wchar_t buffer[1024]{};
+        swprintf_s(buffer, l10n::Get(format).c_str(), value.c_str());
+        return std::wstring(buffer);
+    };
+    const net::FtpProbeResult probe =
+        app::FtpRegistry::Instance().TestConnection(FtpConnectionFromForm(form), form.password, cancel);
+    ui::ConnectServerFtpProbe answer;
+    if (probe.error == net::FtpError::None) {
+        answer.state = ui::ConnectServerFtpProbe::State::Ok;
+        answer.text = text(l10n::StringId::FtpProbeOkFormat, probe.current_dir.empty() ? L"/" : probe.current_dir);
+    } else if (probe.cert_untrusted) {
+        answer.state = ui::ConnectServerFtpProbe::State::CertUntrusted;
+        answer.cert_pin = probe.cert_pin_sha256;
+        answer.cert_mismatch = probe.cert_pin_mismatch;
+    } else if (probe.error == net::FtpError::Cancelled) {
+        answer.state = ui::ConnectServerFtpProbe::State::Failed;
+    } else if (probe.error == net::FtpError::TimedOut) {
+        answer.state = ui::ConnectServerFtpProbe::State::Failed;
+        answer.text = l10n::Get(l10n::StringId::FtpProbeTimedOut);
+    } else if (probe.error == net::FtpError::AuthFailed) {
+        answer.state = ui::ConnectServerFtpProbe::State::Failed;
+        answer.text = text(l10n::StringId::FtpProbeAuthFailedFormat, probe.server_reply.empty() ? L"530" : probe.server_reply);
+    } else {
+        answer.state = ui::ConnectServerFtpProbe::State::Failed;
+        answer.text = text(l10n::StringId::FtpProbeFailedFormat, probe.server_reply.empty() ? L"?" : probe.server_reply);
+    }
+    return answer;
+}
+
+void FillFtpDialogSpec(ui::ConnectServerDialogSpec& spec, const ui::ConnectServerFtpForm* initial, bool edit,
+                       bool pinned) {
+    spec.preview = PreviewServerAddress;
+    spec.ftp_probe = ProbeFtpForm;
+    if (initial) {
+        spec.ftp_initial = *initial;
+        spec.ftp_edit = edit;
+        spec.pin = pinned;
+    }
+}
+
+// Saves what the dialog returned (record, password, pin) and optionally opens it.
+// `target` is the pulse:ftp: location to open when the connection kept its identity.
+void CompleteFtpConnect(AppState& s, const ui::ConnectServerDialogResult& result, bool navigate,
+                        const std::wstring& target) {
+    const ui::ConnectServerFtpForm& form = result.ftp_form;
+    auto& registry = app::FtpRegistry::Instance();
+    app::FtpSaveRequest request;
+    request.connection = FtpConnectionFromForm(form);
+    if (!form.record_id.empty()) {
+        if (const auto old = registry.Find(form.record_id)) request.connection.encoding = old->encoding;
+    }
+    request.connection.pinned = result.pin;
+    request.password = form.password;
+    request.remember_password = form.remember_password && !form.anonymous;
+    request.replace_id = form.record_id;
+    const std::wstring id = registry.SaveConnection(request);
+    if (id.empty()) {
+        s.notification_toast.ShowError(s.hwnd, l10n::Get(l10n::StringId::ConnectServer),
+                                       l10n::Get(l10n::StringId::ServerAddressInvalid));
+        return;
+    }
+    RefreshNetworkPages(s);
+    if (!navigate) return;
+    const auto parsed = fs::ParseFtpPath(target);
+    NavigateTo(s, parsed && parsed->id == id ? target : FtpLocation(id, request.connection.start_path));
+}
+
+// The connect dialog for one FTP connection (new, needing its password, or edited).
+void RunFtpDialog(AppState& s, const ui::ConnectServerFtpForm& form, bool edit, bool pinned, bool navigate,
+                  const std::wstring& target) {
+    ui::ConnectServerDialogSpec spec;
+    spec.title = l10n::Get(edit ? l10n::StringId::FtpDialogTitleEdit : l10n::StringId::ConnectServer);
+    spec.label = l10n::Get(l10n::StringId::ConnectServerAddressLabel);
+    spec.confirm_text = l10n::Get(edit ? l10n::StringId::Save : l10n::StringId::ConnectButton);
+    FillFtpDialogSpec(spec, &form, edit, pinned);
+    const auto result = ui::ShowConnectServerDialog(s.hwnd, spec, s.darkMode, s.accentColor);
+    if (result.accepted && result.ftp) CompleteFtpConnect(s, result, navigate, target);
+}
+
+// ftp:// / ftps:// typed in the address bar: match or create the connection; a missing password
+// goes through the connect dialog (pre-filled), then the folder opens.
+void OpenFtpAddress(AppState& s, const app::ServerAddress& address) {
+    auto& registry = app::FtpRegistry::Instance();
+    bool needs_password = false;
+    if (const auto path = registry.OpenAddress(address, &needs_password)) {
+        RefreshNetworkPages(s);
+        NavigateTo(s, *path);
+        return;
+    }
+    if (!needs_password) {
+        ExplainAddress(s, address);
+        return;
+    }
+    const auto existing = registry.FindForAddress(address);
+    ui::ConnectServerFtpForm form = existing ? FtpFormFromConnection(*existing, registry.HasSavedPassword(existing->id))
+                                             : FtpFormFromAddress(address);
+    if (!address.remote_path.empty()) form.start_path = L"/" + address.remote_path;
+    form.password = address.password;
+    RunFtpDialog(s, form, false, existing ? existing->pinned : true, true, std::wstring());
+}
+
+void EditFtpConnection(AppState& s, const std::wstring& id) {
+    auto& registry = app::FtpRegistry::Instance();
+    const auto conn = registry.Find(id);
+    if (!conn) return;
+    RunFtpDialog(s, FtpFormFromConnection(*conn, registry.HasSavedPassword(id)), true, conn->pinned, false,
+                 std::wstring());
+}
+
+void RemoveFtpConnection(AppState& s, const std::wstring& id) {
+    auto& registry = app::FtpRegistry::Instance();
+    const auto conn = registry.Find(id);
+    if (!conn) return;
+    wchar_t message[512]{};
+    swprintf_s(message, l10n::Get(l10n::StringId::FtpRemoveConfirmFormat).c_str(),
+               (conn->name.empty() ? conn->host : conn->name).c_str());
+    ui::ConfirmDialogSpec spec;
+    spec.title = l10n::Get(l10n::StringId::FtpRemoveConnection);
+    spec.message = message;
+    spec.confirm_text = l10n::Get(l10n::StringId::Remove);
+    spec.cancel_text = l10n::Get(l10n::StringId::Cancel);
+    spec.danger = true;
+    spec.default_choice = ui::ConfirmChoice::Cancel;
+    if (!ui::ShowConfirmDialog(s.hwnd, spec, s.darkMode, s.accentColor)) return;
+    registry.Remove(id);  // record, saved password and certificate pin
+    RefreshNetworkPages(s);
+}
+
+std::wstring FtpStatusText(app::FtpStatus status) {
+    switch (status) {
+    case app::FtpStatus::Online: return l10n::Get(l10n::StringId::FtpStatusOnline);
+    case app::FtpStatus::Failed: return l10n::Get(l10n::StringId::FtpStatusFailed);
+    default: return l10n::Get(l10n::StringId::FtpStatusNotConnected);
+    }
+}
+}  // namespace
+
+std::wstring FtpAddressBarText(const std::wstring& pulse_path) {
+    const auto parsed = fs::ParseFtpPath(pulse_path);
+    if (!parsed) return {};
+    const auto conn = app::FtpRegistry::Instance().Find(parsed->id);
+    if (!conn) return {};
+    std::wstring url = conn->security == app::FtpSecurity::None ? L"ftp://" : L"ftps://";
+    if (!conn->anonymous && !conn->user.empty()) url += conn->user + L"@";
+    url += conn->host;
+    const uint16_t def = conn->security == app::FtpSecurity::Implicit ? 990 : 21;
+    if (conn->port && conn->port != def) url += L":" + std::to_wstring(conn->port);
+    if (parsed->parts.empty()) {
+        url += L"/";
+        return url;
+    }
+    for (const auto& part : parsed->parts) {
+        url += L'/';
+        url += part;
+    }
+    return url;
+}
+
+std::wstring SelectedFtpConnectionId(AppState& s) {
+    const app::Tab* tab = ActiveTab(s);
+    if (!tab || tab->current_path != kNetworkLocationsPath || tab->SelectedCount() != 1 || !tab->snapshot) return {};
+    const int index = tab->selected_index;
+    if (index < 0 || static_cast<size_t>(index) >= tab->EntryCount()) return {};
+    const fs::DirEntry e = tab->EntryAt(static_cast<size_t>(index));
+    if (e.net_group != 5) return {};
+    const auto parsed = fs::ParseFtpPath(e.full_path);
+    return parsed ? parsed->id : std::wstring();
+}
+
+void ConnectFtpConnection(AppState& s, const std::wstring& id) {
+    const auto conn = app::FtpRegistry::Instance().Find(id);
+    if (!conn) return;
+    NavigateTo(s, FtpLocation(id, conn->start_path));  // InterceptFtpNavigation asks for the password
+}
+
+bool InterceptFtpNavigation(AppState& s, const std::wstring& path) {
+    if (!fs::IsFtpPath(path)) return false;
+    app::FtpConnection conn;
+    switch (app::FtpRegistry::Instance().OpenState(path, &conn)) {
+    case app::FtpOpenState::Ready:
+        return false;
+    case app::FtpOpenState::Missing:
+        s.notification_toast.ShowError(s.hwnd, l10n::Get(l10n::StringId::ConnectServer),
+                                       l10n::Get(l10n::StringId::FtpConnectionMissing));
+        return true;
+    case app::FtpOpenState::NeedsConnect:
+        RunFtpDialog(s, FtpFormFromConnection(conn, false), false, conn.pinned, true, path);
+        return true;
+    }
+    return false;
+}
+
 void RunConnectServerDialog(AppState& s) {
     RequestLanDiscovery(s, false);  // the suggestions list devices as they arrive
     ui::ConnectServerDialogSpec spec;
@@ -328,7 +617,7 @@ void RunConnectServerDialog(AppState& s) {
     spec.initial_text = L"\\\\";
     spec.pin = true;
     spec.free_letters = FreeDriveLetters(5);
-    spec.preview = PreviewServerAddress;
+    FillFtpDialogSpec(spec, nullptr, false, true);  // preview + sign-in check; ftp:// opens the FTP fields
     spec.suggestions = [&s](const std::wstring& text) {
         std::vector<ui::ConnectServerSuggestion> rows;
         for (const auto& c : ServerCandidates(s, text)) {
@@ -340,6 +629,10 @@ void RunConnectServerDialog(AppState& s) {
     };
     const auto result = ui::ShowConnectServerDialog(s.hwnd, spec, s.darkMode, s.accentColor);
     if (!result.accepted) return;
+    if (result.ftp) {
+        CompleteFtpConnect(s, result, true, std::wstring());
+        return;
+    }
     const app::ServerAddress address = app::ParseServerAddress(result.text, true);
     if (address.kind != app::ServerAddressKind::Server && address.kind != app::ServerAddressKind::Share) {
         ExplainAddress(s, address);
@@ -458,6 +751,21 @@ void ShowConnectServerMenu(AppState& s) {
 bool HandleNetworkPageCommand(AppState& s, int cmd) {
     switch (cmd) {
     case app::CmdConnectServer: RunConnectServerDialog(s); return true;
+    case app::CmdFtpConnect:
+        if (const std::wstring id = SelectedFtpConnectionId(s); !id.empty()) ConnectFtpConnection(s, id);
+        return true;
+    case app::CmdFtpDisconnect:
+        if (const std::wstring id = SelectedFtpConnectionId(s); !id.empty()) {
+            app::FtpRegistry::Instance().Disconnect(id);
+            RefreshNetworkPages(s);
+        }
+        return true;
+    case app::CmdFtpEdit:
+        if (const std::wstring id = SelectedFtpConnectionId(s); !id.empty()) EditFtpConnection(s, id);
+        return true;
+    case app::CmdFtpRemove:
+        if (const std::wstring id = SelectedFtpConnectionId(s); !id.empty()) RemoveFtpConnection(s, id);
+        return true;
     case app::CmdForgetNetworkRecent: ForgetSelectedNetworkRecent(s); return true;
     case app::CmdLanRescan: RequestLanDiscovery(s, true); return true;
     case app::CmdRenameNetwork:
@@ -488,6 +796,9 @@ bool OpenServerAddressText(AppState& s, const std::wstring& text) {
     case app::ServerAddressKind::Server:
     case app::ServerAddressKind::Share:
         NavigateTo(s, address.unc);
+        return true;
+    case app::ServerAddressKind::Ftp:
+        OpenFtpAddress(s, address);
         return true;
     case app::ServerAddressKind::WebDav:
     case app::ServerAddressKind::Unsupported:
@@ -579,6 +890,18 @@ void AppendNetworkPageEntries(AppState& s, std::vector<fs::DirEntry>& entries) {
         entry.change_type_text = DeviceTypeText(device);
         entries.push_back(std::move(entry));
     }
+    // FTP 连接: every saved connection; the status is the outcome of its latest operation.
+    auto& ftp = app::FtpRegistry::Instance();
+    for (const auto& conn : ftp.List()) {
+        fs::DirEntry entry;
+        entry.name = conn.name.empty() ? conn.host : conn.name;
+        entry.full_path = FtpLocation(conn.id, std::wstring());
+        entry.is_dir = true;
+        entry.attrs = FILE_ATTRIBUTE_DIRECTORY;
+        entry.net_group = 5;
+        entry.change_type_text = FtpStatusText(ftp.Status(conn.id)) + L" \u00B7 " + FtpDisplayUrl(conn);
+        entries.push_back(std::move(entry));
+    }
     if (!s.appPrefs.network_recent_enabled) return;
     for (const auto& item : Recent(s).Items()) {
         if (Listed(entries, item.path)) continue;
@@ -596,8 +919,8 @@ void AppendNetworkPageEntries(AppState& s, std::vector<fs::DirEntry>& entries) {
 }
 
 std::wstring NetworkPageStatus(AppState& s, const std::vector<fs::DirEntry>& entries) {
-    int counts[5]{};
-    for (const auto& e : entries) if (e.net_group < 5) ++counts[e.net_group];
+    int counts[6]{};
+    for (const auto& e : entries) if (e.net_group < 6) ++counts[e.net_group];
     std::wstring text;
     const auto part = [&](l10n::StringId format, int count) {
         if (count <= 0) return;
@@ -608,6 +931,7 @@ std::wstring NetworkPageStatus(AppState& s, const std::vector<fs::DirEntry>& ent
     };
     part(l10n::StringId::NetworkStatusPinnedFormat, counts[1]);
     part(l10n::StringId::NetworkStatusDrivesFormat, counts[2]);
+    part(l10n::StringId::NetworkStatusFtpFormat, counts[5]);
     part(l10n::StringId::NetworkStatusRecentFormat, counts[4]);
     // With hints on, the LAN state is the hint at the right (NetworkLanHint).
     if (s.appPrefs.show_hints) return text;

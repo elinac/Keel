@@ -12,6 +12,8 @@
 #include "window_action_icon.h"
 #include "device_crumbs.h"
 #include "../fs/device_path.h"
+#include "../fs/ftp_path.h"
+#include "../app/ftp_registry.h"
 #include "snack_style.h"
 #include "command_icons.h"
 #include "toolbar_layout.h"
@@ -635,6 +637,31 @@ std::vector<BreadcrumbSegment> SplitBreadcrumb(const std::wstring& path) {
     if (app::ParsePulsePath(p, &pulse_kind, &pulse_rest)) {
         if (pulse_kind == L"device") {
             AppendDeviceCrumbs(p, out);
+            return out;
+        }
+        if (pulse_kind == L"ftp") {
+            const auto parsed = fs::ParseFtpPath(p);
+            if (!parsed) {
+                BreadcrumbSegment seg;
+                seg.text = L"ftp";
+                seg.path = path;
+                out.push_back(seg);
+                return out;
+            }
+            BreadcrumbSegment root;
+            const auto conn = app::FtpRegistry::Instance().Find(parsed->id);
+            root.text = conn ? (conn->name.empty() ? conn->host : conn->name) : parsed->id;
+            root.path = fs::FormatFtpPath({parsed->id, {}});
+            out.push_back(root);
+            fs::FtpPath walk;
+            walk.id = parsed->id;
+            for (const auto& part : parsed->parts) {
+                walk.parts.push_back(part);
+                BreadcrumbSegment seg;
+                seg.text = part;
+                seg.path = fs::FormatFtpPath(walk);
+                out.push_back(seg);
+            }
             return out;
         }
         if (pulse_kind == L"recycle") {

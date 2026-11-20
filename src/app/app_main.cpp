@@ -61,6 +61,7 @@ namespace pulse::app { bool RunMediaColumnResizeCapture(); }
 #include "app_sidebar_refresh.h"
 #include "cloud_sync_probe.h"
 #include "device_registry.h"
+#include "ftp_registry.h"
 #include "dup_finder.h"
 #include "operation_intent_ui.h"
 #include "operation_refresh.h"
@@ -1850,6 +1851,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             RequestNetworkLocations(*s);
             // Phones: arrival notifications on the host; listed only when one is present.
             app::DeviceRegistry::Instance().Start(ServiceWindow(*s));
+            app::FtpRegistry::Instance().Start();
             ui::SetDeviceCrumbResolver([](const std::wstring& key) {
                 ui::DeviceCrumbInfo info;
                 info.known = app::DeviceRegistry::Instance().Describe(key, &info.name, &info.skips_storage);
@@ -3662,6 +3664,15 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
     case WM_HISTORY_REDO:
         if (s) s->ops.Redo();
         return 0;
+    case WM_FTP_OPEN_LOCAL: {
+        auto* payload = reinterpret_cast<FtpOpenLocalPayload*>(lParam);
+        if (s && payload && !payload->local.empty()) {
+            s->ops.OpenWith(payload->local);
+            if (!payload->remote.empty()) RecordRecentOpen(*s, payload->remote, app::PlaceItemKind::File);
+        }
+        delete payload;
+        return 0;
+    }
     case WM_DRAG_RETURN:
         if (s && !s->dragReturnPath.empty()) {
             NavigateTo(*s, s->dragReturnPath);
@@ -5330,6 +5341,22 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         int result = 2;
         if (_wfopen_s(&report, file_click_report.data(), L"w") == 0 && report) {
             result = RunFileClickProbe(state, report);
+            std::fclose(report);
+        }
+        DestroyWindow(hwnd);
+        ReleaseWindowStatesAtExit();
+        OleUninitialize();
+        return result;
+    }
+    std::vector<wchar_t> ftp_accept_report(32768);
+    if (state.isolatedTest &&
+        GetEnvironmentVariableW(L"PULSE_TEST_FTP_ACCEPT_REPORT", ftp_accept_report.data(),
+                                static_cast<DWORD>(ftp_accept_report.size()))) {
+        extern int RunFtpAcceptUiProbe(AppState&, FILE*);
+        FILE* report = nullptr;
+        int result = 2;
+        if (_wfopen_s(&report, ftp_accept_report.data(), L"w") == 0 && report) {
+            result = WaitForShotReady(state) ? RunFtpAcceptUiProbe(state, report) : 4;
             std::fclose(report);
         }
         DestroyWindow(hwnd);

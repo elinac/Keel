@@ -2873,7 +2873,7 @@ GroupNetworkDevices	IDS_GROUP_NETWORK_DEVICES	4073	局域网设备	On this netwo
 GroupNetworkRecent	IDS_GROUP_NETWORK_RECENT	4074	最近访问	Recent	最近存取
 ConnectServer	IDS_CONNECT_SERVER	4075	连接服务器	Connect	連線伺服器
 ConnectServerMenu	IDS_CONNECT_SERVER_MENU	4076	连接服务器…	Connect to server…	連線伺服器…
-ConnectServerHint	IDS_CONNECT_SERVER_HINT	4077	输入 \\\\服务器\\共享、smb://服务器/共享 或 IP 地址，Enter 连接	Type \\\\server\\share, smb://server/share or an IP address, then press Enter	輸入 \\\\伺服器\\共用、smb://伺服器/共用 或 IP 位址，Enter 連線
+ConnectServerHint	IDS_CONNECT_SERVER_HINT	4077	输入 \\\\服务器\\共享、smb://服务器/共享、ftp://主机 或 IP 地址，Enter 连接	Type \\\\server\\share, smb://server/share, ftp://host or an IP address, then press Enter	
 NetworkAddWindowsPlace	IDS_NETWORK_ADD_WINDOWS_PLACE	4078	添加 Windows 网络位置…	Add a Windows network location…	新增 Windows 網路位置…
 NetworkSharingSettings	IDS_NETWORK_SHARING_SETTINGS	4079	网络和共享设置	Network and sharing settings	網路和共用設定
 NetworkRescan	IDS_NETWORK_RESCAN	4080	重新发现局域网设备	Look for devices again	重新探索區域網路裝置
@@ -5165,3 +5165,39 @@ StoreCommunityEmpty	IDS_STORE_COMMUNITY_EMPTY	6435	还没有社区扩展	No comm
 SetupEndRetry	IDS_SETUP_END_RETRY	6436	结束进程并重试	End processes and retry	結束處理程序並重試
 SetupEndConfirm	IDS_SETUP_END_CONFIRM	6437	将结束列表中可核验的占用进程，未保存的内容可能丢失。请先保存工作。是否继续？	End the verified processes in this list? Unsaved work may be lost. Save your work before continuing.	將結束清單中可核驗的占用處理程序，未儲存的內容可能遺失。請先儲存工作。是否繼續？
 SetupEndFailed	IDS_SETUP_END_FAILED	6438	部分进程未能结束，请查看安装日志或手动退出后重试。	Some processes could not be ended. Check the setup log or quit them manually and retry.	部分處理程序未能結束，請查看安裝記錄或手動結束後重試。
+FtpDialogTitleEdit	IDS_FTP_DIALOG_TITLE_EDIT	6439	编辑 FTP 连接	Edit FTP connection	
+FtpFieldName	IDS_FTP_FIELD_NAME	6440	显示名称	Display name	
+FtpFieldHost	IDS_FTP_FIELD_HOST	6441	主机	Host	
+FtpFieldPort	IDS_FTP_FIELD_PORT	6442	端口	Port	
+FtpFieldUser	IDS_FTP_FIELD_USER	6443	用户名	User name	
+FtpFieldPassword	IDS_FTP_FIELD_PASSWORD	6444	密码	Password	
+FtpFieldStartPath	IDS_FTP_FIELD_START_PATH	6445	起始目录	Start folder	
+FtpFieldEncryption	IDS_FTP_FIELD_ENCRYPTION	6446	加密	Encryption	
+FtpEncryptionNone	IDS_FTP_ENCRYPTION_NONE	6447	无	None	
+FtpEncryptionExplicit	IDS_FTP_ENCRYPTION_EXPLICIT	6448	显式 TLS	Explicit TLS	
+FtpEncryptionImplicit	IDS_FTP_ENCRYPTION_IMPLICIT	6449	隐式 TLS	Implicit TLS	
+FtpAnonymous	IDS_FTP_ANONYMOUS	6450	匿名登录	Anonymous	
+FtpPassiveMode	IDS_FTP_PASSIVE_MODE	6451	被动模式	Passive mode	
+FtpRememberPassword	IDS_FTP_REMEMBER_PASSWORD	6452	记住密码	Remember password	
+FtpTestConnection	IDS_FTP_TEST_CONNECTION	6453	测试连接	Test connection	
+FtpProbeBusy	IDS_FTP_PROBE_BUSY	6454	正在连接…	Connecting…	
+FtpProbeOkFormat	IDS_FTP_PROBE_OK_FORMAT	6455	连接成功，当前目录 %s	Connected. Current folder: %s	
+FtpProbeAuthFailedFormat	IDS_FTP_PROBE_AUTH_FAILED_FORMAT	6456	登录失败：%s	Sign-in failed: %s	
+FtpProbeFailedFormat	IDS_FTP_PROBE_FAILED_FORMAT	6457	无法连接：%s	Could not connect: %s	
+FtpProbeTimedOut	IDS_FTP_PROBE_TIMED_OUT	6458	连接超时，请检查主机和端口	Timed out. Check the host and port	
+FtpCertUntrusted	IDS_FTP_CERT_UNTRUSTED	6459	服务器证书不受系统信任。公钥 SHA-256：	The server certificate is not trusted by Windows. Public key SHA-256:	
+FtpCertMismatch	IDS_FTP_CERT_MISMATCH	6460	服务器证书与已信任的公钥不一致。新的公钥 SHA-256：	The server certificate differs from the trusted public key. New public key SHA-256:	
+FtpCertTrust	IDS_FTP_CERT_TRUST	6461	信任并继续	Trust and continue	
+FtpCertTrusted	IDS_FTP_CERT_TRUSTED	6462	已信任此证书，将用它验证后续连接	Certificate trusted for this connection	
+GroupNetworkFtp	IDS_GROUP_NETWORK_FTP	6463	FTP 连接	FTP connections	
+NetworkStatusFtpFormat	IDS_NETWORK_STATUS_FTP_FORMAT	6464	%d 个 FTP 连接	%d FTP connections	
+FtpStatusNotConnected	IDS_FTP_STATUS_NOT_CONNECTED	6465	未连接	Not connected	
+FtpStatusOnline	IDS_FTP_STATUS_ONLINE	6466	在线	Online	
+FtpStatusFailed	IDS_FTP_STATUS_FAILED	6467	失败	Failed	
+FtpDisconnect	IDS_FTP_DISCONNECT	6468	断开连接	Disconnect	
+FtpEditConnection	IDS_FTP_EDIT_CONNECTION	6469	编辑连接…	Edit connection…	
+FtpRemoveConnection	IDS_FTP_REMOVE_CONNECTION	6470	移除连接	Remove connection	
+FtpRemoveConfirmFormat	IDS_FTP_REMOVE_CONFIRM_FORMAT	6471	移除“%s”？将同时删除保存的密码和证书信任。	Remove “%s”? Its saved password and certificate trust are deleted too.	
+FtpConnectionMissing	IDS_FTP_CONNECTION_MISSING	6472	这个 FTP 连接已不存在，请重新连接。	This FTP connection no longer exists. Connect again.	
+FtpViaThisPc	IDS_FTP_VIA_THIS_PC	6473	（经本机中转）	 (via this PC)	
+FtpDeleteNoRecycle	IDS_FTP_DELETE_NO_RECYCLE	6474	FTP 上的删除无法放入回收站。	FTP deletes can't go in the Recycle Bin.	

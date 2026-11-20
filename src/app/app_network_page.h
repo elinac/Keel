@@ -76,6 +76,19 @@ bool OpenServerAddressText(AppState& s, const std::wstring& text);
 // touches the network. True when it owns the suggestion list.
 bool FillServerSuggestions(AppState& s, const std::wstring& text);
 
+// FTP 连接 group (net_group 5): saved connections from ftp_registry.h.
+// The id of the one selected FTP connection row on the network page, empty otherwise.
+std::wstring SelectedFtpConnectionId(AppState& s);
+// 连接 / 断开 / 编辑 / 移除 for a saved FTP connection (CmdFtpConnect ...).
+void ConnectFtpConnection(AppState& s, const std::wstring& id);
+// A pulse:ftp: location is about to open (NavigateTo): true when it was taken over, because the
+// connection needs its password first (the connect dialog opens and navigates on success) or no
+// longer exists (a message). False: go ahead and list it.
+bool InterceptFtpNavigation(AppState& s, const std::wstring& path);
+// Address-bar / breadcrumb text for a pulse:ftp: path: ftp(s)://user@host[:port]/remote.
+// Empty when the connection id is unknown (caller keeps the internal path).
+std::wstring FtpAddressBarText(const std::wstring& pulse_path);
+
 // A UNC listing opened in a window: remember its share root (最近访问).
 void RecordNetworkVisit(AppState& s, const std::wstring& path);
 bool SelectionHasNetworkRecent(const app::Tab& tab);

@@ -3,6 +3,7 @@
 // bare host name. Pure string work so the address bar and tests share it; no
 // name resolution, no network access.
 #pragma once
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -13,15 +14,26 @@ enum class ServerAddressKind {
     Server,       // \\host (the share list)
     Share,        // \\host\share[\more]
     WebDav,       // http(s)://: unc holds the WebClient form, not opened in P1
-    Unsupported,  // ftp://, afp://, nfs://, sftp://, ...
+    Ftp,          // ftp:// or ftps://: never a UNC; see port / security / remote_path
+    Unsupported,  // sftp://, afp://, nfs://, ...
 };
+
+// FTP / FTPS encryption chosen by scheme or the connect dialog.
+enum class FtpSecurity : uint8_t { None = 0, Explicit = 1, Implicit = 2 };
 
 struct ServerAddress {
     ServerAddressKind kind = ServerAddressKind::Invalid;
-    std::wstring unc;     // normalized \\host[\share...] (no trailing separator)
-    std::wstring host;    // host as it appears in unc
+    std::wstring unc;     // normalized \\host[\share...] (no trailing separator); empty for Ftp
+    std::wstring host;    // host as it appears in unc / URL
     std::wstring scheme;  // lower-case scheme for URL input ("smb", "ftp", ...)
-    std::wstring user;    // smb://user@host: dropped from unc, kept for sign-in
+    std::wstring user;    // smb://user@host / ftp://user@host: kept for sign-in
+    // Ftp only. 0 = default for security (21 plain/explicit, 990 implicit).
+    uint16_t port = 0;
+    FtpSecurity security = FtpSecurity::None;
+    // Ftp only. Path without a leading slash ("photos/2026"); empty = root.
+    std::wstring remote_path;
+    // Ephemeral: filled when the URL had user:pass@. Never saved to disk.
+    std::wstring password;
 };
 
 // `allow_bare_host`: "nas" or "nas\share" count as a server (the connect

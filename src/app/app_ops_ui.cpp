@@ -436,6 +436,7 @@ ui::ConfirmDialogSpec BuildRecycleDeleteConfirm(const std::vector<std::wstring>&
 }
 
 static void DeleteDeviceSelection(AppState& s, const app::Tab& tab);
+static void DeleteFtpSelection(AppState& s, const app::Tab& tab);
 
 void DeleteSelected(AppState& s, bool permanent) {
     if(DeferContentSelection(s,[=](AppState& v){DeleteSelected(v,permanent);})) return;
@@ -490,6 +491,10 @@ void DeleteSelected(AppState& s, bool permanent) {
         DeleteDeviceSelection(s, *tab);
         return;
     }
+    if (caps.kind == app::SelectionKind::Ftp) {
+        DeleteFtpSelection(s, *tab);
+        return;
+    }
     std::vector<std::wstring> paths = SelectedFullPaths(*tab);
     DeletePaths(s, std::move(paths), permanent);
 }
@@ -537,6 +542,20 @@ static void DeleteDeviceSelection(AppState& s, const app::Tab& tab) {
     ops::OpRequest req;
     req.type = ops::OpType::RealDelete;
     req.sources = std::move(ids);
+    req.refresh_directories.push_back(tab.current_path);
+    s.ops.Submit(std::move(req));
+}
+
+// FTP has no Recycle Bin: permanent-delete confirm, then RealDelete via ftp_transfer.
+static void DeleteFtpSelection(AppState& s, const app::Tab& tab) {
+    std::vector<std::wstring> paths = SelectedFullPaths(tab);
+    if (paths.empty()) return;
+    const ui::PermanentDeleteChoice choice =
+        ConfirmPermanentDelete(s, paths, true, false, ui::PermanentDeleteInfo::NoBinReason::Ftp);
+    if (choice != ui::PermanentDeleteChoice::Delete) return;
+    ops::OpRequest req;
+    req.type = ops::OpType::RealDelete;
+    req.sources = std::move(paths);
     req.refresh_directories.push_back(tab.current_path);
     s.ops.Submit(std::move(req));
 }

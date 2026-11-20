@@ -172,6 +172,11 @@ enum MenuCmd : int {
     CmdAiOrganizeHere = 5201,
     CmdDupKeepThis = 5202,               // 重复文件 tab row: 只保留这份
     CmdDupReapplyRules = 5203,           // 重复文件 tab row: 按规则重新标
+    // Network page, FTP 连接 rows (app_network_page.h).
+    CmdFtpConnect = 5204,
+    CmdFtpDisconnect = 5205,
+    CmdFtpEdit = 5206,
+    CmdFtpRemove = 5207,
     CmdShellStaticBase = 6000,
     CmdShellComBase = 8000,
     CmdShellComLast = CmdShellComBase + 0x7FFF, // live and predicted Shell menu IDs

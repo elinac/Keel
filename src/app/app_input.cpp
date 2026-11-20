@@ -69,6 +69,7 @@
 #include "../ops/clipboard.h"
 #include "../ipc/ctx_menu_util.h"
 #include "../fs/device_path.h"
+#include "../fs/ftp_path.h"
 #include "device_registry.h"
 #include "window_identity_ui.h"
 #include "window_switcher_ui.h"
@@ -380,6 +381,14 @@ static bool DeviceDropFolder(const std::wstring& dest) {
     return devices.FolderWritable(dest) && !devices.FolderShellId(dest).empty();
 }
 
+// FTP folders take copy/move via OpsManager's FTP channel (RETR/STOR), like a
+// writable phone folder takes WPD drops.
+static bool FtpDropFolder(const std::wstring& dest) { return fs::IsFtpPath(dest); }
+
+static bool FolderDropAllowed(const std::wstring& dest) {
+    return !dest.empty() && (!fs::IsVirtualPath(dest) || DeviceDropFolder(dest) || FtpDropFolder(dest));
+}
+
 // Drag of a phone's items (shell item ids, no CF_HDROP): only the shell can
 // read them, so they land in a folder and nowhere else.
 static bool ShellItemDrag(const std::vector<std::wstring>& sources) {
@@ -431,7 +440,7 @@ DWORD ResolveDropTarget(AppState& s, const std::vector<std::wstring>& sources,
     const bool folder = !s.dropDestDir.empty() && !s.dropTray && !s.dropQuickAccess &&
         !s.dropFavoriteAdd && FavoritesBarDropGroup().empty() && !s.dropHeader &&
         s.dropLaunchProgram.empty() && s.dropToolbarApp < 0 && !s.dropToolbarPin &&
-        (!fs::IsVirtualPath(s.dropDestDir) || DeviceDropFolder(s.dropDestDir));
+        FolderDropAllowed(s.dropDestDir);
     if (!folder || (effect != DROPEFFECT_COPY && effect != DROPEFFECT_MOVE)) return RejectDropTarget(s);
     return effect;
 }
@@ -508,7 +517,7 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
         tab->snapshot && hit.index < (int)tab->EntryCount() && !tab->EntryAt(hit.index).is_dir;
     const std::wstring launch_program = file_row ? DropLaunchProgramAt(*tab, hit.index) : std::wstring();
     if (layout_drop) {
-        if (layout_drop_path.empty() || fs::IsVirtualPath(layout_drop_path)) return RejectDropTarget(s);
+        if (!FolderDropAllowed(layout_drop_path)) return RejectDropTarget(s);
         s.springRow = -1;
         s.dropDestDir = layout_drop_path;
         s.dropPaneIndex = -1;
@@ -570,7 +579,7 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
     } else if (on_strip_tab) {
         s.springRow = -1;
         const app::Tab* view = s.window_tabs.items[static_cast<size_t>(hit.index)]->ActiveFolder();
-        if (view && !view->current_path.empty() && !fs::IsVirtualPath(view->current_path)) {
+        if (view && FolderDropAllowed(view->current_path)) {
             s.dropDestDir = view->current_path;
             destName = BaseName(view->current_path);
         }
@@ -646,9 +655,18 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
         s.dropFavorite = hit.index;
         destName = BaseName(folder);
     } else if (hit.region == ui::HitTestResult::DropParent || hit.region == ui::HitTestResult::NavUp) {
-        if (tab->current_path.empty() || fs::IsVirtualPath(tab->current_path)) return DROPEFFECT_NONE;
-        const std::wstring parent = fs::ParentPath(tab->current_path);
-        if (parent.empty() || parent == tab->current_path || fs::IsVirtualPath(parent)) return DROPEFFECT_NONE;
+        if (!FolderDropAllowed(tab->current_path)) return DROPEFFECT_NONE;
+        std::wstring parent;
+        if (fs::IsFtpPath(tab->current_path)) {
+            const auto parsed = fs::ParseFtpPath(tab->current_path);
+            if (!parsed || parsed->parts.empty()) return DROPEFFECT_NONE;
+            fs::FtpPath up = *parsed;
+            up.parts.pop_back();
+            parent = fs::FormatFtpPath(up);
+        } else {
+            parent = fs::ParentPath(tab->current_path);
+        }
+        if (parent.empty() || parent == tab->current_path || !FolderDropAllowed(parent)) return DROPEFFECT_NONE;
         s.dropDestDir = parent;
         s.dropParent = true;
         s.dropPaneIndex = hit.pane_index;
@@ -710,6 +728,8 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
                 s.dropDestDir = s.places.workspaces[static_cast<size_t>(wi)].root;
             else
                 s.dropDestDir.clear();
+        } else if (fs::IsFtpPath(hit.path)) {
+            s.dropDestDir = hit.path;
         } else if (hit.path.starts_with(L"pulse:")) {
             s.dropDestDir.clear();
         } else {
@@ -809,7 +829,7 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
     // a drop that DropExecute refuses. Tag views take tags; a writable phone
     // folder takes files through the shell.
     if (fs::IsVirtualPath(s.dropDestDir) && !s.dropDestDir.starts_with(L"pulse:tag:") &&
-        !DeviceDropFolder(s.dropDestDir)) {
+        !DeviceDropFolder(s.dropDestDir) && !FtpDropFolder(s.dropDestDir)) {
         return RejectDropTarget(s);
     }
     // A folder released on its own row (or into its own subtree) is not a
@@ -1034,7 +1054,7 @@ DWORD DropExecute(AppState& s, const std::vector<std::wstring>& sources,
         if (app::Pane* pane = PaneAtSlot(s, header_pane)) {
             if (app::Tab* tab = pane->ActiveTab()) dest = tab->current_path;
         }
-        if (dest.empty() || fs::IsVirtualPath(dest)) return DROPEFFECT_NONE;
+        if (!FolderDropAllowed(dest)) return DROPEFFECT_NONE;
         effect = FolderDropEffect(key_state, sources, dest, allowed, preferred_effect);
     }
 
@@ -1069,7 +1089,7 @@ DWORD DropExecute(AppState& s, const std::vector<std::wstring>& sources,
         // Explorer's engine (WPD), with Pulse's progress and conflict dialog.
         // The source never deletes: a move is reported as optimized (the
         // task moves the items itself).
-        if (!device_dest && (dest.empty() || fs::IsVirtualPath(dest))) return DROPEFFECT_NONE;
+        if (!device_dest && !FolderDropAllowed(dest)) return DROPEFFECT_NONE;
         if (ui::DropIntoOwnFolder(sources, dest)) return DROPEFFECT_NONE;
         uint64_t task = 0;
         if (!SubmitDeviceTransfer(s, sources, dest, effect == DROPEFFECT_MOVE, &task)) {
@@ -1087,7 +1107,7 @@ DWORD DropExecute(AppState& s, const std::vector<std::wstring>& sources,
         if (!device_dest) ArmArrivalSelection(s, nullptr, task, 0);
         return effect;
     }
-    if (dest.empty() || fs::IsVirtualPath(dest) || !(effect & allowed) ||
+    if (!FolderDropAllowed(dest) || !(effect & allowed) ||
         (effect != DROPEFFECT_COPY && effect != DROPEFFECT_MOVE)) return DROPEFFECT_NONE;
     if (ui::DropIntoOwnFolder(sources, dest)) return DROPEFFECT_NONE;
 
@@ -1169,8 +1189,12 @@ void StartDragOut(AppState& s) {
     // the desktop, Explorer and Pulse's own panes all copy them over WPD.
     std::vector<std::wstring> paths = device ? SelectedShellIds(*tab) : SelectedFullPaths(*tab);
     if (paths.empty()) return;
-    if (!device)
-        for (auto& path : paths) path = ClipboardPath(path);
+    if (!device) {
+        for (auto& path : paths) {
+            // Keep pulse:ftp: so Pulse-to-Pulse drops go through FtpCopyOne.
+            if (!fs::IsFtpPath(path)) path = ClipboardPath(path);
+        }
+    }
 
     s.listSelection.ClearDeferred();
     CancelScrollAnimation(s); // DoDragDrop's modal loop coexists with on-demand render

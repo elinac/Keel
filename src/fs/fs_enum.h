@@ -102,7 +102,8 @@ struct DirEntry {
     // kPcDevice*): 0 none. Never a file operation source.
     uint8_t pc_device = 0;
     // pulse:networks row group (app::GroupBy::Network): 0 none, 1 pinned,
-    // 2 mapped network drive, 3 device found on this network, 4 recent.
+    // 2 mapped network drive, 3 device found on this network, 4 recent,
+    // 5 saved FTP connection (full_path pulse:ftp:<id>; shown after the rest).
     uint8_t net_group = 0;
     // pulse:networks device rows (app::LanDeviceKind): 0 none, 1 PC, 2 NAS, 3 Mac.
     uint8_t net_kind = 0;

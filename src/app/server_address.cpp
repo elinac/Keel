@@ -164,7 +164,68 @@ std::wstring Slashes(std::wstring text) {
     return text;
 }
 
-constexpr std::wstring_view kUnsupported[] = {L"ftp", L"ftps", L"sftp", L"afp", L"nfs", L"ssh", L"webdav", L"dav"};
+constexpr std::wstring_view kUnsupported[] = {L"sftp", L"afp", L"nfs", L"ssh", L"webdav", L"dav"};
+
+bool ParsePort(std::wstring_view text, uint16_t& out) {
+    if (text.empty() || text.size() > 5) return false;
+    unsigned value = 0;
+    for (wchar_t c : text) {
+        if (c < L'0' || c > L'9') return false;
+        value = value * 10u + static_cast<unsigned>(c - L'0');
+        if (value > 65535u) return false;
+    }
+    if (value == 0) return false;
+    out = static_cast<uint16_t>(value);
+    return true;
+}
+
+// ftp:// and ftps:// never become UNC. Password stays only in out.password.
+ServerAddress ParseFtpUrl(const std::wstring& scheme, std::wstring authority, std::wstring path,
+                          std::wstring user, std::wstring password) {
+    ServerAddress out;
+    std::wstring host = std::move(authority);
+    uint16_t port = 0;
+    if (!host.empty() && host.front() == L'[') {
+        const size_t close = host.find(L']');
+        if (close == std::wstring::npos) return out;
+        if (close + 1 < host.size()) {
+            if (host[close + 1] != L':' || !ParsePort(host.substr(close + 2), port)) return out;
+        }
+        host = host.substr(0, close + 1);
+        if (!Ipv6Literal(host)) return out;
+    } else if (const size_t colon = host.find(L':'); colon != std::wstring::npos) {
+        if (!ParsePort(host.substr(colon + 1), port)) return out;
+        host.resize(colon);
+    }
+    if (!ValidHost(host)) return out;
+    while (!path.empty() && (path.front() == L'\\' || path.front() == L'/')) path.erase(path.begin());
+    while (!path.empty() && (path.back() == L'\\' || path.back() == L'/')) path.pop_back();
+    for (auto& c : path) if (c == L'\\') c = L'/';
+    std::wstring segment;
+    for (wchar_t c : path) {
+        if (c == L'/') {
+            if (segment.empty() || segment == L"." || segment == L"..") return ServerAddress{};
+            segment.clear();
+        } else {
+            segment += c;
+        }
+    }
+    if (!segment.empty() && (segment == L"." || segment == L"..")) return ServerAddress{};
+    out.kind = ServerAddressKind::Ftp;
+    out.host = std::move(host);
+    out.scheme = scheme;
+    out.user = std::move(user);
+    out.password = std::move(password);
+    out.remote_path = std::move(path);
+    if (scheme == L"ftps") {
+        out.security = FtpSecurity::Implicit;
+        out.port = port ? port : 990;
+    } else {
+        out.security = FtpSecurity::None;
+        out.port = port ? port : 21;
+    }
+    return out;
+}
 
 }  // namespace
 
@@ -182,17 +243,23 @@ ServerAddress ParseServerAddress(std::wstring_view input, bool allow_bare_host) 
         std::wstring authority = rest.substr(0, slash);
         std::wstring path = slash == std::wstring::npos ? std::wstring() : rest.substr(slash);
         std::wstring user;
+        std::wstring password;
         if (const size_t at = authority.rfind(L'@'); at != std::wstring::npos) {
             user = PercentDecode(authority.substr(0, at));
-            if (const size_t colon = user.find(L':'); colon != std::wstring::npos) user.resize(colon);  // never keep a password
+            if (const size_t colon = user.find(L':'); colon != std::wstring::npos) {
+                password = user.substr(colon + 1);
+                user.resize(colon);
+            }
             authority = authority.substr(at + 1);
         }
         authority = PercentDecode(authority);
         path = Slashes(PercentDecode(path));
         if (scheme == L"smb" || scheme == L"cifs") {
+            password.clear();  // SMB never keeps a password from the URL
             out = FromParts(authority, path);
             if (out.kind != ServerAddressKind::Invalid) out.user = user;
         } else if (scheme == L"http" || scheme == L"https") {
+            password.clear();
             std::wstring host = authority, port;
             if (host.empty() || host.front() != L'[') {
                 if (const size_t colon = host.find(L':'); colon != std::wstring::npos) {
@@ -211,6 +278,8 @@ ServerAddress ParseServerAddress(std::wstring_view input, bool allow_bare_host) 
             out.host = parts.host;
             out.unc = L"\\\\" + decorated + (tail.empty() ? std::wstring(L"\\DavWWWRoot") : tail);
             out.user = user;
+        } else if (scheme == L"ftp" || scheme == L"ftps") {
+            out = ParseFtpUrl(scheme, authority, path, std::move(user), std::move(password));
         } else {
             bool known = false;
             for (auto s : kUnsupported) known |= scheme == s;
@@ -243,7 +312,7 @@ bool IsServerUrlText(std::wstring_view input) {
     const std::wstring text = Trim(input);
     if (const size_t sep = text.find(L"://"); sep != std::wstring::npos && sep > 0) {
         const std::wstring scheme = Lower(text.substr(0, sep));
-        if (scheme == L"smb" || scheme == L"cifs") return true;
+        if (scheme == L"smb" || scheme == L"cifs" || scheme == L"ftp" || scheme == L"ftps") return true;
         for (auto s : kUnsupported) if (scheme == s) return true;
         return false;
     }

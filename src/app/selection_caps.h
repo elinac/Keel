@@ -10,6 +10,7 @@
 #include "places.h"
 #include "app_network_locations.h"
 #include "../fs/fs_enum.h"
+#include "../fs/ftp_path.h"
 #include <windows.h>
 #include <string>
 #include <string_view>
@@ -25,6 +26,7 @@ enum class SelectionKind : uint8_t {
     NetworkPlaces,  // pulse:networks (pinned and system network locations)
     Recycle,        // Recycle Bin items
     Device,         // a phone's files and storages: Explorer's verbs via the shell host
+    Ftp,            // pulse:ftp: remote files (dedicated transfer path, not CopyFile2)
 };
 
 struct SelectionCaps {
@@ -107,6 +109,25 @@ inline SelectionCaps ComputeSelectionCaps(const Tab& tab, const PlacesCatalog* p
         caps.cut = !read_only;  // a cut deletes the source afterwards
         caps.del = !read_only;
         caps.rename = count == 1 && !read_only;
+        return caps;
+    }
+    if (kind == L"ftp") {
+        caps.kind = SelectionKind::Ftp;
+        caps.copy = true;
+        caps.cut = true;
+        caps.del = true;
+        caps.rename = count == 1;
+        // Connection root itself is not deletable (paste/create stay allowed).
+        for (int index : tab.SelectedIndices()) {
+            if (index < 0 || static_cast<size_t>(index) >= tab.EntryCount()) continue;
+            const auto parsed = pulse::fs::ParseFtpPath(tab.EntryAt(static_cast<size_t>(index)).full_path);
+            if (parsed && parsed->IsRoot()) {
+                caps.del = false;
+                caps.cut = false;
+                caps.rename = false;
+                break;
+            }
+        }
         return caps;
     }
     if (kind == L"recycle") {

@@ -1064,6 +1064,12 @@ struct CtxLayoutSeed {
     app::CtxLayoutMap layout;
 };
 
+// WM_FTP_OPEN_LOCAL: materialize finished on a worker; UI opens `local`.
+struct FtpOpenLocalPayload {
+    std::wstring local;
+    std::wstring remote;
+};
+
 struct ShellCtxItemsPayload {
     std::vector<ops::ShellMenuItem> items;
     bool partial = false;

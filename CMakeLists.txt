@@ -15,6 +15,8 @@ if(NOT MSVC)
     message(FATAL_ERROR "Pulse requires MSVC (Windows SDK / D2D / NT API)")
 endif()
 
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/libcurl.cmake")
+
 option(PULSE_WIN81_CANDIDATE "Require a Windows 8.1-capable release toolset" OFF)
 option(PULSE_RELEASE_SYMBOLS "Generate matching PDBs for signed release archives" OFF)
 option(PULSE_WITH_IPO "Enable Release interprocedural optimization for pulse.exe" OFF)
@@ -495,6 +497,18 @@ target_link_libraries(pulse_batch_rename_present_test PRIVATE
     shell32 shlwapi netapi32 uuid propsys pulse_localization)
 pulse_enable_lumatext(pulse_batch_rename_present_test)
 
+# Real 连接服务器 window (address, FTP fields, sign-in check, certificate pin) on an isolated desktop.
+add_executable(pulse_connect_server_dialog_test
+    src/bench/connect_server_dialog_test.cpp src/bench/dialog_gallery.rc
+    src/ui/connect_server_dialog.cpp src/app/server_address.cpp
+    src/ui/dialog_lifecycle.cpp src/ui/edit_host.cpp src/ui/fluent_components.cpp src/ui/tab_shape.cpp
+    src/ui/typography.cpp src/ui/ui_compositor.cpp src/ui/window_helpers.cpp)
+target_link_options(pulse_connect_server_dialog_test PRIVATE /MANIFEST:NO)
+target_link_libraries(pulse_connect_server_dialog_test PRIVATE
+    d3d11 d2d1 dwrite dxgi dcomp dwmapi shcore ole32 windowscodecs comctl32 uxtheme gdiplus
+    shell32 shlwapi netapi32 uuid propsys pulse_localization)
+pulse_enable_lumatext(pulse_connect_server_dialog_test)
+
 get_target_property(PULSE_PERMISSION_UI_SOURCES pulse_conflict_dialog_test SOURCES)
 list(REMOVE_ITEM PULSE_PERMISSION_UI_SOURCES src/bench/conflict_dialog_test.cpp)
 target_link_libraries(pulse_file_operation_authorization_dialog_test PRIVATE
@@ -545,7 +559,7 @@ endfunction()
 
 # ---- Pulse.exe: main UI process ----
 file(GLOB_RECURSE PULSE_APP_SOURCES CONFIGURE_DEPENDS
-    src/app/*.cpp src/ui/*.cpp src/fs/*.cpp src/ops/*.cpp src/ipc/*.cpp src/index/*.cpp)
+    src/app/*.cpp src/ui/*.cpp src/fs/*.cpp src/ops/*.cpp src/ipc/*.cpp src/index/*.cpp src/net/*.cpp)
 list(FILTER PULSE_APP_SOURCES EXCLUDE REGEX "index_host\\.cpp$")
 list(FILTER PULSE_APP_SOURCES EXCLUDE REGEX "network_agent_main\\.cpp$")
 list(FILTER PULSE_APP_SOURCES EXCLUDE REGEX "content_host_main\\.cpp$")
@@ -721,6 +735,7 @@ target_link_options(pulse PRIVATE /MAP)
     target_link_libraries(pulse PRIVATE pulse_localization pulse_text)
     pulse_enable_lumatext(pulse)
     pulse_add_version_resource(pulse "Pulse file manager" "pulse" "pulse.exe")
+    pulse_link_libcurl(pulse)
 endif()
 
 # ---- Pulse.Index.exe: index + query host (session helper or Windows service) ----
@@ -843,6 +858,7 @@ set(PULSE_ELEVATED_HOST_SOURCES
     src/ops/ops_manager.cpp src/ops/external_tasks.cpp
     src/ops/duplicate_cleanup_guard.cpp
     src/ops/file_lock_owner.cpp
+    src/elevated_host/ops_manager_ftp_stub.cpp src/fs/ftp_path.cpp
     src/ipc/shell_client.cpp)
 add_executable(pulse_hotkey_broker WIN32 src/hotkey_broker/main.cpp src/ipc/elevated_transfer_transport.cpp)
 target_link_libraries(pulse_hotkey_broker PRIVATE pulse_runtime_log ole32 oleaut32 shell32 uuid advapi32 bcrypt)
@@ -1594,6 +1610,9 @@ foreach(runtime_target IN LISTS runtime_targets)
         if(NOT runtime_target MATCHES "^pulse_elevated(_test_host)?$" AND NOT "${runtime_sources}" MATCHES "ops_manager_shell_transfer\\.cpp")
             target_sources(${runtime_target} PRIVATE src/ops/ops_manager_shell_transfer.cpp)
         endif()
+        if(NOT runtime_target MATCHES "^pulse_elevated(_test_host)?$" AND NOT "${runtime_sources}" MATCHES "ops_manager_ftp_transfer\\.cpp")
+            target_sources(${runtime_target} PRIVATE src/ops/ops_manager_ftp_transfer.cpp)
+        endif()
         if(NOT runtime_target MATCHES "^pulse_elevated(_test_host)?$")
             foreach(permission_source ops_manager_authorization ops_manager_authorized_delete elevated_delete)
                 if(NOT "${runtime_sources}" MATCHES "${permission_source}\\.cpp")
@@ -1646,6 +1665,67 @@ target_link_libraries(pulse_network_locations_test PRIVATE shell32 ole32 oleaut3
 # Network page: server address parsing, 最近访问, LAN device merging (pure).
 add_executable(pulse_network_connect_parse_test src/bench/network_connect_parse_test.cpp
     src/app/server_address.cpp src/app/network_recent.cpp src/app/lan_device.cpp)
+add_executable(pulse_ftp_connections_test src/bench/ftp_connections_test.cpp src/app/ftp_connections.cpp)
+target_link_libraries(pulse_ftp_connections_test PRIVATE advapi32)
+add_executable(pulse_ftp_path_test src/bench/ftp_path_test.cpp src/fs/ftp_path.cpp)
+add_executable(pulse_ftp_session_fake_test src/bench/ftp_session_fake_test.cpp src/net/ftp_session_fake.cpp
+    src/fs/ftp_path.cpp)
+add_executable(pulse_ftp_transfer_test
+    src/bench/ftp_transfer_test.cpp
+    src/ops/ftp_transfer.cpp
+    src/app/ftp_registry.cpp
+    src/net/ftp_session_fake.cpp
+    src/net/ftp_session_curl.cpp
+    src/net/ftp_cert.cpp
+    src/fs/ftp_path.cpp
+    src/app/ftp_connections.cpp)
+target_link_libraries(pulse_ftp_transfer_test PRIVATE advapi32 shell32 ole32)
+pulse_link_libcurl(pulse_ftp_transfer_test)
+add_executable(pulse_ftp_server_test
+    src/bench/ftp_server_test.cpp
+    src/bench/ftp_fake_server.cpp
+    src/ops/ftp_transfer.cpp
+    src/app/ftp_registry.cpp
+    src/app/ftp_connections.cpp
+    src/net/ftp_session_fake.cpp
+    src/net/ftp_session_curl.cpp
+    src/net/ftp_cert.cpp
+    src/fs/ftp_path.cpp)
+target_link_libraries(pulse_ftp_server_test PRIVATE advapi32 shell32 ole32 ws2_32)
+pulse_link_libcurl(pulse_ftp_server_test)
+add_executable(pulse_ftp_curl_session_test src/bench/ftp_session_curl_test.cpp src/net/ftp_session_curl.cpp
+    src/net/ftp_cert.cpp src/fs/ftp_path.cpp)
+pulse_link_libcurl(pulse_ftp_curl_session_test)
+add_executable(pulse_ftp_cert_test src/bench/ftp_cert_test.cpp src/net/ftp_cert.cpp)
+# Optional live accept against D:\pulse-ftp-accept\accept_ftp_server.py (not in the default suite).
+add_executable(pulse_ftp_accept_live_test
+    src/bench/ftp_accept_live_test.cpp
+    src/ops/ftp_transfer.cpp
+    src/app/ftp_registry.cpp
+    src/app/ftp_connections.cpp
+    src/net/ftp_session_fake.cpp
+    src/net/ftp_session_curl.cpp
+    src/net/ftp_cert.cpp
+    src/fs/ftp_path.cpp)
+target_link_libraries(pulse_ftp_accept_live_test PRIVATE advapi32 shell32 ole32)
+pulse_link_libcurl(pulse_ftp_accept_live_test)
+# Isolated-desktop connect dialog against D:\pulse-ftp-accept (optional live accept).
+add_executable(pulse_ftp_accept_dialog_live_test
+    src/bench/ftp_accept_dialog_live_test.cpp src/bench/dialog_gallery.rc
+    src/ui/connect_server_dialog.cpp src/app/server_address.cpp
+    src/ui/dialog_lifecycle.cpp src/ui/edit_host.cpp src/ui/fluent_components.cpp src/ui/tab_shape.cpp
+    src/ui/typography.cpp src/ui/ui_compositor.cpp src/ui/window_helpers.cpp
+    src/app/ftp_registry.cpp src/app/ftp_connections.cpp
+    src/net/ftp_session_fake.cpp src/net/ftp_session_curl.cpp src/net/ftp_cert.cpp
+    src/fs/ftp_path.cpp)
+target_link_options(pulse_ftp_accept_dialog_live_test PRIVATE /MANIFEST:NO)
+target_link_libraries(pulse_ftp_accept_dialog_live_test PRIVATE
+    d3d11 d2d1 dwrite dxgi dcomp dwmapi shcore ole32 windowscodecs comctl32 uxtheme gdiplus
+    shell32 shlwapi netapi32 uuid propsys advapi32 pulse_localization)
+pulse_enable_lumatext(pulse_ftp_accept_dialog_live_test)
+pulse_link_libcurl(pulse_ftp_accept_dialog_live_test)
+add_executable(pulse_ftp_accept_ui_launcher src/bench/ftp_accept_ui_launcher.cpp)
+target_link_libraries(pulse_ftp_accept_ui_launcher PRIVATE user32)
 # Phones (D1): pulse:device: paths, the fake device source, the device thread.
 add_executable(pulse_device_source_test src/bench/device_source_test.cpp src/fs/device_path.cpp
     src/fs/device_fake.cpp src/fs/device_shell.cpp src/fs/device_worker.cpp)

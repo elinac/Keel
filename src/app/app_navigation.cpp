@@ -69,6 +69,8 @@
 #include "folder_move_remap.h"
 #include "resource.h"
 #include "../ops/clipboard.h"
+#include "../ops/ftp_transfer.h"
+#include "../fs/ftp_path.h"
 #include "../ipc/ctx_menu_util.h"
 #include "startup_trace.h"
 #include <windows.h>
@@ -81,6 +83,7 @@
 #include <shobjidl.h>
 #include <shlwapi.h>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cwctype>
 #include <thread>
@@ -2662,6 +2665,7 @@ void NavigateTo(AppState& s, const std::wstring& path) {
         return;
     }
     if (OpenSystemNetworkShortcut(s, path)) return;
+    if (InterceptFtpNavigation(s, path)) return;  // password dialog first, or a removed connection
     app::Tab* tab = ActiveTab(s);
     if (!tab) return;
     std::wstring normalized;
@@ -3227,7 +3231,21 @@ void OpenSelected(AppState& s, bool folder_in_new_window) {
         }
         std::wstring full = EntryFullPath(*tab, indices[0]);
         if (e.is_dir) open_folder(full);
-        else {
+        else if (fs::IsFtpPath(full)) {
+            // RETR off the UI thread; WM_FTP_OPEN_LOCAL opens the local cache file.
+            const HWND hwnd = s.hwnd;
+            const uint64_t size = e.size;
+            const FILETIME mtime = e.mtime;
+            s.worker.EnqueueIo([hwnd, full, size, mtime] {
+                std::atomic_bool cancel{false};
+                std::wstring local;
+                if (ops::FtpMaterializeForOpen(full, size, mtime, cancel, &local) != ERROR_SUCCESS || local.empty())
+                    return;
+                auto* payload = new FtpOpenLocalPayload{std::move(local), full};
+                if (!PostMessageW(hwnd, WM_FTP_OPEN_LOCAL, 0, reinterpret_cast<LPARAM>(payload)))
+                    delete payload;
+            });
+        } else {
             s.ops.OpenWith(full);
             RecordRecentOpen(s, full, app::PlaceItemKind::File);
         }
@@ -3244,10 +3262,24 @@ void OpenSelected(AppState& s, bool folder_in_new_window) {
             continue;  // like folders: one at a time
         if (e.is_dir || (!e.link_target.empty() && e.link_target_is_dir)) continue;
         std::wstring full = EntryFullPath(*tab, index);
-        if (!full.empty()) {
-            s.ops.OpenWith(full);
-            RecordRecentOpen(s, full, app::PlaceItemKind::File);
+        if (full.empty()) continue;
+        if (fs::IsFtpPath(full)) {
+            const HWND hwnd = s.hwnd;
+            const uint64_t size = e.size;
+            const FILETIME mtime = e.mtime;
+            s.worker.EnqueueIo([hwnd, full, size, mtime] {
+                std::atomic_bool cancel{false};
+                std::wstring local;
+                if (ops::FtpMaterializeForOpen(full, size, mtime, cancel, &local) != ERROR_SUCCESS || local.empty())
+                    return;
+                auto* payload = new FtpOpenLocalPayload{std::move(local), full};
+                if (!PostMessageW(hwnd, WM_FTP_OPEN_LOCAL, 0, reinterpret_cast<LPARAM>(payload)))
+                    delete payload;
+            });
+            continue;
         }
+        s.ops.OpenWith(full);
+        RecordRecentOpen(s, full, app::PlaceItemKind::File);
     }
     if (!device_files.empty()) RunDeviceVerb(s, std::move(device_files), L"");
 }
@@ -3318,6 +3350,16 @@ void GoUp(AppState& s) {
     }
     if (fs::IsDevicePath(tab->current_path)) {
         NavigateTo(s, DeviceUpTarget(tab->current_path));
+        return;
+    }
+    if (fs::IsFtpPath(tab->current_path)) {
+        if (const auto parsed = fs::ParseFtpPath(tab->current_path); parsed && !parsed->parts.empty()) {
+            fs::FtpPath parent = *parsed;
+            parent.parts.pop_back();
+            NavigateTo(s, fs::FormatFtpPath(parent));
+        } else if (tab->CanGoBack()) {
+            GoBack(s);
+        }
         return;
     }
     if (fs::IsVirtualPath(tab->current_path)) {

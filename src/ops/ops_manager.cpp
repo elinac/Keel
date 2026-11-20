@@ -35,6 +35,7 @@
 #include "../common/json_utils.h"
 #include "../common/localization.h"
 #include "../common/path_utils.h"
+#include "../fs/ftp_path.h"
 #include "../common/shell_id.h"
 #include "../common/rename_filename.h"
 #include "../common/utf8_file.h"
@@ -315,6 +316,12 @@ std::wstring Describe(const OpRequest& r) {
     }
     if (r.type == OpType::Copy || r.type == OpType::Move) {
         s += L" → " + DisplayPath(r.dest_dir);
+        // Same FTP connection: RETR then STOR through this PC (design §12.3).
+        if (!r.sources.empty() && IsFtpPath(r.sources.front()) && IsFtpPath(r.dest_dir)) {
+            const auto src = pulse::fs::ParseFtpPath(r.sources.front());
+            const auto dst = pulse::fs::ParseFtpPath(r.dest_dir);
+            if (src && dst && src->id == dst->id) s += l10n::Get(l10n::StringId::FtpViaThisPc);
+        }
     } else if (r.type == OpType::Rename) {
         s += L" → " + r.new_name;
     } else if (r.type == OpType::BatchRename && r.sources.size() > 1) {
@@ -971,6 +978,10 @@ void TrimUndoHistory(std::deque<UndoEntry>& undo) {
 
 } // namespace
 
+// Task wording for the FTP channel (ops_manager_ftp_transfer.cpp), same text as local tasks.
+const wchar_t* OpVerbText(OpType t) { return OpVerb(t); }
+std::wstring OpDescribe(const OpRequest& r) { return Describe(r); }
+
 // See ops_manager.h.
 std::wstring VerificationFailureText(const VerificationResult& result, HRESULT hr) {
     switch (result.error) {
@@ -1112,7 +1123,7 @@ std::wstring OpsManager::JournalJsonLocked() const {
         if (item.req.sources.empty() && item.req.type != OpType::EmptyRecycle) return;
         // A phone operation is not resumed after a restart: the device may be
         // gone, and a half-done copy is left for the user to look at.
-        if (IsShellTransferRequest(item.req)) return;
+        if (IsShellTransferRequest(item.req) || IsFtpTransferRequest(item.req)) return;
         if (!first) out += L",";
         first = false;
         out += L"\n    {\"seq\":" + JsonString(std::to_wstring(item.seq)) +
@@ -2285,7 +2296,20 @@ void OpsManager::PushUndo(const OpRequest& req, uint64_t task_id,
     e.label = req.undo_label;
     e.task_id = task_id;
     e.recorded_at = UndoClockNow();
-    if (req.type == OpType::RealDelete) e.supported = false;
+    // Local RealDelete is never undoable. FTP RealDelete records ftp-undo payloads in
+    // destinations (parallel to sources) and stays supported while those files exist.
+    if (req.type == OpType::RealDelete) {
+        e.supported = actual_destinations && !actual_destinations->empty() && !req.sources.empty() &&
+            IsFtpPath(req.sources.front());
+        if (e.supported) {
+            for (const auto& payload : *actual_destinations) {
+                if (payload.empty() || GetFileAttributesW(payload.c_str()) == INVALID_FILE_ATTRIBUTES) {
+                    e.supported = false;
+                    break;
+                }
+            }
+        }
+    }
     if (req.type == OpType::RestoreRecycle) return;
     if (req.type == OpType::EmptyRecycle) return;
     std::lock_guard<std::mutex> lock(mutex_);
@@ -2610,12 +2634,39 @@ void OpsManager::QueueHistoryRequestLocked() {
             case OpType::Copy:
             case OpType::CreateFolder:
             case OpType::CreateTextFile:
-                request.type = replay.redo ? OpType::RestoreRecycle : OpType::RecycleDelete;
-                request.sources = {destination};
+                if (IsFtpPath(destination)) {
+                    // Undo create/copy on FTP: delete the produced remote item (no recycle bin).
+                    request.type = replay.redo ? e.type : OpType::RealDelete;
+                    request.sources = {destination};
+                    if (replay.redo) {
+                        request.dest_dir = ParentOf(destination);
+                        request.new_name = FileName(destination);
+                        request.sources.clear();
+                    }
+                } else {
+                    request.type = replay.redo ? OpType::RestoreRecycle : OpType::RecycleDelete;
+                    request.sources = {destination};
+                }
                 break;
             case OpType::RecycleDelete:
                 request.type = replay.redo ? OpType::RecycleDelete : OpType::RestoreRecycle;
                 request.sources = {source};
+                break;
+            case OpType::RealDelete:
+                if (!IsFtpPath(source) || i >= e.destinations.size() || e.destinations[i].empty()) {
+                    history_replay_.reset();
+                    return;
+                }
+                if (replay.redo) {
+                    request.type = OpType::RealDelete;
+                    request.sources = {source};
+                } else {
+                    // STOR the ftp-undo payload back onto the deleted remote path.
+                    request.type = OpType::Copy;
+                    request.sources = {e.destinations[i]};
+                    request.dest_dir = source;
+                    request.collision_policy = CollisionPolicy::Replace;
+                }
                 break;
             default: history_replay_.reset(); return;
             }
@@ -4040,6 +4091,10 @@ void OpsManager::RunShellItemOp(const OpRequest& req, uint64_t task_id) {
 }
 
 void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
+    if (IsFtpTransferRequest(req)) {
+        RunFtpTransfer(req, task_id);
+        return;
+    }
     // A phone's items have no path for Pulse's engine: Explorer's does it.
     if (IsShellTransferRequest(req)) {
         RunShellTransfer(req, task_id);
@@ -6051,6 +6106,11 @@ void OpsManager::RunShellOp(const OpRequest& req, uint64_t task_id) {
         rename_result.error = ERROR_OPERATION_ABORTED;
     }
     if ((req.type == OpType::CreateFolder || req.type == OpType::CreateTextFile ||
+         req.type == OpType::RealDelete) && IsFtpTransferRequest(req)) {
+        RunFtpItemOp(req, task_id);
+        return;
+    }
+    if ((req.type == OpType::CreateFolder || req.type == OpType::CreateTextFile ||
          req.type == OpType::RealDelete) && IsShellTransferRequest(req)) {
         RunShellItemOp(req, task_id);
         return;
@@ -6373,6 +6433,11 @@ void OpsManager::RunShellOp(const OpRequest& req, uint64_t task_id) {
                     st.last_error = last_error;
             }
         });
+        return;
+    }
+
+    if (req.type == OpType::Rename && req.sources.size() == 1 && IsFtpTransferRequest(req)) {
+        RunFtpItemOp(req, task_id);
         return;
     }
 

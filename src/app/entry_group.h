@@ -18,7 +18,7 @@ namespace pulse::app {
 // ThisPc is This PC's fixed grouping (磁盘 / 设备 / 网盘程序入口): never offered
 // in menus and never saved (the prefs only read 0..6).
 // Network is the network page's fixed grouping (已固定 / 网络驱动器 / 局域网设备 /
-// 最近访问, DirEntry::net_group); like ThisPc it is never offered or saved.
+// 最近访问 / FTP 连接, DirEntry::net_group); like ThisPc it is never offered or saved.
 // AiDup is the assistant's 重复文件 list: one group per set of identical
 // files (DirEntry::net_group = its ordinal, change_old_path = its title).
 // Media* are the 媒体文件夹 groups (拍摄月份 / 相机 / 专辑 / 艺术家 / 分辨率档),
@@ -108,7 +108,7 @@ inline constexpr int kFolderGroupRank = -2;
 //             5 large <1G, 6 huge <4G, 7 gigantic.
 // Type ranks: 0 folders, 1 files (files then split by extension).
 // ThisPc ranks: 0 drives, 1 devices (phones), 2 program icons.
-// Network ranks: DirEntry::net_group (1 pinned .. 4 recent).
+// Network ranks: DirEntry::net_group (1 pinned .. 4 recent, 5 FTP connections).
 // Media ranks: -1 folders, MediaGroupMap label index, Unknown() when not known.
 int GroupRank(const fs::DirEntry& e, GroupBy g, const GroupClock& clock);
 

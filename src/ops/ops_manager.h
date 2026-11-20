@@ -11,7 +11,8 @@
 //   CreateFolder /
 //   CreateTextFile-> undo = recycle-delete the created item
 //   RecycleDelete -> undo = restore the original paths from $Recycle.Bin
-//   RealDelete    -> never recorded, not undoable.
+//   RealDelete    -> local: never undoable. FTP: destinations hold ftp-undo
+//                    payloads; undo STOR them back onto sources.
 #pragma once
 #include <windows.h>
 #include "file_lock_owner.h"
@@ -21,6 +22,7 @@
 #include "op_speed_graph.h"
 #include "controlled_transfer.h"
 #include "../common/menu_icon.h"
+#include "../fs/ftp_path.h"
 #include <condition_variable>
 #include <cstdint>
 #include <deque>
@@ -146,6 +148,16 @@ inline bool IsShellTransferRequest(const OpRequest& req) {
     if (IsShellItemId(req.dest_dir)) return true;
     for (const auto& source : req.sources)
         if (IsShellItemId(source)) return true;
+    return false;
+}
+
+const wchar_t* OpVerbText(OpType t);
+std::wstring OpDescribe(const OpRequest& r);
+inline bool IsFtpPath(const std::wstring& p) { return pulse::fs::IsFtpPath(p); }
+inline bool IsFtpTransferRequest(const OpRequest& req) {
+    if (IsFtpPath(req.dest_dir)) return true;
+    for (const auto& source : req.sources)
+        if (IsFtpPath(source)) return true;
     return false;
 }
 
@@ -604,6 +616,9 @@ private:
     // host's IFileOperation does the transfer with progress and cancel.
     void RunShellTransfer(const OpRequest& req, uint64_t task_id);
     void RunShellItemOp(const OpRequest& req, uint64_t task_id);
+    void RunFtpTransfer(const OpRequest& req, uint64_t task_id);
+    void RunFtpItemOp(const OpRequest& req, uint64_t task_id);
+    void CompleteFtpRequest(const OpRequest& req, uint64_t task_id, std::vector<std::wstring> destinations);
     // Completion of a phone operation: re-list its folders (refresh only, no
     // undo step: Pulse cannot put a phone's files back).
     void CompleteShellRequest(const OpRequest& req, uint64_t task_id,

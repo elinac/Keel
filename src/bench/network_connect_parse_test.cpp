@@ -56,12 +56,29 @@ void ParseTests() {
     Expect(L"", K::Invalid, L"", "empty");
 
     const auto user = ParseServerAddress(L"smb://alice:secret@ds920/home");
-    Check(user.kind == K::Share && user.unc == L"\\\\ds920\\home" && user.user == L"alice", "user kept, password dropped");
+    Check(user.kind == K::Share && user.unc == L"\\\\ds920\\home" && user.user == L"alice" && user.password.empty(),
+          "user kept, password dropped");
     const auto ftp = ParseServerAddress(L"ftp://files.example.com/pub");
-    Check(ftp.kind == K::Unsupported && ftp.scheme == L"ftp" && ftp.host == L"files.example.com", "ftp unsupported");
+    Check(ftp.kind == K::Ftp && ftp.scheme == L"ftp" && ftp.host == L"files.example.com" && ftp.unc.empty() &&
+              ftp.port == 21 && ftp.security == pulse::app::FtpSecurity::None && ftp.remote_path == L"pub",
+          "ftp plain");
+    const auto ftps = ParseServerAddress(L"ftps://alice@nas.local:990/photos/2026");
+    Check(ftps.kind == K::Ftp && ftps.scheme == L"ftps" && ftps.host == L"nas.local" && ftps.user == L"alice" &&
+              ftps.port == 990 && ftps.security == pulse::app::FtpSecurity::Implicit &&
+              ftps.remote_path == L"photos/2026" && ftps.unc.empty(),
+          "ftps implicit");
+    const auto ftp_pass = ParseServerAddress(L"ftp://alice:secret@127.0.0.1:2121/");
+    Check(ftp_pass.kind == K::Ftp && ftp_pass.user == L"alice" && ftp_pass.password == L"secret" &&
+              ftp_pass.port == 2121 && ftp_pass.remote_path.empty(),
+          "ftp password ephemeral only");
+    Check(ParseServerAddress(L"sftp://files.example.com/pub").kind == K::Unsupported &&
+              ParseServerAddress(L"sftp://files.example.com/pub").scheme == L"sftp",
+          "sftp still unsupported");
+    Check(ParseServerAddress(L"ftp://host/a/../b").kind == K::Invalid, "ftp rejects dot-dot");
     Check(ParseServerAddress(L"mailto://x").kind == K::Invalid, "unknown scheme is not a server");
 
     Check(pulse::app::IsServerUrlText(L"smb://x/y"), "url text smb");
+    Check(pulse::app::IsServerUrlText(L"ftp://x/y"), "url text ftp");
     Check(pulse::app::IsServerUrlText(L"10.0.0.2\\share"), "url text ipv4");
     Check(!pulse::app::IsServerUrlText(L"\\\\x\\y"), "plain unc handled elsewhere");
     Check(!pulse::app::IsServerUrlText(L"Downloads"), "folder name");

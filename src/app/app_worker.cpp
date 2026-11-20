@@ -7,6 +7,8 @@
 #include "link_resolve.h"
 #include "cloud_roots.h"
 #include "device_registry.h"
+#include "ftp_registry.h"
+#include "../fs/ftp_path.h"
 #include "this_pc_devices.h"
 #include "../common/localization.h"
 #include "../fs/fs_enum.h"
@@ -297,6 +299,19 @@ WorkResult WorkerPool::Process(const WorkItem& item) {
             res.snapshot = nullptr;
             return res;
         }
+    } else if (fs::IsFtpPath(item.path)) {
+        const pulse::net::FtpError error =
+            pulse::app::FtpRegistry::Instance().ListFolder(item.path, *entries, cancelled);
+        if (error == pulse::net::FtpError::Cancelled) {
+            res.cancelled = true;
+            return res;
+        }
+        if (error != pulse::net::FtpError::None) {
+            res.cancelled = cancelled();
+            res.error = !res.cancelled;
+            res.snapshot = nullptr;
+            return res;
+        }
     } else if (fs::IsRecycleViewPath(item.path)) {
         try {
             fs::EnumerateRecycleBin(*entries, &res.recycle_info);
@@ -425,7 +440,7 @@ WorkResult WorkerPool::Process(const WorkItem& item) {
 
     // Read link destinations on this worker before display (including .lnk targets).
     // Not on a phone: reading a .lnk there means copying it off the device.
-    if (!fs::IsRecycleViewPath(item.path) && !fs::IsDevicePath(item.path)) {
+    if (!fs::IsRecycleViewPath(item.path) && !fs::IsDevicePath(item.path) && !fs::IsFtpPath(item.path)) {
         ResolveLinksInPlace(item.path, *entries, [&] {
             std::lock_guard<std::mutex> lock(mutex_);
             const auto it = current_gen_.find(item.request_key);

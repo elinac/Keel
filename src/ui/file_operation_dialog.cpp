@@ -1382,6 +1382,11 @@ private:
     std::wstring Reason() const {
         if (!info_.no_recycle_bin) return {};
         using Reason = PermanentDeleteInfo::NoBinReason;
+        if (info_.no_bin_reason == Reason::Ftp) {
+            std::wstring text = l10n::Get(l10n::StringId::FtpDeleteNoRecycle);
+            while (!text.empty() && text.back() == L' ') text.pop_back();
+            return text;
+        }
         std::wstring text = l10n::Get(info_.no_bin_reason == Reason::Disabled   ? l10n::StringId::RecycleBinOffForDrive
                                       : info_.no_bin_reason == Reason::TooLarge ? l10n::StringId::RecycleBinTooSmallForItem
                                                                                 : l10n::StringId::NetworkLocationsAndRemovableDrivesHaveNoRecycleBin);

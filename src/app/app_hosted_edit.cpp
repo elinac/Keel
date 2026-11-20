@@ -30,6 +30,7 @@
 #include "../common/text_format.h"
 #include "../common/path_utils.h"
 #include "../fs/device_path.h"
+#include "../fs/ftp_path.h"
 #include "../common/diagnostics_exporter.h"
 #include "snapshot_patch.h"
 #include "session.h"
@@ -278,7 +279,9 @@ void ShowAddressEditor(AppState& s) {
             return;
         }
     }
-    const std::wstring shown = ClipboardPath(tab->current_path);
+    std::wstring shown = fs::IsFtpPath(tab->current_path) ? FtpAddressBarText(tab->current_path)
+                                                          : ClipboardPath(tab->current_path);
+    if (shown.empty() && fs::IsFtpPath(tab->current_path)) shown = tab->current_path;
     SendMessageW(s.hwndAddressEdit, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L""));
     SetWindowTextW(s.hwndAddressEdit, shown.empty() ? l10n::Get(l10n::StringId::ThisPc).c_str() : shown.c_str());
     LayoutAddressEditor(s);

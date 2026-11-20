@@ -76,6 +76,7 @@
 #include "../ops/clipboard.h"
 #include "../ipc/ctx_menu_util.h"
 #include "../fs/device_path.h"
+#include "../fs/ftp_path.h"
 #include "device_registry.h"
 #include "shell_registry_watch.h"
 #include "search_refresh_log.h"
@@ -237,7 +238,9 @@ void CreateNewItem(AppState& s, bool folder) {
 
 namespace {
 bool CanCreateHere(const app::Tab* tab) {
-    return tab && !tab->current_path.empty() && !fs::IsVirtualPath(tab->current_path) && !tab->net_readonly &&
+    if (!tab || tab->current_path.empty() || tab->net_readonly) return false;
+    if (fs::IsFtpPath(tab->current_path)) return true;  // FTP folders take new items and pastes
+    return !fs::IsVirtualPath(tab->current_path) &&
         !app::IsUncServerRoot(tab->current_path);  // \\server lists shares, not files
 }
 
@@ -2153,6 +2156,13 @@ void AdaptItemMenu(AppState& s, std::vector<ui::FluentMenuItem>& items, const ap
             else if (!HasCommand(items, app::CmdPinNetwork))  // 最近访问 / 局域网设备 rows, any menu preset
                 verbs.push_back(VerbRow(app::CmdPinNetwork, l10n::Get(l10n::StringId::PinNetwork).c_str(),
                                         ui::command_icons::kGlyphPinNetwork));
+        }
+        if (!SelectedFtpConnectionId(s).empty()) {
+            // FTP 连接 rows: 连接 / 断开 / 编辑 / 移除 (network page, FTP group).
+            verbs.push_back(VerbRow(app::CmdFtpConnect, l10n::Get(l10n::StringId::ConnectButton), L"\xE968"));
+            verbs.push_back(VerbRow(app::CmdFtpDisconnect, l10n::Get(l10n::StringId::FtpDisconnect), L"\xE8CD"));
+            verbs.push_back(VerbRow(app::CmdFtpEdit, l10n::Get(l10n::StringId::FtpEditConnection), L"\xE70F"));
+            verbs.push_back(VerbRow(app::CmdFtpRemove, l10n::Get(l10n::StringId::FtpRemoveConnection), L"\xE74D"));
         }
         if (!SelectedShare(s).empty())
             verbs.push_back(VerbRow(app::CmdMapNetworkDrive, l10n::Get(l10n::StringId::MapNetworkDrive).c_str(), L"\xE8CE"));
