@@ -39,6 +39,9 @@ std::wstring ArchiveStem(const std::wstring& filename);
 ExtractResult ExtractArchive(const std::wstring& archive, const std::wstring& dest_dir,
                               const std::atomic<bool>* cancel,
                               const std::function<void()>* busy = nullptr);
+// Compressed bytes read, as 0–99, on the thread currently inside ExtractArchive.
+// 0 before the packed data starts.
+int ExtractBusyPercent();
 
 // One window's queue. A path already waiting or running is refused.
 struct ExtractQueueItem {

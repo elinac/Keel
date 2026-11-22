@@ -126,6 +126,13 @@ void NotificationToast::Show(HWND owner, std::wstring title, std::wstring messag
     SetTimer(owner, timer, 16, nullptr);
     InvalidateRect(owner, nullptr, FALSE);
 }
+bool NotificationToast::SetSnackText(HWND owner, std::wstring text, std::wstring detail) {
+    if (!visible_ || !snack_) return false;
+    title_ = std::move(text);
+    message_ = std::move(detail);
+    InvalidateRect(owner, nullptr, FALSE);
+    return true;
+}
 void NotificationToast::ShowSnack(HWND owner, SnackIcon icon, std::wstring text, std::wstring detail,
                                   std::vector<SnackAction> actions, std::wstring key, UINT duration_ms) {
     // A capsule that is up steps back into the stack instead of morphing.

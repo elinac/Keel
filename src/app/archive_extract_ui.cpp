@@ -21,6 +21,7 @@ struct ExtractNote {
     bool busy = false;
     bool idle = false;
     bool cancelled = false;
+    int progress = 0;
     app::ExtractError error = app::ExtractError::None;
     std::wstring archive;
     std::wstring output;
@@ -135,6 +136,7 @@ void Worker(WinEx* win) {
             ExtractNote note;
             note.busy = true;
             note.archive = path;
+            note.progress = app::ExtractBusyPercent();
             Post(hwnd, std::move(note));
         };
         const app::ExtractResult result = pre_cancel
@@ -194,12 +196,18 @@ bool AllowedHere(const AppState& s, const fs::DirEntry& entry, const std::wstrin
     return _wcsicmp(fs::NormalizePath(fs::ParentPath(full)).c_str(), fs::NormalizePath(tab->current_path).c_str()) == 0;
 }
 
-void ShowBusy(AppState& s, WinEx& win) {
-    if (win.snack || !win.batch) return;
-    win.snack = true;
-    s.notification_toast.ShowSnack(s.hwnd, ui::SnackIcon::Merge, l10n::Get(l10n::StringId::Extracting),
-        Leaf(win.busy_name),
-        {ui::SnackAction{l10n::Get(l10n::StringId::Cancel), WM_EXTRACT_CANCEL}}, {}, 10 * 60 * 1000);
+void ShowBusy(AppState& s, WinEx& win, int progress) {
+    if (!win.batch) return;
+    wchar_t percent[8];
+    swprintf_s(percent, L"%d%%", progress);
+    const bool inplace = win.snack && s.notification_toast.SetSnackText(
+        s.hwnd, l10n::Get(l10n::StringId::Extracting), percent);
+    if (!inplace) {
+        win.snack = true;
+        s.notification_toast.ShowSnack(s.hwnd, ui::SnackIcon::Merge, l10n::Get(l10n::StringId::Extracting),
+            percent,
+            {ui::SnackAction{l10n::Get(l10n::StringId::Cancel), WM_EXTRACT_CANCEL}}, {}, 10 * 60 * 1000);
+    }
 }
 
 void ShowSummary(AppState& s, WinEx& win) {
@@ -290,7 +298,7 @@ void HandleExtractMessage(AppState& s, UINT message, WPARAM, LPARAM lparam) {
     if (!note || !win) return;
     if (note->busy) {
         win->busy_name = Leaf(note->archive);
-        ShowBusy(s, *win);
+        ShowBusy(s, *win, note->progress);
         return;
     }
     if (note->cancelled) ++win->cancel_n;

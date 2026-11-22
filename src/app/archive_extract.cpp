@@ -14,6 +14,9 @@
 #include <vector>
 
 namespace keel::app {
+thread_local uint64_t t_total = 0;
+thread_local uint64_t t_done = 0;
+thread_local bool t_data = false;
 namespace {
 
 constexpr int kArchiveOk = 0;
@@ -47,6 +50,7 @@ struct ReadApi {
     int (*open_filename_w)(LaArchive*, const wchar_t*, size_t) = nullptr;
     int (*next_header)(LaArchive*, LaEntry**) = nullptr;
     intptr_t (*read_data)(LaArchive*, void*, size_t) = nullptr;
+    int64_t (*filter_bytes)(LaArchive*, int) = nullptr;
     int (*read_free)(LaArchive*) = nullptr;
     const wchar_t* (*pathname_w)(LaEntry*) = nullptr;
     int64_t (*entry_size)(LaEntry*) = nullptr;
@@ -83,6 +87,7 @@ struct ReadApi {
             load(is_encrypted, "archive_entry_is_encrypted") &&
             load(format, "archive_format");
         load(format_name, "archive_format_name");
+        load(filter_bytes, "archive_filter_bytes");
         load(support_filter_all, "archive_read_support_filter_all");
         zip = common && load(support_format_zip, "archive_read_support_format_zip");
         tar = common && load(support_format_tar, "archive_read_support_format_tar");
@@ -102,14 +107,20 @@ bool Cancelled(const std::atomic<bool>* cancel) { return cancel && cancel->load(
 
 thread_local const std::function<void()>* t_busy = nullptr;
 thread_local ULONGLONG t_busy_at = 0;
+thread_local ULONGLONG t_busy_last = 0;
 thread_local bool t_busy_sent = false;
 
 void NoteBusy() {
-    if (!t_busy || t_busy_sent || !*t_busy) return;
-    if (GetTickCount64() - t_busy_at >= 400) {
+    if (!t_busy || !*t_busy) return;
+    const ULONGLONG now = GetTickCount64();
+    if (!t_busy_sent) {
+        if (now - t_busy_at < 400) return;
         t_busy_sent = true;
-        (*t_busy)();
+    } else if (now - t_busy_last < 2000) {
+        return;
     }
+    t_busy_last = now;
+    (*t_busy)();
 }
 
 std::wstring FullPath(const std::wstring& path) {
@@ -335,11 +346,28 @@ bool OpenReader(Reader& reader, const std::wstring& path, Enable enable) {
     return reader.api.open_filename_w(reader.a, path.c_str(), 64 * 1024) == kArchiveOk;
 }
 
+void NoteRead(const ReadApi& api, LaArchive* a) {
+    if (api.filter_bytes && a && t_total) {
+        const int64_t consumed = api.filter_bytes(a, -1);
+        if (consumed > 0) {
+            const uint64_t pos = static_cast<uint64_t>(consumed);
+            // 7z reads its end header first, so the cursor sits on the last
+            // bytes until it rewinds into the packed data.
+            const bool end_header = !t_data && pos + 4096 >= t_total;
+            if (!end_header && pos <= t_total && pos >= t_done) {
+                t_data = true;
+                t_done = pos;
+            }
+        }
+    }
+    NoteBusy();
+}
+
 bool ReadAll(const ReadApi& api, LaArchive* a, HANDLE out, uint64_t& written, const std::atomic<bool>* cancel) {
     unsigned char buffer[64 * 1024];
     for (;;) {
         if (Cancelled(cancel)) return false;
-        NoteBusy();
+        NoteRead(api, a);
         const intptr_t got = api.read_data(a, buffer, sizeof(buffer));
         if (got < 0) return false;
         if (got == 0) return true;
@@ -528,6 +556,7 @@ ExtractResult ExtractLibarchive(ArchiveKind kind, const std::wstring& archive, c
     bool saw_tar = false;
     for (;;) {
         if (Cancelled(cancel)) return Fail(ExtractError::Cancelled, work);
+        NoteRead(api, reader.a);
         LaEntry* header = nullptr;
         const int next = api.next_header(reader.a, &header);
         if (next == kArchiveEof) break;
@@ -702,11 +731,19 @@ std::wstring ArchiveStem(const std::wstring& filename) {
     return name;
 }
 
+int ExtractBusyPercent() {
+    if (!t_total || t_done >= t_total) return t_done ? 99 : 0;
+    return static_cast<int>(t_done * 100 / t_total);
+}
+
 ExtractResult ExtractArchive(const std::wstring& archive, const std::wstring& dest_dir,
                               const std::atomic<bool>* cancel, const std::function<void()>* busy) {
     t_busy = busy;
     t_busy_at = GetTickCount64();
     t_busy_sent = false;
+    t_total = 0;
+    t_done = 0;
+    t_data = false;
     struct Clear { ~Clear() { t_busy = nullptr; } } clear;
     ExtractResult result;
     const ArchiveKind kind = ClassifyArchive(archive);
@@ -725,6 +762,9 @@ ExtractResult ExtractArchive(const std::wstring& archive, const std::wstring& de
         result.error = ExtractError::Io;
         return result;
     }
+    WIN32_FILE_ATTRIBUTE_DATA info{};
+    if (GetFileAttributesExW(archive.c_str(), GetFileExInfoStandard, &info))
+        t_total = static_cast<uint64_t>(info.nFileSizeHigh) << 32 | info.nFileSizeLow;
     ExtractResult wrote;
     if (kind == ArchiveKind::Zip) wrote = ExtractZip(archive, work, cancel);
     else if (kind == ArchiveKind::TarGz) wrote = ExtractTarGz(archive, work, cancel);

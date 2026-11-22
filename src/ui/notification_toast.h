@@ -39,6 +39,9 @@ public:
     // The next ShowSnack replaces the capsule that is up (its plate morphs)
     // instead of stacking over it: the outcome of the work it reported.
     void ReplaceNextSnack() noexcept { replace_next_ = true; }
+    // Changes the words on the capsule that is already up, without replaying
+    // its entrance.
+    bool SetSnackText(HWND owner, std::wstring text, std::wstring detail);
     bool HandleMessage(HWND owner, UINT message, WPARAM wparam, LPARAM lparam);
     void Draw(Compositor& compositor, const Theme& theme, float scale, bool high_contrast);
     // Whether the toast takes input. A dismissed toast still draws its exit
