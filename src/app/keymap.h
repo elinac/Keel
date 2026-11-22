@@ -20,7 +20,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Modifier bits as RegisterHotKey takes them (MOD_ALT / MOD_CONTROL / ...),
 // so the global search hotkey prefs use the same values.
@@ -248,7 +248,7 @@ std::vector<KeyChord> SuggestChords(const Keymap& keymap, KeyAction action, cons
                                     size_t count = 3);
 
 // Chords worth probing: every key in effect, the defaults and the suggestion
-// candidates. Pulse's own global hotkey is left out (it is ours).
+// candidates. Keel's own global hotkey is left out (it is ours).
 std::vector<KeyChord> ProbeCandidates(const Keymap& keymap);
 // RegisterHotKey each chord on the calling thread; returns the ones that
 // fail with ERROR_HOTKEY_ALREADY_REGISTERED. Cheap; run off the UI thread
@@ -256,4 +256,4 @@ std::vector<KeyChord> ProbeCandidates(const Keymap& keymap);
 std::vector<KeyChord> ProbeTakenChords(const std::vector<KeyChord>& chords);
 bool ChineseImeInstalled();
 
-} // namespace pulse::app
+} // namespace keel::app

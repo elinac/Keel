@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <d2d1.h>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace app { struct Tab; }
 
@@ -23,4 +23,4 @@ void UpdateMarqueeFrame(AppState& s);
 void HandleListRowClick(AppState& s, int index, bool ctrl, bool shift);
 void FinishListRowClick(AppState& s);
 void CommitListRowClick(AppState& s, int index, bool ctrl, bool shift);
-} // namespace pulse
+} // namespace keel

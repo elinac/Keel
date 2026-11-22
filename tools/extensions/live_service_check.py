@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pulse", type=Path, default=ROOT / "build-extensions/pulse.exe")
+    parser.add_argument("--keel", type=Path, default=ROOT / "build-extensions/keel.exe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.absolute()
@@ -37,11 +37,11 @@ def main():
                               "primaryCommand": "details", "titleTone": "accent"}}
             path = profile / "manifest.json"
             path.write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
-            env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PULSE_")}
-            env.update(LOCALAPPDATA=str(profile / "local-app-data"), PULSE_TEST_DATA_DIR=str(profile),
-                       PULSE_TEST_EXTENSION_CAPTURE=str(profile / "capture"))
+            env = {key: value for key, value in os.environ.items() if not key.upper().startswith("KEEL_")}
+            env.update(LOCALAPPDATA=str(profile / "local-app-data"), KEEL_TEST_DATA_DIR=str(profile),
+                       KEEL_TEST_EXTENSION_CAPTURE=str(profile / "capture"))
             with (profile / "process.log").open("wb") as log:
-                process = subprocess.Popen([str(args.pulse.absolute()), "--test-instance", "--extension-manifest",
+                process = subprocess.Popen([str(args.keel.absolute()), "--test-instance", "--extension-manifest",
                                            str(path), str(profile / "files")], env=env, stdout=log, stderr=subprocess.STDOUT)
                 try:
                     code = process.wait(timeout=120)

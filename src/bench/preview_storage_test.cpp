@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <memory>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct PreviewBufferLifetimeTest {
     static size_t Bytes(const std::wstring& s) {
         return s.capacity()>std::wstring{}.capacity()?(s.capacity()+1)*sizeof(wchar_t):0;
@@ -46,20 +46,20 @@ struct PreviewBufferLifetimeTest {
     static bool Run() {
         bool ok=true;
         TableView table;TreeView tree;MarkdownView md;ArchivePreview archive;
-        std::wstring t=L"PULSETBL\t1\nS\tcsv\tCSV\t20\t5000\t0\tcomma\t0\nX\tsource\n";
+        std::wstring t=L"KEELTBL\t1\nS\tcsv\tCSV\t20\t5000\t0\tcomma\t0\nX\tsource\n";
         for(int r=0;r<5000;++r){t+=L"R";for(int c=0;c<20;++c)t+=L"\t"+std::wstring(32,L'v');t+=L'\n';}
         ok &= Check("table5000x20",table,[&](const auto& p){return table.SetPayload(p);},std::move(t));
-        std::wstring m=L"PULSEMD\t1\nS\tsource\n";
+        std::wstring m=L"KEELMD\t1\nS\tsource\n";
         for(int i=0;i<10000;++i)m+=L"B\tp\t\t0\t0\t\t"+std::wstring(256,L'm')+L"\t\n";
         ok &= Check("markdown10000",md,[&](const auto& p){return md.SetPayload(p,L"fixture.md");},std::move(m));
-        std::wstring tr=L"PULSETREE\t1\nH\tjson\t0\t0\t\t0\t0\nN\t0\ta\t\t\t10000\t\nX\tjson raw\n";
+        std::wstring tr=L"KEELTREE\t1\nH\tjson\t0\t0\t\t0\t0\nN\t0\ta\t\t\t10000\t\nX\tjson raw\n";
         for(int i=0;i<10000;++i)tr+=L"N\t1\ts\t\t"+std::wstring(32,L'v')+L"\t0\t\n";
         ok &= Check("tree10000",tree,[&](const auto& p){return tree.SetPayload(p);},std::move(tr));
-        std::wstring a=L"PULSEARC\t1\tZIP\t0\t0\n";
+        std::wstring a=L"KEELARC\t1\tZIP\t0\t0\n";
         for(int i=0;i<20000;++i)a+=L"0\tf\t0\t0\t-\tf"+std::to_wstring(i)+L".txt\n";
         ok &= Check("archive20000",archive,[&](const auto& p){return archive.SetPayload(p,L"fixture.zip",0);},std::move(a));
         return ok;
     }
 };
 }
-int main(){return pulse::ui::PreviewBufferLifetimeTest::Run()?0:1;}
+int main(){return keel::ui::PreviewBufferLifetimeTest::Run()?0:1;}

@@ -1,6 +1,6 @@
 #pragma once
 #include "single_instance_coordinator.h"
-namespace pulse {
+namespace keel {
 struct AppState;
 // Invalid requested fixtures fail closed before normal singleton discovery.
 bool PrepareHotEntryProbe(AppState& state);

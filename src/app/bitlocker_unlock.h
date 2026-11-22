@@ -4,7 +4,7 @@
 #include <windows.h>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct BitLockerUnlockResult {
     std::wstring root;      // "W:\"
@@ -24,4 +24,4 @@ inline bool StartBitLockerUnlock(HWND hwnd, UINT msg, const std::wstring& root) 
     return StartBitLockerUnlock(hwnd, hwnd, msg, root);
 }
 
-} // namespace pulse::app
+} // namespace keel::app

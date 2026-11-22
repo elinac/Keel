@@ -14,7 +14,7 @@ std::set<DWORD> Children() {
     if (Process32FirstW(snapshot, &entry))
         do {
             if (entry.th32ParentProcessID == GetCurrentProcessId() &&
-                _wcsicmp(entry.szExeFile, L"pulse_shell.exe") == 0)
+                _wcsicmp(entry.szExeFile, L"keel_shell.exe") == 0)
                 children.insert(entry.th32ProcessID);
         } while (Process32NextW(snapshot, &entry));
     CloseHandle(snapshot);
@@ -48,14 +48,14 @@ class FakeMenu final : public IContextMenu {
 };
 bool VerifyFakeInvoke() {
     FakeMenu menu;
-    pulse::shell::CtxHandlerSlot slot;
+    keel::shell::CtxHandlerSlot slot;
     slot.menu = &menu;
     slot.id_first = 100;
     slot.id_last = 200;
-    pulse::shell::CtxItemOut item;
+    keel::shell::CtxItemOut item;
     item.id = 107;
-    std::vector<pulse::shell::CtxItemOut> items{item};
-    using pulse::shell::InvokeIsolatedStartPinItem;
+    std::vector<keel::shell::CtxItemOut> items{item};
+    using keel::shell::InvokeIsolatedStartPinItem;
     if (InvokeIsolatedStartPinItem(slot, items, nullptr, 107) != E_ACCESSDENIED || menu.offset != 7 ||
         menu.calls != 1)
         return false;
@@ -79,15 +79,15 @@ int wmain(int argc, wchar_t **argv) {
     bool fake_pass = VerifyFakeInvoke();
     std::printf("[%s] fake invoke offset, HRESULT and invalid IDs\n", fake_pass ? "PASS" : "FAIL");
     int failed = fake_pass ? 0 : 1;
-    pulse::shell::IsolatedStartPinSession::Prewarm();
+    keel::shell::IsolatedStartPinSession::Prewarm();
     std::set<DWORD> previous = Children();
     bool prewarmed = previous.size() == 1;
     std::printf("[%s] prewarm launches one idle child\n", prewarmed ? "PASS" : "FAIL");
     if (!prewarmed)
         ++failed;
     for (int i = 0; i < 3; ++i) {
-        pulse::shell::IsolatedStartPinSession session;
-        std::vector<pulse::shell::CtxItemOut> items;
+        keel::shell::IsolatedStartPinSession session;
+        std::vector<keel::shell::CtxItemOut> items;
         HRESULT hr = session.Query({argv[1]}, nullptr, 1, 0x7fff, CMF_NORMAL, nullptr, items);
         bool has_pin = false;
         for (const auto& item : items)
@@ -117,8 +117,8 @@ int wmain(int argc, wchar_t **argv) {
     if (!cancel)
         ++failed;
     else {
-        pulse::shell::IsolatedStartPinSession session;
-        std::vector<pulse::shell::CtxItemOut> items;
+        keel::shell::IsolatedStartPinSession session;
+        std::vector<keel::shell::CtxItemOut> items;
         HRESULT hr = session.Query({argv[1]}, nullptr, 1, 0x7fff, CMF_NORMAL, cancel, items);
         bool pass = hr == HRESULT_FROM_WIN32(ERROR_CANCELLED);
         std::printf("[%s] pre-cancel\n", pass ? "PASS" : "FAIL");
@@ -127,8 +127,8 @@ int wmain(int argc, wchar_t **argv) {
         CloseHandle(cancel);
     }
     {
-        pulse::shell::IsolatedStartPinSession first, second;
-        std::vector<pulse::shell::CtxItemOut> items;
+        keel::shell::IsolatedStartPinSession first, second;
+        std::vector<keel::shell::CtxItemOut> items;
         HRESULT one = first.Query({argv[1]}, nullptr, 1, 0x7fff, CMF_NORMAL, nullptr, items);
         HRESULT two = second.Query({argv[1]}, nullptr, 1, 0x7fff, CMF_NORMAL, nullptr, items);
         bool independent = SUCCEEDED(one) && SUCCEEDED(two) && Children().size() == 2;
@@ -153,8 +153,8 @@ int wmain(int argc, wchar_t **argv) {
             WaitForSingleObject(child, 5000);
             CloseHandle(child);
         }
-        pulse::shell::IsolatedStartPinSession recovered;
-        std::vector<pulse::shell::CtxItemOut> items;
+        keel::shell::IsolatedStartPinSession recovered;
+        std::vector<keel::shell::CtxItemOut> items;
         HRESULT hr = recovered.Query({argv[1]}, nullptr, 1, 0x7fff, CMF_NORMAL, nullptr, items);
         bool replaced = SUCCEEDED(hr) && Children().size() == 1 && Children() != pooled;
         std::printf("[%s] dead pooled child replaced\n", replaced ? "PASS" : "FAIL");
@@ -190,8 +190,8 @@ int wmain(int argc, wchar_t **argv) {
                 Sleep(100);
                 SetEvent(inflight_cancel);
             });
-            pulse::shell::IsolatedStartPinSession session;
-            std::vector<pulse::shell::CtxItemOut> items;
+            keel::shell::IsolatedStartPinSession session;
+            std::vector<keel::shell::CtxItemOut> items;
             HRESULT hr = session.Query({argv[1]}, nullptr, 1, 0x7fff, CMF_NORMAL, inflight_cancel, items);
             signal.join();
             cancelled = hr == HRESULT_FROM_WIN32(ERROR_CANCELLED) && Children().empty();
@@ -205,8 +205,8 @@ int wmain(int argc, wchar_t **argv) {
         std::printf("[%s] in-flight cancel destroys paused test child\n", cancelled ? "PASS" : "FAIL");
         if (!cancelled)
             ++failed;
-        pulse::shell::IsolatedStartPinSession recovered;
-        std::vector<pulse::shell::CtxItemOut> items;
+        keel::shell::IsolatedStartPinSession recovered;
+        std::vector<keel::shell::CtxItemOut> items;
         HRESULT hr = recovered.Query({argv[1]}, nullptr, 1, 0x7fff, CMF_NORMAL, nullptr, items);
         bool pass = SUCCEEDED(hr) && Children().size() == 1 && Children() != pooled;
         std::printf("[%s] cancelled child never reused\n", pass ? "PASS" : "FAIL");

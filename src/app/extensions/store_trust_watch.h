@@ -6,7 +6,7 @@
 #include <string>
 #include <thread>
 #include <vector>
-namespace pulse::extensions {
+namespace keel::extensions {
 struct StoreTrustSnapshot { std::string manifest, signature; };
 struct StoreTrustUpdate {
     uint64_t generation = 0;

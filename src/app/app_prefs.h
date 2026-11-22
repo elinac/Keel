@@ -12,7 +12,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Remembered folder-picker entry points (AppPrefs::picker_folders).
 inline constexpr size_t kPickerFolderLimit = 32;
@@ -21,12 +21,12 @@ struct AppPrefs {
     bool persist = true;
     bool launch_on_startup = false;
     bool keep_running_on_close = false;
-    // notify_icon_mode: the notification-area icon while closing keeps Pulse
+    // notify_icon_mode: the notification-area icon while closing keeps Keel
     // running: 0 always, 1 only while the window is closed to it, 2 never
     // (a second launch brings the window back; #57).
     int notify_icon_mode = 0;
-    bool open_folders_in_pulse = false;
-    int open_pulse_icon = 0;
+    bool open_folders_in_keel = false;
+    int open_keel_icon = 0;
     int open_this_pc = 0;
     int open_win_e = 0;
     int new_window_shows = 2;
@@ -43,15 +43,16 @@ struct AppPrefs {
     // before it existed keep it unselected (no false "changed" warning).
     bool integration_recycle_bin = true;
     bool integration_configured = false; // runtime: new-format preferences were loaded
-    bool integration_residual = false; // runtime: some association still belongs to Pulse
+    bool integration_residual = false; // runtime: some association still belongs to Keel
     bool integration_incomplete = false;
-    std::wstring integration_other_exe; // runtime: another Pulse copy owns the associations
+    std::wstring integration_other_exe; // runtime: another Keel copy owns the associations
     bool take_over_explorer_windows = false; // experimental choice; runtime is gated by integration_enabled
     // Legacy compatibility toggle: enables the same supplemental observer as
     // take_over_explorer_windows. Direct Directory/Drive verbs remain enabled.
     bool integration_folders_compat = false;
-    bool shell_tag_menu = false;    // File Explorer "Pulse tags" submenu (shell_tag_menu.cpp syncs HKCU)   // registry is the source of truth (not in app.json)
+    bool shell_tag_menu = false;    // File Explorer "Keel tags" submenu (shell_tag_menu.cpp syncs HKCU)   // registry is the source of truth (not in app.json)
     bool verify_copies = false;
+    bool fast_recycle = true;
     bool show_status_performance = false;
     bool show_pinned_tab_names = true;
     // Details list presentation.
@@ -104,7 +105,7 @@ struct AppPrefs {
     uint32_t details_columns = ui::kDetailsColumnsDefault;
     // Their left-to-right order, dragged in the column header.
     ui::DetailsColumnOrder details_column_order = ui::kDetailsColumnOrderDefault;
-    // Where Pulse opens. home_folder is the default location; empty means This PC.
+    // Where Keel opens. home_folder is the default location; empty means This PC.
     // startup_open: 0 restore the last tabs, 1 open the default location.
     // new_tab_open: 0 the current folder, 1 the default location.
     int startup_open = 0;
@@ -145,7 +146,7 @@ struct AppPrefs {
     bool global_search_double_ctrl = true;
     int global_search_double_ctrl_ms = 300; // longest gap between the taps: 200 / 300 / 400
     bool dialog_jump_bar = true;             // jump bar under other programs' Open / Save dialogs
-    bool dialog_jump_auto = false;           // a new dialog goes to the current Pulse folder once
+    bool dialog_jump_auto = false;           // a new dialog goes to the current Keel folder once
     bool jump_history = true;                // frequent places first (jump_history.tsv)
     bool global_search_apps = true;          // Start menu programs in quick search results
     bool show_hidden_files = false;
@@ -249,7 +250,7 @@ struct AppPrefs {
     std::vector<std::wstring> recent_tags;
     // Extension package ids whose generated files publish without asking each time.
     std::vector<std::wstring> extension_publish_trusted;
-    // Pulse's folder picker, per entry point (#58-9): one "key|folder" line
+    // Keel's folder picker, per entry point (#58-9): one "key|folder" line
     // each, newest first, so the tray, duplicate scan, quick access... each
     // open where they were last used instead of overwriting one another.
     std::vector<std::wstring> picker_folders;
@@ -290,7 +291,7 @@ struct AppPrefs {
 
     // HKCU "File Explorer" launch verb used by Win+E and the taskbar Explorer
     // pin ({52205fd8-...}\shell\opennewwindow). Original values are kept by
-    // shell_integration_registry and restored only while Pulse still owns them.
+    // shell_integration_registry and restored only while Keel still owns them.
     bool ReadWinE() const;
     bool ApplyWinE(bool on);
 
@@ -299,8 +300,8 @@ struct AppPrefs {
 
     // Closing the last window hides it to the tray instead of exiting. Only
     // "keep running after close" decides this: features that need a running
-    // Pulse (global search, Explorer window takeover) work while it runs and
-    // stop with it, so turning the switch off really ends Pulse on close.
+    // Keel (global search, Explorer window takeover) work while it runs and
+    // stop with it, so turning the switch off really ends Keel on close.
     bool KeepsRunningInBackground() const {
         return keep_running_on_close;
     }
@@ -352,4 +353,4 @@ int NormalizeUiFontScale(int percent) noexcept;
 // interface fonts still fit (112% -> at least 32, 125% -> at least 35).
 int EffectiveRowHeightDip(int list_row_height, int ui_font_scale) noexcept;
 
-} // namespace pulse::app
+} // namespace keel::app

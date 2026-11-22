@@ -1,6 +1,6 @@
 # 声明式包开发签名
 
-签名使用 Windows CNG 的 RSA PKCS#1 v1.5 / SHA-256（RSA 2048–4096 位），覆盖固定域与格式前缀 `Pulse.Extension.Manifest.Signature\0v1\0` 加上原始 manifest 字节。JSON 空白变化也会使签名失效；没有重新序列化或自创密码算法。参考微软 [BCryptImportKeyPair](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptimportkeypair) 和 [BCryptVerifySignature](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptverifysignature)。
+签名使用 Windows CNG 的 RSA PKCS#1 v1.5 / SHA-256（RSA 2048–4096 位），覆盖固定域与格式前缀 `Keel.Extension.Manifest.Signature\0v1\0` 加上原始 manifest 字节。JSON 空白变化也会使签名失效；没有重新序列化或自创密码算法。参考微软 [BCryptImportKeyPair](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptimportkeypair) 和 [BCryptVerifySignature](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptverifysignature)。
 
 这是本地开发者身份固定与完整性验证，不是证书链、市场审核、撤销服务、时间戳或生产分发系统。签名不授予任何 capability/resource 权限；升级增加权限仍需独立显式接受。私钥由作者明确提供，工具不生成或信任用户长期密钥。测试仅在临时目录或内存生成临时密钥。
 
@@ -21,11 +21,11 @@
 
 ```powershell
 python tools/extensions/package_signing.py sign manifest.json --private-key author-private.cng --output manifest.sig.json
-python tools/extensions/package_signing.py trust --store C:\Test\PulseStore --public-key author-public.cng --fingerprint <已核对的SHA256> --require-signed
-python tools/extensions/package_signing.py verify manifest.json --signature manifest.sig.json --policy C:\Test\PulseStore\signature-policy.json
-python tools/extensions/pulse_ext.py pack manifest.json --output package.zip
-python tools/extensions/pulse_ext.py verify package.zip --signature manifest.sig.json --policy C:\Test\PulseStore\signature-policy.json
-python tools/extensions/pulse_ext.py install package.zip --store C:\Test\PulseStore --signature manifest.sig.json
+python tools/extensions/package_signing.py trust --store C:\Test\KeelStore --public-key author-public.cng --fingerprint <已核对的SHA256> --require-signed
+python tools/extensions/package_signing.py verify manifest.json --signature manifest.sig.json --policy C:\Test\KeelStore\signature-policy.json
+python tools/extensions/keel_ext.py pack manifest.json --output package.zip
+python tools/extensions/keel_ext.py verify package.zip --signature manifest.sig.json --policy C:\Test\KeelStore\signature-policy.json
+python tools/extensions/keel_ext.py install package.zip --store C:\Test\KeelStore --signature manifest.sig.json
 ```
 
 签名是 ZIP 外独立文件，现有 ZIP 两文件格式保持兼容。pack 保留原始 manifest 字节。签名验证身份不自动启用包、不运行包，也不跳过原生 manifest 校验。新增权限的升级仍会要求 `--accept-capabilities`；签名不替代这项决定。
@@ -35,8 +35,8 @@ python tools/extensions/pulse_ext.py install package.zip --store C:\Test\PulseSt
 先独立核对新公钥指纹，用 `trust` 加入新公钥，再验签新版本。旧公钥在过渡期仍可信；确认新版本可用后，显式撤销旧指纹：
 
 ```powershell
-python tools/extensions/package_signing.py trust --store C:\Test\PulseStore --public-key new-author-public.cng --fingerprint <新公钥的64位小写十六进制SHA256>
-python tools/extensions/package_signing.py untrust --store C:\Test\PulseStore --fingerprint <旧公钥的64位小写十六进制SHA256>
+python tools/extensions/package_signing.py trust --store C:\Test\KeelStore --public-key new-author-public.cng --fingerprint <新公钥的64位小写十六进制SHA256>
+python tools/extensions/package_signing.py untrust --store C:\Test\KeelStore --fingerprint <旧公钥的64位小写十六进制SHA256>
 ```
 
 两条命令均持有跨进程存储锁，并用同目录临时文件原子替换策略。`trust` 不带 `--require-signed` 时也保留已有 `requireSigned=true`；该开关只能强化策略。`untrust` 严格校验现有策略和指纹，只删除指定公钥，保留其他公钥与签名要求；未知指纹、非法指纹、策略损坏或存储忙时报错，不改写策略。撤销最后一个公钥也不放宽签名要求，因此 requireSigned 存储会拒绝所有包，直到显式加入可信公钥。
@@ -63,7 +63,7 @@ python tools/extensions/package_signing.py untrust --store C:\Test\PulseStore --
 
 ## 安装前审阅及中断恢复
 
-`pulse_ext verify` 返回 authorizationReview，列出包名、全部命令能力、资源权限、工作流数量及文件操作仍需原生确认的提示；signature 单独返回 signed/trusted/publisher，不把 ZIP 完整性当作来源信任。grantsAuthority 永远为false：审阅/验签本身不启用、不授权、不执行。workflow.run 的提示是保守声明；实际是否出现文件确认取决于其步骤。
+`keel_ext verify` 返回 authorizationReview，列出包名、全部命令能力、资源权限、工作流数量及文件操作仍需原生确认的提示；signature 单独返回 signed/trusted/publisher，不把 ZIP 完整性当作来源信任。grantsAuthority 永远为false：审阅/验签本身不启用、不授权、不执行。workflow.run 的提示是保守声明；实际是否出现文件确认取决于其步骤。
 
 签名存储定向故障测试已覆盖签名落盘前中断、registry切换前中断：原已验证activeRevision保持不变，重试后可切换并回退。日志 platform-signing-python-02.log（6项）。这不是真实断电或文件系统硬件持久性测试。残留不可变版本不会自动激活；修复原因后重试同一包，不能手工把registry指向未经验证内容。
 
@@ -84,7 +84,7 @@ store 模式每个活动窗口有消费定时器，共享唯一后台观察器�
 真实双窗口验收协调脚本为：
 
 ```powershell
-python tools/extensions/live_trust_revocation_check.py --pulse build-extensions/pulse.exe --output bench_data/store-trust-live-01
+python tools/extensions/live_trust_revocation_check.py --keel build-extensions/keel.exe --output bench_data/store-trust-live-01
 ```
 
 脚本只使用新建隔离目录和内存临时私钥；由宿主 probe 握手触发真实 `untrust`/`trust` CLI，再校验关闭首窗口后仍撤权、未撤包命令实际执行、恢复策略不复活及下一进程重新验签。第08轮真实双窗口及重启21项检查全部通过，原生22项通过；Python语法检查不代替这些验收。`untrust` 现有 `reloadRequired` 字段继续表示重新获得授权需重新加载，不是在线 PKI 或即时撤销完成凭据。
@@ -93,4 +93,4 @@ python tools/extensions/live_trust_revocation_check.py --pulse build-extensions/
 
 真实双窗口store-trust-host-20261104-05/06/07各21项脚本检查通过，包括首窗关闭后剩余窗口实际撤权、未受影响包执行、恢复pin不复活和下一进程重验。第05轮五张应用内截图已逐张检查。此前02–04重启退出访问冲突不能被重跑通过抵消：低扰动重复启动在第8次复现，堆栈已符号化为SeedShellVerbCache→EnumerateStaticVerbs→l10n::Get，宿主缓存后台线程跨退出的修复与最终验证另行记录。
 
-退出缺陷最终修复：PrefetchStaticVerbs、SeedShellVerbCache与SeedCtxLayout的后台任务改为受管线程；停止监测时取消后续阶段并等待当前任务结束，最后窗口与主入口提前返回均显式收尾。不能中断的Shell/图标调用仍受既有最后窗口退出看门狗限制，不能把本地测试称为慢网络图标的正常关闭保证。pulse_shell_cache_readers_test实际4项通过；修复后store-trust-host-20261104-08全部21项通过，store-trust-restart-stress-20261104-02连续20次真实重启各6项通过（含真实窗口销毁完成）、退出0、store摘要不变。原崩溃报告、低扰动堆栈及符号化结果保留。
+退出缺陷最终修复：PrefetchStaticVerbs、SeedShellVerbCache与SeedCtxLayout的后台任务改为受管线程；停止监测时取消后续阶段并等待当前任务结束，最后窗口与主入口提前返回均显式收尾。不能中断的Shell/图标调用仍受既有最后窗口退出看门狗限制，不能把本地测试称为慢网络图标的正常关闭保证。keel_shell_cache_readers_test实际4项通过；修复后store-trust-host-20261104-08全部21项通过，store-trust-restart-stress-20261104-02连续20次真实重启各6项通过（含真实窗口销毁完成）、退出0、store摘要不变。原崩溃报告、低扰动堆栈及符号化结果保留。

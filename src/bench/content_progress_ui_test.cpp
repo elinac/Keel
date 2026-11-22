@@ -14,7 +14,7 @@
 #include "drag_reference_probe.inc"
 
 int RunContentProgressUiTest(int argc, char** argv) {
-    using namespace pulse;
+    using namespace keel;
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
     l10n::Initialize(GetModuleHandleW(nullptr),L"zh-CN");
     int failures=0;
@@ -25,7 +25,7 @@ int RunContentProgressUiTest(int argc, char** argv) {
     auto state=std::make_unique<AppState>(); auto& s=*state;
     s.isolatedTest=true; s.appPrefs.persist=false; s.searchHistory.persist=false;
     WNDCLASSW wc{}; wc.hInstance=GetModuleHandleW(nullptr); wc.lpfnWndProc=DefWindowProcW;
-    wc.lpszClassName=L"PulseContentProgressFixture"; RegisterClassW(&wc);
+    wc.lpszClassName=L"KeelContentProgressFixture"; RegisterClassW(&wc);
     s.hwnd=CreateWindowExW(0,wc.lpszClassName,L"",WS_OVERLAPPEDWINDOW,0,0,1100,720,nullptr,nullptr,wc.hInstance,nullptr);
     if(!s.hwnd || !s.compositor.Init(s.hwnd)) return 2;
     s.renderer.SetCompositor(&s.compositor);
@@ -42,9 +42,9 @@ int RunContentProgressUiTest(int argc, char** argv) {
     };
     s.window_tabs.EnsureDefault(); s.pane=s.window_tabs.Active()->FocusedPane();
     auto* tab=ActiveTab(s);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_TITLE_LAYOUT", nullptr, 0)) return RunTitleLayoutProbe(s);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_PANE_LAYOUT", nullptr, 0)) return RunPaneLayoutProbe(s);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_OPERATION_FLIGHT", nullptr, 0)) return RunOperationFlightProbe(s);
+    if (GetEnvironmentVariableW(L"KEEL_TEST_TITLE_LAYOUT", nullptr, 0)) return RunTitleLayoutProbe(s);
+    if (GetEnvironmentVariableW(L"KEEL_TEST_PANE_LAYOUT", nullptr, 0)) return RunPaneLayoutProbe(s);
+    if (GetEnvironmentVariableW(L"KEEL_TEST_OPERATION_FLIGHT", nullptr, 0)) return RunOperationFlightProbe(s);
     if (argc > 1 && std::string_view(argv[1]) == "--history-reference-only") return RunHistoryReferenceProbe(s);
     if (argc > 1 && std::string_view(argv[1]) == "--drag-reference-only") {
         return RunDragReferenceProbe(s);
@@ -105,7 +105,7 @@ int RunContentProgressUiTest(int argc, char** argv) {
         check(tab->EntryCount()==1 && !tab->banner_title.empty(),"network failure preserves local hits and displays incomplete status");
         app::SavedSearch saved; saved.name=L"fixture saved"; saved.query=L"fixture"; saved.root=L"C:\\Fixture";
         check(s.savedSearches.Add(saved),"saved filename query fixture is in memory only");
-        tab->current_path=L"pulse:saved-search:0";
+        tab->current_path=L"keel:saved-search:0";
         tab->search_total=2200; tab->search_next_offset=2048;
         tab->search_loading_more=false; tab->search_content_stopped=false; tab->search_awaiting_content=false;
         tab->loading=false; tab->search_session_id=9911;
@@ -523,6 +523,6 @@ int RunContentProgressUiTest(int argc, char** argv) {
     CoUninitialize(); return failures ? 1:0;
 }
 
-#ifndef PULSE_PROGRESS_UI_EMBEDDED
+#ifndef KEEL_PROGRESS_UI_EMBEDDED
 int main(int argc, char** argv) { return RunContentProgressUiTest(argc, argv); }
 #endif

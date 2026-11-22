@@ -1,6 +1,6 @@
 #pragma once
 
-// Pulse's own open dialog: a modal window that replaces IFileOpenDialog for
+// Keel's own open dialog: a modal window that replaces IFileOpenDialog for
 // folders, pictures and files. It hosts the main window's renderer in embedded
 // mode, so the address row, sidebar and file list are the same code as the
 // main UI; only the title strip and the footer are the picker's own.
@@ -17,8 +17,8 @@
 #include <string>
 #include <vector>
 
-namespace pulse { class PickerOwnerGuard; }
-namespace pulse::ui {
+namespace keel { class PickerOwnerGuard; }
+namespace keel::ui {
 
 // A sidebar row: a known folder or a place the caller
 // added (IFileDialog::AddPlace).
@@ -94,7 +94,7 @@ struct FolderPickerSpec {
     bool explicit_details_columns = false;
     std::vector<PickerPlace> bottom_places;
     std::vector<PickerPlace> places;      // extra quick-access rows, shown first
-    pulse::PickerOwnerGuard* owner_guard = nullptr; // borrowed through Show; acquired once by caller or detailed entry
+    keel::PickerOwnerGuard* owner_guard = nullptr; // borrowed through Show; acquired once by caller or detailed entry
     // Without a guarded owner: a window (typically another process's, whose
     // own guard keeps the modality) that only owns and places the dialog: its
     // z-order, monitor/DPI and centring. Never enabled, disabled or observed.
@@ -113,11 +113,11 @@ struct FolderPickerSpec {
     // Optional embedded-provider hooks, invoked on this window's Show thread.
     // Defaults preserve the ordinary standalone picker path.
     HINSTANCE module_instance = nullptr;
-    bool pulse_painted_plain_child = false; // Strict opt-in presentation; preserves Pulse text rendering.
+    bool keel_painted_plain_child = false; // Strict opt-in presentation; preserves Keel text rendering.
     // Internal C++ hook; the C ABI adapter owns copies and restores caller context.
     // Snapshot notifications update query state even before external events begin.
     std::function<HRESULT(HWND, PickerDialogEvent, const PickerDialogSnapshot&, const std::wstring&)> on_dialog_event;
-    // Response: 0=Pulse prompt, 1=accept subject to revalidation, 2=refuse.
+    // Response: 0=Keel prompt, 1=accept subject to revalidation, 2=refuse.
     std::function<HRESULT(HWND, const PickerDialogSnapshot&, const std::wstring&, uint32_t&)> on_overwrite;
     std::function<HRESULT(HWND, const PickerDialogSnapshot&, const std::wstring&, uint32_t&)> on_share_violation;
     std::function<void(HWND, const std::wstring&, HRESULT)> on_navigation_complete;
@@ -150,4 +150,4 @@ bool ShowFilePicker(HWND owner, const FolderPickerSpec& spec, bool dark,
 bool ShowFolderPicker(HWND owner, const FolderPickerSpec& spec, bool dark,
                       D2D1_COLOR_F accent, std::wstring& path);
 
-} // namespace pulse::ui
+} // namespace keel::ui

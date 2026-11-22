@@ -11,7 +11,7 @@
 #include <cwctype>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 bool IsWallPicture(const std::wstring& name, bool is_dir) {
     if (is_dir) return false;
@@ -382,4 +382,4 @@ void WallAspects::Run() {
     if (background) SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END);
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

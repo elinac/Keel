@@ -1,6 +1,6 @@
 # 逐模块审查修复与实测记录（2026-10-05）
 
-依据：`%USERPROFILE%\Downloads\Pulse逐模块代码审查-2026-10-05.md`。
+依据：`%USERPROFILE%\Downloads\Keel逐模块代码审查-2026-10-05.md`。
 实施目录：`build/quicklook_wt`；构建目录：`build/quicklook_build`。
 保留此前已经恢复的主界面复用版打开对话框，以及共用输入控件修复。
 
@@ -31,18 +31,18 @@ M02-004 在当前代码中已修复，本轮实际运行验证，没有重复修
 
 | 测试 | 结果 |
 | --- | --- |
-| pulse_common_persistence_test | 37 PASS，退出 0 |
-| pulse_saved_search_test | 15 PASS，退出 0 |
-| pulse_audit_persistence_test | 16 PASS，退出 0 |
-| pulse_diagnostics_retention_test | 16 PASS，退出 0 |
-| pulse_localization_test | 77 PASS，退出 0 |
-| pulse_fs_audit_test | 55 PASS，退出 0 |
-| pulse_enum_benchmark_test | 5 PASS，退出 0 |
-| pulse_net_cache_audit_test | 30 PASS，退出 0 |
-| pulse_app_controllers_test --context-menu-prefs | 7 PASS，退出 0 |
-| pulse_file_picker_model_test | 60 PASS，退出 0 |
-| pulse.exe --picker-dialog-test --input-surfaces | 9 PASS，退出 0 |
-| pulse.exe --picker-operations-test | 19 PASS，退出 0 |
+| keel_common_persistence_test | 37 PASS，退出 0 |
+| keel_saved_search_test | 15 PASS，退出 0 |
+| keel_audit_persistence_test | 16 PASS，退出 0 |
+| keel_diagnostics_retention_test | 16 PASS，退出 0 |
+| keel_localization_test | 77 PASS，退出 0 |
+| keel_fs_audit_test | 55 PASS，退出 0 |
+| keel_enum_benchmark_test | 5 PASS，退出 0 |
+| keel_net_cache_audit_test | 30 PASS，退出 0 |
+| keel_app_controllers_test --context-menu-prefs | 7 PASS，退出 0 |
+| keel_file_picker_model_test | 60 PASS，退出 0 |
+| keel.exe --picker-dialog-test --input-surfaces | 9 PASS，退出 0 |
+| keel.exe --picker-operations-test | 19 PASS，退出 0 |
 
 合计 346 个通过断言，0 个失败。未运行完整历史套件。
 本轮构建了主程序、Shell/Preview/Index/Document/Elevated/Integration 辅助程序，
@@ -70,7 +70,7 @@ M02 两项测试的原始 stdout 保存在会话工具记录中，执行时未�
 
 ## 测试包
 
-`<repo>\dist\PulseSetup-1.0.53-module-audit-test.exe`
+`<repo>\dist\KeelSetup-1.0.53-module-audit-test.exe`
 
 大小 9,187,992 字节；SHA-256：
 `D504CC50325034A03BEC0A2E0693440FAF45D574296423DD6F5A10ABA7351320`。

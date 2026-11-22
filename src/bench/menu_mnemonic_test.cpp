@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct FluentMenuTestPeer {
     static void HoverAt(FluentMenu& menu, HWND hwnd, POINT point) {
         auto* previous = menu.sub_;
@@ -84,9 +84,9 @@ void Check(bool ok, const char* label) {
     if (!ok) ++failures;
 }
 
-using pulse::ui::FluentMenu;
-using pulse::ui::FluentMenuItem;
-using pulse::ui::FluentMenuSwatch;
+using keel::ui::FluentMenu;
+using keel::ui::FluentMenuItem;
+using keel::ui::FluentMenuSwatch;
 
 FluentMenuItem Row(int command, const wchar_t* text, wchar_t key = 0, bool enabled = true) {
     FluentMenuItem item;
@@ -118,7 +118,7 @@ std::vector<FluentMenuItem> SampleMenu() {
 }
 
 void PureChecks() {
-    pulse::ui::FluentMenuModel model;
+    keel::ui::FluentMenuModel model;
     auto heading = Row(0, L"Hold Shift to arrange all monitors");
     heading.heading = true;
     model.SetItems({Row(1, L"Arrange"), heading, Row(2, L"Done")});
@@ -127,7 +127,7 @@ void PureChecks() {
           "instruction headings have no mouse hit target");
     Check(model.HitTestRow(model.RowTopPx(0) + model.RowHeightPx(0)/2) == 0 &&
           model.NextEnabled(0, 1) == 2, "action hover remains available and keyboard skips headings");
-    using pulse::ipc::MenuMnemonic;
+    using keel::ipc::MenuMnemonic;
     Check(MenuMnemonic(L"&Edit") == L'E' && MenuMnemonic(L"Cu&t") == L'T' &&
           MenuMnemonic(L"e&x") == L'X', "raw label: access key follows a single ampersand, upper-cased");
     Check(MenuMnemonic(L"\x6253\x5F00\x65B9\x5F0F(&H)...\tCtrl+O") == L'H',
@@ -137,10 +137,10 @@ void PureChecks() {
     Check(MenuMnemonic(L"Trailing&") == 0 && MenuMnemonic(L"Plain") == 0 &&
           MenuMnemonic(L"& space") == 0 && MenuMnemonic(L"Tab\t&X") == 0,
           "raw label: no key for plain, dangling, blank or shortcut-only ampersands");
-    Check(pulse::ipc::CleanMenuText(L"Se&nd to") == L"Send to",
+    Check(keel::ipc::CleanMenuText(L"Se&nd to") == L"Send to",
           "visible text still drops the marker");
 
-    using namespace pulse::ipc;
+    using namespace keel::ipc;
     const uint32_t flags = CTX_ITEM_ENABLED | CTX_ITEM_CHILD | PackCtxItemMnemonic(L'V');
     Check(UnpackCtxItemMnemonic(flags) == L'V' && (flags & 0xFFFFu) == (CTX_ITEM_ENABLED | CTX_ITEM_CHILD),
           "wire: access key rides in the flag high word without touching item bits");
@@ -149,7 +149,7 @@ void PureChecks() {
     Check(UnpackCtxItemMnemonic(PackCtxItemMnemonic(L'\x0416')) == L'\x0416',
           "wire: non-Latin access keys survive packing");
 
-    using pulse::ui::MenuItemMnemonic;
+    using keel::ui::MenuItemMnemonic;
     Check(MenuItemMnemonic(Row(1, L"Whatever", L'e')) == L'E', "row: explicit key wins, case-insensitive");
     Check(MenuItemMnemonic(Row(1, L"\x7F16\x8F91(E)")) == L'E' &&
           MenuItemMnemonic(Row(1, L"\x6253\x5F00\x65B9\x5F0F(H)...")) == L'H' &&
@@ -160,8 +160,8 @@ void PureChecks() {
     Check(MenuItemMnemonic(Row(1, L"Report (final)")) == 0 && MenuItemMnemonic(Row(1, L"\x5C5E\x6027")) == 0 &&
           MenuItemMnemonic(Row(1, L"(\x4E2D)")) == 0, "row: other parentheses and plain text carry no key");
 
-    using pulse::ui::FindMenuMnemonic;
-    using pulse::ui::NextMenuMnemonicTarget;
+    using keel::ui::FindMenuMnemonic;
+    using keel::ui::NextMenuMnemonicTarget;
     const auto items = SampleMenu();
     const auto cut = FindMenuMnemonic(items, L't');
     Check(cut.size() == 1 && cut[0].row == 1 && cut[0].swatch == 0, "match: icon-strip swatch by its key");
@@ -177,14 +177,14 @@ void PureChecks() {
           "match: shared keys cycle forward and wrap like native menus");
     Check(FindMenuMnemonic(items, L'Z').empty(), "match: unknown key matches nothing");
 
-    using namespace pulse::app;
+    using namespace keel::app;
     Check(BuiltinMenuMnemonic(CmdOpen) == L'O' && BuiltinMenuMnemonic(CmdCut) == L'T' &&
           BuiltinMenuMnemonic(CmdCopy) == L'C' && BuiltinMenuMnemonic(CmdPaste) == L'P' &&
           BuiltinMenuMnemonic(CmdDelete) == L'D' && BuiltinMenuMnemonic(CmdRename) == L'M' &&
           BuiltinMenuMnemonic(CmdProperties) == L'R' && BuiltinMenuMnemonic(CmdUndo) == L'U' &&
           BuiltinMenuMnemonic(CmdCopyPath) == L'A' && BuiltinMenuMnemonic(CmdRefresh) == L'E' &&
           BuiltinMenuMnemonic(CmdTags) == 0,
-          "built-in rows use Explorer's access keys; Pulse-only rows have none");
+          "built-in rows use Explorer's access keys; Keel-only rows have none");
 }
 
 HWND g_owner = nullptr;
@@ -202,7 +202,7 @@ bool g_pointer_available = true;
 BOOL CALLBACK CollectMenuWindows(HWND hwnd, LPARAM data) {
     wchar_t name[64]{};
     GetClassNameW(hwnd, name, 64);
-    if (IsWindowVisible(hwnd) && std::wstring_view(name) == L"PulseFluentMenu")
+    if (IsWindowVisible(hwnd) && std::wstring_view(name) == L"KeelFluentMenu")
         reinterpret_cast<std::vector<HWND>*>(data)->push_back(hwnd);
     return TRUE;
 }
@@ -226,7 +226,7 @@ LRESULT CALLBACK OwnerProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
             if (g_mouse_stage == 0) {
                 for (HWND window : windows) {
                     wchar_t title[32]{}; GetWindowTextW(window, title, 32);
-                    if (std::wstring_view(title) == L"PulseMenu") target = window;
+                    if (std::wstring_view(title) == L"KeelMenu") target = window;
                 }
             }
             const LPARAM point = MAKELPARAM(40, 38); // center of first 28-DIP row, including shadow
@@ -235,11 +235,11 @@ LRESULT CALLBACK OwnerProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
             const BOOL moved = SetCursorPos(screen_point.x, screen_point.y);
             if (!moved) {
                 g_pointer_available = false;
-                pulse::ui::FluentMenuTestPeer::HoverAt(*g_menu, target, {40, 38});
+                keel::ui::FluentMenuTestPeer::HoverAt(*g_menu, target, {40, 38});
             } else {
                 PostMessageW(target, WM_MOUSEMOVE, 0, point);
             }
-            if (g_mouse_stage == 3) pulse::ui::FluentMenuTestPeer::SaveCascade(*g_menu);
+            if (g_mouse_stage == 3) keel::ui::FluentMenuTestPeer::SaveCascade(*g_menu);
             if (g_mouse_click || g_mouse_stage == 3) PostMessageW(target, WM_LBUTTONUP, 0, point);
             ++g_mouse_stage;
         }
@@ -286,13 +286,13 @@ void GuiChecks(bool nested_only = false, float scale = 1.0f, bool dark = false) 
     WNDCLASSW wc{};
     wc.lpfnWndProc = OwnerProc;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"PulseMenuMnemonicOwner";
+    wc.lpszClassName = L"KeelMenuMnemonicOwner";
     RegisterClassW(&wc);
     const HWND foreground = GetForegroundWindow();
     g_owner = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
         wc.lpszClassName, L"", WS_POPUP, -30000, -30000, 700, 300, nullptr, nullptr, wc.hInstance, nullptr);
     {
-        pulse::ui::Compositor compositor;
+        keel::ui::Compositor compositor;
         Check(g_owner && compositor.Init(g_owner), "create menu test compositor");
         if (!compositor.DwriteFactory()) return;
         compositor.RecreateTextFormats(scale);

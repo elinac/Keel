@@ -6,8 +6,8 @@
 #include <string_view>
 
 namespace {
-namespace model = pulse::dialog_launcher;
-namespace cfg = pulse::shell_bridge::runtime;
+namespace model = keel::dialog_launcher;
+namespace cfg = keel::shell_bridge::runtime;
 namespace fs = std::filesystem;
 unsigned checks = 0, failures = 0;
 void Check(bool good, const char* label) {
@@ -66,10 +66,10 @@ int LaunchFixture(int argc, wchar_t** argv) {
         std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()) + requested_output.extension().wstring());
     std::cout << "fixture_paths_valid=1 argv_exact=1 wait_release=" << wait_release << '\n';
     wchar_t control[32768]{};
-    const DWORD count = GetEnvironmentVariableW(L"PULSE_DIALOG_CONTROL", control, ARRAYSIZE(control));
+    const DWORD count = GetEnvironmentVariableW(L"KEEL_DIALOG_CONTROL", control, ARRAYSIZE(control));
     if (!count || count >= ARRAYSIZE(control)) return FixtureReject("control-environment", GetLastError(), argc, 3);
     wchar_t nonce[40]{};
-    const DWORD nonce_count = GetEnvironmentVariableW(L"PULSE_DIALOG_NONCE", nonce, ARRAYSIZE(nonce));
+    const DWORD nonce_count = GetEnvironmentVariableW(L"KEEL_DIALOG_NONCE", nonce, ARRAYSIZE(nonce));
     if (!nonce_count || nonce_count >= ARRAYSIZE(nonce)) return FixtureReject("nonce-environment", GetLastError(), argc, 3);
     cfg::Ready ready{}; bool matched = false;
     FILETIME created{}, exited{}, kernel{}, user{};
@@ -120,7 +120,7 @@ int wmain(int argc, wchar_t** argv) {
 #else
     p.machine = IMAGE_FILE_MACHINE_I386;
 #endif
-    p.component_root = L"C:\\bundle\\v1"; p.host = p.component_root + L"\\pulse.exe";
+    p.component_root = L"C:\\bundle\\v1"; p.host = p.component_root + L"\\keel.exe";
     p.runtime = p.component_root + L"\\runtime.dll"; p.launcher = p.component_root + L"\\launcher.exe";
     p.target = L"C:\\apps\\target.exe"; p.cwd = L"C:\\work"; p.control_root = L"C:\\sessions";
     p.arguments = {L"", L"two words", L"quote\"slash\\", L"中文"};
@@ -153,7 +153,7 @@ int wmain(int argc, wchar_t** argv) {
     Check(FixtureOutput(normal_output, extended_self, extended_output, path_error) && normal_output == extended_output,
         "extended output path preserves the direct bench child constraint");
     Check(!FixtureOutput(bench / L"report.tsv", extended_self, extended_output, path_error), "bench root itself is not a dedicated direct child fixture");
-    const auto host = fixture / L"pulse.exe", launcher = fixture / L"launcher.exe", target = fixture / L"target.exe", runtime = fixture / L"runtime.dll";
+    const auto host = fixture / L"keel.exe", launcher = fixture / L"launcher.exe", target = fixture / L"target.exe", runtime = fixture / L"runtime.dll";
     wchar_t system[32768]{}; const UINT system_count = GetSystemDirectoryW(system, ARRAYSIZE(system));
     const bool files = system_count && system_count < ARRAYSIZE(system) && CopyFileW(Self().c_str(), host.c_str(), TRUE) &&
         CopyFileW(Self().c_str(), launcher.c_str(), TRUE) && CopyFileW(Self().c_str(), target.c_str(), TRUE) &&

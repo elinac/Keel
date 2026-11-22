@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum class ServerAddressKind {
     Invalid,      // empty, a local path, or a malformed host
@@ -43,7 +43,7 @@ struct ServerAddress {
 ServerAddress ParseServerAddress(std::wstring_view text, bool allow_bare_host = false);
 
 // True when the text is clearly meant as a server address in the address bar:
-// a URL scheme Pulse knows (smb, cifs, http(s), ftp, ...), or a bare IPv4 host.
+// a URL scheme Keel knows (smb, cifs, http(s), ftp, ...), or a bare IPv4 host.
 // Plain \\host paths are already handled by navigation and return false.
 bool IsServerUrlText(std::wstring_view text);
 
@@ -51,4 +51,4 @@ bool IsServerUrlText(std::wstring_view text);
 // Accepts the \\?\UNC\ prefix.
 std::wstring UncShareRoot(std::wstring_view path);
 
-} // namespace pulse::app
+} // namespace keel::app

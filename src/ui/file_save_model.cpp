@@ -6,7 +6,7 @@
 #include <cwctype>
 #include <filesystem>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 bool ValidText(std::wstring_view text) {
@@ -62,8 +62,8 @@ SaveTargetResult ResolveSaveTarget(const SaveTargetRequest& request) {
     if (request.no_test_file_create && request.filename.find_first_of(L"\\/") != std::wstring::npos) {
         auto input = std::filesystem::path(request.filename);
         if (!input.is_absolute()) input = std::filesystem::path(request.directory) / input;
-        pulse::picker_user_storage::Path parsed;
-        if (!pulse::picker_user_storage::Parse(input.wstring(), parsed)) return {};
+        keel::picker_user_storage::Path parsed;
+        if (!keel::picker_user_storage::Parse(input.wstring(), parsed)) return {};
         SaveTargetRequest leaf = request;
         leaf.directory = std::filesystem::path(parsed.value).parent_path().wstring();
         leaf.filename = std::filesystem::path(parsed.value).filename().wstring();
@@ -103,7 +103,7 @@ SaveTargetResult ResolveSaveTarget(const SaveTargetRequest& request) {
     std::wstring filename = name;
     if (filename.find(L'.') == filename.npos && !extension.empty()) filename += L'.' + extension;
     if (filename.size() > 255) return result;
-    auto directory = pulse::path::StripExtendedPathPrefix(request.directory);
+    auto directory = keel::path::StripExtendedPathPrefix(request.directory);
     std::replace(directory.begin(), directory.end(), L'/', L'\\');
     const bool drive = directory.size() >= 3 && std::iswalpha(directory[0]) &&
         directory[1] == L':' && directory[2] == L'\\';
@@ -153,4 +153,4 @@ SaveTargetResult ValidateSaveTarget(const SaveTargetRequest& request) {
     return result;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

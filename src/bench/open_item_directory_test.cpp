@@ -5,10 +5,10 @@ namespace {
 int calls = 0, failures = 0;
 DWORD returned_attrs = FILE_ATTRIBUTE_DIRECTORY;
 DWORD WINAPI Attributes(LPCWSTR) { ++calls; return returned_attrs; }
-bool Remote(std::wstring_view path) { return pulse::fs::DriveLetterOf(path) == L'Z'; }
+bool Remote(std::wstring_view path) { return keel::fs::DriveLetterOf(path) == L'Z'; }
 void Check(const wchar_t* path, const wchar_t* expected, int expected_calls) {
     calls = 0;
-    const auto result = pulse::ops::OpenItemWorkingDirectory(path, Attributes, Remote);
+    const auto result = keel::ops::OpenItemWorkingDirectory(path, Attributes, Remote);
     const bool ok = result == expected && calls == expected_calls;
     std::printf("[%s] working directory; remote attribute probes=%d expected=%d\n",
         ok ? "PASS" : "FAIL", calls, expected_calls);

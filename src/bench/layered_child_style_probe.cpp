@@ -9,7 +9,7 @@
 // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowlongptrw
 // https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setlayeredwindowattributes
 namespace {
-constexpr wchar_t kClass[] = L"Pulse.Owned.LayeredStyleProbe";
+constexpr wchar_t kClass[] = L"Keel.Owned.LayeredStyleProbe";
 unsigned steps = 0;
 void Bool(const char* route, const char* api, BOOL result, DWORD error) {
     ++steps;

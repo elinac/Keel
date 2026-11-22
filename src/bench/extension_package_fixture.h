@@ -9,9 +9,9 @@
 #include <stdexcept>
 
 namespace package_fixture {
-using namespace pulse::extensions::store;
-using pulse::json::Value;
-using pulse::extensions::PackageRevision;
+using namespace keel::extensions::store;
+using keel::json::Value;
+using keel::extensions::PackageRevision;
 inline void Require(bool ok) { if (!ok) throw std::runtime_error("fixture CNG failure"); }
 inline std::string Hex(const std::vector<UCHAR>& b) {
     std::string s; constexpr char h[] = "0123456789abcdef";
@@ -29,7 +29,7 @@ struct Key {
     }
     ~Key() { if (key) BCryptDestroyKey(key); if (algorithm) BCryptCloseAlgorithmProvider(algorithm, 0); }
     std::string Sign(std::string_view bytes) const {
-        constexpr char prefix[] = "Pulse.Extension.Manifest.Signature\0v1\0";
+        constexpr char prefix[] = "Keel.Extension.Manifest.Signature\0v1\0";
         std::string payload(prefix, sizeof(prefix) - 1); payload += bytes;
         const auto hex = PackageRevision(payload); std::vector<UCHAR> digest;
         for (size_t i = 0; i < hex.size(); i += 2) digest.push_back(static_cast<UCHAR>(std::stoul(hex.substr(i, 2), nullptr, 16)));
@@ -38,7 +38,7 @@ struct Key {
         std::vector<UCHAR> sig(n);
         Require(BCryptSignHash(key, &padding, digest.data(), static_cast<ULONG>(digest.size()), sig.data(), n, &n, BCRYPT_PAD_PKCS1) >= 0);
         Value v = Value::Object(); v.set("formatVersion", 1); v.set("algorithm", "RSA-PKCS1-SHA256"); v.set("publisher", publisher.id); v.set("signature", Hex(sig));
-        return pulse::json::Serialize(v);
+        return keel::json::Serialize(v);
     }
 };
 inline void W16(std::string& s, size_t p, uint16_t n) { s[p] = static_cast<char>(n); s[p + 1] = static_cast<char>(n >> 8); }
@@ -100,7 +100,7 @@ struct Fixture {
         extension.name = {"测试", "Test", "測試"};
         Value m = Value::Object(); m.set("apiVersion", 1); m.set("id", extension.id); m.set("name", std::move(name));
         Value resources = Value::Array(); resources.push("settings.own"); m.set("resources", resources); release.resources = {"settings.own"};
-        Value metadata = Value::Object(); metadata.set("format", "pulse-extension-local"); metadata.set("formatVersion", count ? 2 : 1);
+        Value metadata = Value::Object(); metadata.set("format", "keel-extension-local"); metadata.set("formatVersion", count ? 2 : 1);
         metadata.set("apiVersion", 1); metadata.set("id", extension.id);
         if (count) {
             Value native = Value::Object(); native.set("version", 1); native.set("architecture", "windows-x64"); native.set("library", "test.dll"); native.set("sha256", PackageRevision(dll));
@@ -115,9 +115,9 @@ struct Fixture {
             }
             m.set("native", native); metadata.set("native", n);
         }
-        manifest = pulse::json::Serialize(m); signature = key.Sign(manifest); release.manifest_sha256 = PackageRevision(manifest);
+        manifest = keel::json::Serialize(m); signature = key.Sign(manifest); release.manifest_sha256 = PackageRevision(manifest);
         metadata.set("manifestSha256", release.manifest_sha256);
-        files.insert(files.begin(), {"package.json", pulse::json::Serialize(metadata)}); files.insert(files.begin(), {"manifest.json", manifest});
+        files.insert(files.begin(), {"package.json", keel::json::Serialize(metadata)}); files.insert(files.begin(), {"manifest.json", manifest});
     }
     void Assets(std::string_view bytes) {
         release.package.size = bytes.size(); release.package.sha256 = PackageRevision(bytes);
@@ -128,7 +128,7 @@ inline std::string Policy(const Publisher& publisher) {
     Value policy = Value::Object(), pins = Value::Array(), pin = Value::Object();
     pin.set("id", publisher.id); pin.set("publicKey", publisher.public_key); pins.push(pin);
     policy.set("formatVersion", 1); policy.set("requireSigned", true); policy.set("publishers", pins);
-    return pulse::json::Serialize(policy);
+    return keel::json::Serialize(policy);
 }
 inline bool Verify(Fixture& fixture, VerifiedPackage& out, std::string& error) {
     auto zip = MakeZip(fixture.files); fixture.Assets(zip.bytes);

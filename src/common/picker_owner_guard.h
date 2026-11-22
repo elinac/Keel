@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <memory>
 #include <cstdint>
-namespace pulse {
+namespace keel {
 // Acquired/destroyed on the calling STA. Same-process owner transitions run on
 // their owning thread with bounded waits; foreign-process owners are observed only;
 // Alive may be polled by a monitor while this object remains alive.

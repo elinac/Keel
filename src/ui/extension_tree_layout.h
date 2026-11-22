@@ -5,7 +5,7 @@
 #include <map>
 #include <optional>
 #include <vector>
-namespace pulse::ui {
+namespace keel::ui {
 struct ExtensionLayoutCallbacks {
     std::function<bool(const extensions::UiNode &)> visible, enabled;
     std::function<int(const extensions::UiNode &)> selected;
@@ -54,4 +54,4 @@ class ExtensionTreeLayout {
                 bool visible, bool enabled, std::vector<const extensions::UiNode *> &ancestors,
                 const ExtensionLayoutCallbacks &callbacks, bool root = false, float allocated_height = 0);
 };
-} // namespace pulse::ui
+} // namespace keel::ui

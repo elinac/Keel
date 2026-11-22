@@ -7,7 +7,7 @@
 #include <memory>
 #include <type_traits>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 struct archive;
@@ -203,8 +203,8 @@ ZipCompressResult CompressToZip(const std::vector<std::wstring>& sources, const 
     }
 
     const size_t slash = zip_path.find_last_of(L"\\/");
-    const std::wstring temp = slash == std::wstring::npos ? zip_path + L".pulse-tmp"
-        : zip_path.substr(0, slash + 1) + L"." + zip_path.substr(slash + 1) + L".pulse-tmp";
+    const std::wstring temp = slash == std::wstring::npos ? zip_path + L".keel-tmp"
+        : zip_path.substr(0, slash + 1) + L"." + zip_path.substr(slash + 1) + L".keel-tmp";
     archive* a = api.write_new();
     if (!a) {
         result.error = L"archive_write_new";
@@ -298,4 +298,4 @@ ZipCompressResult CompressToZip(const std::vector<std::wstring>& sources, const 
     return result;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

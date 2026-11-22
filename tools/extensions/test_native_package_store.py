@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 import package_store as store
-import pulse_ext as cli
+import keel_ext as cli
 
 
 def pe(marker=b"first"):
@@ -210,7 +210,7 @@ class NativeStoreTests(unittest.TestCase):
             self.assertEqual(rejected["error"]["code"], "native_confirmation_required")
             code, installed = run("install", str(output), "--allow-native")
             self.assertEqual(code, 0, installed)
-            self.assertTrue((self.directory / "Pulse/extensions/registry.json").is_file())
+            self.assertTrue((self.directory / "Keel/extensions/registry.json").is_file())
             code, enabled = run("enable", "sample.native", "--allow-native")
             self.assertEqual(code, 0, enabled)
             self.assertTrue(enabled["update"]["package"]["enabled"])
@@ -218,7 +218,7 @@ class NativeStoreTests(unittest.TestCase):
     def test_native_archive_pack_contains_verified_declared_library(self):
         output = self.directory / "native.zip"
         with patch.object(cli, "checked_snapshot", return_value=(self.manifest(), json.loads(self.manifest()))):
-            result = cli.pack_package(Path("pulse.exe"), self.directory / "manifest.json", output)
+            result = cli.pack_package(Path("keel.exe"), self.directory / "manifest.json", output)
         self.assertEqual(result["package"]["formatVersion"], 2)
         self.assertEqual(cli.read_package_snapshot(output).binary_bytes, self.library.read_bytes())
 
@@ -228,14 +228,14 @@ class NativeStoreTests(unittest.TestCase):
         with patch.object(cli, "host_call", return_value={"developerFeatures": ["nativePackages"]}), \
                 patch.object(cli, "validate_bytes"), patch.object(cli.subprocess, "Popen") as popen:
             popen.return_value.pid = 123
-            result = cli.run_store(Path("pulse.exe"), self.root, self.directory / "profile")
+            result = cli.run_store(Path("keel.exe"), self.root, self.directory / "profile")
             self.assertFalse(result["loadVerified"])
             self.assertIn("--extension-store", popen.call_args.args[0])
             self.assertNotIn("--extension-native-store", popen.call_args.args[0])
             store.native_binary(self.root, json.loads(self.manifest())).write_bytes(b"tampered")
             popen.reset_mock()
             with self.assertRaises(store.StoreError):
-                cli.run_store(Path("pulse.exe"), self.root, self.directory / "next-profile")
+                cli.run_store(Path("keel.exe"), self.root, self.directory / "next-profile")
             popen.assert_not_called()
 
     def test_schema_and_catalog_expose_contract_without_grant(self):

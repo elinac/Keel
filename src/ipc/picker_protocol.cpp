@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 namespace {
 constexpr uint32_t kMagic = 0x4b435050; // PPCK, little endian.
 constexpr uint32_t kOptions = AllowMultiSelect | ShowHidden | OverwritePrompt | NoDereferenceLinks | AdvisoryFileFilters | SkipAccessValidation | ValidateLocalOpenAccessV1 |
@@ -338,4 +338,4 @@ bool ValidateResponse(const Message& request, const Message& response) {
         ((p->paths.size() == 1 || (q->options & AllowMultiSelect)) &&
          (q->filters.empty() ? p->filter_index == 0 : p->filter_index < q->filters.size()));
 }
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

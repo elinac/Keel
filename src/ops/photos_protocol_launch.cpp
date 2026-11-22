@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 HRESULT Normalize(const std::wstring& input, std::wstring& path, std::wstring& extension) {
     if (input.empty() || input.size() > 32767 || input.find(L'\0') != input.npos) return E_INVALIDARG;

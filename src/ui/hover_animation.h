@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::ui {
+namespace keel::ui {
 // One visible card, one outstanding frame. A decoded frame starts its own
 // delay; pending decoding never skips frames or replaces the displayed image.
 class HoverAnimation {

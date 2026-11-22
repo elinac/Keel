@@ -1,4 +1,4 @@
-// ai_assistant_chat.cpp - Pulse 助手's conversation and the A2 demo driver.
+// ai_assistant_chat.cpp - Keel 助手's conversation and the A2 demo driver.
 //
 // The demo follows the design's script (scenes 2-6) with the open folder's real entries: think, look at the window,
 // read the folder, propose a plan, ask in the conversation, "sort", report.
@@ -19,7 +19,7 @@
 #include <cwctype>
 #include <iterator>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 using I = l10n::StringId;
@@ -114,7 +114,7 @@ struct FolderScan {
 FolderScan Scan(AppState& s) {
     FolderScan f;
     app::Tab* tab = ActiveTab(s);
-    if (!tab || tab->current_path.empty() || tab->current_path.rfind(L"pulse:", 0) == 0) return f;
+    if (!tab || tab->current_path.empty() || tab->current_path.rfind(L"keel:", 0) == 0) return f;
     f.path = tab->current_path;
     f.name = app::TabTitle(f.path);
     if (f.name.empty()) return f;
@@ -570,7 +570,7 @@ void StartOrganize(AppState& s, AiChat& c, const std::wstring& prompt) {
                               r.tags.push_back({info.tint, Text(info.name) + L" " + Num(g.files.size())});
                           }
                           r.deny = Text(I::AiAsstUndo);
-                          r.accept = Text(I::AiAsstShowInPulse);
+                          r.accept = Text(I::AiAsstShowInKeel);
                           c3.result_id = r.id;
                           c3.on_undo = [scan](AppState& s4) {
                               AiChat& c4 = Chat(s4);
@@ -937,22 +937,22 @@ AiChat& Chat(AppState& s) {
 }
 
 namespace {
-// PULSE_AI_DEMO=1 plays the local demo (screenshots, no key); otherwise the
+// KEEL_AI_DEMO=1 plays the local demo (screenshots, no key); otherwise the
 // turn goes to the model.
 bool DemoMode() {
     static const bool demo = [] {
         wchar_t v[8]{};
-        return GetEnvironmentVariableW(L"PULSE_AI_DEMO", v, 8) > 0 && v[0] == L'1';
+        return GetEnvironmentVariableW(L"KEEL_AI_DEMO", v, 8) > 0 && v[0] == L'1';
     }();
     return demo;
 }
 
-// PULSE_AI_DEMO_ANSWER=<UTF-8 file>: the demo answers with that Markdown
+// KEEL_AI_DEMO_ANSWER=<UTF-8 file>: the demo answers with that Markdown
 // (screenshots and checks of rich answers) instead of organizing. Answers
 // split by a line "=====" are the versions 重新生成 brings, in turn.
 std::vector<std::wstring> DemoAnswers() {
     wchar_t path[MAX_PATH]{};
-    if (GetEnvironmentVariableW(L"PULSE_AI_DEMO_ANSWER", path, MAX_PATH) == 0) return {};
+    if (GetEnvironmentVariableW(L"KEEL_AI_DEMO_ANSWER", path, MAX_PATH) == 0) return {};
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     if (f == INVALID_HANDLE_VALUE) return {};
     std::string bytes(64 * 1024, '\0');
@@ -1405,4 +1405,4 @@ void AiChatDup(AppState& s, ui::AiPanelPart part, int index) {
     Redraw(s);
 }
 
-} // namespace pulse
+} // namespace keel

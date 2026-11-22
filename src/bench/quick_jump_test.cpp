@@ -17,7 +17,7 @@ void Check(bool ok, const char* name) {
 // Feeds "C+ C- C+ C-" style events: each step is {ctrl, down, at_ms}.
 struct Step { bool ctrl, down; uint64_t at; };
 int Fires(const std::vector<Step>& steps, uint32_t gap = 300) {
-    pulse::DoubleCtrlDetector d;
+    keel::DoubleCtrlDetector d;
     d.SetGap(gap);
     int fired = 0;
     for (const auto& s : steps) fired += d.Key(s.ctrl, s.down, s.at) ? 1 : 0;
@@ -26,7 +26,7 @@ int Fires(const std::vector<Step>& steps, uint32_t gap = 300) {
 }
 
 int main() {
-    using pulse::app::JumpMatchRank;
+    using keel::app::JumpMatchRank;
     // Double Ctrl
     Check(Fires({{true, true, 0}, {true, false, 80}, {true, true, 200}, {true, false, 270}}) == 1, "two quick taps fire");
     Check(Fires({{true, true, 0}, {true, false, 80}, {true, true, 450}, {true, false, 520}}) == 0, "slow second tap does not fire");
@@ -38,20 +38,20 @@ int main() {
     Check(Fires({{true, true, 0}, {true, false, 60}, {true, true, 150}, {true, false, 210}, {true, true, 300}, {true, false, 360}}) == 1, "triple tap fires once");
     Check(Fires({{true, true, 0}, {true, false, 60}, {true, true, 150}, {true, false, 210}, {true, true, 300}, {true, false, 360}, {true, true, 450}, {true, false, 510}}) == 2, "four taps fire twice (toggle back)");
     {
-        pulse::DoubleCtrlDetector d; d.SetGap(300);
+        keel::DoubleCtrlDetector d; d.SetGap(300);
         d.Key(true, true, 0); d.Interrupt(); d.Key(true, false, 60);
         const bool fired = d.Key(true, true, 150) | d.Key(true, false, 200);
         Check(!fired, "Ctrl+click spoils the first tap");
         Check(!d.Pending(1000), "nothing pending after the gesture");
     }
     {
-        pulse::DoubleCtrlDetector d; d.SetGap(300);
+        keel::DoubleCtrlDetector d; d.SetGap(300);
         d.Key(true, true, 0); d.Key(true, false, 60);
         Check(d.Pending(200) && !d.Pending(400), "pending only within the gap");
     }
     // Jump ranking
-    Check(JumpMatchRank(L"D:\\Work\\Pulse", L"pulse", true) == 0, "exact name");
-    Check(JumpMatchRank(L"D:\\Work\\PulseBuild", L"pul", true) == 1, "name prefix");
+    Check(JumpMatchRank(L"D:\\Work\\Keel", L"keel", true) == 0, "exact name");
+    Check(JumpMatchRank(L"D:\\Work\\KeelBuild", L"pul", true) == 1, "name prefix");
     Check(JumpMatchRank(L"C:\\Program Files", L"files", true) == 2, "word prefix");
     Check(JumpMatchRank(L"D:\\Work\\MyProject", L"proj", true) == 2, "camelCase word prefix");
     Check(JumpMatchRank(L"D:\\Work\\backup", L"cku", true) == 3, "substring");
@@ -60,22 +60,22 @@ int main() {
     Check(JumpMatchRank(L"D:\\资料\\我的项目", L"xm", true) == 5, "pinyin inside the name");
     Check(JumpMatchRank(L"D:\\资料\\项目归档", L"xmgd", false) == -1, "pinyin off");
     Check(JumpMatchRank(L"C:\\Program Files", L"pf", true) == 6, "word initials");
-    Check(JumpMatchRank(L"D:\\Work\\Pulse", L"zz", true) == -1, "no match");
+    Check(JumpMatchRank(L"D:\\Work\\Keel", L"zz", true) == -1, "no match");
     Check(JumpMatchRank(L"D:\\项目\\接口", L"项目\\jk", true) == 4, "head in parent path");
     Check(JumpMatchRank(L"E:\\项目\\接口", L"d:\\jk", true) == -1, "head must be in parent path");
     Check(JumpMatchRank(L"D:\\资料\\项目\\接口", L"xm\\jk", true) == 4, "pinyin head");
-    Check(JumpMatchRank(L"D:\\Work\\Pulse Build", L"pulse bu", true) == 2, "every word must match");
-    Check(JumpMatchRank(L"D:\\Work\\Pulse Build", L"pulse zz", true) == -1, "a missing word fails");
+    Check(JumpMatchRank(L"D:\\Work\\Keel Build", L"keel bu", true) == 2, "every word must match");
+    Check(JumpMatchRank(L"D:\\Work\\Keel Build", L"keel zz", true) == -1, "a missing word fails");
     Check(JumpMatchRank(L"C:\\Users\\me\\Downloads", L"xz", true, L"下载") == 4, "shown name matches by pinyin");
     Check(JumpMatchRank(L"C:\\Users\\me\\Downloads", L"down", true, L"下载") == 1, "disk name still matches");
     {
-        const std::vector<pulse::app::JumpCandidate> paths{{L"D:\\a\\xyz pulse", {}}, {L"D:\\b\\Pulse", {}}, {L"D:\\c\\PulseX", {}}, {L"D:\\d\\other", {}}};
-        const auto order = pulse::app::RankJumpFolders(paths, L"pulse", true, 4);
+        const std::vector<keel::app::JumpCandidate> paths{{L"D:\\a\\xyz keel", {}}, {L"D:\\b\\Keel", {}}, {L"D:\\c\\KeelX", {}}, {L"D:\\d\\other", {}}};
+        const auto order = keel::app::RankJumpFolders(paths, L"keel", true, 4);
         Check(order.size() == 3 && order[0] == 1 && order[1] == 2 && order[2] == 0, "ranked order");
     }
     {
         // Frecency: two weeks halve a visit; the program's own visits count twice.
-        using pulse::app::JumpHistory;
+        using keel::app::JumpHistory;
         const int64_t day = 24 * 3600, t0 = 1700000000;
         JumpHistory h;
         h.Parse(L"");
@@ -111,7 +111,7 @@ int main() {
         Check(h.Size() == 0, "cleared");
     }
     {
-        using namespace pulse::app;
+        using namespace keel::app;
         Check(KeepApp(L"Calculator", L"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), "store app kept");
         Check(KeepApp(L"\x8BB0\x4E8B\x672C", L"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\notepad.exe"), "desktop program kept");
         Check(!KeepApp(L"Uninstall Foo", L"C:\\Foo\\unins000.exe"), "uninstaller dropped");

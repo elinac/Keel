@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 // Worker-side box filtering of premultiplied BGRA. No filesystem or COM work.
 inline bool CompactFolderPixels(const std::vector<uint8_t>& source,
     uint32_t width, uint32_t height, uint32_t stride,

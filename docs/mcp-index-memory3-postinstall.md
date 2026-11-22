@@ -90,8 +90,8 @@
 
 原始临时归档：
 
-- `%TEMP%/pulse-memory3-observation-20260918-42964.json`
-- `%TEMP%/pulse-memory3-diagnostic-final-20260918-43968-29756.json`
-- `%TEMP%/pulse-memory3-analysis-20260918-43968-29756.json`
+- `%TEMP%/keel-memory3-observation-20260918-42964.json`
+- `%TEMP%/keel-memory3-diagnostic-final-20260918-43968-29756.json`
+- `%TEMP%/keel-memory3-analysis-20260918-43968-29756.json`
 
 观察命令 `cmd_04d9988356d426a7792f0207cc538eb3dd031c2bbd19d331`，退出 0；分析命令 `cmd_e60bc263676b894a6bdff64d115274bf2f5e812b762aa242`，退出 0。终端可能对长 JSON 行换行或重复边界字符，分析以远端原始 JSON 为准。历史对照见 `docs/mcp-index-memory2-postinstall.md`；修复与定向验证见 `docs/mcp-index-usn-queue.md`。

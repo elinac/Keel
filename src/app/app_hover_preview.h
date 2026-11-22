@@ -5,7 +5,7 @@
 #include <windows.h>
 #include <string>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ui { struct WindowViewModel; struct HoverPreviewView; }
 
@@ -31,17 +31,17 @@ bool OpenHoverPreviewInQuickLook(AppState& s);
 // away is dropped.
 // GUI verification (--shot-hover-preview N): shows the card over the Nth file
 // (0-based, folders skipped) of the focused pane, pointer at the name; with
-// PULSE_TEST_HOVER_FOLDER=1 over the Nth folder instead.
+// KEEL_TEST_HOVER_FOLDER=1 over the Nth folder instead.
 bool StageHoverPreviewShot(AppState& s, int nth_file);
 // --shot-hover-dwell N: the dwell line on that row, 60% through.
 bool StageHoverDwellShot(AppState& s, int nth_file);
 // Next to a --shot-hover-preview image: <shot>.video.txt with the card
 // video's state (its child window is not in the composed snapshot).
 void WriteHoverVideoProbe(AppState& s, const std::wstring& shot_output);
-// --bench-hover (env PULSE_BENCH_HOVER_LIST / _OUT): times each listed file's
+// --bench-hover (env KEEL_BENCH_HOVER_LIST / _OUT): times each listed file's
 // card content and video start; false when not asked for.
 bool RunHoverBench(AppState& s);
 void FillHoverPreviewView(AppState& s, const ui::WindowViewModel& vm, ui::HoverPreviewView& view);
 // After the card was drawn: keeps or stops the repaint timer it asked for.
 void AfterHoverPreviewDraw(AppState& s);
-} // namespace pulse
+} // namespace keel

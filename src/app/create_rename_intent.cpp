@@ -2,7 +2,7 @@
 #include "../common/path_utils.h"
 #include <algorithm>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 std::wstring Canonical(std::wstring_view value) {
     auto result = path::StripExtendedPathPrefix(value);
@@ -93,4 +93,4 @@ std::optional<CreateRenameSelection> SelectCreateRenameIntent(std::vector<Create
     }
     return std::nullopt;
 }
-} // namespace pulse::app
+} // namespace keel::app

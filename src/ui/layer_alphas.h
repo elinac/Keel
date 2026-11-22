@@ -4,7 +4,7 @@
 // self test can check the numbers.
 #include <algorithm>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Opacity of the three window layers: title strip, the sheet shared by the
 // active tab/toolbar/sidebar/status bar, and the pane/details cards. The
@@ -113,10 +113,10 @@ inline LayerAlphas ComputeLayerAlphas(bool image_mode, bool backdrop_drawn,
         };
         a.card = v <= 10 ? 1.0f + (top_up(base) - 1.0f) * static_cast<float>(v) / 10.0f : top_up(side);
         // Pane cards cut through when DWM draws the material (nothing of
-        // Pulse's own is under them to lose).
+        // Keel's own is under them to lose).
         if (!backdrop_drawn) a.pane = pane;
     }
     return a;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

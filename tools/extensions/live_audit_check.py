@@ -10,16 +10,16 @@ import subprocess
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--profile', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--require-operation', action='append', default=[])
     args = parser.parse_args()
-    pulse, profile, output = args.pulse.resolve(), args.profile.resolve(), args.output.resolve()
+    keel, profile, output = args.keel.resolve(), args.profile.resolve(), args.output.resolve()
     output.mkdir(exist_ok=False)
     root = profile / 'extension-audit'
     checks, calls = [], []
-    env = {key: value for key, value in os.environ.items() if not key.upper().startswith('PULSE_')}
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith('KEEL_')}
     env['LOCALAPPDATA'] = str(output / 'local-app-data')
 
     def check(ok, name):
@@ -28,7 +28,7 @@ def main():
             raise AssertionError(name)
 
     def call(*arguments, expected=0):
-        result = subprocess.run([str(pulse), *map(str, arguments)], env=env,
+        result = subprocess.run([str(keel), *map(str, arguments)], env=env,
                                 capture_output=True, timeout=30)
         parsed = json.loads(result.stdout.decode('utf-8'))
         calls.append({'arguments': list(map(str, arguments)), 'exitCode': result.returncode, 'result': parsed})
@@ -42,7 +42,7 @@ def main():
 
     completed = False
     try:
-        discovery = subprocess.run([str(pulse), '--extension-api'], env=env, capture_output=True, timeout=30)
+        discovery = subprocess.run([str(keel), '--extension-api'], env=env, capture_output=True, timeout=30)
         api = json.loads(discovery.stdout.decode('utf-8'))
         check(discovery.returncode == 0 and 'persistentHostDiagnostics' in api.get('developerFeatures', [])
               and all(any(command in note for note in api.get('developmentNotes', []))
@@ -100,7 +100,7 @@ def main():
         completed = True
     finally:
         report = {'completed': completed, 'checks': checks, 'calls': calls,
-                  'testedHostSha256': hashlib.sha256(pulse.read_bytes()).hexdigest()}
+                  'testedHostSha256': hashlib.sha256(keel.read_bytes()).hexdigest()}
         (output / 'checks.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'completed': completed, 'checks': len(checks), 'records': len(records)}))
 

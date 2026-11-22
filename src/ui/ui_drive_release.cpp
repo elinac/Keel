@@ -2,7 +2,7 @@
 #include "quick_preview_window.h"
 #include "../common/volume_path.h"
 #include <algorithm>
-namespace pulse::ui {
+namespace keel::ui {
 std::vector<std::shared_future<void>> MainRenderer::SuspendVolume(const std::wstring& root) {
     if (std::find(suspended_volumes_.begin(), suspended_volumes_.end(), root) == suspended_volumes_.end())
         suspended_volumes_.push_back(root);

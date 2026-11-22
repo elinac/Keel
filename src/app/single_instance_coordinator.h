@@ -13,7 +13,7 @@
 #include <memory>
 #include <atomic>
 
-namespace pulse::app {
+namespace keel::app {
 class OpenRequestPipe;
 class ExplorerSubmissionPort;
 struct ExplorerOpenContext;
@@ -118,4 +118,4 @@ private:
     std::map<std::pair<bool, std::array<unsigned char, 16>>, OpenRequest> accepted_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

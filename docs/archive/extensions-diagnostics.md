@@ -26,17 +26,17 @@ UI 线程仅将已校验记录加入内存队列，不执行日志文件 I/O。�
 
 ## 路径与本地读取
 
-成功加载增强包后启用。普通运行目录是 `%LOCALAPPDATA%\Pulse\extension-audit`；`--test-instance` 使用 `%PULSE_TEST_DATA_DIR%\extension-audit`，缺少隔离根时不回退到用户目录。单纯 manifest 检查不启用记录。
+成功加载增强包后启用。普通运行目录是 `%LOCALAPPDATA%\Keel\extension-audit`；`--test-instance` 使用 `%KEEL_TEST_DATA_DIR%\extension-audit`，缺少隔离根时不回退到用户目录。单纯 manifest 检查不启用记录。
 
 ROOT 必须是固定本地磁盘上的绝对路径。逐级固定祖先目录句柄并拒绝重解析点；拒绝 UNC、设备路径、ADS、`.`/`..`、文件硬链接和意外目录项。读取不创建存储。导出目标必须在 ROOT 外、父目录已存在且安全，文件必须尚不存在，不能覆盖源或既有文件。
 
-先读取 `pulse.exe --extension-api` 或 MCP/助手的共同发现，确认 developerFeatures 包含 `persistentHostDiagnostics`；developmentNotes 提供以下两个宿主命令及边界。它们不是新的 MCP 执行工具，也不增加包资源权限。
+先读取 `keel.exe --extension-api` 或 MCP/助手的共同发现，确认 developerFeatures 包含 `persistentHostDiagnostics`；developmentNotes 提供以下两个宿主命令及边界。它们不是新的 MCP 执行工具，也不增加包资源权限。
 
 在支持该标志的宿主中运行：
 
 ```powershell
-.\pulse.exe --extension-audit-read 'C:\isolated-profile\extension-audit'
-.\pulse.exe --extension-audit-export 'C:\isolated-profile\extension-audit' 'C:\isolated-profile\audit-export.json'
+.\keel.exe --extension-audit-read 'C:\isolated-profile\extension-audit'
+.\keel.exe --extension-audit-export 'C:\isolated-profile\extension-audit' 'C:\isolated-profile\audit-export.json'
 ```
 
 只接受上述参数组合，不接受包身份、任意查询过滤或额外启动选项。标准输出为 JSON：`ok`、`partial`、固定码 `error`、已验证 `records`、`lastWriterStatus`、`retention`、`grantsAuthority:false`。部分文件损坏时可能返回此前已校验记录并标记 partial；导出要求完整读取成功。退出码 0 表示成功，2 表示读取/导出或参数失败，3 表示输出失败。

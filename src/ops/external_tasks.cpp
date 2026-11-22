@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 void CopyProgress(OpStatus& to, const OpStatus& from) {
     to.percent = std::isfinite(from.percent) ? std::clamp(from.percent, -1.0f, 100.0f) : -1.0f;

@@ -50,7 +50,7 @@ def stop_and_confirm_host(pid):
             if not kernel.TerminateProcess(handle, 1):
                 raise ctypes.WinError(ctypes.get_last_error())
         if kernel.WaitForSingleObject(handle, 10000) != 0:
-            raise RuntimeError(f'isolated Pulse host PID {pid} did not signal exit')
+            raise RuntimeError(f'isolated Keel host PID {pid} did not signal exit')
     finally:
         kernel.CloseHandle(handle)
 
@@ -108,12 +108,12 @@ class Client:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--sdk-archive', type=Path, required=True)
     parser.add_argument('--vsvars', type=Path, default=Path(r'C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat'))
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    args.pulse, args.sdk_archive, args.vsvars, args.output = (p.resolve() for p in (args.pulse, args.sdk_archive, args.vsvars, args.output))
+    args.keel, args.sdk_archive, args.vsvars, args.output = (p.resolve() for p in (args.keel, args.sdk_archive, args.vsvars, args.output))
     if args.output.exists():
         parser.error('output must be a new isolated directory')
     from test_native_sdk import extract
@@ -124,14 +124,14 @@ def main():
     server = sdk/'tools/extensions/native_author_mcp.py'
     command = ('set VSCMD_SKIP_SENDTELEMETRY=1&& call '+short_path(args.vsvars)+
         ' >nul && '+short_path(Path(sys.executable))+' -u '+short_path(server)+' --workspace '+short_path(workspace)+
-        ' --sdk-root '+short_path(sdk)+' --pulse '+short_path(args.pulse))
+        ' --sdk-root '+short_path(sdk)+' --keel '+short_path(args.keel))
     process = subprocess.Popen(['cmd.exe', '/d', '/c', command], cwd=workspace, stdin=subprocess.PIPE,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding='utf-8', bufsize=1)
     client = Client(process)
-    report = dict(hostSha256=hashlib.sha256(args.pulse.read_bytes()).hexdigest(), sdkArchiveSha256=hashlib.sha256(args.sdk_archive.read_bytes()).hexdigest(), steps=[])
+    report = dict(hostSha256=hashlib.sha256(args.keel.read_bytes()).hexdigest(), sdkArchiveSha256=hashlib.sha256(args.sdk_archive.read_bytes()).hexdigest(), steps=[])
     host_pid = None
     try:
-        initialized = client.request('initialize', {'protocolVersion': '2025-11-25', 'capabilities': {}, 'clientInfo': {'name': 'pulse-native-author-acceptance', 'version': '1'}})
+        initialized = client.request('initialize', {'protocolVersion': '2025-11-25', 'capabilities': {}, 'clientInfo': {'name': 'keel-native-author-acceptance', 'version': '1'}})
         report['protocolVersion'] = initialized['protocolVersion']
         client.notify('notifications/initialized')
         available = client.request('tools/list')['tools']
@@ -139,13 +139,13 @@ def main():
             'native_package_install', 'native_host_diagnose', 'native_host_run')
         assert tuple(item['name'] for item in available) == expected
         described = client.tool('native_sdk_describe', {})
-        assert any(item['name'] == 'pulse.ui.mount' for item in described['result']['interfaces'])
+        assert any(item['name'] == 'keel.ui.mount' for item in described['result']['interfaces'])
         project_result = client.tool('native_project_create', {'name': 'directory-workbench', 'template': 'directory-workbench'})
         assert project_result['ok'], project_result
         report['steps'].append(dict(name='describe-and-create', ok=True))
         build_result = client.tool('native_project_build', {'project': project_result['result']['project']})
         assert build_result['ok'], build_result
-        libraries = [Path(path) for path in build_result['result']['libraries'] if Path(path).name.lower() == 'pulse_directory_workbench.dll']
+        libraries = [Path(path) for path in build_result['result']['libraries'] if Path(path).name.lower() == 'keel_directory_workbench.dll']
         assert len(libraries) == 1 and libraries[0].is_file(), build_result
         report['steps'].append(dict(name='native-project-build', ok=True, librarySha256=hashlib.sha256(libraries[0].read_bytes()).hexdigest()))
         staged = client.tool('native_package_stage', {'project': project_result['result']['project'], 'library': str(libraries[0])})

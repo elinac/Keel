@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct ColumnResizeUiTest {
     static bool Run(bool media_only = false) {
         const std::filesystem::path root = L"bench_data/column-resize";
@@ -91,7 +91,7 @@ struct ColumnResizeUiTest {
                 DestroyWindow(hwnd);
                 return ok;
             }
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
             for (float scale : {1.0f, 1.5f, 2.0f}) for (bool dark : {false, true}) for (int width : {540, 760}) {
                 renderer.SetScale(scale); compositor.RecreateTextFormats(scale);
                 compositor.Resize(static_cast<UINT>(width*scale), static_cast<UINT>(700*scale));
@@ -257,11 +257,11 @@ struct ColumnResizeUiTest {
     }
 };
 }
-namespace pulse::app {
+namespace keel::app {
 bool RunMediaColumnResizeCapture() {
     return ui::ColumnResizeUiTest::Run(true);
 }
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 bool RunColumnResizeUiTest() {
     const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(hr)) return false;

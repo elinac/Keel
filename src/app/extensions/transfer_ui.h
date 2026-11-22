@@ -3,10 +3,10 @@
 #include "transfer_plan.h"
 #include "transfer_status.h"
 #include <windows.h>
-namespace pulse {
+namespace keel {
 struct AppState;
 }
-namespace pulse::extensions {
+namespace keel::extensions {
 // UI-thread host entry. Captures selection/target now, never on the worker.
 bool BeginTransferToOtherPane(AppState &state, const CallerBinding &principal, transfer_plan::Operation operation);
 // The destination lease is checked only on the UI thread until task submission.
@@ -61,4 +61,4 @@ void SetTransferUiProbeObserver(std::function<void(HWND)> observer);
 // One-shot isolated-test hook after immutable source capture, before worker preparation.
 void SetTransferPreparationProbeObserver(std::function<void(const std::vector<std::wstring> &)> observer);
 uint64_t LastTransferTask(HWND owner);
-} // namespace pulse::extensions
+} // namespace keel::extensions

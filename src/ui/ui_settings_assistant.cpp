@@ -4,7 +4,7 @@
 #include "../app/resource.h"
 #include "../common/localization.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
@@ -518,7 +518,7 @@ void MainRenderer::DrawSettingsAssistant(const WindowViewModel& vm, const D2D1_R
         }
     }
 
-    // 让其他 AI 应用使用 Pulse.
+    // 让其他 AI 应用使用 Keel.
     painter_.DrawText(asst_text::T(I::AsstMcpSection), o.mcp_section, compositor_->TextFormat(), theme.text);
     card(o.mcp_card);
     head(o.mcp_card, L"\xE99A", asst_text::T(I::AiPackTitle), asst_text::T(I::AsstMcpDesc), o.mcp_button.left);
@@ -527,4 +527,4 @@ void MainRenderer::DrawSettingsAssistant(const WindowViewModel& vm, const D2D1_R
     text(asst_text::T(I::AsstMcpMeta), o.mcp_meta, true);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

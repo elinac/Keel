@@ -3,7 +3,7 @@
 #include "hover_preview_content.h"
 #include "ui_renderer.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 // Owns only the picker's candidate/lifetime. Content and painting belong to
 // the same renderer and preview cache as the main window.
 class PickerHoverPreview {

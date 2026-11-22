@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct SnackPalette;   // snack_style.h
 // Multi-window M7i (toast redesign A): what a capsule notification shows on
 // its left.

@@ -16,10 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path, required=True)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    output, pulse = args.output.absolute(), args.pulse.absolute()
+    output, keel = args.output.absolute(), args.keel.absolute()
     output.mkdir(exist_ok=False)
     sdk = output / 'SDK 解压'
     sdk.mkdir()
@@ -28,7 +28,7 @@ def main():
     archive_digest = ""
     native_check_count = 0
     env = {key: value for key, value in os.environ.items()
-           if not key.upper().startswith('PULSE_') and key.upper() not in ('PYTHONPATH', 'PYTHONHOME')}
+           if not key.upper().startswith('KEEL_') and key.upper() not in ('PYTHONPATH', 'PYTHONHOME')}
     env['LOCALAPPDATA'] = str(output / 'local-app-data')
     env['PYTHONDONTWRITEBYTECODE'] = '1'
 
@@ -39,9 +39,9 @@ def main():
             raise AssertionError(label)
 
     def call(*arguments, expected=0, wrapper=False):
-        prefix = ['cmd', '/d', '/c', 'pulse-ext.cmd'] if wrapper else [sys.executable,
-            str(sdk / 'tools/extensions/pulse_ext.py'), '--preview-host', str(sdk / 'bin/Pulse.ExtensionPreview.exe')]
-        process = subprocess.run(prefix + ['--pulse', str(pulse), '--json', *map(str, arguments)],
+        prefix = ['cmd', '/d', '/c', 'keel-ext.cmd'] if wrapper else [sys.executable,
+            str(sdk / 'tools/extensions/keel_ext.py'), '--preview-host', str(sdk / 'bin/Keel.ExtensionPreview.exe')]
+        process = subprocess.run(prefix + ['--keel', str(keel), '--json', *map(str, arguments)],
             cwd=sdk, env=env, capture_output=True, timeout=90,
             creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
         try:
@@ -58,7 +58,7 @@ def main():
         archive_digest = hashlib.sha256(regular_bytes(args.bundle, 65 * 1024 * 1024)).hexdigest()
         release, files = verify_archive(args.bundle)
         check(hashlib.sha256(regular_bytes(args.bundle, 65 * 1024 * 1024)).hexdigest() == archive_digest, "SDK archive remains unchanged during verification")
-        check(hashlib.sha256(regular_bytes(pulse)).hexdigest() == release['testedHostSha256'],
+        check(hashlib.sha256(regular_bytes(keel)).hexdigest() == release['testedHostSha256'],
               'acceptance uses the exact host validated during SDK publication')
         for name, data in files.items():
             path = sdk / name
@@ -159,9 +159,9 @@ def main():
         folder.mkdir(parents=True)
         (folder / 'sample.txt').write_text('SDK isolated fixture', encoding='utf-8')
         capture = profile / 'capture'
-        native_env = dict(env, PULSE_TEST_DATA_DIR=str(profile), PULSE_TEST_EXTENSION_STORE_CAPTURE=str(capture))
+        native_env = dict(env, KEEL_TEST_DATA_DIR=str(profile), KEEL_TEST_EXTENSION_STORE_CAPTURE=str(capture))
         with (output / 'native-process.log').open('wb') as log:
-            process = subprocess.Popen([str(pulse), '--test-instance', '--extension-store', str(store), str(folder)],
+            process = subprocess.Popen([str(keel), '--test-instance', '--extension-store', str(store), str(folder)],
                                        env=native_env, stdout=log, stderr=subprocess.STDOUT)
             try:
                 code = process.wait(timeout=120)
@@ -182,7 +182,7 @@ def main():
         check(call('list', '--store', store)['registry']['packages'] == [], 'SDK uninstall removes both registrations')
         with (output / 'run-check.log').open('wb') as log:
             result = subprocess.run([sys.executable, str(ROOT / 'tools/extensions/live_store_run_check.py'),
-                '--sdk-root', str(sdk), '--pulse', str(pulse), '--output', str(output / 'run-check')],
+                '--sdk-root', str(sdk), '--keel', str(keel), '--output', str(output / 'run-check')],
                 env=env, stdout=log, stderr=subprocess.STDOUT, timeout=120)
         check(result.returncode == 0, 'extracted CLI run launches and closes its own installed session')
         check(all(regular_bytes(sdk / item['path']) == files[item['path']] for item in release['files']),

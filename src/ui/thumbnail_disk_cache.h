@@ -1,6 +1,6 @@
 // thumbnail_disk_cache.h - Expensive grid thumbnails kept across sessions.
 //
-// %LOCALAPPDATA%\Pulse\thumbs\<xx>\<hash>.pt, one small file per thumbnail:
+// %LOCALAPPDATA%\Keel\thumbs\<xx>\<hash>.pt, one small file per thumbnail:
 // JPEG (quality 90) for opaque pictures, PNG when there is transparency. Only
 // results that were slow to make are written (video posters, HEIC, RAW, PDF,
 // large photos, files on network shares); cheap ones are faster to decode
@@ -8,7 +8,7 @@
 // time and pixel size, so an edited file simply misses. Nothing is written for
 // EFS-encrypted files or removable media. Least recently used entries go once
 // the folder passes 512 MB (thumbnail performance plan in plans/).
-// PULSE_TEST_THUMB_CACHE=off disables it; any other value is the folder.
+// KEEL_TEST_THUMB_CACHE=off disables it; any other value is the folder.
 #pragma once
 #include "thumbnail_cache.h"
 #include <mutex>
@@ -17,7 +17,7 @@
 #include <thread>
 #include <string>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class ThumbnailDiskCache final : public ThumbnailStore {
 public:
@@ -58,4 +58,4 @@ private:
     uint64_t bytes_ = 0;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

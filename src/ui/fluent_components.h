@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace pulse::ui::fluent {
+namespace keel::ui::fluent {
 
 // Immediate-mode state. The owner keeps input and animation state; controls only draw it.
 struct ControlState {
@@ -704,4 +704,4 @@ private:
     ComPtr<IDWriteInlineObject> nav_ellipsis_sign_;  // menu labels
 };
 
-} // namespace pulse::ui::fluent
+} // namespace keel::ui::fluent

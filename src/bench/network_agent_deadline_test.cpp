@@ -6,15 +6,15 @@
 #include <vector>
 
 int main() {
-    using namespace pulse;
-    namespace fs = std::filesystem;
+    using namespace keel;
+    namespace stdfs = std::filesystem;
     const auto token = L"deadline-" + std::to_wstring(GetCurrentProcessId());
-    const auto root = fs::absolute(fs::path("bench_data") / token);
-    fs::create_directories(root);
+    const auto root = stdfs::absolute(stdfs::path("bench_data") / token);
+    stdfs::create_directories(root);
     SetEnvironmentVariableW(L"LOCALAPPDATA", root.c_str());
-    SetEnvironmentVariableW(L"PULSE_CONTENT_TIMING_DIR", root.c_str());
+    SetEnvironmentVariableW(L"KEEL_CONTENT_TIMING_DIR", root.c_str());
     wchar_t module[32768]{}; GetModuleFileNameW(nullptr, module, ARRAYSIZE(module));
-    const auto executable = fs::path(module).parent_path() / L"Pulse.Index.exe";
+    const auto executable = stdfs::path(module).parent_path() / L"Keel.Index.exe";
     std::wstring command = L"\"" + executable.wstring() + L"\" --test-network-agent " + token;
     STARTUPINFOW startup{sizeof(startup)}; PROCESS_INFORMATION process{};
     if (!CreateProcessW(executable.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW,
@@ -58,6 +58,6 @@ int main() {
     std::cout << (ok ? "[PASS] " : "[FAIL] ") << "actual isolated agent releases silent peer and serves authenticated next client; elapsed_ms=" << elapsed << '\n';
     if (silent != INVALID_HANDLE_VALUE) CloseHandle(silent);
     TerminateProcess(process.hProcess, 0); WaitForSingleObject(process.hProcess, 5000); CloseHandle(process.hProcess);
-    fs::remove_all(root);
+    stdfs::remove_all(root);
     return ok ? 0 : 1;
 }

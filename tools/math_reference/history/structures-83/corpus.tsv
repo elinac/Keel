@@ -40,7 +40,7 @@ duplicate_superscript	0	invalid	x^2^3+y=0
 missing_radicand	0	invalid	a+\sqrt
 mismatched_environment	1	invalid	\begin{pmatrix}a&b\\c&d\end{bmatrix}
 missing_right_fence	1	invalid	\left(\frac{a}{b}+c
-unknown_command	0	invalid	a+\pulseunknown{b}=c
+unknown_command	0	invalid	a+\keelunknown{b}=c
 stray_alignment	0	invalid	x&=y
 array_column_overflow	1	invalid	\begin{array}{cc}a&b&c\end{array}
 ruled_augmented_system	1	native_accept	\left[\begin{array}{rr|r}\hline2&-1&4\\1&3&7\\\hline\end{array}\right]

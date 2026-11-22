@@ -52,7 +52,7 @@ def modules(pid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', required=True, type=Path)
+    parser.add_argument('--keel', required=True, type=Path)
     parser.add_argument('--archive-dir', required=True, type=Path)
     parser.add_argument('--workbench-dll', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
@@ -63,21 +63,21 @@ def main():
     root = Path(__file__).resolve().parents[2]
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    pulse = args.pulse.resolve()
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PULSE_')}
+    keel = args.keel.resolve()
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('KEEL_')}
     evidence = {'environment': {'platform': platform.platform(), 'processor': platform.processor(),
-                'python': sys.version, 'cpu_count': os.cpu_count()}, 'host': str(pulse),
-                'host_sha256': digest(pulse), 'runs': [], 'cli': [],
+                'python': sys.version, 'cpu_count': os.cpu_count()}, 'host': str(keel),
+                'host_sha256': digest(keel), 'runs': [], 'cli': [],
                 'definitions': {
                     'cold': 'New process and new isolated profile each run; OS file cache was NOT flushed; no machine reboot.',
                     'startup': 'Probe process_ms: GetSystemTimePreciseAsFileTime minus GetProcessTimes creation time; first_present is first probe-observed renderer presentation, initial_listing_presented is first presented ready snapshot.',
                     'memory': 'GetProcessMemoryInfo WorkingSetSize and PrivateUsage at each CSV event; complete is roughly 5 s after return listing, after two navigation legs.',
                     'modules': 'Toolhelp snapshot after initial listing CSV event and again after return listing; no extension panels or commands invoked. Absence at sampled points does not prove never transiently loaded.',
-                    'scope': 'PULSE_TEST_P1_SCOPE=selection; isolated test mode, not normal user-profile startup.'}}
+                    'scope': 'KEEL_TEST_P1_SCOPE=selection; isolated test mode, not normal user-profile startup.'}}
     def save():
         (output / 'results.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
     def cli(*arguments):
-        command = [sys.executable, str(root / 'tools/extensions/pulse_ext.py'), '--pulse', str(pulse), '--json', *map(str, arguments)]
+        command = [sys.executable, str(root / 'tools/extensions/keel_ext.py'), '--keel', str(keel), '--json', *map(str, arguments)]
         result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=45)
         evidence['cli'].append({'command': command, 'returncode': result.returncode, 'stdout': result.stdout, 'stderr': result.stderr})
         save()
@@ -85,7 +85,7 @@ def main():
             raise RuntimeError(result.stdout + result.stderr)
     store = output / 'store'
     for name, manifest, library, extras in (
-            ('archive', root / 'sdk/native/samples/archive/manifest.json', args.archive_dir / 'pulse_archive.dll', ['7z.dll', 'License.txt', 'NOTICE.txt']),
+            ('archive', root / 'sdk/native/samples/archive/manifest.json', args.archive_dir / 'keel_archive.dll', ['7z.dll', 'License.txt', 'NOTICE.txt']),
             ('workbench', root / 'examples/native/directory-workbench/manifest.json', args.workbench_dll, [])):
         package = output / name
         package.mkdir()
@@ -95,7 +95,7 @@ def main():
             shutil.copy2(args.archive_dir / extra, package / extra)
             flags.extend(['--file', package / extra])
         cli('native-manifest', manifest, '--library', package / library.name, '--output', package / 'manifest.json', *flags)
-        archive = output / (name + '.pulseext')
+        archive = output / (name + '.keelext')
         cli('pack', package / 'manifest.json', '--output', archive)
         cli('install', archive, '--store', store, '--accept-capabilities', '--allow-native')
         identity = json.loads(manifest.read_text(encoding='utf-8'))['id']
@@ -114,13 +114,13 @@ def main():
             profile = run_dir / 'profile'
             profile.mkdir()
             report = run_dir / 'startup.csv'
-            child_env = dict(env, PULSE_TEST_DATA_DIR=str(profile), PULSE_TEST_STARTUP_PERF=str(report),
-                             PULSE_TEST_STARTUP_TARGET=str(target), PULSE_TEST_P1_SCOPE='selection', PULSE_TEST_STARTUP_ONLY='1')
-            command = [str(pulse), '--test-instance']
+            child_env = dict(env, KEEL_TEST_DATA_DIR=str(profile), KEEL_TEST_STARTUP_PERF=str(report),
+                             KEEL_TEST_STARTUP_TARGET=str(target), KEEL_TEST_P1_SCOPE='selection', KEEL_TEST_STARTUP_ONLY='1')
+            command = [str(keel), '--test-instance']
             if condition != 'none':
                 command += ['--extension-store', str(store)]
             command.append(str(initial))
-            run = {'condition': condition, 'repeat': repeat + 1, 'command': command, 'modules': {}, 'environment': {k: v for k, v in child_env.items() if k.startswith('PULSE_')}}
+            run = {'condition': condition, 'repeat': repeat + 1, 'command': command, 'modules': {}, 'environment': {k: v for k, v in child_env.items() if k.startswith('KEEL_')}}
             evidence['runs'].append(run)
             with (run_dir / 'process.log').open('wb') as log:
                 process = subprocess.Popen(command, env=child_env, stdout=log, stderr=subprocess.STDOUT)

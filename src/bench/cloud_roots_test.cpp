@@ -1,5 +1,5 @@
 // cloud_roots_test.cpp - navigation-pane and sync-root cloud folders, read from
-// a private HKCU fixture (HKCU\Software\PulseTest\cloud_roots_<pid>). Never
+// a private HKCU fixture (HKCU\Software\KeelTest\cloud_roots_<pid>). Never
 // writes Explorer's own keys; the fixture tree and temp folders are removed.
 #include "../app/cloud_roots.h"
 #include "../fs/cloud_state.h"
@@ -20,7 +20,7 @@
 #include <cstdlib>
 #include <string>
 
-using namespace pulse::app;
+using namespace keel::app;
 
 namespace {
 bool g_passed = true;
@@ -60,11 +60,11 @@ const CloudRoot* Find(const std::vector<CloudRoot>& roots, const std::wstring& i
 } // namespace
 
 int main() {
-    const std::wstring sid = L"S-1-5-21-pulse-test";
-    const std::wstring prefix = L"Software\\PulseTest\\cloud_roots_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring sid = L"S-1-5-21-keel-test";
+    const std::wstring prefix = L"Software\\KeelTest\\cloud_roots_" + std::to_wstring(GetCurrentProcessId());
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
-    const std::wstring base = NormalizeCloudRootPath(std::wstring(temp) + L"pulse_cloud_roots_" +
+    const std::wstring base = NormalizeCloudRootPath(std::wstring(temp) + L"keel_cloud_roots_" +
                                                      std::to_wstring(GetCurrentProcessId()));
     const std::wstring wps = base + L"\\WPSDrive";
     const std::wstring baidu = base + L"\\BaiduSyncdisk";
@@ -80,8 +80,8 @@ int main() {
     MakeKey(ns + a);
     SetString(cls + a, nullptr, L"WPS\x7F51\x76D8");
     SetDword(cls + a, L"System.IsPinnedToNameSpaceTree", 1);
-    const std::wstring wps_expand = L"%PULSE_CLOUD_ROOTS_BASE%\\WPSDrive\\";
-    SetEnvironmentVariableW(L"PULSE_CLOUD_ROOTS_BASE", base.c_str());
+    const std::wstring wps_expand = L"%KEEL_CLOUD_ROOTS_BASE%\\WPSDrive\\";
+    SetEnvironmentVariableW(L"KEEL_CLOUD_ROOTS_BASE", base.c_str());
     SetString(cls + a + L"\\Instance\\InitPropertyBag", L"TargetFolderPath", wps_expand, REG_EXPAND_SZ);
     // B: FolderShortcut spelling ("Target"), LocalizedString wins over the default value.
     const std::wstring b = L"{18701C81-34AB-498E-8C7F-5D26B9C36732}";
@@ -200,11 +200,11 @@ int main() {
         Check(!find(l_unreg) && !find(l_noname) && !find(l_gone),
               "launchers: unregistered, unnamed or gone-folder entries are left out");
         Check(launchers.size() == 3, "launchers: exactly three");
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", L"x");
-        SetEnvironmentVariableW(L"PULSE_TEST_CLOUD_REG", prefix.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", L"x");
+        SetEnvironmentVariableW(L"KEEL_TEST_CLOUD_REG", prefix.c_str());
         const auto current = CurrentThisPcLaunchers();
-        SetEnvironmentVariableW(L"PULSE_TEST_CLOUD_REG", nullptr);
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_CLOUD_REG", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr);
         Check(current.size() == 3, "launchers: a test instance reads its fixture");
     }
     const auto pane = ReadNavigationPaneCloudRoots(registry);
@@ -271,15 +271,15 @@ int main() {
               CloudRootColor({L"", L"Other", L"x", CloudRootSource::SyncRoot}) == 0x60A5FA,
           "brand tints");
 
-    using pulse::fs::CloudState;
-    using pulse::fs::CloudStateFromAttrs;
+    using keel::fs::CloudState;
+    using keel::fs::CloudStateFromAttrs;
     Check(CloudStateFromAttrs(FILE_ATTRIBUTE_ARCHIVE) == CloudState::Local &&
-              CloudStateFromAttrs(pulse::fs::kAttrUnpinned) == CloudState::Local &&
-              CloudStateFromAttrs(pulse::fs::kAttrRecallOnDataAccess) == CloudState::Online &&
-              CloudStateFromAttrs(FILE_ATTRIBUTE_DIRECTORY | pulse::fs::kAttrRecallOnOpen) == CloudState::Online &&
+              CloudStateFromAttrs(keel::fs::kAttrUnpinned) == CloudState::Local &&
+              CloudStateFromAttrs(keel::fs::kAttrRecallOnDataAccess) == CloudState::Online &&
+              CloudStateFromAttrs(FILE_ATTRIBUTE_DIRECTORY | keel::fs::kAttrRecallOnOpen) == CloudState::Online &&
               CloudStateFromAttrs(FILE_ATTRIBUTE_OFFLINE) == CloudState::Online &&
-              CloudStateFromAttrs(pulse::fs::kAttrPinned) == CloudState::Pinned &&
-              CloudStateFromAttrs(pulse::fs::kAttrPinned | pulse::fs::kAttrRecallOnDataAccess) == CloudState::Pinned,
+              CloudStateFromAttrs(keel::fs::kAttrPinned) == CloudState::Pinned &&
+              CloudStateFromAttrs(keel::fs::kAttrPinned | keel::fs::kAttrRecallOnDataAccess) == CloudState::Pinned,
           "cloud state from attributes");
     Check(!IsUnderCloudFilesRoot(L"C:\\Users\\User\\OneDrive"), "nothing published yet");
     PublishCloudFilesRoots({L"C:\\Users\\User\\OneDrive\\", L"", L"D:\\"});
@@ -297,8 +297,8 @@ int main() {
     PublishCloudFilesRoots({});
     Check(!IsUnderCloudFilesRoot(L"D:\\x"), "republishing replaces the set");
 
-    using pulse::fs::CloudSync;
-    using pulse::fs::CloudSyncFromProviderState;
+    using keel::fs::CloudSync;
+    using keel::fs::CloudSyncFromProviderState;
     Check(CloudSyncFromProviderState(0) == CloudSync::Idle && CloudSyncFromProviderState(2) == CloudSync::Idle &&
               CloudSyncFromProviderState(3) == CloudSync::Idle && CloudSyncFromProviderState(9) == CloudSync::Idle &&
               CloudSyncFromProviderState(4) == CloudSync::Syncing && CloudSyncFromProviderState(5) == CloudSync::Syncing &&
@@ -306,7 +306,7 @@ int main() {
               CloudSyncFromProviderState(7) == CloudSync::Error && CloudSyncFromProviderState(8) == CloudSync::Error,
           "storage provider states map to idle / syncing / error");
     {
-        using pulse::app::CloudSyncProbe;
+        using keel::app::CloudSyncProbe;
         std::unordered_map<std::wstring, uint32_t> fake{{L"a", 6}, {L"b", 7}, {L"c", 2}};
         int calls = 0;
         CloudSyncProbe probe([&](const std::wstring& p) {
@@ -346,8 +346,8 @@ int main() {
         const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
         wchar_t windir[MAX_PATH]{};
         GetWindowsDirectoryW(windir, MAX_PATH);
-        Check(CloudSyncFromProviderState(pulse::app::QueryStorageProviderState(windir)) == CloudSync::Idle &&
-                  pulse::app::QueryStorageProviderState(L"Z:\\no\\such\\file") == 0,
+        Check(CloudSyncFromProviderState(keel::app::QueryStorageProviderState(windir)) == CloudSync::Idle &&
+                  keel::app::QueryStorageProviderState(L"Z:\\no\\such\\file") == 0,
               "real query: a local folder is idle, a missing path reads as none");
         if (SUCCEEDED(com)) CoUninitialize();
     }
@@ -355,33 +355,33 @@ int main() {
     {
         // 始终保留 / 释放空间: attribute arithmetic, then a real tree on NTFS
         // (PINNED / UNPINNED are plain settable attributes without a provider).
-        using pulse::fs::CloudPinAction;
-        using pulse::fs::CloudPinAttrs;
-        using pulse::fs::CloudPinChanges;
-        constexpr DWORD P = pulse::fs::kAttrPinned, U = pulse::fs::kAttrUnpinned;
+        using keel::fs::CloudPinAction;
+        using keel::fs::CloudPinAttrs;
+        using keel::fs::CloudPinChanges;
+        constexpr DWORD P = keel::fs::kAttrPinned, U = keel::fs::kAttrUnpinned;
         Check(CloudPinAttrs(FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_ARCHIVE | U, CloudPinAction::Keep) ==
                   (FILE_ATTRIBUTE_ARCHIVE | P),
               "pin: keep swaps UNPINNED for PINNED and drops DIRECTORY");
-        Check(CloudPinAttrs(pulse::fs::kAttrRecallOnDataAccess | FILE_ATTRIBUTE_REPARSE_POINT |
+        Check(CloudPinAttrs(keel::fs::kAttrRecallOnDataAccess | FILE_ATTRIBUTE_REPARSE_POINT |
                                 FILE_ATTRIBUTE_SPARSE_FILE | FILE_ATTRIBUTE_READONLY | P,
                             CloudPinAction::Free) == (FILE_ATTRIBUTE_READONLY | U),
               "pin: free keeps READONLY, masks recall / reparse / sparse");
         Check(!CloudPinChanges(P, CloudPinAction::Keep) && CloudPinChanges(P | U, CloudPinAction::Keep) &&
                   CloudPinChanges(0, CloudPinAction::Free) && !CloudPinChanges(U, CloudPinAction::Free),
               "pin: only real changes are written");
-        Check(pulse::fs::IsCloudReparseTag(0x9000001A) && pulse::fs::IsCloudReparseTag(0x9000F01A) &&
-                  !pulse::fs::IsCloudReparseTag(0xA0000003) && !pulse::fs::IsCloudReparseTag(0xA000000C),
+        Check(keel::fs::IsCloudReparseTag(0x9000001A) && keel::fs::IsCloudReparseTag(0x9000F01A) &&
+                  !keel::fs::IsCloudReparseTag(0xA0000003) && !keel::fs::IsCloudReparseTag(0xA000000C),
               "pin: cloud reparse tags recognised, junction / symlink not");
 
         wchar_t tmp[MAX_PATH]{};
         GetTempPathW(MAX_PATH, tmp);
-        const std::wstring top = std::wstring(tmp) + L"pulse_cloud_pin_" + std::to_wstring(GetCurrentProcessId());
+        const std::wstring top = std::wstring(tmp) + L"keel_cloud_pin_" + std::to_wstring(GetCurrentProcessId());
         const std::wstring root = top + L"\\root", outside = top + L"\\outside";
         const auto touch = [](const std::wstring& path) {
             const HANDLE h = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
             if (h != INVALID_HANDLE_VALUE) {
                 DWORD n = 0;
-                WriteFile(h, "pulse", 5, &n, nullptr);
+                WriteFile(h, "keel", 5, &n, nullptr);
                 CloseHandle(h);
             }
         };
@@ -399,7 +399,7 @@ int main() {
         const auto attrs = [](const std::wstring& path) { return GetFileAttributesW(path.c_str()); };
         const DWORD link_before = attrs(junction);
 
-        auto r = pulse::fs::ApplyCloudPin({root}, CloudPinAction::Keep);
+        auto r = keel::fs::ApplyCloudPin({root}, CloudPinAction::Keep);
         bool pinned = true;
         for (const auto& f : {root, root + L"\\a.txt", root + L"\\sub", root + L"\\sub\\b.txt", root + L"\\online",
                               root + L"\\online\\c.txt"})
@@ -412,7 +412,7 @@ int main() {
               have_junction ? "pin: a junction is neither touched nor entered" : "pin: junction case skipped (mklink failed)");
 
         SetFileAttributesW((root + L"\\online").c_str(), FILE_ATTRIBUTE_OFFLINE | P); // an online-only folder
-        r = pulse::fs::ApplyCloudPin({root}, CloudPinAction::Free);
+        r = keel::fs::ApplyCloudPin({root}, CloudPinAction::Free);
         bool freed = true;
         for (const auto& f : {root, root + L"\\a.txt", root + L"\\sub", root + L"\\sub\\b.txt", root + L"\\online"})
             freed = freed && (attrs(f) & U) && !(attrs(f) & P);
@@ -421,12 +421,12 @@ int main() {
               "pin: free does not enter an online-only folder");
         Check(attrs(root + L"\\a.txt") != INVALID_FILE_ATTRIBUTES && attrs(root + L"\\sub\\b.txt") != INVALID_FILE_ATTRIBUTES,
               "pin: no file is ever removed");
-        r = pulse::fs::ApplyCloudPin({root + L"\\sub\\"}, CloudPinAction::Free);
+        r = keel::fs::ApplyCloudPin({root + L"\\sub\\"}, CloudPinAction::Free);
         Check(r.changed == 0 && r.visited == 2, "pin: a second free changes nothing (trailing slash accepted)");
         std::atomic<bool> stop{true};
-        r = pulse::fs::ApplyCloudPin({root}, CloudPinAction::Keep, &stop);
+        r = keel::fs::ApplyCloudPin({root}, CloudPinAction::Keep, &stop);
         Check(r.cancelled && r.changed == 0, "pin: a cancelled run writes nothing");
-        r = pulse::fs::ApplyCloudPin({root + L"\\gone.txt"}, CloudPinAction::Keep);
+        r = keel::fs::ApplyCloudPin({root + L"\\gone.txt"}, CloudPinAction::Keep);
         Check(r.failed == 1 && r.changed == 0, "pin: a missing item counts as failed");
 
         if (have_junction) RemoveDirectoryW(junction.c_str());
@@ -444,7 +444,7 @@ int main() {
 
     {
         // Status icon swap (design .cbadge.swap / .st.swap: newf .5s cubic-bezier(.3,1.5,.5,1)).
-        using pulse::ui::CubicBezierAt;
+        using keel::ui::CubicBezierAt;
         Check(std::fabs(CubicBezierAt(0.3f, 1.5f, 0.5f, 1.0f, 0.0f)) < 1e-3f &&
                   std::fabs(CubicBezierAt(0.3f, 1.5f, 0.5f, 1.0f, 1.0f) - 1.0f) < 1e-3f &&
                   std::fabs(CubicBezierAt(0.25f, 0.25f, 0.75f, 0.75f, 0.3f) - 0.3f) < 1e-3f,
@@ -452,7 +452,7 @@ int main() {
         float peak = 0.0f;
         for (int i = 1; i < 100; ++i) peak = std::max(peak, CubicBezierAt(0.3f, 1.5f, 0.5f, 1.0f, i / 100.0f));
         Check(peak > 1.05f && peak < 1.3f, "swap: newf overshoots like the CSS curve");
-        pulse::ui::CloudSwapTracker swaps;
+        keel::ui::CloudSwapTracker swaps;
         auto pose = swaps.Pose(7, L'\xE930', 1000, true);
         Check(!pose.running && pose.scale == 1.0f, "swap: first sighting does not animate");
         pose = swaps.Pose(7, L'\xE930', 1100, true);
@@ -488,7 +488,7 @@ int main() {
         // C4b: the download is a plain front-to-back read; nothing else.
         wchar_t tmp[MAX_PATH]{};
         GetTempPathW(MAX_PATH, tmp);
-        const std::wstring dir = std::wstring(tmp) + L"pulse_hydrate_" + std::to_wstring(GetCurrentProcessId());
+        const std::wstring dir = std::wstring(tmp) + L"keel_hydrate_" + std::to_wstring(GetCurrentProcessId());
         CreateDirectoryW(dir.c_str(), nullptr);
         const std::wstring file = dir + L"\\big.bin", second = dir + L"\\second.bin";
         const uint64_t bytes = (uint64_t{5} << 20) + 12345;
@@ -510,30 +510,30 @@ int main() {
         GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &before);
         std::atomic<bool> cancel{false};
         std::vector<uint64_t> seen;
-        auto result = pulse::fs::HydrateByReading(file, cancel, [&](uint64_t b) { seen.push_back(b); });
-        Check(result == pulse::fs::HydrateResult::Done && seen.size() == 6 &&
+        auto result = keel::fs::HydrateByReading(file, cancel, [&](uint64_t b) { seen.push_back(b); });
+        Check(result == keel::fs::HydrateResult::Done && seen.size() == 6 &&
                   std::is_sorted(seen.begin(), seen.end()) && seen.back() == bytes,
               "hydrate: reads front to back in 1 MB chunks");
         GetFileAttributesExW(file.c_str(), GetFileExInfoStandard, &after);
         Check((after.dwFileAttributes & FILE_ATTRIBUTE_OFFLINE) &&
                   CompareFileTime(&before.ftLastWriteTime, &after.ftLastWriteTime) == 0,
-              "hydrate: attributes and write time untouched (the provider changes them, not Pulse)");
+              "hydrate: attributes and write time untouched (the provider changes them, not Keel)");
         cancel = true;
         seen.clear();
-        Check(pulse::fs::HydrateByReading(file, cancel, [&](uint64_t b) { seen.push_back(b); }) ==
-                  pulse::fs::HydrateResult::Cancelled && seen.empty(),
+        Check(keel::fs::HydrateByReading(file, cancel, [&](uint64_t b) { seen.push_back(b); }) ==
+                  keel::fs::HydrateResult::Cancelled && seen.empty(),
               "hydrate: a cancelled read stops before the first chunk");
         cancel = false;
         DWORD error = 0;
-        Check(pulse::fs::HydrateByReading(dir, cancel, nullptr, &error) == pulse::fs::HydrateResult::Failed && error,
+        Check(keel::fs::HydrateByReading(dir, cancel, nullptr, &error) == keel::fs::HydrateResult::Failed && error,
               "hydrate: a folder is refused (its listing is never fetched)");
-        Check(pulse::fs::HydrateByReading(dir + L"\\missing.bin", cancel, nullptr) == pulse::fs::HydrateResult::Failed,
+        Check(keel::fs::HydrateByReading(dir + L"\\missing.bin", cancel, nullptr) == keel::fs::HydrateResult::Failed,
               "hydrate: a missing file fails");
 
         WNDCLASSW wc{};
         wc.lpfnWndProc = DefWindowProcW;
         wc.hInstance = GetModuleHandleW(nullptr);
-        wc.lpszClassName = L"PulseCloudDownloadTest";
+        wc.lpszClassName = L"KeelCloudDownloadTest";
         RegisterClassW(&wc);
         HWND sink = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
         constexpr UINT kMsg = WM_APP + 98;
@@ -553,8 +553,8 @@ int main() {
         };
         Check(CloudDownloadPercent(file) == -1, "download: idle before start");
         // Isolated-instance hooks: the provider stand-in clears OFFLINE once done.
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", dir.c_str());
-        SetEnvironmentVariableW(L"PULSE_TEST_HYDRATE_CLEAR", L"1");
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", dir.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_HYDRATE_CLEAR", L"1");
         Check(sink && StartCloudDownload(file, bytes, sink, kMsg), "download: starts");
         pump(1, 15000);
         const LPARAM first = ends.empty() ? 0 : ends.begin()->first;
@@ -562,8 +562,8 @@ int main() {
         Check(CloudDownloadPercent(file) == -1 && CloudDownloadPathFor(first) == file,
               "download: a finished job maps back to its file");
         Check(!(GetFileAttributesW(file.c_str()) & FILE_ATTRIBUTE_OFFLINE), "download: provider stand-in cleared OFFLINE");
-        SetEnvironmentVariableW(L"PULSE_TEST_HYDRATE_CLEAR", nullptr);
-        SetEnvironmentVariableW(L"PULSE_TEST_HYDRATE_DELAY_MS", L"200");
+        SetEnvironmentVariableW(L"KEEL_TEST_HYDRATE_CLEAR", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_HYDRATE_DELAY_MS", L"200");
         ends.clear();
         progress = false;
         StartCloudDownload(file, bytes, sink, kMsg);
@@ -582,8 +582,8 @@ int main() {
         for (const auto& [job, event] : ends) cancelled += event == kCloudDownloadCancelled;
         Check(ends.size() == 2 && cancelled == 2 && CloudDownloadPercent(second) == -1,
               "download: closing the app cancels the rest");
-        SetEnvironmentVariableW(L"PULSE_TEST_HYDRATE_DELAY_MS", nullptr);
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_HYDRATE_DELAY_MS", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr);
         if (sink) DestroyWindow(sink);
         Sleep(300);  // let the cancelled workers close their handles
         SetFileAttributesW(file.c_str(), FILE_ATTRIBUTE_NORMAL);

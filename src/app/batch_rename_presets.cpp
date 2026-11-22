@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <iterator>
 
-namespace pulse::app::rename {
+namespace keel::app::rename {
 namespace {
 
 using json::Value;
@@ -127,7 +127,7 @@ std::wstring StorePath() {
     wchar_t root[MAX_PATH] = {};
     const DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", root, static_cast<DWORD>(std::size(root)));
     if (n == 0 || n >= std::size(root)) return {};
-    return std::wstring(root) + L"\\Pulse\\rename_presets.json";
+    return std::wstring(root) + L"\\Keel\\rename_presets.json";
 }
 
 } // namespace
@@ -202,4 +202,4 @@ bool SavePresets(const PresetStore& store) {
     return true;
 }
 
-} // namespace pulse::app::rename
+} // namespace keel::app::rename

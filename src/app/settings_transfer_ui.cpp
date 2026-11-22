@@ -5,7 +5,7 @@
 #include "app_commands.h"
 #include "app_messages.h"
 #include "app_state.h"
-#include "pulse_version.h"
+#include "keel_version.h"
 #include "session.h"
 #include "settings_controller.h"
 #include "settings_transfer.h"
@@ -18,7 +18,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 namespace st = app::settings_transfer;
@@ -59,7 +59,7 @@ std::wstring LocalStamp(bool iso) {
 }
 
 void RefreshDisk() {
-    const std::wstring dir = app::GetPulseDataDir();
+    const std::wstring dir = app::GetKeelDataDir();
     DiskState next;
     next.pending = st::HasPendingImport(dir);
     const auto backups = st::ListBackups(dir);
@@ -131,7 +131,7 @@ void Start(AppState& s, app::SettingsTask task, StringId failure) {
 }
 
 void ExportSettings(AppState& s) {
-    const uint32_t available = st::AvailableCategories(app::GetPulseDataDir());
+    const uint32_t available = st::AvailableCategories(app::GetKeelDataDir());
     if (!available) {
         Toast(s, l10n::Get(StringId::SettingsExportFailed));
         return;
@@ -196,7 +196,7 @@ void ImportSettings(AppState& s) {
 void RestoreSettings(AppState& s) {
     const DiskState disk = Disk();
     if (disk.pending) {  // the button reads 立即重启 then
-        RestartPulse(s);
+        RestartKeel(s);
         return;
     }
     if (!disk.has_backup) return;
@@ -238,11 +238,11 @@ void SettingsTransferAction(AppState& s, int action) {
 }
 
 bool RunSettingsTransferTask(const app::SettingsTask& task, std::wstring& error) {
-    const std::wstring dir = app::GetPulseDataDir();
+    const std::wstring dir = app::GetKeelDataDir();
     const uint32_t categories = static_cast<uint32_t>(wcstoul(task.key.c_str(), nullptr, 10));
     if (task.kind == app::SettingsTaskKind::SettingsExport) {
         std::wstring bundle;
-        if (st::BuildBundle(dir, categories, {PULSE_VERSION_STRING, LocalStamp(true)}, bundle) &&
+        if (st::BuildBundle(dir, categories, {KEEL_VERSION_STRING, LocalStamp(true)}, bundle) &&
             WriteUtf8FileAtomic(task.path, bundle))
             return true;
         error = l10n::Get(StringId::SettingsExportFailed);
@@ -272,15 +272,15 @@ void FinishSettingsTransfer(AppState& s, const app::SettingsTaskResult& result) 
         Toast(s, Replace(l10n::Get(StringId::SettingsExported), L"{file}", result.task.path));
         return;
     }
-    if (result.task.enabled && RestartPulse(s)) return;
+    if (result.task.enabled && RestartKeel(s)) return;
     Toast(s, l10n::Get(StringId::SettingsTransferPending));
 }
 
-bool RestartPulse(AppState& s) {
+bool RestartKeel(AppState& s) {
     const auto exe = app_runtime_paths::StableEntryPath();
     bool started = false;
     if (!exe.empty()) {
-        // The new Pulse reopens this session's windows, as after an update.
+        // The new Keel reopens this session's windows, as after an update.
         std::wstring command = L"\"" + exe + L"\" " +
                                kRestartAfterArgument + L" " + std::to_wstring(GetCurrentProcessId()) +
                                L" --restore-update-session";
@@ -298,11 +298,11 @@ bool RestartPulse(AppState& s) {
         Toast(s, l10n::Get(StringId::SettingsRestartFailed));
         return false;
     }
-    PostMessageW(s.hwnd, WM_EXIT_PULSE, 0, 0);
+    PostMessageW(s.hwnd, WM_EXIT_KEEL, 0, 0);
     return true;
 }
 
-void WaitForRestartingPulse(unsigned long process_id) {
+void WaitForRestartingKeel(unsigned long process_id) {
     if (!process_id || process_id == GetCurrentProcessId()) return;
     HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, process_id);
     if (!process) return;  // already gone
@@ -311,7 +311,7 @@ void WaitForRestartingPulse(unsigned long process_id) {
 }
 
 void ApplyStagedSettingsAtStartup() {
-    const std::wstring dir = app::GetPulseDataDir();
+    const std::wstring dir = app::GetKeelDataDir();
     if (!st::HasPendingImport(dir)) return;
     g_startup = st::ApplyPendingImport(dir, LocalStamp(false));
 }
@@ -326,4 +326,4 @@ void ShowSettingsTransferStartupToast(AppState& s) {
     }
 }
 
-} // namespace pulse
+} // namespace keel

@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 bool Wait(const std::function<bool()>& ready) {
     const auto deadline = GetTickCount64() + 15000;
@@ -31,13 +31,13 @@ std::string Bytes(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
-PulseStringView View(const char* value) { return {value, static_cast<uint32_t>(std::char_traits<char>::length(value))}; }
+KeelStringView View(const char* value) { return {value, static_cast<uint32_t>(std::char_traits<char>::length(value))}; }
 struct Capture {
     bool done = false;
-    PulseStatus status = PULSE_ERROR_STATE;
+    KeelStatus status = KEEL_ERROR_STATE;
     uint64_t version = 0;
     std::string option;
-    static void PULSE_CALL Complete(void* pointer, const PulseResourcesReply* reply) {
+    static void KEEL_CALL Complete(void* pointer, const KeelResourcesReply* reply) {
         auto& self = *static_cast<Capture*>(pointer);
         self.status = reply->status; self.version = reply->settings.version; self.option.clear();
         for (uint32_t i = 0; i < reply->settings.count; ++i) {
@@ -50,7 +50,7 @@ struct Capture {
 };
 }
 bool RunInspectorProbe(AppState& owner, const std::wstring& directory) {
-    if (!owner.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0)) return false;
+    if (!owner.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0)) return false;
     auto* ui = OwnerUi(owner.hwnd);
     if (!ui || !OwnerActive(owner.hwnd)) return false;
     const std::filesystem::path output(directory);
@@ -92,13 +92,13 @@ bool RunInspectorProbe(AppState& owner, const std::wstring& directory) {
     Capture capture;
     ResourcesAdapter second(owner, *caller);
     const auto api = second.Table();
-    PulseResourcesRequestId request = 0;
-    bool accepted = api.settings_get(api.context, Capture::Complete, &capture, &request) == PULSE_OK;
-    check(accepted && Wait([&] { return capture.done; }) && capture.status == PULSE_OK && capture.version == 1 && capture.option == "count",
+    KeelResourcesRequestId request = 0;
+    bool accepted = api.settings_get(api.context, Capture::Complete, &capture, &request) == KEEL_OK;
+    check(accepted && Wait([&] { return capture.done; }) && capture.status == KEEL_OK && capture.version == 1 && capture.option == "count",
         "persisted value is read back through a separate native attachment");
     capture.done = false;
-    accepted = api.settings_set(api.context, View("display.sort"), View("bytes"), 0, 1, Capture::Complete, &capture, &request) == PULSE_OK;
-    if (!check(accepted && Wait([&] { return capture.done; }) && capture.status == PULSE_OK && capture.version == 2,
+    accepted = api.settings_set(api.context, View("display.sort"), View("bytes"), 0, 1, Capture::Complete, &capture, &request) == KEEL_OK;
+    if (!check(accepted && Wait([&] { return capture.done; }) && capture.status == KEEL_OK && capture.version == 2,
         "competing actual writer advances the settings version")) return finish();
     check(result("save-settings-button", L"Settings conflict: reload before saving; nothing overwritten."),
         "stale DLL settings write reports a real version conflict");

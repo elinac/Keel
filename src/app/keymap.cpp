@@ -7,7 +7,7 @@
 #include <cwctype>
 #include <iterator>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 constexpr uint8_t A = kKeyAlt, C = kKeyCtrl, S = kKeyShift;
@@ -81,8 +81,8 @@ constexpr KeyActionInfo kActions[] = {
     {X::SwitchWindow, "SwitchWindow", G::Windows, N::Normal, L"切换窗口", L"Switch windows", D(K(C, VK_OEM_3)), 0, 0, 0, true},
     {X::Overview, "Overview", G::Windows, N::Normal, L"窗口总览", L"Window overview", D(K(C | S, 'O')), 0, 0, 0, false},
     {X::MergeWindows, "MergeWindows", G::Windows, N::Normal, L"合并所有窗口", L"Merge all windows", D(K(C | S, 'J')), 0, 0, 0, false},
-    {X::AiAssistant, "AiAssistant", G::Windows, N::Normal, L"Pulse 助手", L"Pulse Assistant", D(K(C, 'J')), 0, 0, 0, false},
-    {X::AiHistory, "AiHistory", G::Windows, N::Normal, L"Pulse 助手历史对话", L"Pulse Assistant chat history", D(K(C, 'H')), 0, 0, 0, false},
+    {X::AiAssistant, "AiAssistant", G::Windows, N::Normal, L"Keel 助手", L"Keel Assistant", D(K(C, 'J')), 0, 0, 0, false},
+    {X::AiHistory, "AiHistory", G::Windows, N::Normal, L"Keel 助手历史对话", L"Keel Assistant chat history", D(K(C, 'H')), 0, 0, 0, false},
     {X::ShortcutHelp, "ShortcutHelp", G::Windows, N::Normal, L"键盘快捷键", L"Keyboard shortcuts", D(K(C, VK_OEM_2)), 0, 0, 0, false},
     {X::ArrangeSideBySide, "ArrangeSideBySide", G::Windows, N::Normal, L"", L"", D(), 0, 0, 0, false},
     {X::ArrangeStacked, "ArrangeStacked", G::Windows, N::Normal, L"", L"", D(), 0, 0, 0, false},
@@ -923,4 +923,4 @@ std::wstring CustomizedKeysText(const std::vector<KeyAction>& actions) {
     return out.empty() ? std::wstring(l10n::Get(l10n::StringId::NotSet).c_str()) : out;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

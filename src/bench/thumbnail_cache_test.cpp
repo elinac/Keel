@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct ThumbnailCacheTestAccess {
 #include "thumbnail_editor_save_test.inc"
     static bool RealDownloadRetryRegression() {
@@ -432,7 +432,7 @@ struct ThumbnailCacheTestAccess {
             PROCESSENTRY32W entry{sizeof(entry)};
             if (snapshot == INVALID_HANDLE_VALUE) { total.valid = false; return total; }
             if (Process32FirstW(snapshot, &entry)) do {
-                if (entry.th32ParentProcessID != GetCurrentProcessId() || _wcsicmp(entry.szExeFile, L"Pulse.Preview.exe")) continue;
+                if (entry.th32ParentProcessID != GetCurrentProcessId() || _wcsicmp(entry.szExeFile, L"Keel.Preview.exe")) continue;
                 HANDLE child = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, entry.th32ProcessID);
                 if (!child) { total.valid = false; continue; }
                 ++total.children;
@@ -456,7 +456,7 @@ struct ThumbnailCacheTestAccess {
             return total;
         };
         const auto path = std::filesystem::temp_directory_path() /
-            (L"pulse-idle-probe-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()) + L".bmp");
+            (L"keel-idle-probe-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()) + L".bmp");
         BITMAPFILEHEADER file{}; BITMAPINFOHEADER bitmap{};
         bitmap.biSize = sizeof(bitmap); bitmap.biWidth = 1024; bitmap.biHeight = 1024;
         bitmap.biPlanes = 1; bitmap.biBitCount = 24; bitmap.biSizeImage = 1024 * 1024 * 3;
@@ -524,7 +524,7 @@ struct ThumbnailCacheTestAccess {
             ThumbnailCache::ResponseTimeoutMs(L"large.png", Kind::Content, 180ull << 20) == 15000 &&
             ThumbnailCache::ResponseTimeoutMs(L"huge.png", Kind::Content, UINT64_MAX) == 30000,
             "snapshot PNG size selects bounded 10 to 30 second deadline without file IO");
-        WNDCLASSW wc{}; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"PulseThumbnailRetryRegression";
+        WNDCLASSW wc{}; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"KeelThumbnailRetryRegression";
         wc.lpfnWndProc = [](HWND window, UINT message, WPARAM wp, LPARAM lp) -> LRESULT {
             if (message == WM_TIMER && HandleThumbnailRetryTimer(window, wp)) {
                 auto* count = reinterpret_cast<int*>(GetWindowLongPtrW(window, GWLP_USERDATA));
@@ -1221,38 +1221,38 @@ struct ThumbnailCacheTestAccess {
 }
 
 bool RunThumbnailCacheTests() {
-    return pulse::ui::ThumbnailCacheTestAccess::Run();
+    return keel::ui::ThumbnailCacheTestAccess::Run();
 }
 
 bool RunThumbnailPropertiesRegression() {
-    return pulse::ui::ThumbnailCacheTestAccess::PropertiesRegression();
+    return keel::ui::ThumbnailCacheTestAccess::PropertiesRegression();
 }
 
 bool RunThumbnailSheetRegression() {
-    return pulse::ui::ThumbnailCacheTestAccess::SheetRegression();
+    return keel::ui::ThumbnailCacheTestAccess::SheetRegression();
 }
 
 bool RunThumbnailDeadlineRegression() {
-    const bool deadline = pulse::ui::ThumbnailCacheTestAccess::DeadlineAndPageRegression();
-    const bool artwork = pulse::ui::ThumbnailCacheTestAccess::ArtworkCanvasRegression();
+    const bool deadline = keel::ui::ThumbnailCacheTestAccess::DeadlineAndPageRegression();
+    const bool artwork = keel::ui::ThumbnailCacheTestAccess::ArtworkCanvasRegression();
     return deadline && artwork;
 }
 
-bool RunThumbnailVolumeRegression() { return pulse::ui::ThumbnailCacheTestAccess::VolumeReleaseRegression(); }
+bool RunThumbnailVolumeRegression() { return keel::ui::ThumbnailCacheTestAccess::VolumeReleaseRegression(); }
 
-bool RunThumbnailMemoryRegression() { return pulse::ui::ThumbnailCacheTestAccess::MemoryRegression(); }
+bool RunThumbnailMemoryRegression() { return keel::ui::ThumbnailCacheTestAccess::MemoryRegression(); }
 
-bool RunThumbnailQueueRegression() { return pulse::ui::ThumbnailCacheTestAccess::QueueRegression(); }
+bool RunThumbnailQueueRegression() { return keel::ui::ThumbnailCacheTestAccess::QueueRegression(); }
 
-bool RunThumbnailIdleRegression(bool baseline) { return pulse::ui::ThumbnailCacheTestAccess::IdleRegression(baseline); }
+bool RunThumbnailIdleRegression(bool baseline) { return keel::ui::ThumbnailCacheTestAccess::IdleRegression(baseline); }
 
-bool RunThumbnailUploadRegression() { return pulse::ui::ThumbnailCacheTestAccess::UploadRegression(); }
+bool RunThumbnailUploadRegression() { return keel::ui::ThumbnailCacheTestAccess::UploadRegression(); }
 
-bool RunThumbnailInterestRegression() { return pulse::ui::ThumbnailCacheTestAccess::InterestRegression(); }
+bool RunThumbnailInterestRegression() { return keel::ui::ThumbnailCacheTestAccess::InterestRegression(); }
 
-bool RunThumbnailRetryRegression() { return pulse::ui::ThumbnailCacheTestAccess::RetryRegression(); }
-bool RunThumbnailDownloadRetryRegression() { return pulse::ui::ThumbnailCacheTestAccess::DownloadRetryRegression(); }
-bool RunThumbnailEditorSaveRegression() { return pulse::ui::ThumbnailCacheTestAccess::EditorSaveRegression(); }
-bool RunPsdProgressiveRegression(const char* fixture) { return pulse::ui::ThumbnailCacheTestAccess::PsdProgressiveRegression(fixture); }
+bool RunThumbnailRetryRegression() { return keel::ui::ThumbnailCacheTestAccess::RetryRegression(); }
+bool RunThumbnailDownloadRetryRegression() { return keel::ui::ThumbnailCacheTestAccess::DownloadRetryRegression(); }
+bool RunThumbnailEditorSaveRegression() { return keel::ui::ThumbnailCacheTestAccess::EditorSaveRegression(); }
+bool RunPsdProgressiveRegression(const char* fixture) { return keel::ui::ThumbnailCacheTestAccess::PsdProgressiveRegression(fixture); }
 
-bool RunBoundedImageRetryRegression() { return pulse::ui::ThumbnailCacheTestAccess::BoundedImageRetryRegression(); }
+bool RunBoundedImageRetryRegression() { return keel::ui::ThumbnailCacheTestAccess::BoundedImageRetryRegression(); }

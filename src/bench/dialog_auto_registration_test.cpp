@@ -1,23 +1,23 @@
 #include "../common/dialog_auto_registration.h"
 #include <cstdio>
 #include <string>
-// Pass a built native architecture PulseDialogAuto DLL. HKCU is redirected before any production call.
+// Pass a built native architecture KeelDialogAuto DLL. HKCU is redirected before any production call.
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 2) { std::puts("Usage: pulse_dialog_auto_registration_test <absolute fixture DLL>"); return 2; }
-    std::wstring sandbox = L"Software\\PulseDialogAutoTest_" + std::to_wstring(GetCurrentProcessId());
+    if (argc != 2) { std::puts("Usage: keel_dialog_auto_registration_test <absolute fixture DLL>"); return 2; }
+    std::wstring sandbox = L"Software\\KeelDialogAutoTest_" + std::to_wstring(GetCurrentProcessId());
     HKEY isolated = nullptr;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, sandbox.c_str(), 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &isolated, nullptr)) return 2;
     if (RegOverridePredefKey(HKEY_CURRENT_USER, isolated)) { RegCloseKey(isolated); return 2; }
     int failures = 0;
     auto check = [&](bool condition, const char* name) { std::printf("[%s] %s\n", condition ? "PASS" : "FAIL", name); if (!condition) ++failures; };
-    using namespace pulse::dialog_auto;
+    using namespace keel::dialog_auto;
     // Explicit redirected location keeps this sentinel meaningful under RegOverridePredefKey,
     // whose private test root is outside the system Classes redirector.
     const wchar_t* view32 = L"Software\\Classes\\Wow6432Node\\CLSID\\{DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}\\InprocServer32";
 #ifdef _WIN64
-    const wchar_t* other_config = L"Software\\Pulse\\DialogAuto32";
+    const wchar_t* other_config = L"Software\\Keel\\DialogAuto32";
 #else
-    const wchar_t* other_config = L"Software\\Pulse\\DialogAuto";
+    const wchar_t* other_config = L"Software\\Keel\\DialogAuto";
 #endif
     HKEY other = nullptr;
     check(RegCreateKeyExW(HKEY_CURRENT_USER, other_config, 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &other, nullptr) == ERROR_SUCCESS, "create other architecture configuration");

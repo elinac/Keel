@@ -6,7 +6,7 @@
 #include <array>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline constexpr float kIconSizeSliderWidth = 122.0f;
 inline constexpr float kIconSizeTrackLeft = 15.0f;
 inline constexpr float kIconSizeTrackRight = 20.0f;

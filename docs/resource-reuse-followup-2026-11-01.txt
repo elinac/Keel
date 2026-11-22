@@ -1,4 +1,4 @@
-Pulse 后续实机性能测量（2026-11-01）
+Keel 后续实机性能测量（2026-11-01）
 
 本机 Windows x64 Release。所有删除仅针对 bench_data 内本次创建的隔离文件，
 没有清空用户回收站。窗口测试用 --test-instance 禁止保存偏好；无需 computer use。
@@ -41,12 +41,12 @@ A/B交替200次，0.498ms，新增扫描0次。
 
 验证
 主程序及受影响测试目标构建通过。
-pulse_resource_thread_test：线程创建失败/同步降级取消/预算拒绝/重试/
+keel_resource_thread_test：线程创建失败/同步降级取消/预算拒绝/重试/
 枚举中取消/20001文件/被占用文件的恢复记录，全部通过。
-pulse_folder_statistics_test：真实递归、缓存、稳定订阅、嵌套变更、根替换、
+keel_folder_statistics_test：真实递归、缓存、稳定订阅、嵌套变更、根替换、
 独立取消、共享扫描、部分结果、离线标记、关闭和实际退出归还配额，全部通过。
 本轮涉及文件git diff --check通过。
 
-新增pulse_resource_reuse_perf定向测量入口；现有startup_perf_probe允许测试钩子构建使用，
-PULSE_TEST_NAVIGATION_ROUNDS用于连续导航，未设置时保留原来单次往返行为。
+新增keel_resource_reuse_perf定向测量入口；现有startup_perf_probe允许测试钩子构建使用，
+KEEL_TEST_NAVIGATION_ROUNDS用于连续导航，未设置时保留原来单次往返行为。
 普通不带测试入口的构建不启用窗口计时。

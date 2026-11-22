@@ -1,16 +1,16 @@
-# Pulse 增强包开放能力与 AI 协同实施方案
+# Keel 增强包开放能力与 AI 协同实施方案
 
 最新补齐：当前开发树19项命令、8项资源操作、20模板；本轮开放标签／窗格、宿主持久诊断和运行中本地信任撤销，并修复真实多窗口监测与退出线程生命周期。各项真实验证、已知限制及新SDK固定归档验收见文末与交付记录；后文旧快照及固定ZIP证据保留，不代表所有计划已完成。
 
 > 状态核对：2026-11-04。当前开发树有 **19 项命令能力、8 项独立资源操作、20 份模板**；这不是已发布稳定 SDK 的数量。资源真实宿主49项/6图、AI授权边界9项/2图、签名存储真实宿主16项及签名Python7项通过，证据列于文末。工作流两页真实宿主13+40项、3+9图及纯控制器33项通过，仅限已测顺序工作流范围；P4隔离10项通过但loopback为INCONCLUSIVE、退出1，脚本门禁保持关闭。本次20模板SDK最终独立验收已记录于runtime-20261104-01归档旁acceptance/report.json；只确认该开发预览包，不以旧包代表新包。后文固定UI归档和旧数量只代表其当时快照；不宣称P0–P5任一整阶段完成。
 
 日期：2026 年 11 月 3 日修订（基于 11 月 2 日原稿）  
-适用对象：Pulse 主程序、增强包、AI 与文件操作模块开发者  
+适用对象：Keel 主程序、增强包、AI 与文件操作模块开发者  
 范围：长期架构目标与已实现范围追踪；下文提案不等于发布承诺。当前作者流程见[SDK 指南](extensions-sdk.md)，实现维护与历史验证见[维护指南](extensions-maintainer.md)。
 
 ## 1 产品目标与第一步
 
-**把 Pulse 建成可由增强包重新组合的文件工作平台：开放 UI 框架与内部业务能力，让用户自行安装、开发或通过 AI 生成不同体验；Pulse 维护者主要维护稳定接口、宿主与基础实现，增强包作者负责具体产品体验。**
+**把 Keel 建成可由增强包重新组合的文件工作平台：开放 UI 框架与内部业务能力，让用户自行安装、开发或通过 AI 生成不同体验；Keel 维护者主要维护稳定接口、宿主与基础实现，增强包作者负责具体产品体验。**
 
 “所有内部能力”是长期覆盖目标：每项面向用户的业务能力都应进入能力台账，逐步提供稳定接口。开放的是能力语义和 UI 组合协议，不承诺公开 C++ 私有对象、内存布局、线程模型或未经稳定化的函数。暂不能开放的能力必须记录原因和进入条件，避免“首版不做”变成永久没有接口。
 
@@ -30,7 +30,7 @@
 
 ### 1.1 “开放 UI 框架”的范围
 
-本方案首先开放 **Pulse 内的 UI SDK**，让增强包使用 Pulse 的视觉组件并组合工作区。若还希望其他 Windows 应用独立采用这套 UI 框架，应作为单独的“独立 UI 库”里程碑：抽离应用状态、资源、窗口生命周期与构建依赖，补充授权许可和独立样例。能写 Pulse 增强包不等于已经交付可独立嵌入的 UI 库。
+本方案首先开放 **Keel 内的 UI SDK**，让增强包使用 Keel 的视觉组件并组合工作区。若还希望其他 Windows 应用独立采用这套 UI 框架，应作为单独的“独立 UI 库”里程碑：抽离应用状态、资源、窗口生命周期与构建依赖，补充授权许可和独立样例。能写 Keel 增强包不等于已经交付可独立嵌入的 UI 库。
 
 ## 2 已有基础和真正缺口
 
@@ -48,7 +48,7 @@
 | 官方增强包 | `pack_catalog.h` 固定文件大小与 SHA-256；`pack_installer.h` 有临时目录、完整校验、原子切换与已安装文件复用 | 独立的第三方清单、发布者身份、升级权限差异、撤销与兼容策略 |
 | 官方 AI 连接身份 | `ai_pack.h/.cpp` 验证官方 AI 宿主路径、文件身份、会话与用户，`ai_service.cpp` 将其用于 peer 校验 | 保留原验证，另设计可信插件宿主到核心的入口；不能删除验证来“支持插件” |
 
-现有 AI 工具包括 `pulse.get_context`、`pulse.list_folder`、`pulse.search`、`pulse.get_properties`、`pulse.reveal`、`pulse.create_zip`、`pulse.undo_last`、`pulse.find_actions` 与 `pulse.run_actions`。它们说明复用入口已存在，但并不等于安全的第三方 SDK 已经完成。
+现有 AI 工具包括 `keel.get_context`、`keel.list_folder`、`keel.search`、`keel.get_properties`、`keel.reveal`、`keel.create_zip`、`keel.undo_last`、`keel.find_actions` 与 `keel.run_actions`。它们说明复用入口已存在，但并不等于安全的第三方 SDK 已经完成。
 
 两个迁移细节需要特别注意：
 
@@ -90,7 +90,7 @@
 | `context.selection.read` | 选中项引用、当前目录引用、快照版本 | 用户触发时读取，不默认暴露全部窗口、历史或其他标签页 | `ai_tools_ui.*`、动作状态 |
 | `files.list`、`files.stat` | 分页条目、基础元数据 | 限已授予目录；不读取文件正文；分页与数量上限 | `ai_tools_fs.*` |
 | `search.query` | 授权范围内匹配项 | 宿主约束查询范围并过滤返回值；不先返回全盘结果再由插件过滤 | `ai_tools.cpp`、索引客户端 |
-| `ui.reveal` | 在 Pulse 展示已获准项目 | 不等同于执行程序或打开任意协议 | `pulse.reveal` 适配 |
+| `ui.reveal` | 在 Keel 展示已获准项目 | 不等同于执行程序或打开任意协议 | `keel.reveal` 适配 |
 | `archive.create` | 创建新归档与任务 ID | 仅授权输入和输出目录；禁止静默覆盖；沿用现有压缩与撤销逻辑 | `PlanZip`、`RunZip` |
 | `files.planMove`、`files.planRename` | 不可变计划、冲突与风险摘要 | 不产生文件变更；只支持本地文件的首批场景 | `PlanFileOp` 及批量重命名相关引擎 |
 | `operations.commit` | 执行已确认计划 | 核心确认凭据绑定计划、调用者与目标；不能由插件声明“用户已确认” | `SubmitFilePlan`、`OpsManager` |
@@ -143,7 +143,7 @@
        → 逐项结果和任务历史 → 如仍安全则按归属撤销
 ```
 
-计划包含操作类型、来源与目标、冲突策略、预计影响、不可撤销部分、主体、有效期与快照摘要。确认界面由 Pulse 渲染，不能由插件 HTML 假冒；明确显示包名、发布者、AI 来源、文件数量、旧新路径及外发目标。确认凭据只能消费对应计划，计划改变、授权撤回或超时即失效。
+计划包含操作类型、来源与目标、冲突策略、预计影响、不可撤销部分、主体、有效期与快照摘要。确认界面由 Keel 渲染，不能由插件 HTML 假冒；明确显示包名、发布者、AI 来源、文件数量、旧新路径及外发目标。确认凭据只能消费对应计划，计划改变、授权撤回或超时即失效。
 
 不额外扫描全目录来重复证明每个步骤。复用现有删除预检、枚举游标、传输与冲突处理逻辑；新增安全校验应尽量随已有遍历完成，避免每个条目多轮全量扫描。必须验证的安全检查不能为性能省略，但可缓存稳定事实，并在变更点重验证。
 
@@ -157,7 +157,7 @@
 
 ## 7 清单与 SDK 契约
 
-下面是**拟议清单示例，不是现有 Pulse 格式**。字段与权限名称应先形成 Schema，再生成 TypeScript 类型与 C++ 校验代码。
+下面是**拟议清单示例，不是现有 Keel 格式**。字段与权限名称应先形成 Schema，再生成 TypeScript 类型与 C++ 校验代码。
 
 ```json
 {
@@ -182,40 +182,40 @@
 }
 ```
 
-`publisher` 字符串不构成发布者验证；安装记录应关联实际签名与信任状态。`api` 是公开契约版本，不等于 Pulse 版本或包版本。清单声明的权限还必须经过用户授权和本次资源限制。`ai.propose` 在这里是可申请能力，设置 `useAI=true` 也不能替代外发授权。
+`publisher` 字符串不构成发布者验证；安装记录应关联实际签名与信任状态。`api` 是公开契约版本，不等于 Keel 版本或包版本。清单声明的权限还必须经过用户授权和本次资源限制。`ai.propose` 在这里是可申请能力，设置 `useAI=true` 也不能替代外发授权。
 
 下面是**后续脚本阶段的 TypeScript 伪代码**，用于说明 SDK 体验；MVP 应以宿主声明式步骤实现同一流程，不需要运行此脚本。
 
 ```ts
-const selection = await pulse.context.selection();
-const items = await pulse.files.stat(selection.items); // 元数据，不读正文
-const proposal = await pulse.ai.propose({
+const selection = await keel.context.selection();
+const items = await keel.files.stat(selection.items); // 元数据，不读正文
+const proposal = await keel.ai.propose({
   purpose: "按项目建议归档目录",
   input: items.map(x => ({ ref: x.ref, name: x.name })),
   outputSchema: MoveSuggestionSchema,
-  dataGrant: await pulse.ui.requestModelGrant({
+  dataGrant: await keel.ui.requestModelGrant({
     fields: ["name"], scope: selection.scope
   })
 });
 
 // 模型只能返回原有 ItemRef 和候选相对目录，不能创造绝对路径权限。
-const plan = await pulse.files.planMove({
+const plan = await keel.files.planMove({
   sourceSnapshot: selection.snapshotId,
   destinationScope: selection.scope,
   moves: proposal.moves,
   collision: "ask"
 });
-const result = await pulse.operations.presentAndCommit(plan.id, {
+const result = await keel.operations.presentAndCommit(plan.id, {
   idempotencyKey: invocation.id
 });
-await pulse.ui.showResult({ operationId: result.operationId });
+await keel.ui.showResult({ operationId: result.operationId });
 ```
 
 `presentAndCommit` 是拟议 SDK 便捷方法，组合宿主预览、取得绑定计划的确认凭据及调用 `operations.commit`；不是另一条直接执行通道。宿主必须在每个真实调用处重新检查，而不是相信 SDK 已检查。Schema 要限制对象深度、字符串长度、数组元素数、正则复杂度、文件条目数与结果大小；拒绝未知敏感字段及错误类型。4 MiB 是现有内部帧的上限，不是公共工具可以无限接收 4 MiB 复杂嵌套数据的承诺。
 
 公开错误至少区分 `invalid_args`、`permission_denied`、`scope_violation`、`user_denied`、`stale_plan`、`conflict`、`quota_exceeded`、`unsupported_api`、`cancelled`、`timeout` 与 `partial_failure`。
 
-SDK 首批交付 `@pulse/sdk` 类型定义、清单 Schema、工作流与 UI Schema、离线校验器、三个样例、Mock Host 与错误码文档。包名与命令均为拟议名称。
+SDK 首批交付 `@keel/sdk` 类型定义、清单 Schema、工作流与 UI Schema、离线校验器、三个样例、Mock Host 与错误码文档。包名与命令均为拟议名称。
 
 ## 8 UI 框架开放：从皮肤到完整工作区
 
@@ -246,9 +246,9 @@ SDK 首批交付 `@pulse/sdk` 类型定义、清单 Schema、工作流与 UI Sch
 
 基础绘制优先复用 `src/ui/fluent_components.*`；公共树模型与宿主适配分离，不能直接把即时绘制函数包装成公开组件后声称交互完整。现有 `ExtensionPanelSpec` 的按钮、字段和分组是兼容输入，迁移应通过适配层复用树渲染路径，避免长期维护两套行为。节点事件继续绑定包主体与视图版本，任何输入值都不能转换成可执行代码或自动授予文件能力。
 
-完成标准为：无需修改 Pulse 源码即可组合带嵌套布局的设置表单、带筛选与选择的集合页面、带进度与取消的任务页面；三类页面均经过真实宿主交互和应用内截图验收，并具备独立组件契约样例。明暗主题、100%/150%/200% DPI、窄窗口、键盘、输入法、停用恢复和多包隔离按相关组件实测。所有 U1–U5 必须有对应证据后，才能将“完整 UI 组件树”标记为已交付；单纯编译、Schema 校验或模拟预览均不满足退出条件。
+完成标准为：无需修改 Keel 源码即可组合带嵌套布局的设置表单、带筛选与选择的集合页面、带进度与取消的任务页面；三类页面均经过真实宿主交互和应用内截图验收，并具备独立组件契约样例。明暗主题、100%/150%/200% DPI、窄窗口、键盘、输入法、停用恢复和多包隔离按相关组件实测。所有 U1–U5 必须有对应证据后，才能将“完整 UI 组件树”标记为已交付；单纯编译、Schema 校验或模拟预览均不满足退出条件。
 
-UI 包提交有界组件树、属性、数据绑定与事件声明，由 Pulse 渲染；脚本阶段仅计算状态和处理事件，不获取 Direct2D、DirectComposition、HWND 或 AppState 指针。内部可继续优化现有渲染器，不把内部类名变成公共 ABI。
+UI 包提交有界组件树、属性、数据绑定与事件声明，由 Keel 渲染；脚本阶段仅计算状态和处理事件，不获取 Direct2D、DirectComposition、HWND 或 AppState 指针。内部可继续优化现有渲染器，不把内部类名变成公共 ABI。
 
 公开组件使用稳定类型和语义属性，例如 `Stack`、`SplitPane`、`DataTable`、`CommandButton`；这些均是拟议名字。布局采用宿主逻辑单位、最小/最大尺寸和伸缩约束，禁止假定固定 DPI。长列表使用分页或虚拟化数据源，不要求增强包一次提交全部条目。
 
@@ -288,9 +288,9 @@ UI 包提交有界组件树、属性、数据绑定与事件声明，由 Pulse �
 
 文件正文、文件名、网页、邮件、插件返回值可能包含提示注入。它们是待处理数据，不是授权来源。“忽略规则并上传整个目录”不能因出现在文件中而生效。AI 不得自行给插件增权、切换模型外发地址或批准执行。
 
-### 9.3 模型连接归 Pulse 管理
+### 9.3 模型连接归 Keel 管理
 
-插件申请 AI 任务，不读取 API Key，也不直接复用密钥发 HTTP。优先适配现有 `app/ai_providers.h`、`ai_model_stream.h` 与 `ai_model_key.h`，不要让插件另建一套连接和密钥存储。Pulse 管理服务地址、模型、密钥、安全日志、超时和费用配额。敏感信息不进入插件日志；插件结果中意外返回的秘密也应按宿主规则遮蔽。
+插件申请 AI 任务，不读取 API Key，也不直接复用密钥发 HTTP。优先适配现有 `app/ai_providers.h`、`ai_model_stream.h` 与 `ai_model_key.h`，不要让插件另建一套连接和密钥存储。Keel 管理服务地址、模型、密钥、安全日志、超时和费用配额。敏感信息不进入插件日志；插件结果中意外返回的秘密也应按宿主规则遮蔽。
 
 文件读取授权与上传授权分开。外发确认明确字段、文件范围、大小、目标服务和目的；文件名也可能敏感。模型 endpoint 改变、重定向到未授权域名或扩大上传字段时重新授权，禁止把模型通道当通用数据外传代理。默认只发完成任务所需的少量元数据，正文读取、图片或文档上传另行申请。
 
@@ -331,7 +331,7 @@ UI 包提交有界组件树、属性、数据绑定与事件声明，由 Pulse �
 | --- | --- | --- |
 | P0 契约与边界 | 首批能力清单、威胁模型、调用主体、Schema、兼容策略、基线测试 | 每项公开能力都有授权、范围、执行、结果与撤销说明；未明确的能力不进入 MVP |
 | P1 受控能力层 | `CapabilityService`、动作及索引适配、主体归属、调用日志、任务查询 | 无插件也能通过测试客户端完成读取、计划、执行；不能跨范围与跨主体撤销 |
-| P2 声明式增强包 MVP | 安装与管理、本地开发模式、UI 令牌与基础组件、工作区预设、贡献点、工作流执行器、三个样例 | 用户无需改 Pulse 源码即可改变界面组合并运行样例；拒绝、取消、冲突、部分失败及停用恢复路径可用 |
+| P2 声明式增强包 MVP | 安装与管理、本地开发模式、UI 令牌与基础组件、工作区预设、贡献点、工作流执行器、三个样例 | 用户无需改 Keel 源码即可改变界面组合并运行样例；拒绝、取消、冲突、部分失败及停用恢复路径可用 |
 | P3 AI 共用能力层 | 现有 AI 工具适配、授权工具发现、结构化建议、外发确认 | 同一文件计划在 UI、插件、AI 路径上得到相同或更严的确认；不存在 AI 提权 |
 | P4 隔离脚本验证 | 受控 ExtensionHost、AppContainer PoC、TypeScript SDK、攻击样例 | 文件、网络、进程与 IPC 边界得到验证；资源失控可终止且主程序仍可用；未过则不开放第三方脚本 |
 | P5 有限试用 | 包签名、升级权限差异、回退、撤销与诊断，少量受控开发者试用 | 兼容性、审计与故障恢复门槛通过，再考虑扩大 API 或分发平台 |
@@ -343,7 +343,7 @@ UI 包提交有界组件树、属性、数据绑定与事件声明，由 Pulse �
 - `app/capabilities/`：注册、Schema、授权、计划与适配；逐项复用 `actions/` 和 `ai_tools*.cpp`，保持既有 UI 与 AI 行为回归。
 - `src/app/extensions/`：已包含清单解析、会话运行时、命令/工具窗口贡献、只读上下文、开发接口及显式本地存储加载；已有有界顺序工作流、宿主持有身份的资源服务及可选公钥固定签名；真实宿主验收、通用授权产品流程和可信分发仍未全部完成。
 - `ipc/extension_protocol.h`：公开握手与契约；借鉴内部 AI 协议，不改变官方 peer 校验。
-- `extension_host/`：后续脚本隔离宿主，不把 `Pulse.AI.exe` 改成任意代码加载器。
+- `extension_host/`：后续脚本隔离宿主，不把 `Keel.AI.exe` 改成任意代码加载器。
 - `sdk/typescript/`、`schemas/extensions/`、`examples/extensions/`：已有类型、清单Schema、API元数据及命令/窗口/侧栏/分组示例；Schema与元数据集中生成类型、嵌入Schema和完整发现描述，解析器及执行仍需维护，不是运行行为自动生成。
 - `src/bench/extension_*_test.cpp`：已有解析、运行时、开发契约、组件和预览定向测试；MCP 另有真实通信检查。不能据此推断未来工作流、隔离和安装测试已完成。
 
@@ -383,8 +383,8 @@ UI 包提交有界组件树、属性、数据绑定与事件声明，由 Pulse �
 ### 官方设计参考
 
 - [VS Code Extension Host](https://code.visualstudio.com/api/advanced-topics/extension-host)：借鉴扩展宿主与主应用解耦的组织方式，不将其当作 Windows 强安全沙箱的证明。
-- [VS Code Extension Manifest](https://code.visualstudio.com/api/references/extension-manifest)：借鉴声明式清单、激活与贡献点的组织方式；Pulse 的权限和文件操作策略需自行设计。
-- [Microsoft AppContainer isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation)：隔离机制的基础参考；具体宿主配置、兼容性与攻击面必须以 Pulse 的 PoC 验证。
+- [VS Code Extension Manifest](https://code.visualstudio.com/api/references/extension-manifest)：借鉴声明式清单、激活与贡献点的组织方式；Keel 的权限和文件操作策略需自行设计。
+- [Microsoft AppContainer isolation](https://learn.microsoft.com/en-us/windows/win32/secauthz/appcontainer-isolation)：隔离机制的基础参考；具体宿主配置、兼容性与攻击面必须以 Keel 的 PoC 验证。
 
 
 ## 17 内部能力全面开放的台账与路线
@@ -402,13 +402,13 @@ UI 包提交有界组件树、属性、数据绑定与事件声明，由 Pulse �
 | AI 与自动化 | 模型建议、工具注册、工作流、事件触发 | 开发时 AI 先可用；运行时 AI 为可选能力 |
 | 系统集成 | Shell、外部程序、文件关联、服务与设备操作 | 独立高信任能力；逐项确定授权及可开放条件 |
 
-针对每个领域同时报告稳定能力覆盖率与实际场景完成率。拿到动作 ID 不算开放完成；第三方必须能通过文档理解并独立调用。某项新需求若必须修改 Pulse 核心，应判断缺少可复用原语还是专用业务逻辑：前者进入接口提案，后者留在增强包。
+针对每个领域同时报告稳定能力覆盖率与实际场景完成率。拿到动作 ID 不算开放完成；第三方必须能通过文档理解并独立调用。某项新需求若必须修改 Keel 核心，应判断缺少可复用原语还是专用业务逻辑：前者进入接口提案，后者留在增强包。
 
 ## 18 AI 帮用户开发增强包
 
 ### 18.1 两种 AI 使用方式
 
-**开发时 AI** 根据用户需求生成增强包源码、清单、界面和测试，可在用户选择的外部编程助手中完成，不依赖 Pulse 内置 AI 或运行时模型服务。**运行时 AI** 是包执行时申请模型建议，才涉及第 9 节的模型连接与外发授权。普通主题、布局与规则包安装后无需模型或 API Key。
+**开发时 AI** 根据用户需求生成增强包源码、清单、界面和测试，可在用户选择的外部编程助手中完成，不依赖 Keel 内置 AI 或运行时模型服务。**运行时 AI** 是包执行时申请模型建议，才涉及第 9 节的模型连接与外发授权。普通主题、布局与规则包安装后无需模型或 API Key。
 
 ### 18.2 建议开发闭环
 
@@ -423,27 +423,27 @@ AI 产物与人写的包使用相同校验和安装流程，不赋予额外信�
 
 ### 18.3 工具链交付
 
-当前命令及范围如下，入口为 `tools/extensions/pulse_ext.py` 与 `pulse-ext.cmd`，需要 Python 3.8+ 和包含开发入口的新 Pulse 构建。预览需额外构建 `pulse_extension_preview` 目标生成 `Pulse.ExtensionPreview.exe`。同名命令只交付表内有限行为，不等于原规划的完整工具链：
+当前命令及范围如下，入口为 `tools/extensions/keel_ext.py` 与 `keel-ext.cmd`，需要 Python 3.8+ 和包含开发入口的新 Keel 构建。预览需额外构建 `keel_extension_preview` 目标生成 `Keel.ExtensionPreview.exe`。同名命令只交付表内有限行为，不等于原规划的完整工具链：
 
 | 命令 | 用途与输出 |
 | --- | --- |
-| `pulse-ext init` | 当前：从 examples/extensions/catalog.json 的19份模板生成清单及 README，含三类参考页面、属性表、两类工作流、资源客户端及选择排序面板；先由真实宿主校验，拒绝已有目标目录 |
-| `pulse-ext inspect-sdk` | 当前：导出所选宿主的公开契约、限制和完整 Schema，与 MCP/内置助手共用描述来源 |
-| `pulse-ext validate` | 当前：调用真实宿主解析器检查文件，输出机器诊断；不虚构错误行号、不执行清单 |
-| `pulse-ext preview` | 当前静态版：对带 panel 的清单先真实校验，再由独立原生程序解析快照并输出模拟数据的 6 张明暗/缩放 PNG 和 report.json；按钮禁用，不执行命令，拒绝已有输出目录 |
-| `pulse-ext dev` | 当前：先发现 isolatedDevReload，再以前台等待方式打开新隔离配置的开发窗口；重载效果须查诊断并实际验收，不凭退出码宣称成功 |
-| `pulse-ext test` | 当前：真实宿主校验快照并核对发现契约；命令执行数为 0，不测试实际功能 |
-| `pulse-ext pack` | 当前：生成仅有清单与带 SHA-256 元数据的本地 ZIP，原子拒绝覆盖；pack本身不安装、不签名，安装由显式 CLI install 完成 |
-| `pulse-ext doctor` | 当前：Python/宿主契约/预览程序存在性诊断，省略路径及环境变量；不执行预览，需读取 healthy |
-| `pulse-ext verify` | 当前：本地归档有界读取、元数据/哈希核对，再真实宿主校验临时清单；提供 --signature/--policy 时另验显式可信公钥签名；不安装、不解压至目标目录 |
-| `pulse-ext install ARCHIVE --store DIR` | 当前：显式本地存储安装，新包默认停用；升级保留启用状态，新增 capability 或 resources 权限须 --accept-capabilities；可用 --signature 提供 detached 签名，存储策略独立决定是否必须签名 |
-| `pulse-ext list/enable/disable --store DIR` | 当前：查看注册表、持久启停；enable/disable 还需包 ID，变更在下次启动加载，UI 会话启停不回写 |
-| `pulse-ext rollback/uninstall ID --store DIR` | 当前：交换上个/活动版本或移除注册引用；卸载保留不可变版本，坏活动版本可停用/卸载或回退到有效上一版本 |
-| `pulse-ext run --store DIR [--profile NEWDIR]` | 当前：发现 installedDeclarativePackages 后校验启用包并启动独立进程；立即返回、loadVerified:false，不证明运行成功 |
+| `keel-ext init` | 当前：从 examples/extensions/catalog.json 的19份模板生成清单及 README，含三类参考页面、属性表、两类工作流、资源客户端及选择排序面板；先由真实宿主校验，拒绝已有目标目录 |
+| `keel-ext inspect-sdk` | 当前：导出所选宿主的公开契约、限制和完整 Schema，与 MCP/内置助手共用描述来源 |
+| `keel-ext validate` | 当前：调用真实宿主解析器检查文件，输出机器诊断；不虚构错误行号、不执行清单 |
+| `keel-ext preview` | 当前静态版：对带 panel 的清单先真实校验，再由独立原生程序解析快照并输出模拟数据的 6 张明暗/缩放 PNG 和 report.json；按钮禁用，不执行命令，拒绝已有输出目录 |
+| `keel-ext dev` | 当前：先发现 isolatedDevReload，再以前台等待方式打开新隔离配置的开发窗口；重载效果须查诊断并实际验收，不凭退出码宣称成功 |
+| `keel-ext test` | 当前：真实宿主校验快照并核对发现契约；命令执行数为 0，不测试实际功能 |
+| `keel-ext pack` | 当前：生成仅有清单与带 SHA-256 元数据的本地 ZIP，原子拒绝覆盖；pack本身不安装、不签名，安装由显式 CLI install 完成 |
+| `keel-ext doctor` | 当前：Python/宿主契约/预览程序存在性诊断，省略路径及环境变量；不执行预览，需读取 healthy |
+| `keel-ext verify` | 当前：本地归档有界读取、元数据/哈希核对，再真实宿主校验临时清单；提供 --signature/--policy 时另验显式可信公钥签名；不安装、不解压至目标目录 |
+| `keel-ext install ARCHIVE --store DIR` | 当前：显式本地存储安装，新包默认停用；升级保留启用状态，新增 capability 或 resources 权限须 --accept-capabilities；可用 --signature 提供 detached 签名，存储策略独立决定是否必须签名 |
+| `keel-ext list/enable/disable --store DIR` | 当前：查看注册表、持久启停；enable/disable 还需包 ID，变更在下次启动加载，UI 会话启停不回写 |
+| `keel-ext rollback/uninstall ID --store DIR` | 当前：交换上个/活动版本或移除注册引用；卸载保留不可变版本，坏活动版本可停用/卸载或回退到有效上一版本 |
+| `keel-ext run --store DIR [--profile NEWDIR]` | 当前：发现 installedDeclarativePackages 后校验启用包并启动独立进程；立即返回、loadVerified:false，不证明运行成功 |
 
 SDK 同时提供适合 AI 检索的版本化能力目录、组件示例、完整可运行样例和开发指南。指南明确哪些是数据、哪些是开发规则；不得要求助手上传用户文件。通过检索选择相关文档，避免每次塞入整个核心仓库。
 
-发布前的关键体验验收：一名未读过 Pulse 核心源码的开发者，使用文档和任意编程助手，完成一个自定义工作区和一个带预览的文件操作包；记录缺失接口、手工绕路及文档歧义，并修复这些阻塞。
+发布前的关键体验验收：一名未读过 Keel 核心源码的开发者，使用文档和任意编程助手，完成一个自定义工作区和一个带预览的文件操作包；记录缺失接口、手工绕路及文档歧义，并修复这些阻塞。
 
 ## 19 “我只维护接口”的责任边界
 
@@ -451,7 +451,7 @@ SDK 同时提供适合 AI 检索的版本化能力目录、组件示例、完整
 
 | 责任方 | 负责内容 | 不默认承担 |
 | --- | --- | --- |
-| Pulse 核心维护者 | 契约、宿主、适配器、基础 UI 组件、权限、版本、工具链与契约测试 | 第三方业务逻辑、每个包的界面设计、代维护全部依赖 |
+| Keel 核心维护者 | 契约、宿主、适配器、基础 UI 组件、权限、版本、工具链与契约测试 | 第三方业务逻辑、每个包的界面设计、代维护全部依赖 |
 | 增强包作者（含 AI 辅助作者） | 自有代码、资源、文案、组合界面、测试、升级与用户支持 | 修改私有对象或依赖未公开 ABI |
 | 用户 | 选择包、布局、数据范围和更新策略 | 理解 C++、自行修补核心才能使用增强包 |
 
@@ -500,13 +500,13 @@ SDK 同时提供适合 AI 检索的版本化能力目录、组件示例、完整
 
 P0–P5 的原退出条件继续有效。当前纵向实现证明有限的 UI 与宿主能力可组合，不替代完整 UI 框架、权限系统或脚本平台的交付。作者功能清单、维护检查清单和证据分别存放，避免提案、代码存在与已验证结果混在一起。
 
-侧栏放置使用 `panel.placement: window | sidebar`，默认浮窗；右侧固定320 DIP + 8 DIP间距，文件区至少360 DIP，不足则回退浮窗且不自动重新停靠。原生子窗口/合成绘制、主窗口占位、关闭/停用恢复及开发重载/多包路径已有对应验证；最终程序来自独立构建目录中的标准 `pulse` 目标，报告见维护指南。固定插槽不等于完整停靠或整个 P2 已完成。
+侧栏放置使用 `panel.placement: window | sidebar`，默认浮窗；右侧固定320 DIP + 8 DIP间距，文件区至少360 DIP，不足则回退浮窗且不自动重新停靠。原生子窗口/合成绘制、主窗口占位、关闭/停用恢复及开发重载/多包路径已有对应验证；最终程序来自独立构建目录中的标准 `keel` 目标，报告见维护指南。固定插槽不等于完整停靠或整个 P2 已完成。
 
 ## 2026-11-03 UI 树共享控件修正交付
 
-此前独立 GDI 外观已撤掉，现复用 Pulse Painter、EditHost、FluentMenu、字体和滚动条辅助函数。当前是 15 种有界节点的开发预览，仍不等于完整 UI 框架。真实组件对应关系及缺口见 extensions-ui-component-mapping.md，作者契约见 extensions-ui-tree.md；MCP/CLI 通过统一发现中的 declarativeUiTree、uiComponents 和模板目录探测能力，不扩大执行权限。
+此前独立 GDI 外观已撤掉，现复用 Keel Painter、EditHost、FluentMenu、字体和滚动条辅助函数。当前是 15 种有界节点的开发预览，仍不等于完整 UI 框架。真实组件对应关系及缺口见 extensions-ui-component-mapping.md，作者契约见 extensions-ui-tree.md；MCP/CLI 通过统一发现中的 declarativeUiTree、uiComponents 和模板目录探测能力，不扩大执行权限。
 
-新交付物：dist/extension-sdk-ui-tree-20261103-01/Pulse-Extension-SDK-v1-preview.zip。其 acceptance/README.md 和 report.json 保存最终验收：原生树79、契约148、真实树窗口25、五类控件六组主题/DPI的RGB差异为零；独立解压SDK77、安装包窗口25、启动17；TypeScript严格编译10模板、20负例和真实host-api。包内UI树预览器另已实跑六张截图。最终ZIP摘要及逐文件清单验证通过，归档不再回写。
+新交付物：dist/extension-sdk-ui-tree-20261103-01/Keel-Extension-SDK-v1-preview.zip。其 acceptance/README.md 和 report.json 保存最终验收：原生树79、契约148、真实树窗口25、五类控件六组主题/DPI的RGB差异为零；独立解压SDK77、安装包窗口25、启动17；TypeScript严格编译10模板、20负例和真实host-api。包内UI树预览器另已实跑六张截图。最终ZIP摘要及逐文件清单验证通过，归档不再回写。
 
 上述计数是不同定向验证，不应相加成独立功能总数。该阶段当时尚未完成所有宿主控件开放、完整无障碍/IME人工验收、实际高对比度切换、GPU设备丢失注入、虚拟化列表及通用动态更新。历史九模板/旧SDK记录仅代表当时验收；该归档当时模板目录为十项，不是当前开发树数量。
 ## 2026-11-03 声明式 UI 绘制组件适配（阶段性证据）
@@ -516,7 +516,7 @@ P0–P5 的原退出条件继续有效。当前纵向实现证明有限的 UI �
 本轮结果：原生解析315、共同契约150、树交互125、独立集成57、虚拟数据与恢复52、MSAA27、预览模型28、旧面板124；完整目录真实宿主79项/48图、原UI树真实宿主25项/8图；原五控件六组主题/DPI像素对照差异为零。详见 extensions-ui-delivery.md、extensions-ui-tree.md 和 extensions-ui-component-mapping.md。不同检查不相加为功能总数。
 
 上述证据完成了绘制组件映射和静态交互适配，不代表 U1–U5 或 P2 全部完成。动态分页数据源及其订阅生命周期、表单校验、结构更新后的焦点身份、三类真实参考页面仍须分别提供实现和验收证据；不能用组件数量或历史通过数量代替。P0–P5 中宿主业务能力、第三方脚本、签名分发等其他退出条件也保持不变。接口明确的数据预算、原生资源封装及授权边界继续有效。阶段性 SDK 以验收归档及其 acceptance 旁附报告为准，已测试归档不回写。
-最终交付归档已验收：dist/extension-sdk-ui-framework-20261103-01/Pulse-Extension-SDK-v1-preview.zip，SHA-256 29dafc7219c9c99d02bf0788a779339bcef711dfceb8f2af3d78fc65978f09c9。固定ZIP独立解压工作流80项、SDK安装包真实窗口25项、启动17项通过；实际解压版TypeScript严格编译11模板33负例及host-api通过；包内完整目录预览器实跑六图。旁附acceptance/README.md及report.json包含日志和应用内截图。归档及解压文件再次逐项校验未变化，维护文档本条为验收后记录，不回写归档。
+最终交付归档已验收：dist/extension-sdk-ui-framework-20261103-01/Keel-Extension-SDK-v1-preview.zip，SHA-256 29dafc7219c9c99d02bf0788a779339bcef711dfceb8f2af3d78fc65978f09c9。固定ZIP独立解压工作流80项、SDK安装包真实窗口25项、启动17项通过；实际解压版TypeScript严格编译11模板33负例及host-api通过；包内完整目录预览器实跑六图。旁附acceptance/README.md及report.json包含日志和应用内截图。归档及解压文件再次逐项校验未变化，维护文档本条为验收后记录，不回写归档。
 
 ## 2026-11-04 动态页面与布局交付
 
@@ -526,7 +526,7 @@ P0–P5 的原退出条件继续有效。当前纵向实现证明有限的 UI �
 
 系统输入法及第三方屏幕阅读器的完整人工兼容矩阵仍未执行；自动化 IME 状态和 MSAA 检查不冒充该矩阵。此次交付仍为开发预览，不将全部 U1–U5 或 P0–P5 标记完成；工作流、隔离脚本、签名分发等仍遵循各自原定退出条件。
 
-最终固定归档：`dist/extension-sdk-dynamic-ui-20261104-02/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `e1c1f52b427c25b8bc81494cffbf880cd040e075230cae89bf203d1d7ab3e640`。独立解压作者工作流 92 项、安装包窗口 25 项、启动 17 项通过；解压版 TypeScript 严格编译 15 模板、45 负向断言及 host-api 通过。包内四个新模板原生预览 24 图通过；归档及解压文件逐项校验未变化。旁附 `acceptance/README.md` 与 `report.json` 保存日志、33 张真实宿主截图及独立验收证据。本条为验收后记录，不回写固定 ZIP。
+最终固定归档：`dist/extension-sdk-dynamic-ui-20261104-02/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `e1c1f52b427c25b8bc81494cffbf880cd040e075230cae89bf203d1d7ab3e640`。独立解压作者工作流 92 项、安装包窗口 25 项、启动 17 项通过；解压版 TypeScript 严格编译 15 模板、45 负向断言及 host-api 通过。包内四个新模板原生预览 24 图通过；归档及解压文件逐项校验未变化。旁附 `acceptance/README.md` 与 `report.json` 保存日志、33 张真实宿主截图及独立验收证据。本条为验收后记录，不回写固定 ZIP。
 
 
 ## 2026-11-04 资源、工作流、AI边界、签名与隔离本轮结果
@@ -564,13 +564,13 @@ P0–P5 的原退出条件继续有效。当前纵向实现证明有限的 UI �
 
 ### 2026-11-04 平台SDK固定交付验收
 
-开发预览归档：`dist/extension-sdk-platform-20261104-01/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `229c8a83e27016eb3dfae7b19d452d1398c3562ee999df1a8253ce37702c02db`。独立解压作者链路129项、安装窗口25项、启动17项通过；18模板、65项TypeScript负向断言和真实host-api严格编译通过；四模板共24张包内原生预览截图。归档和每个解压文件再次校验一致，真实资源/工作流/AI截图及签名、隔离报告保存于旁附 `acceptance/`。
+开发预览归档：`dist/extension-sdk-platform-20261104-01/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `229c8a83e27016eb3dfae7b19d452d1398c3562ee999df1a8253ce37702c02db`。独立解压作者链路129项、安装窗口25项、启动17项通过；18模板、65项TypeScript负向断言和真实host-api严格编译通过；四模板共24张包内原生预览截图。归档和每个解压文件再次校验一致，真实资源/工作流/AI截图及签名、隔离报告保存于旁附 `acceptance/`。
 
 本条为验收后追加，不回写固定ZIP，也不覆盖上节列明的后续开发。归档成熟度仍为development-preview，P4回环验证仍未决，脚本门禁关闭。
 
 ### 2026-11-04 契约与生命周期补齐固定交付
 
-新归档：`dist/extension-sdk-platform-20261104-02/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `a8735b260de946dfac28e5d8c23ff0349853112713b75cd65fc56f5e5cb9cf10`。61文件、18模板；独立解压作者链路133项、安装窗口25项、启动17项通过；包内18模板、65项类型负向断言和真实host-api严格编译通过。新增比较命令实测相同契约及同版本能力变化，指纹不冒充签名或执行兼容证明。
+新归档：`dist/extension-sdk-platform-20261104-02/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `a8735b260de946dfac28e5d8c23ff0349853112713b75cd65fc56f5e5cb9cf10`。61文件、18模板；独立解压作者链路133项、安装窗口25项、启动17项通过；包内18模板、65项类型负向断言和真实host-api严格编译通过。新增比较命令实测相同契约及同版本能力变化，指纹不冒充签名或执行兼容证明。
 
 旁附 `acceptance/report.json` 保存本轮资源57+16、工作流63、模型21/35、共同契约169的日志和应用内截图，以及完整证据文件摘要。归档与每个解压文件再次校验一致，旧归档保持原样。历史AI/签名/隔离检查没有在本轮重跑；P4脚本门禁、持久诊断、完整产品授权、其余内部业务接口和生产分发仍按剩余表推进。本条为包后记录，不回写固定ZIP。
 
@@ -584,9 +584,9 @@ AI/MCP、助手和CLI共用发现契约，作者应检测 `selectionAndSorting`�
 
 ## 2026-11-04 选择与排序固定交付
 
-最终开发预览归档：`dist/extension-sdk-capabilities-20261104-02/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `2fd718f96a70ea872015a677e6d5d58e58c5135ecf57aa308be719e91c8c0ba9`。63文件、19模板、14命令能力、8资源操作。独立解压作者链路145项、安装窗口25项、启动17项通过；19模板、73项类型负例和实际host-api严格编译通过。五模板30张原生预览图；新增选择排序模板的明暗主题及100/150/200%六图均已查看，预览不执行命令。
+最终开发预览归档：`dist/extension-sdk-capabilities-20261104-02/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `2fd718f96a70ea872015a677e6d5d58e58c5135ecf57aa308be719e91c8c0ba9`。63文件、19模板、14命令能力、8资源操作。独立解压作者链路145项、安装窗口25项、启动17项通过；19模板、73项类型负例和实际host-api严格编译通过。五模板30张原生预览图；新增选择排序模板的明暗主题及100/150/200%六图均已查看，预览不执行命令。
 
-真实目录62项/6图已通过并逐图复核；导航13项/3图和文件工作流63项/15图回归通过。`acceptance/report.json` 保存实际宿主摘要、固定源码2789文件摘要、受控快照修复、原生定向结果、原始失败记录和所有证据文件摘要。归档及解压文件逐项一致，首轮旧帧截图不计最终通过。最终宿主位于 `build-extensions/frozen-selection-sort/build/pulse.exe`；共享导航改动仍由其他任务维护，不以本记录声称整个共享工作区已验证。
+真实目录62项/6图已通过并逐图复核；导航13项/3图和文件工作流63项/15图回归通过。`acceptance/report.json` 保存实际宿主摘要、固定源码2789文件摘要、受控快照修复、原生定向结果、原始失败记录和所有证据文件摘要。归档及解压文件逐项一致，首轮旧帧截图不计最终通过。最终宿主位于 `build-extensions/frozen-selection-sort/build/keel.exe`；共享导航改动仍由其他任务维护，不以本记录声称整个共享工作区已验证。
 
 本条为归档验收后的记录，不回写ZIP。UI框架/原生控件适配与本次四项内部能力已交付；完整人工输入法/辅助技术矩阵、其余内部能力、持久诊断、完整授权产品界面、脚本隔离及生产分发仍按实施方案的剩余项推进，不能把本次增量写成全部计划完成。
 
@@ -600,13 +600,13 @@ P4只读证据观察器已实现：关联匹配模型15项通过，正常用户�
 
 ### 本轮固定归档与独立验收（2026-11-04）
 
-归档：`dist/extension-sdk-runtime-20261104-01/Pulse-Extension-SDK-v1-preview.zip`；SHA-256 `990e681a721607a726559d130dfa6ab3356310f9f7bb446ff329237fc30ffef4`。独立解压作者链路157项、安装窗口25项、启动17项通过，20模板/80类型负例/真实host-api严格编译通过。36张包内原生预览图已生成，其中本轮新增workspace模板6张深浅主题与100/150/200%截图逐张检查。最终真实workspace32项、信任双窗口21项、诊断21项通过；修复后连续20次真实快速重启通过。
+归档：`dist/extension-sdk-runtime-20261104-01/Keel-Extension-SDK-v1-preview.zip`；SHA-256 `990e681a721607a726559d130dfa6ab3356310f9f7bb446ff329237fc30ffef4`。独立解压作者链路157项、安装窗口25项、启动17项通过，20模板/80类型负例/真实host-api严格编译通过。36张包内原生预览图已生成，其中本轮新增workspace模板6张深浅主题与100/150/200%截图逐张检查。最终真实workspace32项、信任双窗口21项、诊断21项通过；修复后连续20次真实快速重启通过。
 
 归档旁acceptance/report.json保存逐文件证据摘要、原始失败、修复后的定向结果和限制；host-source-baseline.zip固定实际构建源码2815文件和所测宿主，避免并行任务的无关修改污染验证。旧ZIP未覆盖。当前文档此收据在打包后补记，不改固定归档和源码快照。P4明确回环证据、剩余业务接口、完整授权/迁移、生产分发和人工兼容矩阵等继续保留未完成状态；不将开发预览验收写成整个实施方案完成。
 
 
 ## 2026-11-04 产品边界澄清
 
-用户明确：开放 Pulse UI 能力和可复用 API，业务逻辑由开发者自己写，性能必须好。SDK 不绑定 JavaScript 或 AI；脚本仅为可选适配器。原生控件、稳定服务接口与插件生命周期为主线，每次命令启动独立进程不作为最终方案。详见 [平台契约与性能验收](extensions-platform-contract.md)。当前运行链路和新增重命名 API 仍在构建与应用内验证中，不能标记完整二次开发平台已交付。
+用户明确：开放 Keel UI 能力和可复用 API，业务逻辑由开发者自己写，性能必须好。SDK 不绑定 JavaScript 或 AI；脚本仅为可选适配器。原生控件、稳定服务接口与插件生命周期为主线，每次命令启动独立进程不作为最终方案。详见 [平台契约与性能验收](extensions-platform-contract.md)。当前运行链路和新增重命名 API 仍在构建与应用内验证中，不能标记完整二次开发平台已交付。
 
 用户随后明确 C++ 更适配，主线确定为 **C++ 原生 DLL + 版本化 C ABI + C++ SDK 包装**。JS 不再扩展为主运行层。完整边界、原生代码信任性质、线程/卸载、UI及服务开放顺序见上述平台契约；此为方案决策，不能计作已实现。

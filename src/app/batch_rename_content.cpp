@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <string_view>
 
-namespace pulse::app::rename {
+namespace keel::app::rename {
 namespace {
 
 using json::Value;
@@ -166,4 +166,4 @@ bool ParseContentReply(const std::string& utf8, std::vector<ContentSuggestion>& 
     return true;
 }
 
-} // namespace pulse::app::rename
+} // namespace keel::app::rename

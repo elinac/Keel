@@ -1,7 +1,7 @@
 #pragma once
 #include "file_click_gesture.h"
 #include <windows.h>
-namespace pulse {
+namespace keel {
 struct AppState;
 app::FileClickIdentity FileClickIdentityFor(AppState& s, int index);
 void CancelFileClick(AppState& s);

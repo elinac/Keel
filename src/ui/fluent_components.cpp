@@ -12,7 +12,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace pulse::ui::fluent {
+namespace keel::ui::fluent {
 
 namespace {
 
@@ -231,7 +231,7 @@ float Ease(EasingCurve curve, float value) noexcept {
 }
 
 const wchar_t* OmnibarHintBadge() {
-    return pulse::l10n::Get(pulse::l10n::StringId::Command).c_str();
+    return keel::l10n::Get(keel::l10n::StringId::Command).c_str();
 }
 
 // Layout text (wrapping, trimming) with the same LumaText glyphs as the
@@ -3537,4 +3537,4 @@ float Painter::ListRowContentOpacity(const ListRowSpec& spec) noexcept {
     return spec.cut ? 0.55f : 1.0f;
 }
 
-} // namespace pulse::ui::fluent
+} // namespace keel::ui::fluent

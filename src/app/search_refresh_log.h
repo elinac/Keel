@@ -7,13 +7,13 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse {
+namespace keel {
 // UI refreshes enqueue fixed metadata only. A bounded background sink owns disk IO.
 // `stem` names the per-process file under the logs folder; `dir_env` redirects
 // that folder (tests).
 class SearchRefreshLog {
 public:
-    SearchRefreshLog() : SearchRefreshLog(L"content-session-", L"PULSE_CONTENT_TIMING_DIR") {}
+    SearchRefreshLog() : SearchRefreshLog(L"content-session-", L"KEEL_CONTENT_TIMING_DIR") {}
     SearchRefreshLog(std::wstring stem, std::wstring dir_env)
         : stem_(std::move(stem)), dir_env_(std::move(dir_env)), worker_([this] { Run(); }) {}
     ~SearchRefreshLog() {
@@ -61,7 +61,7 @@ private:
             auto directory = Environment(dir_env_.c_str());
             if (directory.empty()) {
                 directory = Environment(L"LOCALAPPDATA");
-                if (!directory.empty()) directory += L"\\Pulse\\logs";
+                if (!directory.empty()) directory += L"\\Keel\\logs";
             }
             if (!directory.empty()) {
                 std::error_code error;
@@ -115,4 +115,4 @@ inline void LogSearchRefresh(RefreshReason reason, bool retained, uint64_t sessi
         sink.Push(record);
     } catch (...) {}
 }
-} // namespace pulse
+} // namespace keel

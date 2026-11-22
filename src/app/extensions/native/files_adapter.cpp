@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 constexpr UINT kWake = WM_APP + 0x71;
 constexpr size_t kPendingLimit = 64;
@@ -23,7 +23,7 @@ json::Value Failure(const char *code) {
     result.set("error", std::move(error));
     return result;
 }
-bool Copy(PulseStringView input, std::string &output, uint32_t maximum, bool required = true) {
+bool Copy(KeelStringView input, std::string &output, uint32_t maximum, bool required = true) {
     if (input.length > maximum || (input.length && !input.data) || (required && !input.length))
         return false;
     output.assign(input.length ? input.data : "", input.length);
@@ -31,8 +31,8 @@ bool Copy(PulseStringView input, std::string &output, uint32_t maximum, bool req
            (output.empty() || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, output.data(),
                                                   static_cast<int>(output.size()), nullptr, 0) > 0);
 }
-PulseStringView View(const std::string &value) { return {value.data(), static_cast<uint32_t>(value.size())}; }
-bool Text(const json::Value &object, const char *name, PulseStringView &output, bool nullable = false) {
+KeelStringView View(const std::string &value) { return {value.data(), static_cast<uint32_t>(value.size())}; }
+bool Text(const json::Value &object, const char *name, KeelStringView &output, bool nullable = false) {
     const auto *value = object.find(name);
     if (!value || (nullable && value->is_null()))
         return nullable;
@@ -68,16 +68,16 @@ bool Boolean(const json::Value &object, const char *name, uint32_t &output) {
 }
 struct ReplyStorage {
     json::Value response;
-    PulseFilesReply reply{};
-    std::vector<PulseFileEntry> files;
-    std::vector<PulseRenameRow> rows;
-    std::vector<PulseFileTaskItem> items;
+    KeelFilesReply reply{};
+    std::vector<KeelFileEntry> files;
+    std::vector<KeelRenameRow> rows;
+    std::vector<KeelFileTaskItem> items;
     ReplyStorage(json::Value value, uint32_t operation, uint64_t id) : response(std::move(value)) {
         reply.size = sizeof(reply);
         reply.operation = operation;
         reply.request_id = id;
         if (!response.get_bool("ok")) {
-            reply.status = PULSE_ERROR_STATE;
+            reply.status = KEEL_ERROR_STATE;
             const auto *error = response.find("error");
             if (!error || !Text(*error, "code", reply.error))
                 Invalid();
@@ -88,7 +88,7 @@ struct ReplyStorage {
             Invalid();
     }
     void Invalid() {
-        reply.status = PULSE_ERROR_STATE;
+        reply.status = KEEL_ERROR_STATE;
         constexpr char error[] = "invalid_host_response";
         static constexpr char stable[] = "invalid_host_response";
         reply.error = {stable, sizeof(error) - 1};
@@ -99,20 +99,20 @@ struct ReplyStorage {
         reply.cancel_accepted = 0;
     }
     bool Decode(const json::Value &data) {
-        if (reply.operation == PULSE_FILES_CONTEXT) {
+        if (reply.operation == KEEL_FILES_CONTEXT) {
             return Text(data, "directory", reply.directory.directory) &&
                    Text(data, "selectionName", reply.directory.selection_name) &&
                    Text(data, "viewMode", reply.directory.view_mode, true) &&
                    Integer(data, "selectionCount", reply.directory.selection_count) &&
                    Boolean(data, "loading", reply.directory.loading);
         }
-        if (reply.operation == PULSE_FILES_LIST) {
+        if (reply.operation == KEEL_FILES_LIST) {
             const auto *values = data.find("entries");
             if (!values || !values->is_array() || values->size() > 256 ||
                 !Text(data, "nextCursor", reply.page.next_cursor) || !Integer(data, "total", reply.page.total))
                 return false;
             for (const auto &value : values->items()) {
-                PulseFileEntry item{};
+                KeelFileEntry item{};
                 uint64_t attributes = 0;
                 uint32_t directory = 0, reparse = 0;
                 if (!Text(value, "entry", item.entry) || !Text(value, "name", item.name) ||
@@ -122,28 +122,28 @@ struct ReplyStorage {
                     !Boolean(value, "reparsePoint", reparse))
                     return false;
                 item.attributes = static_cast<uint32_t>(attributes);
-                item.flags = (directory ? PULSE_FILE_DIRECTORY : 0u) | (reparse ? PULSE_FILE_REPARSE_POINT : 0u);
+                item.flags = (directory ? KEEL_FILE_DIRECTORY : 0u) | (reparse ? KEEL_FILE_REPARSE_POINT : 0u);
                 files.push_back(item);
             }
             reply.page.entries = files.data();
             reply.page.count = static_cast<uint32_t>(files.size());
             return true;
         }
-        if (reply.operation == PULSE_FILES_PREPARE_RENAME) {
+        if (reply.operation == KEEL_FILES_PREPARE_RENAME) {
             const auto *values = data.find("rows");
             if (!values || !values->is_array() || !values->size() || values->size() > 64 ||
                 !Text(data, "planId", reply.plan.plan_id) ||
                 !Integer(data, "expiresInMs", reply.plan.expires_in_ms, 60000))
                 return false;
             for (const auto &value : values->items()) {
-                PulseRenameRow row{};
+                KeelRenameRow row{};
                 if (!Text(value, "entry", row.entry) || !Text(value, "originalName", row.original_name) ||
                     !Text(value, "newLeafName", row.new_leaf_name))
                     return false;
                 const auto status = value.get_string("status");
                 if (status != "ready" && status != "unchanged")
                     return false;
-                row.action = status == "ready" ? PULSE_RENAME_READY : PULSE_RENAME_UNCHANGED;
+                row.action = status == "ready" ? KEEL_RENAME_READY : KEEL_RENAME_UNCHANGED;
                 rows.push_back(row);
             }
             reply.plan.rows = rows.data();
@@ -152,11 +152,11 @@ struct ReplyStorage {
         }
         if (!Decimal(data, "taskId", reply.task.task_id) || !reply.task.task_id)
             return false;
-        if (reply.operation == PULSE_FILES_COMMIT_RENAME)
+        if (reply.operation == KEEL_FILES_COMMIT_RENAME)
             return data.get_string("status") == "submitted";
-        if (reply.operation == PULSE_FILES_TASK_CANCEL)
+        if (reply.operation == KEEL_FILES_TASK_CANCEL)
             return Boolean(data, "accepted", reply.cancel_accepted);
-        if (reply.operation != PULSE_FILES_TASK_GET || !Boolean(data, "cancelRequested", reply.task.cancel_requested) ||
+        if (reply.operation != KEEL_FILES_TASK_GET || !Boolean(data, "cancelRequested", reply.task.cancel_requested) ||
             !Boolean(data, "terminal", reply.task.terminal) || !Boolean(data, "completed", reply.task.completed) ||
             !Decimal(data, "transferredBytes", reply.task.transferred_bytes) ||
             !Decimal(data, "totalBytes", reply.task.total_bytes))
@@ -165,7 +165,7 @@ struct ReplyStorage {
         if (!values || !values->is_array() || values->size() > 4096)
             return false;
         for (const auto &value : values->items()) {
-            PulseFileTaskItem item{};
+            KeelFileTaskItem item{};
             uint64_t state = 0, error = 0, cleanup = 0;
             if (!Text(value, "source", item.source) || !Text(value, "destination", item.destination) ||
                 !Integer(value, "state", state, 5) || !Integer(value, "error", error, UINT32_MAX) ||
@@ -187,7 +187,7 @@ struct FilesAdapter::Impl : std::enable_shared_from_this<Impl> {
         uint64_t id;
         uint32_t operation;
         json::Value input;
-        PulseFilesCompletionFn completion;
+        KeelFilesCompletionFn completion;
         void *user;
         bool dispatched = false;
         FilesBackend::Cancel cancel;
@@ -228,7 +228,7 @@ struct FilesAdapter::Impl : std::enable_shared_from_this<Impl> {
         WNDCLASSW type{};
         type.hInstance = GetModuleHandleW(nullptr);
         type.lpfnWndProc = Procedure;
-        type.lpszClassName = L"PulseNativeFilesAdapter";
+        type.lpszClassName = L"KeelNativeFilesAdapter";
         if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
             return false;
         const HWND value =
@@ -243,30 +243,30 @@ struct FilesAdapter::Impl : std::enable_shared_from_this<Impl> {
         }
         return true;
     }
-    PulseStatus Ready() const {
+    KeelStatus Ready() const {
         if (GetCurrentThreadId() != thread || closed)
-            return PULSE_ERROR_STATE;
-        return window && backend.dispatch && backend.live ? PULSE_OK : PULSE_ERROR_UNAVAILABLE;
+            return KEEL_ERROR_STATE;
+        return window && backend.dispatch && backend.live ? KEEL_OK : KEEL_ERROR_UNAVAILABLE;
     }
-    PulseStatus Submit(uint32_t operation, json::Value input, PulseFilesCompletionFn callback, void *user,
+    KeelStatus Submit(uint32_t operation, json::Value input, KeelFilesCompletionFn callback, void *user,
                        uint64_t *output) {
         if (!output)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         *output = 0;
         if (!callback)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         const auto status = Ready();
-        if (status != PULSE_OK)
+        if (status != KEEL_OK)
             return status;
-        if (requests.size() >= kPendingLimit || (operation == PULSE_FILES_COMMIT_RENAME && owned_tasks.size() >= 256))
-            return PULSE_ERROR_STATE;
+        if (requests.size() >= kPendingLimit || (operation == KEEL_FILES_COMMIT_RENAME && owned_tasks.size() >= 256))
+            return KEEL_ERROR_STATE;
         const uint64_t id = next_request.fetch_add(1);
         if (!id)
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         requests.emplace(id, Request{id, operation, std::move(input), callback, user, false, {}});
         *output = id;
         PostMessageW(window.load(), kWake, 0, 0);
-        return PULSE_OK;
+        return KEEL_OK;
     }
     void Complete(uint64_t id, json::Value response) {
         if (closed)
@@ -280,22 +280,22 @@ struct FilesAdapter::Impl : std::enable_shared_from_this<Impl> {
         if (const HWND value = window.load())
             PostMessageW(value, kWake, 0, 0);
     }
-    PulseStatus Cancel(uint64_t id) {
+    KeelStatus Cancel(uint64_t id) {
         const auto status = Ready();
-        if (status != PULSE_OK)
+        if (status != KEEL_OK)
             return status;
         const auto found = requests.find(id);
         if (found == requests.end())
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         auto cancel = std::move(found->second.cancel);
         requests.erase(found);
         if (cancel)
             cancel();
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus Close() noexcept {
+    KeelStatus Close() noexcept {
         if (GetCurrentThreadId() != thread)
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         closed = true;
         auto retired = std::move(requests);
         requests.clear();
@@ -329,7 +329,7 @@ struct FilesAdapter::Impl : std::enable_shared_from_this<Impl> {
         const HWND value = window.exchange(nullptr);
         if (value)
             DestroyWindow(value);
-        return callbacks ? PULSE_ERROR_STATE : PULSE_OK;
+        return callbacks ? KEEL_ERROR_STATE : KEEL_OK;
     }
     void Pump() {
         if (closed)
@@ -382,13 +382,13 @@ struct FilesAdapter::Impl : std::enable_shared_from_this<Impl> {
             if (!backend.live(caller))
                 response = Failure("invalid_caller");
             ReplyStorage storage(std::move(response), request.operation, id);
-            if (storage.reply.status == PULSE_OK && request.operation == PULSE_FILES_COMMIT_RENAME)
+            if (storage.reply.status == KEEL_OK && request.operation == KEEL_FILES_COMMIT_RENAME)
                 owned_tasks.insert(storage.reply.task.task_id);
-            if (request.operation == PULSE_FILES_TASK_GET) {
+            if (request.operation == KEEL_FILES_TASK_GET) {
                 uint64_t task = 0;
                 if (Decimal(request.input, "taskId", task) &&
-                    ((storage.reply.status == PULSE_OK && storage.reply.task.terminal) ||
-                     (storage.reply.status != PULSE_OK &&
+                    ((storage.reply.status == KEEL_OK && storage.reply.task.terminal) ||
+                     (storage.reply.status != KEEL_OK &&
                       std::string_view(storage.reply.error.data, storage.reply.error.length) == "not_found")))
                     owned_tasks.erase(task);
             }
@@ -404,99 +404,99 @@ struct FilesAdapter::Impl : std::enable_shared_from_this<Impl> {
 };
 namespace {
 using Impl = FilesAdapter::Impl;
-template <class Work> PulseStatus Boundary(void *context, uint64_t *output, Work work) noexcept {
+template <class Work> KeelStatus Boundary(void *context, uint64_t *output, Work work) noexcept {
     if (output)
         *output = 0;
     if (!context || !output)
-        return PULSE_ERROR_ARGUMENT;
+        return KEEL_ERROR_ARGUMENT;
     auto *self = static_cast<Impl *>(context);
-    if (const auto status = self->Ready(); status != PULSE_OK)
+    if (const auto status = self->Ready(); status != KEEL_OK)
         return status;
     try {
         return work(*self);
     } catch (...) {
-        return PULSE_ERROR_UNAVAILABLE;
+        return KEEL_ERROR_UNAVAILABLE;
     }
 }
-PulseStatus PULSE_CALL Context(void *context, PulseFilesCompletionFn done, void *user, uint64_t *output) {
+KeelStatus KEEL_CALL Context(void *context, KeelFilesCompletionFn done, void *user, uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         auto input = json::Value::Object();
         input.set("op", "context.get");
-        return self.Submit(PULSE_FILES_CONTEXT, std::move(input), done, user, output);
+        return self.Submit(KEEL_FILES_CONTEXT, std::move(input), done, user, output);
     });
 }
-PulseStatus PULSE_CALL List(void *context, PulseStringView cursor, uint32_t limit, PulseFilesCompletionFn done,
+KeelStatus KEEL_CALL List(void *context, KeelStringView cursor, uint32_t limit, KeelFilesCompletionFn done,
                             void *user, uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         std::string copied;
         if (!limit || limit > 256 || !Copy(cursor, copied, 64, false))
-            return static_cast<PulseStatus>(PULSE_ERROR_ARGUMENT);
+            return static_cast<KeelStatus>(KEEL_ERROR_ARGUMENT);
         auto input = json::Value::Object();
         input.set("op", "files.list");
         input.set("limit", static_cast<int>(limit));
         if (!copied.empty())
             input.set("cursor", std::move(copied));
-        return self.Submit(PULSE_FILES_LIST, std::move(input), done, user, output);
+        return self.Submit(KEEL_FILES_LIST, std::move(input), done, user, output);
     });
 }
-PulseStatus PULSE_CALL Prepare(void *context, const PulseRenameInput *rows, uint32_t count, PulseFilesCompletionFn done,
+KeelStatus KEEL_CALL Prepare(void *context, const KeelRenameInput *rows, uint32_t count, KeelFilesCompletionFn done,
                                void *user, uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         if (!rows || !count || count > 64)
-            return static_cast<PulseStatus>(PULSE_ERROR_ARGUMENT);
+            return static_cast<KeelStatus>(KEEL_ERROR_ARGUMENT);
         auto input = json::Value::Object(), items = json::Value::Array();
         input.set("op", "files.prepareRename");
         for (uint32_t i = 0; i < count; ++i) {
             std::string entry, name;
             if (!Copy(rows[i].entry, entry, 64) || !Copy(rows[i].new_leaf_name, name, 1024))
-                return static_cast<PulseStatus>(PULSE_ERROR_ARGUMENT);
+                return static_cast<KeelStatus>(KEEL_ERROR_ARGUMENT);
             auto item = json::Value::Object();
             item.set("entry", std::move(entry));
             item.set("newLeafName", std::move(name));
             items.push(std::move(item));
         }
         input.set("items", std::move(items));
-        return self.Submit(PULSE_FILES_PREPARE_RENAME, std::move(input), done, user, output);
+        return self.Submit(KEEL_FILES_PREPARE_RENAME, std::move(input), done, user, output);
     });
 }
-PulseStatus PULSE_CALL Commit(void *context, PulseStringView plan, PulseFilesCompletionFn done, void *user,
+KeelStatus KEEL_CALL Commit(void *context, KeelStringView plan, KeelFilesCompletionFn done, void *user,
                               uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         std::string copied;
         if (!Copy(plan, copied, 64))
-            return static_cast<PulseStatus>(PULSE_ERROR_ARGUMENT);
+            return static_cast<KeelStatus>(KEEL_ERROR_ARGUMENT);
         auto input = json::Value::Object();
         input.set("op", "files.commitRename");
         input.set("planId", std::move(copied));
-        return self.Submit(PULSE_FILES_COMMIT_RENAME, std::move(input), done, user, output);
+        return self.Submit(KEEL_FILES_COMMIT_RENAME, std::move(input), done, user, output);
     });
 }
-PulseStatus Task(void *context, uint64_t task, bool cancel, PulseFilesCompletionFn done, void *user, uint64_t *output) {
+KeelStatus Task(void *context, uint64_t task, bool cancel, KeelFilesCompletionFn done, void *user, uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         if (!task)
-            return static_cast<PulseStatus>(PULSE_ERROR_ARGUMENT);
+            return static_cast<KeelStatus>(KEEL_ERROR_ARGUMENT);
         auto input = json::Value::Object();
         input.set("op", cancel ? "operations.cancel" : "operations.get");
         input.set("taskId", std::to_string(task));
-        return self.Submit(cancel ? PULSE_FILES_TASK_CANCEL : PULSE_FILES_TASK_GET, std::move(input), done, user,
+        return self.Submit(cancel ? KEEL_FILES_TASK_CANCEL : KEEL_FILES_TASK_GET, std::move(input), done, user,
                            output);
     });
 }
-PulseStatus PULSE_CALL GetTask(void *context, uint64_t task, PulseFilesCompletionFn done, void *user,
+KeelStatus KEEL_CALL GetTask(void *context, uint64_t task, KeelFilesCompletionFn done, void *user,
                                uint64_t *output) {
     return Task(context, task, false, done, user, output);
 }
-PulseStatus PULSE_CALL CancelTask(void *context, uint64_t task, PulseFilesCompletionFn done, void *user,
+KeelStatus KEEL_CALL CancelTask(void *context, uint64_t task, KeelFilesCompletionFn done, void *user,
                                   uint64_t *output) {
     return Task(context, task, true, done, user, output);
 }
-PulseStatus PULSE_CALL CancelRequest(void *context, uint64_t id) {
+KeelStatus KEEL_CALL CancelRequest(void *context, uint64_t id) {
     if (!context || !id)
-        return PULSE_ERROR_ARGUMENT;
+        return KEEL_ERROR_ARGUMENT;
     try {
         return static_cast<Impl *>(context)->Cancel(id);
     } catch (...) {
-        return PULSE_ERROR_UNAVAILABLE;
+        return KEEL_ERROR_UNAVAILABLE;
     }
 }
 } // namespace
@@ -505,21 +505,21 @@ FilesAdapter::FilesAdapter(CallerBinding caller, FilesBackend backend)
     impl_->Open();
 }
 FilesAdapter::~FilesAdapter() { Close(); }
-PulseFilesV1 FilesAdapter::Table() const noexcept {
-    return {sizeof(PulseFilesV1), PULSE_FILES_VERSION_1, impl_.get(), Context, List, Prepare, Commit, GetTask,
+KeelFilesV1 FilesAdapter::Table() const noexcept {
+    return {sizeof(KeelFilesV1), KEEL_FILES_VERSION_1, impl_.get(), Context, List, Prepare, Commit, GetTask,
             CancelTask,           CancelRequest};
 }
-PulseStatus FilesAdapter::Query(uint32_t version, void *output, uint32_t size) const noexcept {
-    if (!output || size < sizeof(PulseFilesV1))
-        return PULSE_ERROR_ARGUMENT;
-    if (version != PULSE_FILES_VERSION_1)
-        return PULSE_ERROR_ABI;
-    if (const auto status = impl_->Ready(); status != PULSE_OK)
+KeelStatus FilesAdapter::Query(uint32_t version, void *output, uint32_t size) const noexcept {
+    if (!output || size < sizeof(KeelFilesV1))
+        return KEEL_ERROR_ARGUMENT;
+    if (version != KEEL_FILES_VERSION_1)
+        return KEEL_ERROR_ABI;
+    if (const auto status = impl_->Ready(); status != KEEL_OK)
         return status;
     const auto table = Table();
     std::memcpy(output, &table, sizeof(table));
-    return PULSE_OK;
+    return KEEL_OK;
 }
-PulseStatus FilesAdapter::Close() noexcept { return impl_ ? impl_->Close() : PULSE_OK; }
+KeelStatus FilesAdapter::Close() noexcept { return impl_ ? impl_->Close() : KEEL_OK; }
 bool FilesAdapter::CallbackActive() const noexcept { return impl_ && impl_->callbacks != 0; }
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

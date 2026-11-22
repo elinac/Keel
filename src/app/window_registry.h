@@ -1,4 +1,4 @@
-// window_registry.h - The Pulse windows of this process (multi-window M3).
+// window_registry.h - The Keel windows of this process (multi-window M3).
 //
 // AppCore keeps one registry; every window registers on WM_CREATE and leaves
 // on WM_DESTROY. Order is most recently activated first, which is where the
@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 template <class Window>
 class BasicWindowRegistry {
@@ -61,7 +61,7 @@ public:
     bool IsLastWindow(HWND hwnd) const {
         return std::none_of(entries_.begin(), entries_.end(), [hwnd](const Entry& e) { return e.hwnd != hwnd; });
     }
-    // Full exit (tray Exit, "Exit Pulse"): least recent first, so the most
+    // Full exit (tray Exit, "Exit Keel"): least recent first, so the most
     // recent window closes last and its WM_DESTROY does the process teardown.
     std::vector<HWND> ExitOrder() const {
         std::vector<HWND> order;
@@ -121,4 +121,4 @@ Window& CurrentWindow(Window& bound) {
     return recent ? *recent : bound;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

@@ -8,7 +8,7 @@
 #include <limits>
 #include <string>
 
-namespace pulse::preview {
+namespace keel::preview {
 struct DecodeBudgetDenied {};
 struct DecodeBudgetSession {
     HANDLE pipe = INVALID_HANDLE_VALUE;

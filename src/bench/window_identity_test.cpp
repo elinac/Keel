@@ -4,7 +4,7 @@
 
 #include <cstdio>
 
-using namespace pulse::app;
+using namespace keel::app;
 
 namespace {
 int g_pass = 0;
@@ -18,18 +18,18 @@ void Check(bool ok, const char* what) {
 
 int main() {
     // Automatic name: the folder the panes have in common.
-    Check(AutoNameFolder({L"C:\\Work\\Pulse"}) == L"C:\\Work\\Pulse", "name: one pane names the window after its folder");
-    Check(AutoNameFolder({L"C:\\Work\\Pulse\\src", L"C:\\Work\\Pulse\\docs"}) == L"C:\\Work\\Pulse",
+    Check(AutoNameFolder({L"C:\\Work\\Keel"}) == L"C:\\Work\\Keel", "name: one pane names the window after its folder");
+    Check(AutoNameFolder({L"C:\\Work\\Keel\\src", L"C:\\Work\\Keel\\docs"}) == L"C:\\Work\\Keel",
           "name: two panes name it after their common folder");
-    Check(AutoNameFolder({L"C:\\Work\\Pulse", L"c:\\work\\pulse\\SRC\\"}) == L"C:\\Work\\Pulse",
+    Check(AutoNameFolder({L"C:\\Work\\Keel", L"c:\\work\\keel\\SRC\\"}) == L"C:\\Work\\Keel",
           "name: case and a trailing backslash do not matter");
-    Check(AutoNameFolder({L"C:\\Work\\Pulse", L"C:\\Work\\Pulsar"}) == L"C:\\Work",
+    Check(AutoNameFolder({L"C:\\Work\\Keel", L"C:\\Work\\Pulsar"}) == L"C:\\Work",
           "name: a folder is not inside one whose name merely starts the same");
     Check(AutoNameFolder({L"C:\\", L"C:\\"}) == L"C:\\", "name: panes all at a drive root are named after the drive");
     Check(AutoNameFolder({L"D:\\Photos/2026", L"D:\\Photos\\2025"}) == L"D:\\Photos", "name: forward slashes count as separators");
 
     // Mixed locations: the deepest non-root folder holding the most panes.
-    Check(AutoNameFolder({L"C:\\Work\\Pulse\\src", L"C:\\Work\\Pulse\\docs", L"D:\\Downloads"}) == L"C:\\Work\\Pulse",
+    Check(AutoNameFolder({L"C:\\Work\\Keel\\src", L"C:\\Work\\Keel\\docs", L"D:\\Downloads"}) == L"C:\\Work\\Keel",
           "name: one stray tab on another drive does not rename the window");
     Check(AutoNameFolder({L"C:\\A\\x", L"C:\\B\\y", L"C:\\B\\z", L"C:\\A\\w", L"C:\\A\\v"}) == L"C:\\A",
           "name: the folder holding the most panes wins");
@@ -40,9 +40,9 @@ int main() {
     Check(AutoNameFolder({L"C:\\Users", L"D:\\Games"}).empty(), "name: two lone folders on two drives fall back to the active tab");
     Check(AutoNameFolder({L"C:\\Users", L"C:\\Games"}).empty(), "name: a shared drive root alone does not name the window");
 
-    // Pulse places take no part.
-    Check(AutoNameFolder({L"pulse:settings:general", L"C:\\Work"}) == L"C:\\Work", "name: settings tabs are ignored");
-    Check(AutoNameFolder({L"", L"pulse:recent"}).empty(), "name: only places falls back to the active tab");
+    // Keel places take no part.
+    Check(AutoNameFolder({L"keel:settings:general", L"C:\\Work"}) == L"C:\\Work", "name: settings tabs are ignored");
+    Check(AutoNameFolder({L"", L"keel:recent"}).empty(), "name: only places falls back to the active tab");
     Check(AutoNameFolder({}).empty(), "name: no panes falls back to the active tab");
 
     // Network shares: the share is the root.

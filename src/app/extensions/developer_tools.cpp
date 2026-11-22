@@ -3,7 +3,7 @@
 #include "manifest.h"
 #include "templates.generated.h"
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 using app::ai::ToolOutcome;
 ToolOutcome Invalid(const char* message) {

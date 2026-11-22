@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <cstddef>
 
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 inline constexpr uint32_t kConfigMagic = 0x50445243;
 inline constexpr uint32_t kReadyMagic = 0x50445252;
 inline constexpr uint32_t kVersion = 1;

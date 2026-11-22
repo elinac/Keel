@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app::media {
+namespace keel::app::media {
 
 struct Props {
     uint64_t taken = 0;       // 拍摄日期, UTC FILETIME ticks; 0 unknown
@@ -65,4 +65,4 @@ void ForEachInFolder(const std::wstring& prefix,
                      const std::function<void(std::wstring_view name, uint64_t mtime, uint64_t size,
                                               const Props& props)>& fn);
 
-}  // namespace pulse::app::media
+}  // namespace keel::app::media

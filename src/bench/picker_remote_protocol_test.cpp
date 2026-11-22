@@ -1,6 +1,6 @@
 #include "../ipc/picker_remote_protocol.h"
 #include <iostream>
-using namespace pulse::ipc::picker::remote;
+using namespace keel::ipc::picker::remote;
 int failures = 0, checks = 0;
 void Check(bool ok) {
     ++checks;
@@ -53,7 +53,7 @@ int main() {
     Round(m);
     auto separator = m;
     separator.config.controls = {{}};
-    separator.config.controls[0].kind = PULSE_PICKER_UI_V2_CONTROL_SEPARATOR;
+    separator.config.controls[0].kind = KEEL_PICKER_UI_V2_CONTROL_SEPARATOR;
     separator.config.controls[0].id = 2028;
     separator.config.controls[0].state = 3;
     Round(separator);
@@ -63,7 +63,7 @@ int main() {
     separator.kind = Kind::UpdateControl;
     separator.control = separator.config.controls[0];
     Round(separator);
-    separator.control.kind = PULSE_PICKER_UI_V2_CONTROL_SEPARATOR + 1;
+    separator.control.kind = KEEL_PICKER_UI_V2_CONTROL_SEPARATOR + 1;
     std::vector<uint8_t> invalid_separator;
     Check(!Encode(separator, invalid_separator));
     m.kind = Kind::Show;
@@ -122,7 +122,7 @@ int main() {
     Round(m);
     wchar_t folder[100]{L'!'}, filename[100]{L'!'}, selection[100]{L'!'}, candidate[100]{L'!'}, sp[100]{L'!'},
         cp[100]{L'!'};
-    PulsePickerUiV2Snapshot abi{};
+    KeelPickerUiV2Snapshot abi{};
     abi.size = sizeof(abi);
     abi.folder = {folder, 1, 0};
     abi.filename = {filename, 100, 0};
@@ -139,7 +139,7 @@ int main() {
     m.kind = Kind::Terminal;
     m.result = {1, 1, 0, 0, 0, m.show_id, m.expected_generation, L"C:\\a.txt", {L"C:\\a.txt"}};
     Round(m);
-    PulsePickerUiV2Result result{};
+    KeelPickerUiV2Result result{};
     result.size = sizeof(result);
     result.path = {selection, 100, 0};
     result.paths = {sp, 100, 0};

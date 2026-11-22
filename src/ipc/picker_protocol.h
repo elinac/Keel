@@ -7,7 +7,7 @@
 #include <variant>
 #include <vector>
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 
 constexpr uint16_t kVersion = 1;
 constexpr uint32_t kMaxMessageBytes = 1024 * 1024;
@@ -152,4 +152,4 @@ Message MakeSessionWelcome(const Message& hello);
 bool ValidateSessionWelcome(const Message& hello, const Message& welcome);
 bool ValidateSessionRequest(const Message& hello, const Message& welcome, const Message& request);
 
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

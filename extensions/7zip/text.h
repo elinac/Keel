@@ -1,5 +1,5 @@
 // text.h - the extension's UI strings in 简体 / 繁體 / English, chosen from the
-// Windows display language (the SDK does not expose Pulse's own language).
+// Windows display language (the SDK does not expose Keel's own language).
 #pragma once
 #include <string>
 

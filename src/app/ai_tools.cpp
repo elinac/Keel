@@ -12,7 +12,7 @@
 #include <mutex>
 #include <set>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr uint32_t kAiSearchBit = 0x80000000u;          // UI search ids count up from 1
@@ -43,7 +43,7 @@ ToolOutcome Search(const AiToolsHost& host, const ToolCall& call) {
     if (!PlanSearch(call.args, plan, error)) return error;
     if (!host.index || !host.index->Connected())
         return ToolOutcome::Fail("unsupported",
-                                 "Pulse's file index is not available: search may be turned off in Pulse, or the "
+                                 "Keel's file index is not available: search may be turned off in Keel, or the "
                                  "index is still starting.", true);
     index::Query query;
     query.session_id = kAiSessionTag | (g_next_session.fetch_add(1) & 0x00FFFFFFFFFFFFFFull);
@@ -74,7 +74,7 @@ ToolOutcome Search(const AiToolsHost& host, const ToolCall& call) {
     const bool have = answered && host.index->TakeResult(id, result);
     host.index->CancelSession(query.session_id);   // drops anything late and the session's bookkeeping
     if (call.cancelled) return Cancelled();
-    if (!have) return ToolOutcome::Fail("timeout", "Pulse's index did not answer in time.", true);
+    if (!have) return ToolOutcome::Fail("timeout", "Keel's index did not answer in time.", true);
     if (result.error)
         return ToolOutcome::Fail("internal", "The index search failed (error " + std::to_string(result.error) + ").",
                                  true);
@@ -103,7 +103,7 @@ uint64_t NewAiUndoGroup() {
 
 // What AI clients changed, newest last, for undo_last: a zip (its ops undo
 // group) or a run_actions call (what it undoes on the UI thread, and its file
-// step's group, which must still be the newest in Pulse's undo list).
+// step's group, which must still be the newest in Keel's undo list).
 struct AiUndoRecord {
     uint64_t ops_group = 0;
     std::shared_ptr<McpActionsRun> run;
@@ -185,7 +185,7 @@ bool UndoRun(const AiToolsHost& host, ToolBroker& broker, const ToolCall& call, 
     if (record.ops_group && host.ops &&
         (!host.ops->CanUndo() || host.ops->TopUndoGroup() != record.ops_group)) {
         out = UndoFail("not_ai_operation",
-                       "The newest change in Pulse was not made by an AI client; only the user can undo it.",
+                       "The newest change in Keel was not made by an AI client; only the user can undo it.",
                        l10n::StringId::AiUndoNotAi);
         return true;
     }
@@ -209,7 +209,7 @@ bool UndoRun(const AiToolsHost& host, ToolBroker& broker, const ToolCall& call, 
         return true;
     }
     if (!ran) {
-        out = ToolOutcome::Fail("busy", "Pulse did not answer in time; try again shortly.", true);
+        out = ToolOutcome::Fail("busy", "Keel did not answer in time; try again shortly.", true);
         return true;
     }
     {
@@ -258,7 +258,7 @@ ToolOutcome UndoLast(const AiToolsHost& host, ToolBroker& broker, const ToolCall
         return UndoFail("not_ai_operation", "There is nothing to undo.", l10n::StringId::AiUndoNothing);
     if (!broker.IsAiUndoGroup(top))
         return UndoFail("not_ai_operation",
-                        "The newest change in Pulse was not made by an AI client; only the user can undo it.",
+                        "The newest change in Keel was not made by an AI client; only the user can undo it.",
                         l10n::StringId::AiUndoNotAi);
     const std::wstring label = UndoneName(host.ops->UndoLabel());
     switch (host.ops->UndoGroup(top)) {
@@ -282,7 +282,7 @@ ToolOutcome UndoLast(const AiToolsHost& host, ToolBroker& broker, const ToolCall
     if (!label.empty()) out.summary = L"\n" + label;
     out.data = json::Value::Object();
     out.data.set("undone", json::Utf8(label));
-    out.data.set("note", "Pulse carries the undo out in the background, like the user's own undo.");
+    out.data.set("note", "Keel carries the undo out in the background, like the user's own undo.");
     return out;
 }
 
@@ -300,28 +300,28 @@ bool ClaimAiIndexResult(uint32_t request_id) {
 }
 
 void RegisterAiTools(ToolBroker& broker, const AiToolsHost& host) {
-    broker.Register({"pulse.describe_extension_api", PermissionClass::Read,
+    broker.Register({"keel.describe_extension_api", PermissionClass::Read,
                      extensions::DescribeExtensionApiTool, 10000, {}});
-    broker.Register({"pulse.validate_extension_manifest", PermissionClass::Read,
+    broker.Register({"keel.validate_extension_manifest", PermissionClass::Read,
                      extensions::ValidateExtensionManifestTool, 10000, {}});
-    broker.Register({"pulse.get_extension_template", PermissionClass::Read,
+    broker.Register({"keel.get_extension_template", PermissionClass::Read,
                      extensions::GetExtensionTemplateTool, 10000, {}});
     const HWND window = host.ui_window;
-    broker.Register({"pulse.get_context", PermissionClass::Read,
+    broker.Register({"keel.get_context", PermissionClass::Read,
                      [window](const ToolCall& call) { return GetContextTool(window, call); }, 10000, {}});
-    broker.Register({"pulse.list_folder", PermissionClass::Read,
+    broker.Register({"keel.list_folder", PermissionClass::Read,
                      [](const ToolCall& call) { return ListFolder(call.args, call.cancelled); }, 60000, {}});
-    broker.Register({"pulse.search", PermissionClass::Read,
+    broker.Register({"keel.search", PermissionClass::Read,
                      [host](const ToolCall& call) { return Search(host, call); }, 30000, {}});
-    broker.Register({"pulse.get_properties", PermissionClass::Read,
+    broker.Register({"keel.get_properties", PermissionClass::Read,
                      [](const ToolCall& call) { return GetProperties(call.args, call.cancelled); }, 60000, {}});
-    broker.Register({"pulse.reveal", PermissionClass::View,
+    broker.Register({"keel.reveal", PermissionClass::View,
                      [window, host](const ToolCall& call) {
                          if (!McpAllows(*SettingsNow(host), "view"))
                              return McpNotAllowed(actions::McpGroup::View, "reveal");
                          return RevealTool(window, call);
                      }, 15000, {}});
-    broker.Register({"pulse.create_zip", PermissionClass::Create,
+    broker.Register({"keel.create_zip", PermissionClass::Create,
                      [host](const ToolCall& call) { return CreateZip(host, call); }, 10 * 60 * 1000,
                      [](const json::Value& args) { return ZipTargetFolder(args); },
                      [host](const json::Value& args, ToolOutcome& error) {
@@ -333,14 +333,14 @@ void RegisterAiTools(ToolBroker& broker, const AiToolsHost& host) {
                          ZipPlan plan;
                          return PlanZip(args, plan, error);
                      }});
-    broker.Register({"pulse.undo_last", PermissionClass::Undo,
+    broker.Register({"keel.undo_last", PermissionClass::Undo,
                      [host, &broker](const ToolCall& call) { return UndoLast(host, broker, call); }, 10000, {}});
-    broker.Register({"pulse.find_actions", PermissionClass::Read,
+    broker.Register({"keel.find_actions", PermissionClass::Read,
                      [host](const ToolCall& call) { return FindActionsTool(host.ui_window, call, *SettingsNow(host)); },
                      10000, {}});
     // View: run_actions checks and asks for each step itself (ai_mcp_run.h);
     // long enough for a few questions of 2 minutes and a file step.
-    broker.Register({"pulse.run_actions", PermissionClass::View,
+    broker.Register({"keel.run_actions", PermissionClass::View,
                      [host](const ToolCall& call) {
                          std::shared_ptr<McpActionsRun> run;
                          ToolOutcome out = RunActionsTool(host.ui_window, call, *SettingsNow(host), host.add_rule, run);
@@ -355,4 +355,4 @@ void RegisterAiTools(ToolBroker& broker, const AiToolsHost& host) {
                      }, 20 * 60 * 1000, {}});
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

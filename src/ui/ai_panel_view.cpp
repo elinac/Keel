@@ -1,4 +1,4 @@
-// ai_panel_view.cpp — Pulse 助手 panel: layout, drawing, hit testing.
+// ai_panel_view.cpp — Keel 助手 panel: layout, drawing, hit testing.
 //
 // Sizes are the design's CSS pixels,
 // used as DIPs.
@@ -13,7 +13,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 using namespace ai_draw;
 namespace {
 
@@ -902,7 +902,7 @@ void AiPanelView::DrawEffortMenu(Compositor* compositor, const AiPanelViewModel&
     c.dc->PushLayer(D2D1::LayerParameters1(D2D1::InfiniteRect(), nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
                                            D2D1::IdentityMatrix(), p, nullptr, D2D1_LAYER_OPTIONS1_NONE),
                     nullptr);
-    // The flyout surface of Pulse's menus (radius_flyout 12).
+    // The flyout surface of Keel's menus (radius_flyout 12).
     const float radius = 12.0f * s;
     c.Shadow(box, radius, 40.0f * s, 16.0f * s, pal.shadow);
     c.Fill(box, radius, pal.card);
@@ -1257,4 +1257,4 @@ bool AiPanelView::Contains(float x, float y) const {
     return drawn_ && open_ && (In(panel_rect_, x, y) || In(menu_rect_, x, y) || VoiceHitTest(x, y).part != AiPanelPart::None);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

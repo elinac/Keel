@@ -3,7 +3,7 @@
 #include <commdlg.h>
 #include <shobjidl.h>
 #include <functional>
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 HRESULT CreateSystemLegacyDialog(bool save, IUnknown** output);
 using LegacyDialogFactory = std::function<HRESULT(bool, IFileDialog**)>;
 struct LegacyComDiagnostic {

@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 // DIP
@@ -458,4 +458,4 @@ void WindowOverviewView::Draw(ID2D1DeviceContext* dc, IDWriteFactory* dwrite, ID
     brush->Release();
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

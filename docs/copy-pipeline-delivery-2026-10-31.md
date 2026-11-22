@@ -47,13 +47,13 @@ Windows 11 Pro 22631，i5-8400（6核），约48GiB内存，SATA SSD 512GB及SAT
 
 |开关|默认|关闭或启用的含义|
 |---|---|---|
-|PULSE_CONFLICT_SNAPSHOT|1|0恢复旧冲突统计路径|
-|PULSE_DIRECTORY_CACHE|1|0跳过短生命周期目标目录提示缓存|
-|PULSE_UNIFIED_SCHEDULER|1|0关闭进程共享设备预算，并回到旧的大文件调度条件|
-|PULSE_MEDIUM_COPY_POOL|1|0关闭非验证中型池入口，也影响依赖该池的大文件入口|
-|PULSE_LARGE_COPY_POOL|1|0使64MiB及以上文件回串行路径|
-|PULSE_BOUNDED_VERIFICATION|1|0使验证回串行；算法仍为SHA256|
-|PULSE_STREAMING_ENUMERATION|0|1仅为单根普通目录复制到新目标启用流式实验|
+|KEEL_CONFLICT_SNAPSHOT|1|0恢复旧冲突统计路径|
+|KEEL_DIRECTORY_CACHE|1|0跳过短生命周期目标目录提示缓存|
+|KEEL_UNIFIED_SCHEDULER|1|0关闭进程共享设备预算，并回到旧的大文件调度条件|
+|KEEL_MEDIUM_COPY_POOL|1|0关闭非验证中型池入口，也影响依赖该池的大文件入口|
+|KEEL_LARGE_COPY_POOL|1|0使64MiB及以上文件回串行路径|
+|KEEL_BOUNDED_VERIFICATION|1|0使验证回串行；算法仍为SHA256|
+|KEEL_STREAMING_ENUMERATION|0|1仅为单根普通目录复制到新目标启用流式实验|
 
 这些是进程启动环境开关，不改变用户偏好。回退性能策略不会撤销身份保护等正确性修复，也不是一键恢复旧二进制；需要完整二进制回退时，保留的copy-fast安装包仍在原位置。块引擎没有生产入口和产品默认开关。
 
@@ -83,13 +83,13 @@ Windows 11 Pro 22631，i5-8400（6核），约48GiB内存，SATA SSD 512GB及SAT
 
 原始证据：`bench_data/copy_pipeline_release_compare_20261031/`（version.json/results.json/逐次日志）；机械硬盘修正后五轮在`copy_pipeline_hdd_final_20261031/`；同HDD跨分区、SSD到HDD三轮及退化原始样本在`copy_pipeline_hdd_20261031/`。
 
-构建、组件测试、串行/冲突整合、界面截图及块实验日志均保留在build下对应copy_pipeline/pulse_*_final_pipeline/pulse_*_worker命名文件中。
+构建、组件测试、串行/冲突整合、界面截图及块实验日志均保留在build下对应copy_pipeline/keel_*_final_pipeline/keel_*_worker命名文件中。
 
 ## 安装包与最终核验
 
-- 安装包：`dist/PulseSetup-1.0.58-copy-pipeline.exe`，10,180,496字节（9.71MiB）。比上一份copy-fast增加24,656字节，约0.24%。
+- 安装包：`dist/KeelSetup-1.0.58-copy-pipeline.exe`，10,180,496字节（9.71MiB）。比上一份copy-fast增加24,656字节，约0.24%。
 - SHA256：`b9c8a963a53e81f158344f3afe0031e9b868f6e2e77af5ce82a0ee8262cdd071`。
-- 包内pulse.exe SHA256：`9a9420f2b17c5ca047ab17588bc2ef898bbaecdbb316932565e3d74d5671cb06`。
+- 包内keel.exe SHA256：`9a9420f2b17c5ca047ab17588bc2ef898bbaecdbb316932565e3d74d5671cb06`。
 - 最终受影响目标编译通过，无新增编译警告；打包白名单、静态运行库检查通过。解压后33个文件逐一与构建输出比对大小、SHA256和字节内容通过，载荷/压缩摘要/尾部对齐通过。
 - 追加2×257MiB真实文件带校验复制通过，单文件超过256MiB调度预算仍能完成，无等待死锁；此用例作为正确性边界，不用于性能收益。
 - 最终16张离屏界面检查通过，已人工查看中文144DPI深色与英文96DPI浅色校验提示；明确显示正在校验。

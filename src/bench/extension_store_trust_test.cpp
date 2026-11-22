@@ -12,8 +12,8 @@
 #include <condition_variable>
 #include <chrono>
 #include <mutex>
-using namespace pulse;
-using namespace pulse::extensions;
+using namespace keel;
+using namespace keel::extensions;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* name) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); if (!ok) ++failures; }
@@ -50,7 +50,7 @@ int wmain() {
     if (BCryptExportKey(keys.key, nullptr, BCRYPT_RSAPUBLIC_BLOB, blob.data(), size, &size, 0) < 0) return 2;
     const std::string manifest = R"({"apiVersion":1,"id":"signed","name":"Signed"})";
     const std::string other = R"({"apiVersion":1,"id":"unsigned","name":"Unsigned"})";
-    constexpr char prefix[] = "Pulse.Extension.Manifest.Signature\0v1\0";
+    constexpr char prefix[] = "Keel.Extension.Manifest.Signature\0v1\0";
     const auto digest = PackageRevision(std::string(prefix, sizeof(prefix) - 1) + manifest);
     std::vector<UCHAR> hash;
     for (size_t i = 0; i < digest.size(); i += 2) hash.push_back(static_cast<UCHAR>(std::stoul(digest.substr(i, 2), nullptr, 16)));
@@ -68,7 +68,7 @@ int wmain() {
     const auto original_policy = json::Serialize(policy);
     wchar_t temp[32768]{};
     if (!GetTempPathW(32768, temp)) return 2;
-    const auto root = std::filesystem::path(temp) / (L"PulseTrustTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+    const auto root = std::filesystem::path(temp) / (L"KeelTrustTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     if (!std::filesystem::create_directory(root)) return 2;
     std::filesystem::create_directory(root / L"versions");
     Put(root / L"signature-policy.json", original_policy);
@@ -82,8 +82,8 @@ int wmain() {
     }
     Put(root / L"versions" / (PackageRevision(manifest) + ".sig.json"), json::Serialize(signed_value));
     registry.set("formatVersion", 1); registry.set("packages", entries); Put(root / L"registry.json", json::Serialize(registry));
-    SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", root.c_str());
-    std::vector<std::wstring> arguments{L"pulse.exe", L"--test-instance", L"--extension-store", root.wstring()};
+    SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", root.c_str());
+    std::vector<std::wstring> arguments{L"keel.exe", L"--test-instance", L"--extension-store", root.wstring()};
     std::vector<wchar_t*> argv; for (auto& arg : arguments) argv.push_back(arg.data());
     const auto started = PrepareStartup(static_cast<int>(argv.size()), argv.data());
     Check(!started.exit_requested && PackageCount() == 2, "load real signed and unsigned store fixture");
@@ -244,7 +244,7 @@ int wmain() {
     PrepareShutdown();
     SetPackageEnabled(0, true);
     Check(!PackageEnabled(0), "shutdown is idempotent and cannot reactivate old packages");
-    wchar_t program[] = L"pulse.exe"; wchar_t* reset[]{program}; PrepareStartup(1, reset);
+    wchar_t program[] = L"keel.exe"; wchar_t* reset[]{program}; PrepareStartup(1, reset);
     struct Gate { std::mutex mutex; std::condition_variable wake; bool entered = false, release = false; };
     auto gate = std::make_shared<Gate>();
     auto blocked = std::make_unique<StoreTrustWatch>(root.wstring(), 900, std::vector<StoreTrustSnapshot>{{other, {}}},
@@ -276,7 +276,7 @@ int wmain() {
     }
     Check(recovered != nullptr && StoreTrustCheckSequence() == 0, "released old worker frees slot without publishing stale results to runtime");
     recovered.reset();
-    SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr);
     std::filesystem::remove_all(root);
     return failures ? 1 : 0;
 }

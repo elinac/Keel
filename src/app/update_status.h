@@ -4,7 +4,7 @@
 #include "../ui/ui_view_model.h"
 #include <cwchar>
 
-namespace pulse::app {
+namespace keel::app {
 inline std::wstring UpdateProgressText(const UpdateProgress& progress) {
     using l10n::StringId;
     switch (progress.phase) {

@@ -21,7 +21,7 @@ def digest(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--examples-build', type=Path, required=True)
     parser.add_argument('--missing-entry', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
@@ -29,14 +29,14 @@ def main():
     parser.add_argument('--case', choices=('all', 'multiple'), default='all',
                         help='Run only installed package entry points, or the full lifecycle suite')
     args = parser.parse_args()
-    for key in ('pulse', 'examples_build', 'missing_entry', 'output'):
+    for key in ('keel', 'examples_build', 'missing_entry', 'output'):
         setattr(args, key, getattr(args, key).resolve())
     if args.output.exists():
         parser.error('output must be a new isolated directory')
     args.output.mkdir(parents=True)
     commands, checks, runs = [], [], []
-    result = {'hostSha256': digest(args.pulse), 'commands': commands, 'checks': checks, 'runs': runs}
-    cli = [sys.executable, str(ROOT / 'tools/extensions/pulse_ext.py'), '--pulse', str(args.pulse), '--json']
+    result = {'hostSha256': digest(args.keel), 'commands': commands, 'checks': checks, 'runs': runs}
+    cli = [sys.executable, str(ROOT / 'tools/extensions/keel_ext.py'), '--keel', str(args.keel), '--json']
 
     def check(value, label):
         checks.append({'passed': bool(value), 'label': label})
@@ -87,11 +87,11 @@ def main():
         for name, data in contents.items():
             (fixture / name).write_bytes(data)
         capture = profile / ('capture-' + label)
-        env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PULSE_')}
-        env.update(PULSE_TEST_DATA_DIR=str(profile), PULSE_TEST_EXTENSION_CAPTURE=str(capture),
-                   PULSE_TEST_NATIVE_PACKAGES='1', PULSE_TEST_NATIVE_CASE=variant or 'packages',
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith('KEEL_')}
+        env.update(KEEL_TEST_DATA_DIR=str(profile), KEEL_TEST_EXTENSION_CAPTURE=str(capture),
+                   KEEL_TEST_NATIVE_PACKAGES='1', KEEL_TEST_NATIVE_CASE=variant or 'packages',
                    LOCALAPPDATA=str(profile / 'local-app-data'))
-        invocation = [str(args.pulse), '--test-instance', str(fixture)]
+        invocation = [str(args.keel), '--test-instance', str(fixture)]
         command(invocation, env=env)
         report = (capture / 'report.txt').read_text(encoding='utf-8')
         startup_path = capture / 'package-startup.txt'
@@ -119,8 +119,8 @@ def main():
                      'files': {p.name: digest(p) for p in fixture.iterdir()}})
 
     try:
-        inspector, inspector_manifest = author('inspector', args.examples_build / 'build-inspector/pulse_inspector.dll', 'inspector')
-        reactive, _ = author('reactive-panel', args.examples_build / 'build-reactive-panel/pulse_reactive.dll', 'reactive')
+        inspector, inspector_manifest = author('inspector', args.examples_build / 'build-inspector/keel_inspector.dll', 'inspector')
+        reactive, _ = author('reactive-panel', args.examples_build / 'build-reactive-panel/keel_reactive.dll', 'reactive')
         bad, _ = author('reactive-panel', args.missing_entry, 'bad-entry', 'sample.native-bad-entry')
         multi = args.output / 'multiple'
         store = multi / 'extensions'
@@ -150,8 +150,8 @@ def main():
         image_path.write_bytes(original)
         enable('sample.native-inspector', store)
 
-        lower, _ = author('rename-panel', args.examples_build / 'build-rename-panel/pulse_rename_lower.dll', 'lower')
-        upper, _ = author('rename-panel', args.examples_build / 'build-rename-panel/pulse_rename_upper.dll', 'upper')
+        lower, _ = author('rename-panel', args.examples_build / 'build-rename-panel/keel_rename_lower.dll', 'lower')
+        upper, _ = author('rename-panel', args.examples_build / 'build-rename-panel/keel_rename_upper.dll', 'upper')
         lifecycle = args.output / 'lifecycle'
         store = lifecycle / 'extensions'
         first = install(lower, store)['installation']['package']['activeRevision']

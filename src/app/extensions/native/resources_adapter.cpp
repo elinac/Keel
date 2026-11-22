@@ -10,7 +10,7 @@
 #include <vector>
 #include <windows.h>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 constexpr UINT kWake = WM_APP + 0x71;
 constexpr size_t kPendingLimit = 64;
@@ -22,7 +22,7 @@ json::Value Failure(const char *code) {
     result.set("error", std::move(error));
     return result;
 }
-bool Copy(PulseStringView input, std::string &output, uint32_t maximum, bool required = true) {
+bool Copy(KeelStringView input, std::string &output, uint32_t maximum, bool required = true) {
     if (input.length > maximum || (input.length && !input.data) || (required && !input.length))
         return false;
     output.assign(input.length ? input.data : "", input.length);
@@ -30,8 +30,8 @@ bool Copy(PulseStringView input, std::string &output, uint32_t maximum, bool req
            (output.empty() || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, output.data(),
                                                   static_cast<int>(output.size()), nullptr, 0) > 0);
 }
-PulseStringView View(const std::string &value) { return {value.data(), static_cast<uint32_t>(value.size())}; }
-bool Text(const json::Value &object, const char *name, PulseStringView &output, bool nullable = false) {
+KeelStringView View(const std::string &value) { return {value.data(), static_cast<uint32_t>(value.size())}; }
+bool Text(const json::Value &object, const char *name, KeelStringView &output, bool nullable = false) {
     const auto *value = object.find(name);
     if (!value || (nullable && value->is_null()))
         return nullable;
@@ -73,15 +73,15 @@ bool Identifier(std::string_view key) {
 }
 struct ReplyStorage {
     json::Value response;
-    PulseResourcesReply reply{};
-    std::vector<PulseSetting> settings;
-    std::vector<PulseAuditEntry> audit;
+    KeelResourcesReply reply{};
+    std::vector<KeelSetting> settings;
+    std::vector<KeelAuditEntry> audit;
     ReplyStorage(json::Value value, uint32_t operation, uint64_t id) : response(std::move(value)) {
         reply.size = sizeof(reply);
         reply.operation = operation;
         reply.request_id = id;
         if (!response.get_bool("ok")) {
-            reply.status = PULSE_ERROR_STATE;
+            reply.status = KEEL_ERROR_STATE;
             const auto *error = response.find("error");
             if (!error || !Text(*error, "code", reply.error))
                 Invalid();
@@ -93,14 +93,14 @@ struct ReplyStorage {
     }
     void Invalid() {
         static constexpr char code[] = "invalid_host_response";
-        reply.status = PULSE_ERROR_STATE;
+        reply.status = KEEL_ERROR_STATE;
         reply.error = {code, sizeof(code) - 1};
         reply.file_stat = {};
         reply.settings = {};
         reply.audit = {};
     }
     bool Decode(const json::Value &data) {
-        if (reply.operation == PULSE_RESOURCES_STAT) {
+        if (reply.operation == KEEL_RESOURCES_STAT) {
             auto &file = reply.file_stat;
             uint64_t attributes = 0;
             uint32_t directory = 0, reparse = 0;
@@ -111,10 +111,10 @@ struct ReplyStorage {
                 return false;
             file.attributes = static_cast<uint32_t>(attributes);
             file.flags =
-                (directory ? PULSE_RESOURCE_FILE_DIRECTORY : 0u) | (reparse ? PULSE_RESOURCE_FILE_REPARSE_POINT : 0u);
+                (directory ? KEEL_RESOURCE_FILE_DIRECTORY : 0u) | (reparse ? KEEL_RESOURCE_FILE_REPARSE_POINT : 0u);
             return true;
         }
-        if (reply.operation == PULSE_RESOURCES_SETTINGS_GET || reply.operation == PULSE_RESOURCES_SETTINGS_SET) {
+        if (reply.operation == KEEL_RESOURCES_SETTINGS_GET || reply.operation == KEEL_RESOURCES_SETTINGS_SET) {
             if (!data.is_object() || !Integer(data, "version", reply.settings.version))
                 return false;
             const auto *values = data.find("values");
@@ -130,10 +130,10 @@ struct ReplyStorage {
             reply.settings.count = static_cast<uint32_t>(settings.size());
             return true;
         }
-        if (reply.operation != PULSE_RESOURCES_AUDIT_LIST || !data.is_array() || data.size() > 128)
+        if (reply.operation != KEEL_RESOURCES_AUDIT_LIST || !data.is_array() || data.size() > 128)
             return false;
         for (const auto &value : data.items()) {
-            PulseAuditEntry item{};
+            KeelAuditEntry item{};
             if (!value.is_object() || !Decimal(value, "sequence", item.sequence) ||
                 !Decimal(value, "monotonicMs", item.monotonic_ms) || !Text(value, "operation", item.operation) ||
                 !Text(value, "outcome", item.outcome) || item.operation.length > 128 || item.outcome.length > 128)
@@ -151,7 +151,7 @@ struct ResourcesAdapter::Impl : std::enable_shared_from_this<Impl> {
         uint64_t id;
         uint32_t operation;
         json::Value input;
-        PulseResourcesCompletionFn completion;
+        KeelResourcesCompletionFn completion;
         void *user;
         bool dispatched = false;
         FilesBackend::Cancel cancel;
@@ -191,7 +191,7 @@ struct ResourcesAdapter::Impl : std::enable_shared_from_this<Impl> {
         WNDCLASSW type{};
         type.hInstance = GetModuleHandleW(nullptr);
         type.lpfnWndProc = Procedure;
-        type.lpszClassName = L"PulseNativeResourcesAdapter";
+        type.lpszClassName = L"KeelNativeResourcesAdapter";
         if (!RegisterClassW(&type) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
             return false;
         const HWND value =
@@ -206,30 +206,30 @@ struct ResourcesAdapter::Impl : std::enable_shared_from_this<Impl> {
         }
         return true;
     }
-    PulseStatus Ready() const {
+    KeelStatus Ready() const {
         if (GetCurrentThreadId() != thread || closed)
-            return PULSE_ERROR_STATE;
-        return window && backend.dispatch && backend.live ? PULSE_OK : PULSE_ERROR_UNAVAILABLE;
+            return KEEL_ERROR_STATE;
+        return window && backend.dispatch && backend.live ? KEEL_OK : KEEL_ERROR_UNAVAILABLE;
     }
-    PulseStatus Submit(uint32_t operation, json::Value input, PulseResourcesCompletionFn callback, void *user,
+    KeelStatus Submit(uint32_t operation, json::Value input, KeelResourcesCompletionFn callback, void *user,
                        uint64_t *output) {
         if (!output)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         *output = 0;
         if (!callback)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         const auto status = Ready();
-        if (status != PULSE_OK)
+        if (status != KEEL_OK)
             return status;
         if (requests.size() >= kPendingLimit)
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         const uint64_t id = next_request.fetch_add(1);
         if (!id)
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         requests.emplace(id, Request{id, operation, std::move(input), callback, user, false, {}});
         *output = id;
         PostMessageW(window.load(), kWake, 0, 0);
-        return PULSE_OK;
+        return KEEL_OK;
     }
     void Complete(uint64_t id, json::Value response) {
         if (closed)
@@ -243,22 +243,22 @@ struct ResourcesAdapter::Impl : std::enable_shared_from_this<Impl> {
         if (const HWND value = window.load())
             PostMessageW(value, kWake, 0, 0);
     }
-    PulseStatus Cancel(uint64_t id) {
+    KeelStatus Cancel(uint64_t id) {
         const auto status = Ready();
-        if (status != PULSE_OK)
+        if (status != KEEL_OK)
             return status;
         const auto found = requests.find(id);
         if (found == requests.end())
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         auto cancel = std::move(found->second.cancel);
         requests.erase(found);
         if (cancel)
             cancel();
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus Close() noexcept {
+    KeelStatus Close() noexcept {
         if (GetCurrentThreadId() != thread)
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         closed = true;
         auto retired = std::move(requests);
         requests.clear();
@@ -277,7 +277,7 @@ struct ResourcesAdapter::Impl : std::enable_shared_from_this<Impl> {
         const HWND value = window.exchange(nullptr);
         if (value)
             DestroyWindow(value);
-        return callbacks ? PULSE_ERROR_STATE : PULSE_OK;
+        return callbacks ? KEEL_ERROR_STATE : KEEL_OK;
     }
     void Pump() {
         if (closed)
@@ -342,73 +342,73 @@ struct ResourcesAdapter::Impl : std::enable_shared_from_this<Impl> {
 };
 namespace {
 using Impl = ResourcesAdapter::Impl;
-template <class Work> PulseStatus Boundary(void *context, uint64_t *output, Work work) noexcept {
+template <class Work> KeelStatus Boundary(void *context, uint64_t *output, Work work) noexcept {
     if (output)
         *output = 0;
     if (!context || !output)
-        return PULSE_ERROR_ARGUMENT;
+        return KEEL_ERROR_ARGUMENT;
     auto *self = static_cast<Impl *>(context);
-    if (const auto status = self->Ready(); status != PULSE_OK)
+    if (const auto status = self->Ready(); status != KEEL_OK)
         return status;
     try {
         return work(*self);
     } catch (...) {
-        return PULSE_ERROR_UNAVAILABLE;
+        return KEEL_ERROR_UNAVAILABLE;
     }
 }
-PulseStatus PULSE_CALL Stat(void *context, PulseStringView entry, PulseResourcesCompletionFn done, void *user,
+KeelStatus KEEL_CALL Stat(void *context, KeelStringView entry, KeelResourcesCompletionFn done, void *user,
                             uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         std::string copied;
         if (!Copy(entry, copied, 64))
-            return static_cast<PulseStatus>(PULSE_ERROR_ARGUMENT);
+            return static_cast<KeelStatus>(KEEL_ERROR_ARGUMENT);
         auto input = json::Value::Object();
         input.set("op", "files.stat");
         input.set("entry", std::move(copied));
-        return self.Submit(PULSE_RESOURCES_STAT, std::move(input), done, user, output);
+        return self.Submit(KEEL_RESOURCES_STAT, std::move(input), done, user, output);
     });
 }
-PulseStatus PULSE_CALL SettingsGet(void *context, PulseResourcesCompletionFn done, void *user, uint64_t *output) {
+KeelStatus KEEL_CALL SettingsGet(void *context, KeelResourcesCompletionFn done, void *user, uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         auto input = json::Value::Object();
         input.set("op", "settings.get");
-        return self.Submit(PULSE_RESOURCES_SETTINGS_GET, std::move(input), done, user, output);
+        return self.Submit(KEEL_RESOURCES_SETTINGS_GET, std::move(input), done, user, output);
     });
 }
-PulseStatus PULSE_CALL SettingsSet(void *context, PulseStringView key, PulseStringView value, uint32_t remove,
-                                   uint64_t expected_version, PulseResourcesCompletionFn done, void *user,
+KeelStatus KEEL_CALL SettingsSet(void *context, KeelStringView key, KeelStringView value, uint32_t remove,
+                                   uint64_t expected_version, KeelResourcesCompletionFn done, void *user,
                                    uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         std::string copied_key, copied_value;
         if (remove > 1 || expected_version > (uint64_t{1} << 53) - 1 || !Copy(key, copied_key, 64) ||
             !Identifier(copied_key) || !Copy(value, copied_value, 1024, false) || (remove && !copied_value.empty()))
-            return static_cast<PulseStatus>(PULSE_ERROR_ARGUMENT);
+            return static_cast<KeelStatus>(KEEL_ERROR_ARGUMENT);
         auto input = json::Value::Object();
         input.set("op", "settings.set");
         input.set("key", std::move(copied_key));
         input.set("value", remove ? json::Value() : json::Value(std::move(copied_value)));
         input.set("expectedVersion", expected_version);
-        return self.Submit(PULSE_RESOURCES_SETTINGS_SET, std::move(input), done, user, output);
+        return self.Submit(KEEL_RESOURCES_SETTINGS_SET, std::move(input), done, user, output);
     });
 }
-PulseStatus PULSE_CALL AuditList(void *context, uint32_t limit, PulseResourcesCompletionFn done, void *user,
+KeelStatus KEEL_CALL AuditList(void *context, uint32_t limit, KeelResourcesCompletionFn done, void *user,
                                  uint64_t *output) {
     return Boundary(context, output, [&](Impl &self) {
         if (!limit || limit > 128)
-            return static_cast<PulseStatus>(PULSE_ERROR_ARGUMENT);
+            return static_cast<KeelStatus>(KEEL_ERROR_ARGUMENT);
         auto input = json::Value::Object();
         input.set("op", "audit.list");
         input.set("limit", static_cast<int>(limit));
-        return self.Submit(PULSE_RESOURCES_AUDIT_LIST, std::move(input), done, user, output);
+        return self.Submit(KEEL_RESOURCES_AUDIT_LIST, std::move(input), done, user, output);
     });
 }
-PulseStatus PULSE_CALL CancelRequest(void *context, uint64_t id) {
+KeelStatus KEEL_CALL CancelRequest(void *context, uint64_t id) {
     if (!context || !id)
-        return PULSE_ERROR_ARGUMENT;
+        return KEEL_ERROR_ARGUMENT;
     try {
         return static_cast<Impl *>(context)->Cancel(id);
     } catch (...) {
-        return PULSE_ERROR_UNAVAILABLE;
+        return KEEL_ERROR_UNAVAILABLE;
     }
 }
 } // namespace
@@ -417,9 +417,9 @@ ResourcesAdapter::ResourcesAdapter(CallerBinding caller, FilesBackend backend)
     impl_->Open();
 }
 ResourcesAdapter::~ResourcesAdapter() { Close(); }
-PulseResourcesV1 ResourcesAdapter::Table() const noexcept {
-    return {sizeof(PulseResourcesV1),
-            PULSE_RESOURCES_VERSION_1,
+KeelResourcesV1 ResourcesAdapter::Table() const noexcept {
+    return {sizeof(KeelResourcesV1),
+            KEEL_RESOURCES_VERSION_1,
             impl_.get(),
             Stat,
             SettingsGet,
@@ -427,17 +427,17 @@ PulseResourcesV1 ResourcesAdapter::Table() const noexcept {
             AuditList,
             CancelRequest};
 }
-PulseStatus ResourcesAdapter::Query(uint32_t version, void *output, uint32_t size) const noexcept {
-    if (!output || size < sizeof(PulseResourcesV1))
-        return PULSE_ERROR_ARGUMENT;
-    if (version != PULSE_RESOURCES_VERSION_1)
-        return PULSE_ERROR_ABI;
-    if (const auto status = impl_->Ready(); status != PULSE_OK)
+KeelStatus ResourcesAdapter::Query(uint32_t version, void *output, uint32_t size) const noexcept {
+    if (!output || size < sizeof(KeelResourcesV1))
+        return KEEL_ERROR_ARGUMENT;
+    if (version != KEEL_RESOURCES_VERSION_1)
+        return KEEL_ERROR_ABI;
+    if (const auto status = impl_->Ready(); status != KEEL_OK)
         return status;
     const auto table = Table();
     std::memcpy(output, &table, sizeof(table));
-    return PULSE_OK;
+    return KEEL_OK;
 }
-PulseStatus ResourcesAdapter::Close() noexcept { return impl_ ? impl_->Close() : PULSE_OK; }
+KeelStatus ResourcesAdapter::Close() noexcept { return impl_ ? impl_->Close() : KEEL_OK; }
 bool ResourcesAdapter::CallbackActive() const noexcept { return impl_ && impl_->callbacks != 0; }
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

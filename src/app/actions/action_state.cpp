@@ -19,7 +19,7 @@
 #include <set>
 #include <utility>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -256,7 +256,7 @@ json::Value PaneState(AppState& s, const Pane& pane, int number, bool focused, b
     return out;
 }
 
-// The Pulse dialog that holds the window modal (its owner is disabled), or "".
+// The Keel dialog that holds the window modal (its owner is disabled), or "".
 std::wstring ModalDialogTitle(const AppState& s) {
     if (!s.hwnd || IsWindowEnabled(s.hwnd)) return {};
     struct Find { HWND owner; std::wstring title; } find{s.hwnd, {}};
@@ -768,7 +768,7 @@ bool ParseSelector(const json::Value& args, uint64_t now_utc, Selector& out, std
 bool IsSearchTab(const Tab& tab) {
     if (tab.content_results) return true;
     std::wstring kind;
-    return ParsePulsePath(tab.current_path, &kind, nullptr) && (kind == L"search" || kind == L"saved-search");
+    return ParseKeelPath(tab.current_path, &kind, nullptr) && (kind == L"search" || kind == L"saved-search");
 }
 
 bool PaneShowsSearch(AppState& s, int pane) {
@@ -1139,4 +1139,4 @@ void WaitFor(AppState& s, const WaitSpec& spec, std::function<bool()> cancelled,
     WaitJobs()[id] = std::move(job);
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

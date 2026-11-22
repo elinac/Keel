@@ -1,17 +1,17 @@
-# Pulse 索引位置故障：用户诊断（工具 1.2）
+# Keel 索引位置故障：用户诊断（工具 1.2）
 
 当前尚未确认用户电脑上的根因，以下脚本用于收集定位证据，**不是清除索引或自动修复脚本**。
 
 ## 会收集什么
 
-- PulseIndex 服务的状态、退出码和运行账号类型。
-- 安装目录内 Pulse 主程序和索引服务的文件版本。
+- KeelIndex 服务的状态、退出码和运行账号类型。
+- 安装目录内 Keel 主程序和索引服务的文件版本。
 - 索引目录是否存在、是否为链接、目录权限摘要；完整目录名不会写入报告。
 - 磁盘文件系统类型、剩余空间与系统版本。
 - 已存在的索引运行日志中的固定事件名和数字字段，不直接复制完整日志。
 - 可选：使用与索引程序相同的打开方式，检查 NTFS/MFT 和 USN 的少量**文件系统元数据**。不输出文件名或文档内容，不进行整盘遍历。
 
-脚本**不会**停止或启动服务、修改权限、建立 USN 日志、删除索引、修改设置、读取文档内容或自动上传。它只会在脚本所在目录创建一个新的 `PulseIndexReport-*.json` 文件。
+脚本**不会**停止或启动服务、修改权限、建立 USN 日志、删除索引、修改设置、读取文档内容或自动上传。它只会在脚本所在目录创建一个新的 `KeelIndexReport-*.json` 文件。
 
 ## 一键运行
 
@@ -25,7 +25,7 @@
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\diagnose_index_storage.ps1
 ```
 
-`ExecutionPolicy Bypass` 仅作用于本次子进程，不修改电脑的持久执行策略。脚本自动读取 Pulse 的索引位置配置。如果没有找到配置，也可显式提供设置中显示的路径：
+`ExecutionPolicy Bypass` 仅作用于本次子进程，不修改电脑的持久执行策略。脚本自动读取 Keel 的索引位置配置。如果没有找到配置，也可显式提供设置中显示的路径：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\diagnose_index_storage.ps1 -IndexDirectory 'D:\你设置的索引文件夹'

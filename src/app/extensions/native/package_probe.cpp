@@ -18,7 +18,7 @@
 #include <fstream>
 #include <functional>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 bool Wait(const std::function<bool()>& ready) {
     const auto deadline = GetTickCount64() + 10000;
@@ -42,7 +42,7 @@ std::wstring Text(HWND window) {
 }
 bool RunPackageProbe(AppState& owner, const std::wstring& directory) {
     wchar_t profile[32768]{};
-    const auto length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", profile, 32768);
+    const auto length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", profile, 32768);
     if (!owner.isolatedTest || !PackageStoreMode() || !length || length >= 32768) return false;
     const std::filesystem::path output(directory);
     const auto relative = output.lexically_normal().lexically_relative(std::filesystem::path(profile).lexically_normal());
@@ -69,21 +69,21 @@ bool RunPackageProbe(AppState& owner, const std::wstring& directory) {
         }
         report << (passed ? "[PASS]" : "[FAIL]") << " archive package disables and reenables\n";
         wchar_t settings_probe[4]{};
-        if (GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_SETTINGS", settings_probe, 4)) {
+        if (GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_SETTINGS", settings_probe, 4)) {
             passed = RunSettingsPagesProbe(owner, directory, report) && passed;
             report << "Result: " << (passed ? "PASS" : "FAIL") << '\n';
             return passed;
         }
         auto* tab = ActiveTab(owner);
         passed = passed && Wait([&] { tab = ActiveTab(owner); return tab && !tab->loading && tab->snapshot; });
-        if (GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_STAGING", nullptr, 0)) {
+        if (GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_STAGING", nullptr, 0)) {
             passed = passed && RunArchiveStagingProbe(owner, directory, report);
             StopOwner(owner.hwnd);
             report << "Result: " << (passed ? "PASS" : "FAIL") << '\n';
             return passed;
         }
         wchar_t compression_probe[4]{};
-        if (GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_COMPRESSION", compression_probe, 4)) {
+        if (GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_COMPRESSION", compression_probe, 4)) {
             passed = passed && RunArchiveCompressionProbe(owner, directory, report);
             StopOwner(owner.hwnd);
             report << "Result: " << (passed ? "PASS" : "FAIL") << '\n';
@@ -196,7 +196,7 @@ bool RunPackageProbe(AppState& owner, const std::wstring& directory) {
     SetWindowTextW(second->NodeWindow("query-input"), L"installed plugin");
     check(Wait([&] { return Text(second->NodeWindow("result-text")) == L"INSTALLED PLUGIN"; }),
         "installed plugin receives native input and dispatches its own worker result");
-    check(!StartPackage(owner, bad) && PackageLastStatus(owner.hwnd, bad) == PULSE_ERROR_ENTRY &&
+    check(!StartPackage(owner, bad) && PackageLastStatus(owner.hwnd, bad) == KEEL_ERROR_ENTRY &&
         PackageActive(owner.hwnd, inspector) && PackageActive(owner.hwnd, reactive),
         "bad entry is diagnosed without stopping either working package");
     check(Wait([&] { const auto* tab = ActiveTab(owner); return tab && !tab->loading && tab->snapshot; }), "fixture directory is ready");

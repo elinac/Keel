@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <windows.h>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 // UI-thread-owned reference store. Clock injection is internal C++ testability, never an extension API.
 class ResourceReferenceStore {
   public:
@@ -80,4 +80,4 @@ class ResourceReferenceStore {
     Clock clock_;
     std::unordered_map<std::string, Entry> entries_;
 };
-} // namespace pulse::extensions
+} // namespace keel::extensions

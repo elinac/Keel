@@ -1,6 +1,6 @@
 """Opt-in real-host checks for extension author tooling; never uses mocks or installs packs.
 
-Run after building pulse and pulse_extension_preview. Outputs are retained under a
+Run after building keel and keel_extension_preview. Outputs are retained under a
 new --output directory. Interactive dev reload has a separate in-app probe.
 """
 import argparse
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pulse", type=Path, default=ROOT / "build/pulse.exe")
+    parser.add_argument("--keel", type=Path, default=ROOT / "build/keel.exe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.absolute()
@@ -27,7 +27,7 @@ def main():
     profile.mkdir()
     sentinel = profile / "keep.txt"
     sentinel.write_text("unchanged", encoding="utf-8")
-    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PULSE_")}
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("KEEL_")}
     env["LOCALAPPDATA"] = str(profile)
     results = []
 
@@ -38,8 +38,8 @@ def main():
             raise AssertionError(name)
 
     def call(*arguments, expected=0):
-        process = subprocess.run([sys.executable, str(ROOT / "tools/extensions/pulse_ext.py"),
-                                  "--pulse", str(args.pulse.absolute()), "--json", *map(str, arguments)],
+        process = subprocess.run([sys.executable, str(ROOT / "tools/extensions/keel_ext.py"),
+                                  "--keel", str(args.keel.absolute()), "--json", *map(str, arguments)],
                                  env=env, capture_output=True, timeout=70,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         data = json.loads(process.stdout.decode("utf-8"))
@@ -52,7 +52,7 @@ def main():
         check(api["apiVersion"] == 1 and "view.setMode" in api["capabilities"], "host publishes required public capability")
         doctor = call("doctor")["doctor"]
         check(doctor["healthy"] and not doctor["pathsIncluded"] and not doctor["environmentIncluded"], "doctor is healthy and redacted")
-        check(str(profile) not in json.dumps(doctor) and str(args.pulse.parent) not in json.dumps(doctor), "doctor omits local paths")
+        check(str(profile) not in json.dumps(doctor) and str(args.keel.parent) not in json.dumps(doctor), "doctor omits local paths")
         for template in ("navigation", "navigation-panel", "selection-panel", "view-panel"):
             destination = output / (template + " \u589e\u5f3a\u5305")
             created = call("init", destination, "--id", "live." + template, "--name", "Live " + template,
@@ -102,7 +102,7 @@ def main():
         bad_data = b'{"apiVersion":1,"id":"bad"}'
         with zipfile.ZipFile(malformed, "w") as archive:
             archive.writestr("manifest.json", bad_data)
-            archive.writestr("package.json", json.dumps({"format": "pulse-extension-local", "formatVersion": 1,
+            archive.writestr("package.json", json.dumps({"format": "keel-extension-local", "formatVersion": 1,
                              "apiVersion": 1, "id": "bad", "manifestSha256": hashlib.sha256(bad_data).hexdigest()}))
         rejected = call("verify", malformed, expected=2)
         check(rejected["error"]["code"] == "invalid_manifest", "matching digest cannot bypass host semantics")

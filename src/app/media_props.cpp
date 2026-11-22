@@ -13,7 +13,7 @@
 #include <cwctype>
 #include <unordered_map>
 
-namespace pulse::app::media {
+namespace keel::app::media {
 namespace {
 
 std::wstring ShellPath(const std::wstring& path) {
@@ -315,4 +315,4 @@ void ForEachInFolder(const std::wstring& prefix,
     }
 }
 
-}  // namespace pulse::app::media
+}  // namespace keel::app::media

@@ -9,7 +9,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 namespace {
 using Version = std::array<uint64_t, 3>;
 bool ParseVersion(std::string_view text, Version& out, bool allow_leading_zero = false) {
@@ -31,8 +31,8 @@ bool ParseVersion(std::string_view text, Version& out, bool allow_leading_zero =
 const char* ReleaseCompatibilityError(const Release& release, std::string_view host_version, int sdk_preview) {
     Version host{}, minimum{};
     if (!ParseVersion(host_version, host)) return "install_host_version_invalid";
-    // Catalog v1 minPulse permits zero-padded numeric components.
-    if (!ParseVersion(release.min_pulse, minimum, true)) return "install_min_version_invalid";
+    // Catalog v1 minKeel permits zero-padded numeric components.
+    if (!ParseVersion(release.min_keel, minimum, true)) return "install_min_version_invalid";
     if (host < minimum) return "install_host_too_old";
     if (sdk_preview <= 0 || release.sdk_preview != sdk_preview) return "install_sdk_incompatible";
     return nullptr;
@@ -284,7 +284,7 @@ uint64_t InstallService::Cancel() {
 }
 InstallServiceSnapshot InstallService::GetSnapshot() const { std::lock_guard lock(impl_->mutex); return impl_->snapshot; }
 void InstallService::Stop() { impl_->Stop(); }
-#ifdef PULSE_EXTENSION_INSTALL_SERVICE_TESTING
+#ifdef KEEL_EXTENSION_INSTALL_SERVICE_TESTING
 InstallService::InstallService(Config config, Operations ops) {
     Impl::Operations operations;
     operations.download = std::move(ops.download);
@@ -306,4 +306,4 @@ bool InstallService::WaitForPendingRestart(std::chrono::milliseconds timeout) {
     return impl_->changed.wait_for(lock, timeout, [&] { return impl_->snapshot.pending_restart; });
 }
 #endif
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

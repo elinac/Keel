@@ -1,6 +1,6 @@
 // batch_rename_presets.h - Saved step lists for the 批量重命名 dialog.
 //
-// %LOCALAPPDATA%\Pulse\rename_presets.json keeps the user's presets and the
+// %LOCALAPPDATA%\Keel\rename_presets.json keeps the user's presets and the
 // steps of the last rename that went through ("上次使用"). Built-in presets
 // live in the dialog (their template tokens follow the UI language).
 #pragma once
@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app::rename {
+namespace keel::app::rename {
 
 struct Preset {
     std::wstring name;
@@ -35,4 +35,4 @@ std::string StepsKey(const std::vector<Step>& steps, const Options& opts);
 std::string PresetsToJson(const PresetStore& store);
 bool PresetsFromJson(const std::string& utf8, PresetStore& out);
 
-} // namespace pulse::app::rename
+} // namespace keel::app::rename

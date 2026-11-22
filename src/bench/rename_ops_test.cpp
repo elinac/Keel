@@ -16,7 +16,7 @@
 #include <condition_variable>
 #include <map>
 #include <mutex>
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* label) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); failures += !ok; }
@@ -39,8 +39,8 @@ bool Exact(const std::filesystem::path& path) {
 }
 }
 
-// This opt-in test must run at medium integrity as pulse.exe beside the real
-// pulse_elevated.exe. It never touches Program Files or modifies helper trust.
+// This opt-in test must run at medium integrity as keel.exe beside the real
+// keel_elevated.exe. It never touches Program Files or modifies helper trust.
 int AuthorizationRenameTest() {
     HANDLE token = nullptr;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return 2;
@@ -61,7 +61,7 @@ int AuthorizationRenameTest() {
     PACL acl = nullptr; BOOL present = FALSE, defaulted = FALSE;
     GetSecurityDescriptorDacl(restricted, &present, &acl, &defaulted);
     wchar_t temp[MAX_PATH]{}; GetTempPathW(MAX_PATH, temp);
-    const auto root = std::filesystem::path(temp) / (L"pulse-rename-auth-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+    const auto root = std::filesystem::path(temp) / (L"keel-rename-auth-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     std::filesystem::create_directory(root);
     for (auto name : {L"source.txt", L"collision.txt", L"locked.txt", L"batch-a.txt", L"batch-b.txt"}) std::ofstream(root / name) << "fixture";
     std::filesystem::create_directory(root / L"Folder");
@@ -175,7 +175,7 @@ int main(int argc, char** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc > 1 && std::string_view(argv[1]) == "--rename-authorization") return AuthorizationRenameTest();
     // Assertions compare Simplified error text from the embedded string table.
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
     const auto root = std::filesystem::absolute(std::filesystem::path(L"bench_data") /
         (L"rename-ops-" + std::to_wstring(GetCurrentProcessId())));
     std::filesystem::create_directories(root / L"child");
@@ -206,11 +206,11 @@ int main(int argc, char** argv) {
     if (argc > 1 && std::string_view(argv[1]) == "--shell-roundtrip") {
         // New items are created in process now, so drive the Shell host's
         // request/Done stream directly.
-        auto& client = pulse::ipc::ShellClient::Instance();
+        auto& client = keel::ipc::ShellClient::Instance();
         std::mutex done_mutex;
         std::condition_variable done_cv;
         std::map<uint32_t, uint32_t> done;
-        pulse::ipc::ShellClient::Callbacks callbacks;
+        keel::ipc::ShellClient::Callbacks callbacks;
         callbacks.done = [&](uint32_t id, uint32_t hr, bool, std::wstring) {
             std::lock_guard lock(done_mutex); done[id] = hr; done_cv.notify_all();
         };
@@ -269,15 +269,15 @@ int main(int argc, char** argv) {
     Check(Exact(root / L"report.txt"), "case-only filename changes on disk");
     undo(); Check(Exact(root / L"Report.txt"), "case-only undo restores exact spelling");
     make(L"Report-two.txt");
-    pulse::app::BatchRenameRule rule;
+    keel::app::BatchRenameRule rule;
     rule.find = L"Report"; rule.replace = L"report";
-    const auto preview = pulse::app::PreviewBatchRename(
+    const auto preview = keel::app::PreviewBatchRename(
         {(root / L"Report.txt").wstring(), (root / L"Report-two.txt").wstring()}, rule);
-    Check(preview.size() == 2 && preview[0].status == pulse::app::BatchRenameStatus::Ok &&
-        preview[1].status == pulse::app::BatchRenameStatus::Ok, "case-only batch preview enables both items");
+    Check(preview.size() == 2 && preview[0].status == keel::app::BatchRenameStatus::Ok &&
+        preview[1].status == keel::app::BatchRenameStatus::Ok, "case-only batch preview enables both items");
     OpRequest case_batch; case_batch.type = OpType::BatchRename;
     for (const auto& item : preview) {
-        if (item.status == pulse::app::BatchRenameStatus::Ok) {
+        if (item.status == keel::app::BatchRenameStatus::Ok) {
             case_batch.sources.push_back(item.source_path);
             case_batch.new_names.push_back(item.new_name);
         }
@@ -289,18 +289,18 @@ int main(int argc, char** argv) {
     if (ops.Status().completed_ops > case_before) undo();
     Check(Exact(root / L"Report.txt") && Exact(root / L"Report-two.txt"), "batch undo restores both spellings");
     rule = {};
-    Check(pulse::app::PreviewBatchRename({(root / L"Report.txt").wstring()}, rule)[0].status ==
-        pulse::app::BatchRenameStatus::Unchanged, "exactly identical preview stays unchanged");
+    Check(keel::app::PreviewBatchRename({(root / L"Report.txt").wstring()}, rule)[0].status ==
+        keel::app::BatchRenameStatus::Unchanged, "exactly identical preview stays unchanged");
     for (const auto reserved : {L"CON.txt", L"LPT1", L"COM\u00b9.log", L"NUL .txt"}) {
         rule.pattern = reserved;
-        Check(pulse::app::PreviewBatchRename({(root / L"Report.txt").wstring()}, rule)[0].status ==
-            pulse::app::BatchRenameStatus::Invalid, "reserved device names rejected in preview");
+        Check(keel::app::PreviewBatchRename({(root / L"Report.txt").wstring()}, rule)[0].status ==
+            keel::app::BatchRenameStatus::Invalid, "reserved device names rejected in preview");
     }
     rule.pattern = L"{n:4294967296}";
-    Check(pulse::app::ApplyBatchRenameRule(L"a.txt", 0, rule) == L"000000001",
+    Check(keel::app::ApplyBatchRenameRule(L"a.txt", 0, rule) == L"000000001",
         "large numeric width saturates without wrapping");
     rule.pattern = L"{n}"; rule.start = INT_MAX;
-    Check(pulse::app::ApplyBatchRenameRule(L"a.txt", 1, rule) == L"2147483648",
+    Check(keel::app::ApplyBatchRenameRule(L"a.txt", 1, rule) == L"2147483648",
         "batch numbering remains positive across 32-bit boundary");
     make(L"ordinary.txt"); rename(L"ordinary.txt", L"changed.txt");
     Check(Exact(root / L"changed.txt") && !std::filesystem::exists(root / L"ordinary.txt"), "ordinary file rename");

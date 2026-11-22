@@ -15,7 +15,7 @@
 #include <string>
 #include <utility>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 // The group a reopened tab joins: the same one when it is still there (it is
@@ -136,4 +136,4 @@ bool ReopenLastClosed(AppState& s) {
     return false;
 }
 
-}  // namespace pulse
+}  // namespace keel

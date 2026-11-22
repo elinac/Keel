@@ -3,7 +3,7 @@
 #include <atomic>
 #include <filesystem>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 struct PublisherTrustReview {
     std::wstring root;
     std::string package_revision, publisher_id, policy_revision;

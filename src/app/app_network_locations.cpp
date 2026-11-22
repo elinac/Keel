@@ -7,7 +7,7 @@
 #include "../common/localization.h"
 #include <algorithm>
 
-namespace pulse {
+namespace keel {
 struct NetworkLocationLoad {
     std::atomic<bool> cancelled{false};
     std::mutex mutex;
@@ -29,7 +29,7 @@ std::wstring LeafName(const std::wstring& unc) {
     return cut == std::wstring::npos ? path : path.substr(cut + 1);
 }
 
-// "\\nas\share · 在线 · 3 ms" for a Pulse pin whose probe answered.
+// "\\nas\share · 在线 · 3 ms" for a Keel pin whose probe answered.
 std::wstring PinTypeText(const AppState& state, const app::NetworkLocation& location) {
     if (location.shell_link) return l10n::Get(l10n::StringId::OpensInWindows);
     std::wstring text = app::NetworkLocationKey(location.path);
@@ -65,7 +65,7 @@ void RequestNetworkLocations(AppState& state) {
     std::wstring fixture;
     if (state.isolatedTest) {
         wchar_t path[32768]{};
-        const DWORD length = GetEnvironmentVariableW(L"PULSE_TEST_NETWORK_LOCATIONS", path, ARRAYSIZE(path));
+        const DWORD length = GetEnvironmentVariableW(L"KEEL_TEST_NETWORK_LOCATIONS", path, ARRAYSIZE(path));
         if (length && length < ARRAYSIZE(path)) fixture.assign(path, length);
     }
     const bool isolated = state.isolatedTest;
@@ -88,7 +88,7 @@ void RequestNetworkLocations(AppState& state) {
 
 void FillNetworkLocationsView(AppState& state, app::Tab& tab) {
     auto entries = std::make_shared<std::vector<fs::DirEntry>>();
-    // 已固定: Pulse pins and Windows network locations (NetHood).
+    // 已固定: Keel pins and Windows network locations (NetHood).
     for (const auto& location : Locations(state)) {
         fs::DirEntry entry;
         entry.name = location.name;
@@ -205,4 +205,4 @@ bool OpenSystemNetworkShortcut(AppState& state, const std::wstring& path) {
     }
     return false;
 }
-} // namespace pulse
+} // namespace keel

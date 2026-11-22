@@ -14,7 +14,7 @@ import zipfile
 
 import native_archive as archive
 import package_store as store
-import pulse_ext as cli
+import keel_ext as cli
 from test_native_package_store import pe
 
 
@@ -52,17 +52,17 @@ class NativeArchiveTests(unittest.TestCase):
         manifest.write_bytes(self.data)
         library.write_bytes(self.binary)
         with patch.object(cli, "validated"), patch.object(cli, "validate_bytes"):
-            packed = cli.pack_package(Path("pulse.exe"), manifest, self.path)
+            packed = cli.pack_package(Path("keel.exe"), manifest, self.path)
             self.assertEqual(packed["package"]["formatVersion"], 2)
-            verified = cli.verify_archive(Path("pulse.exe"), self.path)
+            verified = cli.verify_archive(Path("keel.exe"), self.path)
             self.assertTrue(verified["integrityVerified"])
             self.assertTrue(verified["authorizationReview"]["nativeExecutionConsentRequired"])
             self.assertFalse(verified["authorizationReview"]["grantsAuthority"])
             root = self.root / "store"
             with self.assertRaises(store.StoreError) as caught:
-                cli.install_archive(Path("pulse.exe"), self.path, root, False)
+                cli.install_archive(Path("keel.exe"), self.path, root, False)
             self.assertEqual(caught.exception.code, "native_confirmation_required")
-            first = cli.install_archive(Path("pulse.exe"), self.path, root, False, allow_native=True)
+            first = cli.install_archive(Path("keel.exe"), self.path, root, False, allow_native=True)
             self.assertFalse(first["package"]["enabled"])
             store.update(root, "archive.native", "enable", allow_native=True)
             self.binary = pe(b"second")
@@ -72,9 +72,9 @@ class NativeArchiveTests(unittest.TestCase):
             self.write()
             before = (root / "registry.json").read_bytes()
             with self.assertRaises(store.StoreError):
-                cli.install_archive(Path("pulse.exe"), self.path, root, False)
+                cli.install_archive(Path("keel.exe"), self.path, root, False)
             self.assertEqual((root / "registry.json").read_bytes(), before)
-            second = cli.install_archive(Path("pulse.exe"), self.path, root, False, allow_native=True)
+            second = cli.install_archive(Path("keel.exe"), self.path, root, False, allow_native=True)
             self.assertTrue(second["package"]["enabled"])
             result = store.update(root, "archive.native", "rollback", allow_native=True)
             self.assertEqual(result["package"]["activeRevision"], first["package"]["activeRevision"])
@@ -87,11 +87,11 @@ class NativeArchiveTests(unittest.TestCase):
             if path == self.path:
                 reads.append(path)
             return original(path, limit)
-        def replace_archive(pulse, data):
+        def replace_archive(keel, data):
             self.assertEqual(data, self.data)
             self.path.write_bytes(b"replacement after snapshot validation")
         with patch.object(store, "read_bytes", side_effect=observe), patch.object(cli, "validate_bytes", side_effect=replace_archive):
-            cli.install_archive(Path("pulse.exe"), self.path, self.root / "store", False, allow_native=True)
+            cli.install_archive(Path("keel.exe"), self.path, self.root / "store", False, allow_native=True)
         self.assertEqual(len(reads), 1)
         installed = store.native_binary(self.root / "store", self.manifest)
         self.assertEqual(installed.read_bytes(), self.binary)
@@ -106,7 +106,7 @@ class NativeArchiveTests(unittest.TestCase):
             library.write_bytes(pe(b"replaced"))
             original(stream, snapshot)
         with patch.object(cli, "validated"), patch.object(cli, "validate_bytes"), patch.object(archive, "write", side_effect=changed_source):
-            cli.pack_package(Path("pulse.exe"), manifest, self.path)
+            cli.pack_package(Path("keel.exe"), manifest, self.path)
         self.assertEqual(archive.read(self.path).binary_bytes, self.binary)
 
     def test_hashes_and_exact_metadata_bind_both_payloads(self):
@@ -193,7 +193,7 @@ class NativeArchiveTests(unittest.TestCase):
         self.write()
         with patch.object(cli, "validate_bytes"), patch.object(cli.subprocess, "Popen") as popen, \
                 patch.object(zipfile.ZipFile, "extractall") as extract:
-            result = cli.verify_archive(Path("pulse.exe"), self.path)
+            result = cli.verify_archive(Path("keel.exe"), self.path)
         popen.assert_not_called()
         extract.assert_not_called()
         self.assertFalse(result["installed"])

@@ -7,37 +7,37 @@
 #include <utility>
 #include <windows.h>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 // Public ABI identities map to semantic names independently of the private enum order.
 constexpr std::pair<uint32_t, std::string_view> kModelTypeNames[] = {
-    {PULSE_UI_MODEL_STACK, "stack"},
-    {PULSE_UI_MODEL_GRID, "grid"},
-    {PULSE_UI_MODEL_GROUP, "group"},
-    {PULSE_UI_MODEL_SCROLL_VIEW, "scrollView"},
-    {PULSE_UI_MODEL_TEXT, "text"},
-    {PULSE_UI_MODEL_BUTTON, "button"},
-    {PULSE_UI_MODEL_TEXT_INPUT, "textInput"},
-    {PULSE_UI_MODEL_CHECKBOX, "checkbox"},
-    {PULSE_UI_MODEL_SELECT, "select"},
-    {PULSE_UI_MODEL_PROGRESS, "progress"},
-    {PULSE_UI_MODEL_DIVIDER, "divider"},
-    {PULSE_UI_MODEL_TABS, "tabs"},
-    {PULSE_UI_MODEL_TAB, "tab"},
-    {PULSE_UI_MODEL_SWITCH, "switch"},
-    {PULSE_UI_MODEL_RADIO, "radio"},
-    {PULSE_UI_MODEL_SLIDER, "slider"},
-    {PULSE_UI_MODEL_SEGMENTED, "segmented"},
-    {PULSE_UI_MODEL_BADGE, "badge"},
-    {PULSE_UI_MODEL_TAG, "tag"},
-    {PULSE_UI_MODEL_INFO_BAR, "infoBar"},
-    {PULSE_UI_MODEL_SPLIT_BUTTON, "splitButton"},
-    {PULSE_UI_MODEL_MENU_BUTTON, "menuButton"},
-    {PULSE_UI_MODEL_EMPTY_STATE, "emptyState"},
-    {PULSE_UI_MODEL_VIRTUAL_LIST, "virtualList"},
-    {PULSE_UI_MODEL_TREE, "tree"},
-    {PULSE_UI_MODEL_DATA_TABLE, "dataTable"},
-    {PULSE_UI_MODEL_SPLIT_PANE, "splitPane"},
+    {KEEL_UI_MODEL_STACK, "stack"},
+    {KEEL_UI_MODEL_GRID, "grid"},
+    {KEEL_UI_MODEL_GROUP, "group"},
+    {KEEL_UI_MODEL_SCROLL_VIEW, "scrollView"},
+    {KEEL_UI_MODEL_TEXT, "text"},
+    {KEEL_UI_MODEL_BUTTON, "button"},
+    {KEEL_UI_MODEL_TEXT_INPUT, "textInput"},
+    {KEEL_UI_MODEL_CHECKBOX, "checkbox"},
+    {KEEL_UI_MODEL_SELECT, "select"},
+    {KEEL_UI_MODEL_PROGRESS, "progress"},
+    {KEEL_UI_MODEL_DIVIDER, "divider"},
+    {KEEL_UI_MODEL_TABS, "tabs"},
+    {KEEL_UI_MODEL_TAB, "tab"},
+    {KEEL_UI_MODEL_SWITCH, "switch"},
+    {KEEL_UI_MODEL_RADIO, "radio"},
+    {KEEL_UI_MODEL_SLIDER, "slider"},
+    {KEEL_UI_MODEL_SEGMENTED, "segmented"},
+    {KEEL_UI_MODEL_BADGE, "badge"},
+    {KEEL_UI_MODEL_TAG, "tag"},
+    {KEEL_UI_MODEL_INFO_BAR, "infoBar"},
+    {KEEL_UI_MODEL_SPLIT_BUTTON, "splitButton"},
+    {KEEL_UI_MODEL_MENU_BUTTON, "menuButton"},
+    {KEEL_UI_MODEL_EMPTY_STATE, "emptyState"},
+    {KEEL_UI_MODEL_VIRTUAL_LIST, "virtualList"},
+    {KEEL_UI_MODEL_TREE, "tree"},
+    {KEEL_UI_MODEL_DATA_TABLE, "dataTable"},
+    {KEEL_UI_MODEL_SPLIT_PANE, "splitPane"},
 };
 static_assert(std::size(kModelTypeNames) == 27);
 constexpr std::string_view ModelTypeName(uint32_t type) {
@@ -47,16 +47,16 @@ constexpr std::string_view ModelTypeName(uint32_t type) {
     return {};
 }
 struct Rejected {
-    PulseStatus status;
+    KeelStatus status;
     std::string message;
 };
 struct Builder {
     size_t bytes = 0, nodes = 0, menus = 0, rows = 0;
     std::set<const void *> seen_nodes, seen_menus, seen_rows;
-    [[noreturn]] void Fail(const std::string &message, PulseStatus status = PULSE_ERROR_ARGUMENT) {
+    [[noreturn]] void Fail(const std::string &message, KeelStatus status = KEEL_ERROR_ARGUMENT) {
         throw Rejected{status, message};
     }
-    std::string Text(PulseStringView view) {
+    std::string Text(KeelStringView view) {
         if (view.length > 1024 || (view.length && !view.data) || view.length > 65536 - bytes)
             Fail("invalid string or total UTF-8 budget exceeded");
         std::string text(view.data ? view.data : "", view.length);
@@ -71,21 +71,21 @@ struct Builder {
         if (present > 1)
             Fail("presence must be zero or one");
     }
-    void Field(json::Value &object, const char *name, PulseUiModelString value) {
+    void Field(json::Value &object, const char *name, KeelUiModelString value) {
         Present(value.present);
         if (value.present)
             object.set(name, Text(value.value));
         else if (value.value.data || value.value.length)
             Fail(std::string(name) + ": data on absent field");
     }
-    void Field(json::Value &object, const char *name, PulseUiModelBool value) {
+    void Field(json::Value &object, const char *name, KeelUiModelBool value) {
         Present(value.present);
         if (value.value > 1 || (!value.present && value.value))
             Fail(std::string(name) + ": invalid boolean");
         if (value.present)
             object.set(name, value.value != 0);
     }
-    void Field(json::Value &object, const char *name, PulseUiModelInt value) {
+    void Field(json::Value &object, const char *name, KeelUiModelInt value) {
         Present(value.present);
         if ((!value.present && value.value) || value.value < -(int64_t{1} << 53) || value.value > (int64_t{1} << 53))
             Fail(std::string(name) + ": invalid integer");
@@ -98,7 +98,7 @@ struct Builder {
             Fail("invalid bounded array");
         return present != 0;
     }
-    void Strings(json::Value &object, const char *name, PulseUiModelStrings input, uint32_t limit = 64) {
+    void Strings(json::Value &object, const char *name, KeelUiModelStrings input, uint32_t limit = 64) {
         if (!Array(input.present, input.data, input.count, limit))
             return;
         auto values = json::Value::Array();
@@ -106,7 +106,7 @@ struct Builder {
             values.push(Text(input.data[i]));
         object.set(name, std::move(values));
     }
-    json::Value States(const PulseUiState *entries, uint32_t count) {
+    json::Value States(const KeelUiState *entries, uint32_t count) {
         if (count > 32 || (count && !entries))
             Fail("state/update count exceeds 32");
         auto array = json::Value::Array();
@@ -118,7 +118,7 @@ struct Builder {
         }
         return array;
     }
-    void Menu(json::Value &object, const char *name, PulseUiModelMenus input, size_t depth) {
+    void Menu(json::Value &object, const char *name, KeelUiModelMenus input, size_t depth) {
         if (!Array(input.present, input.data, input.count, 128))
             return;
         auto array = json::Value::Array();
@@ -140,7 +140,7 @@ struct Builder {
         }
         object.set(name, std::move(array));
     }
-    void Rows(json::Value &object, PulseUiModelRows input, size_t depth) {
+    void Rows(json::Value &object, KeelUiModelRows input, size_t depth) {
         if (!Array(input.present, input.data, input.count, 4096))
             return;
         auto array = json::Value::Array();
@@ -166,12 +166,12 @@ struct Builder {
         }
         object.set("rows", std::move(array));
     }
-    json::Value Node(const PulseUiModelNode &source, size_t depth) {
+    json::Value Node(const KeelUiModelNode &source, size_t depth) {
         if (depth > 8 || ++nodes > 128 || source.size != sizeof(source) || ModelTypeName(source.type).empty() ||
             !seen_nodes.insert(&source).second)
             Fail("node depth/budget/cycle or invalid record size/type");
         if (source.data_source)
-            Fail("native UI data provider is not connected", PULSE_ERROR_UNAVAILABLE);
+            Fail("native UI data provider is not connected", KEEL_ERROR_UNAVAILABLE);
         auto value = json::Value::Object();
         value.set("id", Text(source.id));
         value.set("type", ModelTypeName(source.type));
@@ -236,7 +236,7 @@ struct Builder {
         Field(value, "freeBytes", source.free_bytes);
         Field(value, "totalBytes", source.total_bytes);
         if (const auto *binding = value.find("binding"); binding && binding->as_string().starts_with("context."))
-            Fail("native UI context resolver is not connected", PULSE_ERROR_UNAVAILABLE);
+            Fail("native UI context resolver is not connected", KEEL_ERROR_UNAVAILABLE);
         Strings(value, "options", source.options);
         Strings(value, "tagColors", source.tag_colors);
         Menu(value, "menu", source.menu, 1);
@@ -279,7 +279,7 @@ struct Builder {
     }
 };
 } // namespace
-PulseStatus ConvertUiModel(const PulseUiModelTree *input, UiTree &output, std::set<std::string> &commands,
+KeelStatus ConvertUiModel(const KeelUiModelTree *input, UiTree &output, std::set<std::string> &commands,
                            std::string &error) {
     error.clear();
     try {
@@ -313,7 +313,7 @@ PulseStatus ConvertUiModel(const PulseUiModelTree *input, UiTree &output, std::s
                 if (source.size != sizeof(source))
                     builder.Fail("invalid action size");
                 if (source.data_operation)
-                    builder.Fail("native UI data operations are not connected", PULSE_ERROR_UNAVAILABLE);
+                    builder.Fail("native UI data operations are not connected", KEEL_ERROR_UNAVAILABLE);
                 auto action = json::Value::Object();
                 action.set("id", builder.Text(source.id));
                 action.set("updates", builder.States(source.updates, source.update_count));
@@ -324,16 +324,16 @@ PulseStatus ConvertUiModel(const PulseUiModelTree *input, UiTree &output, std::s
         }
         UiTree validated;
         if (!ParseUiTree(document, command_ids, validated, error))
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         output = std::move(validated);
         commands = std::move(unique_commands);
-        return PULSE_OK;
+        return KEEL_OK;
     } catch (const Rejected &rejected) {
         error = rejected.message;
         return rejected.status;
     } catch (...) {
         error = "native UI conversion failed";
-        return PULSE_ERROR_INITIALIZATION;
+        return KEEL_ERROR_INITIALIZATION;
     }
 }
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

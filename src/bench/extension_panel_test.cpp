@@ -33,7 +33,7 @@ int VisiblePanelWindows() {
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM parameter) -> BOOL {
         wchar_t name[64]{};
         GetClassNameW(window, name, 64);
-        if (IsWindowVisible(window) && std::wstring_view(name) == L"Pulse.ExtensionPanel")
+        if (IsWindowVisible(window) && std::wstring_view(name) == L"Keel.ExtensionPanel")
             ++*reinterpret_cast<int*>(parameter);
         return TRUE;
     }, reinterpret_cast<LPARAM>(&count));
@@ -42,7 +42,7 @@ int VisiblePanelWindows() {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    pulse::compat::EnableDpiAwareness();
+    keel::compat::EnableDpiAwareness();
     ComScope com;
     if (FAILED(com.result)) {
         std::fprintf(stderr, "[FAIL] COM initialization\n");
@@ -50,7 +50,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     try {
         if (argc > 2) {
-            std::fprintf(stderr, "Usage: pulse_extension_panel_test [absolute-output-directory]\n");
+            std::fprintf(stderr, "Usage: keel_extension_panel_test [absolute-output-directory]\n");
             return 2;
         }
         const auto output = argc == 2 ? std::filesystem::path(argv[1]) :
@@ -74,8 +74,8 @@ int wmain(int argc, wchar_t** argv) {
         owner.hwnd = CreateWindowExW(0, L"STATIC", L"Extension panel component fixture", WS_OVERLAPPEDWINDOW,
             80, 80, 640, 480, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         if (!check(owner.hwnd != nullptr, "create hidden owner window")) return 1;
-        pulse::ui::ExtensionPanel panel;
-        pulse::ui::ExtensionPanelSpec spec;
+        keel::ui::ExtensionPanel panel;
+        keel::ui::ExtensionPanelSpec spec;
         spec.title = L"Navigation tools";
         spec.description = L"Choose a navigation command for the current folder.";
         spec.buttons = {L"Back", L"Forward", L"Parent folder", L"Refresh"};
@@ -158,13 +158,13 @@ int wmain(int argc, wchar_t** argv) {
             "narrow fallback recreates as floating panel and releases dock once");
         panel.Close();
         check(dock_closed == 2, "floating close retains lifecycle notification");
-        using Layout = pulse::ui::ExtensionPanelLayout;
-        using Density = pulse::ui::ExtensionPanelDensity;
-        check(pulse::ui::ExtensionPanelColumns(Layout::Auto, 4, 480) == 1 &&
-            pulse::ui::ExtensionPanelColumns(Layout::Auto, 8, 480) == 2, "automatic layout preserves existing threshold");
-        check(pulse::ui::ExtensionPanelColumns(Layout::Stack, 8, 960) == 1 &&
-            pulse::ui::ExtensionPanelColumns(Layout::Grid, 4, 420) == 2 &&
-            pulse::ui::ExtensionPanelColumns(Layout::Grid, 8, 419) == 1,
+        using Layout = keel::ui::ExtensionPanelLayout;
+        using Density = keel::ui::ExtensionPanelDensity;
+        check(keel::ui::ExtensionPanelColumns(Layout::Auto, 4, 480) == 1 &&
+            keel::ui::ExtensionPanelColumns(Layout::Auto, 8, 480) == 2, "automatic layout preserves existing threshold");
+        check(keel::ui::ExtensionPanelColumns(Layout::Stack, 8, 960) == 1 &&
+            keel::ui::ExtensionPanelColumns(Layout::Grid, 4, 420) == 2 &&
+            keel::ui::ExtensionPanelColumns(Layout::Grid, 8, 419) == 1,
             "stack stays single column and grid falls back below 420 dip");
         auto styled_spec = long_spec;
         int styled_calls = 0;
@@ -198,7 +198,7 @@ int wmain(int argc, wchar_t** argv) {
             {L"Final group", L"Keyboard focus scrolls into view.", {1, 5}}
         };
         grouped_spec.primary_button = 7;
-        grouped_spec.title_tone = pulse::ui::ExtensionPanelTitleTone::Accent;
+        grouped_spec.title_tone = keel::ui::ExtensionPanelTitleTone::Accent;
         std::vector<size_t> invoked_groups;
         grouped_spec.on_command = [&](size_t index) { invoked_groups.push_back(index); };
         check(panel.Show(owner.hwnd, grouped_spec, false, accent, 1) && invoked_groups.empty(),
@@ -225,7 +225,7 @@ int wmain(int argc, wchar_t** argv) {
         SendMessageW(panel.Hwnd(), WM_KEYDOWN, VK_RETURN, 0);
         check(invoked_groups.back() == 5 && panel.SaveCurrentFrame((output / L"groups-dock-scrolled-dark-150.png").c_str()),
             "narrow grouped dock scrolls last focused button into actual frame");
-        check(pulse::ui::ExtensionPanel::SavePreviewSnapshot(owner.hwnd, grouped_spec,
+        check(keel::ui::ExtensionPanel::SavePreviewSnapshot(owner.hwnd, grouped_spec,
             (output / L"groups-static-disabled.png").c_str(), false, accent, 1), "static preview retains groups and disabled primary styling");
         auto invalid_groups = grouped_spec;
         invalid_groups.groups[1].buttons[0] = 7;
@@ -240,11 +240,11 @@ int wmain(int argc, wchar_t** argv) {
         invalid_groups.primary_button = 99;
         check(!panel.Show(owner.hwnd, invalid_groups, false, accent, 1), "UI rejects out of range primary index");
         const D2D1_COLOR_F white{1, 1, 1, 1}, black{0, 0, 0, 1};
-        const auto tone = pulse::ui::ExtensionPanelTitleTone::Accent;
-        check(pulse::ui::ExtensionPanelTitleColor(tone, false, white, white, black).r == 0 &&
-            pulse::ui::ExtensionPanelTitleColor(tone, false, black, black, white).r == 1,
+        const auto tone = keel::ui::ExtensionPanelTitleTone::Accent;
+        check(keel::ui::ExtensionPanelTitleColor(tone, false, white, white, black).r == 0 &&
+            keel::ui::ExtensionPanelTitleColor(tone, false, black, black, white).r == 1,
             "extreme accent titles fall back to readable foreground");
-        check(pulse::ui::ExtensionPanelTitleColor(tone, true, black, white, white).r == 1,
+        check(keel::ui::ExtensionPanelTitleColor(tone, true, black, white, white).r == 1,
             "high contrast title always uses host foreground");
         grouped_spec.groups.resize(1);
         grouped_spec.groups[0].buttons = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -355,24 +355,24 @@ int wmain(int argc, wchar_t** argv) {
         };
         const int visible_before_preview = VisiblePanelWindows();
         const HWND foreground_before_preview = GetForegroundWindow();
-        check(pulse::ui::ExtensionPanel::SavePreviewSnapshot(owner.hwnd, preview_spec,
+        check(keel::ui::ExtensionPanel::SavePreviewSnapshot(owner.hwnd, preview_spec,
             (output / L"static-preview-disabled.png").c_str(), false, accent, 1.0f),
             "hidden static preview renders through production snapshot path");
         check(preview_commands == 0 && preview_reads == 0 && preview_enabled_reads == 0 && panel.IsOpen(),
             "static preview discards even destructive command, field and availability callbacks");
         check(VisiblePanelWindows() == visible_before_preview && GetForegroundWindow() == foreground_before_preview,
             "static preview creates no visible panel and does not change foreground");
-        pulse::ui::ExtensionPanelSpec tree_preview;
+        keel::ui::ExtensionPanelSpec tree_preview;
         tree_preview.title = L"UI tree preview";
-        tree_preview.tree = pulse::extensions::UiTree{};
+        tree_preview.tree = keel::extensions::UiTree{};
         tree_preview.tree->root.id = "root";
-        pulse::extensions::UiNode tree_text;
+        keel::extensions::UiNode tree_text;
         tree_text.id = "text";
-        tree_text.type = pulse::extensions::UiNodeType::Text;
+        tree_text.type = keel::extensions::UiNodeType::Text;
         tree_text.binding = "context.directory";
-        pulse::extensions::UiNode tree_button;
+        keel::extensions::UiNode tree_button;
         tree_button.id = "button";
-        tree_button.type = pulse::extensions::UiNodeType::Button;
+        tree_button.type = keel::extensions::UiNodeType::Button;
         tree_button.text = "Preview must remain inert";
         tree_button.command = "refresh";
         tree_preview.tree->root.children = {tree_text, tree_button};
@@ -381,7 +381,7 @@ int wmain(int argc, wchar_t** argv) {
         tree_preview.tree_callbacks.read_binding = [&](const std::string&) -> std::optional<std::string> {
             ++preview_reads; return "must not be read";
         };
-        check(pulse::ui::ExtensionPanel::SavePreviewSnapshot(owner.hwnd, tree_preview,
+        check(keel::ui::ExtensionPanel::SavePreviewSnapshot(owner.hwnd, tree_preview,
             (output / L"static-tree-preview.png").c_str(), true, accent, 1.5f),
             "tree preview composites native child rendering into application PNG");
         check(preview_commands == 0 && preview_reads == 0 && preview_enabled_reads == 0,

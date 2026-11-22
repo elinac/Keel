@@ -10,7 +10,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 inline constexpr size_t kTreeBatch = 100;         // children listed when a folder opens
 inline constexpr size_t kTreeMoreStep = ui::kTreeMoreStep;  // "show N more"
@@ -95,4 +95,4 @@ struct DetailsTree {
     }
 };
 
-} // namespace pulse::app
+} // namespace keel::app

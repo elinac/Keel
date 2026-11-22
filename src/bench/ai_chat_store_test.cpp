@@ -10,8 +10,8 @@
 #include <cstdio>
 #include <string>
 
-using namespace pulse;
-namespace ai = pulse::app::ai;
+using namespace keel;
+namespace ai = keel::app::ai;
 
 namespace {
 
@@ -62,7 +62,7 @@ void RemoveTree(const std::wstring& dir) {
 int main() {
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
-    const std::wstring root = std::wstring(temp) + L"pulse_chat_store_test_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring root = std::wstring(temp) + L"keel_chat_store_test_" + std::to_wstring(GetCurrentProcessId());
     const std::wstring dir = root + L"\\chats";
     RemoveTree(dir);
     RemoveDirectoryW(root.c_str());

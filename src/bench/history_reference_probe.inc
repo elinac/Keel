@@ -2,8 +2,8 @@
 #include <fstream>
 #include "../app/keymap_input.h"
 
-int RunHistoryReferenceProbe(pulse::AppState& s) {
-    using namespace pulse;
+int RunHistoryReferenceProbe(keel::AppState& s) {
+    using namespace keel;
     int failures = 0;
     const auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << std::endl;

@@ -1,6 +1,6 @@
 #include "picker_bridge_model.h"
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 namespace wire = ipc::picker;
 static_assert(sizeof(wchar_t) == sizeof(char16_t));
@@ -136,4 +136,4 @@ wire::Message CompletePickerBridge(const wire::Message& request, const ui::FileP
     return message;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

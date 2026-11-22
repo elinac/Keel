@@ -1,4 +1,4 @@
-// menu_icon.h — bitmap icon of one context-menu row, shared by pulse_shell's
+// menu_icon.h — bitmap icon of one context-menu row, shared by keel_shell's
 // answer (Explorer handler bitmaps), the ops/ipc layers and the menu renderer.
 //
 // Pixels are 32bpp premultiplied BGRA, top-down, width * 4 bytes per row:
@@ -10,7 +10,7 @@
 #include <memory>
 #include <vector>
 
-namespace pulse::common {
+namespace keel::common {
 
 constexpr uint32_t kMaxMenuIconEdge = 64;  // 16 DIP at up to 400% scale
 
@@ -28,4 +28,4 @@ struct MenuIconPixels {
 
 using MenuIconRef = std::shared_ptr<const MenuIconPixels>;
 
-} // namespace pulse::common
+} // namespace keel::common

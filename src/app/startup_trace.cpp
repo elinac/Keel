@@ -15,7 +15,7 @@
 #pragma init_seg(lib)
 #pragma warning(pop)
 
-namespace pulse::app::startup_trace {
+namespace keel::app::startup_trace {
 namespace {
 
 constexpr size_t kMaxMarks = 256;
@@ -100,7 +100,7 @@ VOID CALLBACK OnDllNotification(ULONG reason, const DllNotificationData* data, P
 bool Enabled() noexcept {
     if (g_state != 0) return g_state > 0;
     wchar_t value[4]{};
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_STARTUP_TRACE", value, ARRAYSIZE(value));
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_STARTUP_TRACE", value, ARRAYSIZE(value));
     if (n == 0 || n >= ARRAYSIZE(value) || value[0] == L'0') {
         g_state = -1;
         return false;
@@ -131,10 +131,10 @@ void Flush() noexcept {
     wchar_t path[MAX_PATH]{};
     const DWORD n = GetTempPathW(MAX_PATH, path);
     if (n == 0 || n > MAX_PATH - 32) return;
-    wcscat_s(path, L"pulse_startup_trace.txt");
+    wcscat_s(path, L"keel_startup_trace.txt");
     FILE* f = nullptr;
     if (_wfopen_s(&f, path, L"w, ccs=UTF-8") != 0 || !f) return;
-    fwprintf(f, L"# Pulse startup trace: ms since process creation; main thread %lu\n", g_main_thread);
+    fwprintf(f, L"# Keel startup trace: ms since process creation; main thread %lu\n", g_main_thread);
     double prev = 0.0;
     for (size_t i = 0; i < g_mark_count; ++i) {
         const MarkEntry& m = g_marks[i];
@@ -225,4 +225,4 @@ MessageScope::~MessageScope() {
     ReleaseSRWLockExclusive(&g_lock);
 }
 
-}  // namespace pulse::app::startup_trace
+}  // namespace keel::app::startup_trace

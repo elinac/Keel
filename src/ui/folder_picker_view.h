@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 enum PickerControl : int {
     kPickNone = 0,
@@ -92,4 +92,4 @@ void DrawPickerChrome(Compositor& compositor, fluent::Painter& painter, const Th
                       const FolderPickerChrome& chrome, const FolderPickerChromeLayout& layout,
                       bool high_contrast);
 
-} // namespace pulse::ui
+} // namespace keel::ui

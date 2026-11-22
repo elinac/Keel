@@ -27,7 +27,7 @@
 
 #pragma comment(lib, "shlwapi.lib")
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 constexpr float kHeaderHeight = 50.0f;
 constexpr float kFooterHeight = 30.0f;
@@ -189,12 +189,12 @@ void QuickPreviewWindow::RefreshItemFacts() {
     const bool folder = (item_.attrs & FILE_ATTRIBUTE_DIRECTORY) != 0;
     const std::wstring ext = folder ? std::wstring() : LowerExtension(item_.path);
     {
-        using pulse::preview::PreviewFamily;
+        using keel::preview::PreviewFamily;
         const std::wstring dotted = L"." + ext;
         image_item_ = !folder && !ext.empty() &&
-            (pulse::preview::IsImageExtension(dotted) ||
-             pulse::preview::IsFamilyExtension(PreviewFamily::Psd, dotted) ||
-             pulse::preview::IsFamilyExtension(PreviewFamily::Raw, dotted));
+            (keel::preview::IsImageExtension(dotted) ||
+             keel::preview::IsFamilyExtension(PreviewFamily::Psd, dotted) ||
+             keel::preview::IsFamilyExtension(PreviewFamily::Raw, dotted));
     }
     // A bare probe name: the registry answers, the disk is never touched.
     const std::wstring probe = folder ? std::wstring(L"folder") : L"file." + ext;
@@ -205,9 +205,9 @@ void QuickPreviewWindow::RefreshItemFacts() {
     if (type_name_.empty()) {
         std::wstring upper = ext;
         for (wchar_t& c : upper) c = static_cast<wchar_t>(std::towupper(c));
-        type_name_ = folder ? std::wstring(pulse::l10n::Get(pulse::l10n::StringId::TypeFolder))
-            : upper.empty() ? std::wstring(pulse::l10n::Get(pulse::l10n::StringId::TypeFile))
-                            : upper + pulse::l10n::Get(pulse::l10n::StringId::File);
+        type_name_ = folder ? std::wstring(keel::l10n::Get(keel::l10n::StringId::TypeFolder))
+            : upper.empty() ? std::wstring(keel::l10n::Get(keel::l10n::StringId::TypeFile))
+                            : upper + keel::l10n::Get(keel::l10n::StringId::File);
     }
     if (folder || ext.empty()) return;
     if (const auto it = open_app_cache_.find(ext); it != open_app_cache_.end()) {
@@ -230,11 +230,11 @@ void QuickPreviewWindow::RefreshItemFacts() {
 }
 
 std::wstring QuickPreviewWindow::OpenLabel() const {
-    using pulse::l10n::StringId;
+    using keel::l10n::StringId;
     if (item_.attrs & FILE_ATTRIBUTE_DIRECTORY)
-        return command_message_ ? pulse::l10n::Get(StringId::OpenNewTab) : pulse::l10n::Get(StringId::Open);
-    if (open_app_.empty()) return pulse::l10n::Get(StringId::ShellOpenWith);
-    return Fill(pulse::l10n::Get(StringId::ShellOpenApp), L"{app}", open_app_);
+        return command_message_ ? keel::l10n::Get(StringId::OpenNewTab) : keel::l10n::Get(StringId::Open);
+    if (open_app_.empty()) return keel::l10n::Get(StringId::ShellOpenWith);
+    return Fill(keel::l10n::Get(StringId::ShellOpenApp), L"{app}", open_app_);
 }
 
 std::wstring QuickPreviewWindow::MetaLine() const {
@@ -244,11 +244,11 @@ std::wstring QuickPreviewWindow::MetaLine() const {
         if (!line.empty()) line += L" \x00B7 ";
         line += part;
     };
-    if (!(item_.attrs & FILE_ATTRIBUTE_DIRECTORY)) add(pulse::format::ByteSize(item_.size, true));
+    if (!(item_.attrs & FILE_ATTRIBUTE_DIRECTORY)) add(keel::format::ByteSize(item_.size, true));
     if (item_.modified) {
         FILETIME time{static_cast<DWORD>(item_.modified & 0xFFFFFFFFull),
                       static_cast<DWORD>(item_.modified >> 32)};
-        add(pulse::format::LocalFileTime(time));
+        add(keel::format::LocalFileTime(time));
     }
     return line;
 }
@@ -378,23 +378,23 @@ void QuickPreviewWindow::DrawUiText(ID2D1DeviceContext* dc, std::wstring_view te
 }
 
 void QuickPreviewWindow::ToggleLabels(const wchar_t* (&labels)[2]) const {
-    using pulse::l10n::StringId;
-    labels[0] = pulse::l10n::Get(StringId::Rendered).c_str();
-    labels[1] = pulse::l10n::Get(StringId::Source).c_str();
+    using keel::l10n::StringId;
+    labels[0] = keel::l10n::Get(StringId::Rendered).c_str();
+    labels[1] = keel::l10n::Get(StringId::Source).c_str();
     if (toggle_kind_ == ToggleKind::TableSource || toggle_kind_ == ToggleKind::TableHandler)
-        labels[0] = pulse::l10n::Get(StringId::Table).c_str();
+        labels[0] = keel::l10n::Get(StringId::Table).c_str();
     else if (toggle_kind_ == ToggleKind::TreeSource)
-        labels[0] = pulse::l10n::Get(StringId::Tree).c_str();
+        labels[0] = keel::l10n::Get(StringId::Tree).c_str();
     else if (toggle_kind_ == ToggleKind::NotebookSource)
-        labels[0] = pulse::l10n::Get(StringId::Notebook).c_str();
+        labels[0] = keel::l10n::Get(StringId::Notebook).c_str();
     else if (toggle_kind_ == ToggleKind::DocHandler)
-        labels[0] = pulse::l10n::Get(StringId::Document).c_str();
+        labels[0] = keel::l10n::Get(StringId::Document).c_str();
     else if (toggle_kind_ == ToggleKind::TextReading) {
-        labels[0] = pulse::l10n::Get(StringId::PreviewReadingMode).c_str();
-        labels[1] = pulse::l10n::Get(StringId::PreviewMonospaceMode).c_str();
+        labels[0] = keel::l10n::Get(StringId::PreviewReadingMode).c_str();
+        labels[1] = keel::l10n::Get(StringId::PreviewMonospaceMode).c_str();
     }
     if (toggle_kind_ == ToggleKind::TableHandler || toggle_kind_ == ToggleKind::DocHandler)
-        labels[1] = pulse::l10n::Get(StringId::System).c_str();
+        labels[1] = keel::l10n::Get(StringId::System).c_str();
 }
 
 float QuickPreviewWindow::ToggleSegmentWidth(int segment) const {
@@ -707,7 +707,7 @@ void QuickPreviewWindow::ActivateFooterControl(int id) {
         toc_hidden_ = !toc_hidden_;
         InvalidateRect(hwnd_, nullptr, FALSE);
     } else if (id == kFooterCopyPath && native_kind_ == NativeKind::Tree) {
-        pulse::ops::WriteClipboardText(tree_.CurrentPath());
+        keel::ops::WriteClipboardText(tree_.CurrentPath());
     } else if (id == kFooterFoldAll && native_kind_ == NativeKind::Tree) {
         tree_.ExpandAll(tree_.AnyCollapsed());
         InvalidateRect(hwnd_, nullptr, FALSE);
@@ -729,7 +729,7 @@ float QuickPreviewWindow::InfoDrawerWidth() const noexcept {
 void QuickPreviewWindow::DrawInfoDrawer(ID2D1DeviceContext* dc, const ChromePalette& p) {
     const float drawer_w = InfoDrawerWidth();
     if (!dc || drawer_w <= 0.0f || native_kind_ != NativeKind::Bitmap) return;
-    using pulse::l10n::StringId;
+    using keel::l10n::StringId;
     const float s = scale_;
     const D2D1_RECT_F content = ContentRect();
     const D2D1_RECT_F panel = D2D1::RectF(content.right, content.top,
@@ -747,37 +747,37 @@ void QuickPreviewWindow::DrawInfoDrawer(ID2D1DeviceContext* dc, const ChromePale
     dc->PushAxisAlignedClip(panel, D2D1_ANTIALIAS_MODE_ALIASED);
     const float pad = 16.0f * s, left = panel.left + pad, right = panel.right - pad;
     float y = panel.top + 12.0f * s;
-    DrawUiText(dc, pulse::l10n::Get(StringId::Information), body,
+    DrawUiText(dc, keel::l10n::Get(StringId::Information), body,
                D2D1::RectF(left, y, right, y + 28.0f * s), p.ink);
     y += 34.0f * s;
 
-    // Rows: what Pulse knows itself, then the shell's photo properties.
+    // Rows: what Keel knows itself, then the shell's photo properties.
     std::vector<std::pair<std::wstring, std::wstring>> rows;
     const uint32_t shown_w = source_w_ ? source_w_ : decoded_w_;
     const uint32_t shown_h = source_h_ ? source_h_ : decoded_h_;
     if (shown_w && shown_h) {
         wchar_t dims[64];
         swprintf_s(dims, L"%u \x00D7 %u", shown_w, shown_h);
-        rows.emplace_back(pulse::l10n::ServiceText(L"尺寸"), dims);
+        rows.emplace_back(keel::l10n::ServiceText(L"尺寸"), dims);
     }
     std::wstring ext = LowerExtension(item_.path);
     for (wchar_t& c : ext) c = static_cast<wchar_t>(std::towupper(c));
-    if (!ext.empty()) rows.emplace_back(pulse::l10n::Get(StringId::Format), ext);
+    if (!ext.empty()) rows.emplace_back(keel::l10n::Get(StringId::Format), ext);
     ImageStats stats;
     const bool has_stats = thumbnails_.Stats(item_.path, preview_pixels_, item_.modified, item_.size, stats);
     if (has_stats)
-        rows.emplace_back(pulse::l10n::Get(StringId::PreviewInfoAlpha),
-                          pulse::l10n::Get(stats.has_alpha ? StringId::PreviewInfoYes : StringId::PreviewInfoNo));
+        rows.emplace_back(keel::l10n::Get(StringId::PreviewInfoAlpha),
+                          keel::l10n::Get(stats.has_alpha ? StringId::PreviewInfoYes : StringId::PreviewInfoNo));
     std::vector<PreviewProperty> properties;
     thumbnails_.Properties(item_.path, item_.attrs, generation_, item_.modified, item_.size, properties);
     for (const PreviewProperty& property : properties)
         if (property.label != L"尺寸" && !property.value.empty())
-            rows.emplace_back(pulse::l10n::ServiceText(property.label), property.value);
-    rows.emplace_back(pulse::l10n::Get(StringId::ColumnSize), pulse::format::ByteSize(item_.size, true));
+            rows.emplace_back(keel::l10n::ServiceText(property.label), property.value);
+    rows.emplace_back(keel::l10n::Get(StringId::ColumnSize), keel::format::ByteSize(item_.size, true));
     if (item_.modified) {
         FILETIME time{static_cast<DWORD>(item_.modified & 0xFFFFFFFFull),
                       static_cast<DWORD>(item_.modified >> 32)};
-        rows.emplace_back(pulse::l10n::Get(StringId::ModifiedTime), pulse::format::LocalFileTime(time));
+        rows.emplace_back(keel::l10n::Get(StringId::ModifiedTime), keel::format::LocalFileTime(time));
     }
     float label_w = 0.0f;
     for (const auto& row : rows) label_w = (std::max)(label_w, UiTextWidth(row.first, fine));
@@ -796,7 +796,7 @@ void QuickPreviewWindow::DrawInfoDrawer(ID2D1DeviceContext* dc, const ChromePale
         return;
     }
     y += 14.0f * s;
-    DrawUiText(dc, pulse::l10n::Get(StringId::PreviewInfoHistogram), fine,
+    DrawUiText(dc, keel::l10n::Get(StringId::PreviewInfoHistogram), fine,
                D2D1::RectF(left, y, right, y + 22.0f * s), p.ink3);
     y += 26.0f * s;
     const float chart_h = 86.0f * s;
@@ -889,7 +889,7 @@ void QuickPreviewWindow::DrawFooter(ID2D1DeviceContext* dc, const ChromePalette&
         for (wchar_t& c : ext) c = static_cast<wchar_t>(std::towupper(c));
         if (folder || ext.empty()) { if (!type_name_.empty()) parts.push_back(type_name_); }
         else parts.push_back(ext);
-        if (!folder && item_.size) parts.push_back(pulse::format::ByteSize(item_.size, true));
+        if (!folder && item_.size) parts.push_back(keel::format::ByteSize(item_.size, true));
     }
     std::wstring label;
     std::vector<UINT32> dots;
@@ -922,4 +922,4 @@ void QuickPreviewWindow::DrawFooter(ID2D1DeviceContext* dc, const ChromePalette&
                                    D2D1_DRAW_TEXT_OPTIONS_CLIP);
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

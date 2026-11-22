@@ -6,6 +6,10 @@
 #include "explorer_initial_arm.h"
 #include "explorer_takeover_probe.h"
 #include "pane_transfer_target.h"
+#include "sync_browse.h"
+#include "folder_identity.h"
+#include "../fs/drive_kind.h"
+#include "../fs/ftp_path.h"
 #include "workspace_path.h"
 #include <thread>
 #include "app_window_title.h"
@@ -71,6 +75,7 @@
 #include "../ops/clipboard.h"
 #include "../ops/ftp_transfer.h"
 #include "../fs/ftp_path.h"
+#include "ftp_registry.h"
 #include "../ipc/ctx_menu_util.h"
 #include "startup_trace.h"
 #include <windows.h>
@@ -90,9 +95,9 @@
 #include <unordered_map>
 #include <unordered_set>
 
-using namespace pulse;
+using namespace keel;
 
-namespace pulse {
+namespace keel {
 std::vector<std::wstring> CollectPanePaths(const AppState& s) {
     std::vector<std::wstring> out;
     if (!Root(s)) return out;
@@ -178,7 +183,7 @@ std::wstring PinCandidate(AppState& s) {
         tab->EntryAt(static_cast<size_t>(tab->selected_index)).is_dir) {
         return EntryFullPath(*tab, tab->selected_index);
     }
-    if (fs::IsVirtualPath(tab->current_path)) return L"";
+    if (!fs::IsPlaceablePath(tab->current_path)) return L"";
     return tab->current_path;
 }
 
@@ -204,7 +209,7 @@ static void RestoreWorkspace(AppState& s, int index, bool new_tab) {
     if (new_tab || s.window_tabs.items.empty()) NewTab(s, w.root.empty() ? L"C:\\" : w.root);
     ApplyLayoutPreset(s, static_cast<app::LayoutPreset>(std::clamp(w.layout, 0, 4)));
     if (w.pane_paths.empty()) {
-        NavigateTo(s, w.root);
+        NavigateTo(s, w.root);  // InterceptFtpNavigation for Missing / password
     } else {
         const auto visible = LiveLayout(s).VisiblePanes();
         for (size_t i = 0; i < visible.size() && i < w.pane_paths.size(); ++i) {
@@ -215,7 +220,9 @@ static void RestoreWorkspace(AppState& s, int index, bool new_tab) {
                 t = visible[i]->ActiveTab();
             }
             if (t && i < w.pane_views.size()) t->view_mode = w.pane_views[i];
-            if (t) StartLoadingPath(s, *t, pth, PathLoadReason::RestoreSession);
+            if (!t) continue;
+            if (InterceptFtpNavigation(s, pth)) continue;
+            StartLoadingPath(s, *t, pth, PathLoadReason::RestoreSession);
         }
         RememberPath(s, w.root);
     }
@@ -235,7 +242,7 @@ void OpenWorkspaceNewTab(AppState& s, int index) {
 
 void OpenWorkspaceNewWindow(AppState& s, int index) {
     if (index < 0 || index >= static_cast<int>(s.places.workspaces.size())) return;
-    const HWND hwnd = OpenPulseWindow(s, WindowInit{s.places.workspaces[static_cast<size_t>(index)].root});
+    const HWND hwnd = OpenKeelWindow(s, WindowInit{s.places.workspaces[static_cast<size_t>(index)].root});
     if (!hwnd) return;
     auto* target = reinterpret_cast<AppState*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
     if (target) RestoreWorkspace(*target, index, false);
@@ -243,7 +250,7 @@ void OpenWorkspaceNewWindow(AppState& s, int index) {
 
 void SaveCurrentWorkspace(AppState& s) {
     const auto paths = CollectPanePaths(s);
-    if (paths.empty() || paths.front().empty() || fs::IsVirtualPath(paths.front())) return;
+    if (paths.empty() || !fs::IsPlaceablePath(paths.front())) return;
     const bool is_new = s.places.FindWorkspace(paths.front()) < 0;
     const int index = s.places.PinWorkspace(paths.front(), L"", static_cast<int>(WorkspaceLayoutOf(s)),
                                            paths, CollectPaneViews(s));
@@ -739,7 +746,7 @@ void ApplyContentSearchUpdate(AppState& s, index::ContentSearchUpdate update) {
         if (!tab || (tab->pending_generation != update.progress.generation &&
             tab->search_live_generation != update.progress.generation)) return;
         std::wstring kind, rest;
-        if (!app::ParsePulsePath(tab->current_path, &kind, &rest)) return;
+        if (!app::ParseKeelPath(tab->current_path, &kind, &rest)) return;
         if (kind != L"saved-search" && kind != L"search") return;
         if (kind == L"saved-search") {
             wchar_t* end = nullptr;
@@ -816,7 +823,7 @@ void ApplyContentSearchUpdate(AppState& s, index::ContentSearchUpdate update) {
     swprintf_s(item_count, l10n::Get(l10n::StringId::ItemsCountFormat).c_str(),
                static_cast<int>(target->search_total));
     std::wstring rest;
-    app::ParsePulsePath(target->current_path, nullptr, &rest);
+    app::ParseKeelPath(target->current_path, nullptr, &rest);
     if (!update.progress.done && target->search_total == 0) {
         const auto needle = search_kind == L"saved-search"
             ? s.savedSearches.items()[saved_index].name : app::SearchDisplayNeedle(rest);
@@ -890,7 +897,7 @@ void DeliverIndexSearchResult(AppState& s, uint32_t id,
         app::Tab* tab = pane.ActiveTab();
         if (!tab || (tab->pending_generation != id && tab->filename_live_generation != id)) return;
         std::wstring kind, rest;
-        app::ParsePulsePath(tab->current_path, &kind, &rest);
+        app::ParseKeelPath(tab->current_path, &kind, &rest);
         if (kind == L"search") {
             ApplySearchHits(*tab, rest, std::move(result));
         } else if (kind == L"saved-search") {
@@ -933,7 +940,7 @@ AppState& ContentSearchWindow(AppState& s, uint64_t generation) {
             std::wstring kind;
             waiting = waiting || (tab && (tab->pending_generation == generation ||
                 tab->search_live_generation == generation) &&
-                app::ParsePulsePath(tab->current_path, &kind, nullptr) &&
+                app::ParseKeelPath(tab->current_path, &kind, nullptr) &&
                 (kind == L"search" || kind == L"saved-search"));
         });
         return waiting;
@@ -981,7 +988,7 @@ void MaybePrefetchSearchPage(AppState& s) {
         tab->search_next_offset >= tab->search_total ||
         tab->search_awaiting_content || tab->search_content_active) return;
     std::wstring kind, rest;
-    if (!app::ParsePulsePath(tab->current_path, &kind, &rest) ||
+    if (!app::ParseKeelPath(tab->current_path, &kind, &rest) ||
         (kind != L"search" && kind != L"saved-search")) return;
     const D2D1_RECT_F list = ListRect(s);
     const float view_h = std::max(0.0f, list.bottom - list.top);
@@ -1015,7 +1022,7 @@ bool RequestAllSearchResults(AppState& s, app::Tab& tab) {
     const size_t want = (std::min)(index::kSearchPageCap, tab.search_total);
     if (tab.search_next_offset >= want) return false;
     std::wstring kind, rest;
-    if (!app::ParsePulsePath(tab.current_path, &kind, &rest)) return false;
+    if (!app::ParseKeelPath(tab.current_path, &kind, &rest)) return false;
     index::Query query;
     if (kind == L"saved-search") {
         wchar_t* end = nullptr;
@@ -1051,7 +1058,7 @@ void CancelActiveContentSearch(AppState& s, app::Tab& tab) {
     tab.pending_generation = 0;
     MarkContentSearchStopped(tab);
     std::wstring kind, rest;
-    if (app::ParsePulsePath(tab.current_path, &kind, &rest) && kind == L"search")
+    if (app::ParseKeelPath(tab.current_path, &kind, &rest) && kind == L"search")
         SetQuerySearchTitle(tab, rest, tab.search_total);
     if(tab.content_results) {tab.content_revision=UINT64_MAX;RefreshContentResults(s);}
 }
@@ -1061,7 +1068,7 @@ void CancelUnsharedDirectoryRequest(AppState& s, app::Tab& tab) {
     if (!generation) return;
     if (fs::IsVirtualPath(tab.current_path)) {
         std::wstring kind;
-        app::ParsePulsePath(tab.current_path, &kind, nullptr);
+        app::ParseKeelPath(tab.current_path, &kind, nullptr);
         // Search and other virtual providers own separate generation spaces.
         // Only these views dispatch independent WorkerPool::LoadPaths jobs.
         if (app::IsTagViewKind(kind) || kind == L"starred" || kind == L"recent")
@@ -1091,7 +1098,7 @@ static void FillTagViewRefinements(AppState& s, const app::TagQuery& query,
                                          : std::vector<std::pair<std::wstring, int>>{};
 }
 
-// Phones: what a pulse:device: location is called (tab, window title). The
+// Phones: what a keel:device: location is called (tab, window title). The
 // device name for its root, and for the storage of a one-storage phone,
 // which stands in for the device; otherwise the last segment.
 static std::wstring DeviceViewTitle(const std::wstring& path) {
@@ -1176,7 +1183,7 @@ void LoadVirtualView(AppState& s, app::Tab& tab, const std::wstring& path, PathL
     SyncVisibleWatches(s);
 
     std::wstring kind, rest;
-    app::ParsePulsePath(path, &kind, &rest);
+    app::ParseKeelPath(path, &kind, &rest);
     if (kind == L"changes") {
         LoadChangeView(s, tab, rest);
         return;
@@ -1345,6 +1352,24 @@ void LoadVirtualView(AppState& s, app::Tab& tab, const std::wstring& path, PathL
         tab.pending_generation = s.worker.Refresh(
             path, tab.sort_column, tab.sort_direction, tab.EffectiveGroup(), nullptr, tab.EffectiveFolderSort());
         return;
+    } else if (kind == L"ftp") {
+        // keel:ftp:<id>\… — listed via FtpRegistry on the worker (like device).
+        tab.virtual_title.clear();
+        if (const auto parsed = fs::ParseFtpPath(path)) {
+            if (!parsed->parts.empty()) {
+                tab.virtual_title = parsed->parts.back();
+            } else if (const auto conn = app::FtpRegistry::Instance().Find(parsed->id)) {
+                tab.virtual_title = conn->name.empty() ? conn->host : conn->name;
+            }
+        }
+        if (tab.virtual_title.empty()) tab.virtual_title = L"FTP";
+        tab.loading = true;
+        tab.SetSnapshot(nullptr);
+        tab.banner_title.clear();
+        tab.banner_message.clear();
+        tab.pending_generation = s.worker.Refresh(
+            path, tab.sort_column, tab.sort_direction, tab.EffectiveGroup(), nullptr, tab.EffectiveFolderSort());
+        return;
     } else if (kind == L"recycle") {
         tab.virtual_title = l10n::Get(l10n::StringId::RecycleBin);
         tab.loading = true;
@@ -1404,7 +1429,7 @@ static bool NormalizeNavigationTarget(AppState& s, app::Tab& tab,
 }
 
 void StartLoadingPath(AppState& s, app::Tab& tab, const std::wstring& path, PathLoadReason reason) {
-    pulse::app::startup_trace::Mark("listing_requested");
+    keel::app::startup_trace::Mark("listing_requested");
     std::wstring normalized;
     if (!NormalizeNavigationTarget(s, tab, path, normalized)) return;
     if (normalized.starts_with(app::kWorkspacePathPrefix))
@@ -1730,7 +1755,7 @@ static bool ApplyWorkerResultToWindow(AppState& s, app::WorkResult& res, bool ag
                 }
             }
             std::wstring virtual_kind;
-            if (res.snapshot && app::ParsePulsePath(
+            if (res.snapshot && app::ParseKeelPath(
                     tab->current_path, &virtual_kind, nullptr) &&
                 (virtual_kind == L"starred" || virtual_kind == L"recent")) {
                 for (const auto& entry : *res.snapshot) {
@@ -1849,7 +1874,7 @@ static bool ApplyWorkerResultToWindow(AppState& s, app::WorkResult& res, bool ag
     s.timing.enum_ms = res.enum_ms;
     s.timing.sort_ms = res.sort_ms;
     s.timing.sort_done_ms = res.enum_ms + res.sort_ms;
-    pulse::app::startup_trace::Mark("listing_applied");
+    keel::app::startup_trace::Mark("listing_applied");
     diagnostics::runtime::Event("navigation_snapshot_applied", {{"generation", res.generation},
         {"entries", res.snapshot ? res.snapshot->size() : 0},
         {"directory_id", diagnostics::deletion::Id(diagnostics::deletion::Key(res.path))},
@@ -2656,6 +2681,8 @@ void RestoreNavigationReturnSelection(AppState& s, app::Tab& tab,
     }
 }
 
+static void FollowSyncBrowse(AppState& s, const std::wstring& from, const std::wstring& to);
+
 void NavigateTo(AppState& s, const std::wstring& path) {
     s.detailsPreview.Close();
     CancelFileClick(s);
@@ -2678,6 +2705,8 @@ void NavigateTo(AppState& s, const std::wstring& path) {
     }
     const std::wstring returnedChild =
         app::NavigationReturnChildName(tab->current_path, normalized);
+    const std::wstring sync_from = tab->current_path;
+    const bool sync_search = tab->content_results || tab->search_entries || tab->search_content_active;
     tab->NavigateTo(normalized);
     // A phone folder is no place to come back to later (the phone moves on).
     const bool device = fs::IsDevicePath(normalized);
@@ -2687,6 +2716,7 @@ void NavigateTo(AppState& s, const std::wstring& path) {
     RestoreNavigationReturnSelection(s, *tab, returnedChild);
     RememberPath(s, normalized);
     if (!device) RecordRecentOpen(s, normalized, app::PlaceItemKind::Folder);
+    if (!sync_search) FollowSyncBrowse(s, sync_from, normalized);
     s.timing.first_frame_recorded = false;
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
@@ -2755,6 +2785,7 @@ void ApplyLayoutPreset(AppState& s, app::LayoutPreset preset) {
         if (app::LayoutTab* lt = s.window_tabs.Active()) {
             lt->compare = false;
             lt->compare_diff_only = false;
+            lt->sync_browse = false;
         }
     }
     bool focusOk = false;
@@ -2880,11 +2911,75 @@ static void ResetCompareScroll(AppState& s) {
     s.scrollAnimating = false;
 }
 
+static bool TabIsSearching(const app::Tab* tab) {
+    return tab && (tab->content_results || tab->search_entries || tab->search_content_active);
+}
+
+static bool SyncFolderPath(const std::wstring& path) {
+    if (path.empty() || fs::IsVirtualPath(path) || fs::IsFtpPath(path) || fs::IsDevicePath(path))
+        return false;
+    const std::wstring plain = app::SyncPlainPath(path);
+    if (plain.size() >= 2 && plain[0] == L'\\' && plain[1] == L'\\')
+        return !app::SyncUncServerRoot(plain);
+    if (plain.size() >= 2 && plain[1] == L':') return !fs::IsRemoteLikeDrive(plain);
+    return false;
+}
+
+static std::vector<std::wstring> DirectoryNames(const app::Tab& tab) {
+    std::vector<std::wstring> names;
+    if (!tab.snapshot) return names;
+    names.reserve(tab.snapshot->size());
+    for (const fs::DirEntry& entry : *tab.snapshot)
+        if (entry.is_dir && !entry.name.empty()) names.push_back(entry.name);
+    return names;
+}
+
+static void FollowSyncBrowse(AppState& s, const std::wstring& from, const std::wstring& to) {
+    static bool inside = false;
+    if (inside) return;
+    app::LayoutTab* lt = s.window_tabs.Active();
+    if (!lt || !lt->sync_browse) return;
+    std::vector<app::Pane*> visible;
+    if (Root(s)) Root(s)->CollectPanes(visible);
+    if (visible.size() != 2 || !s.pane) return;
+    app::Pane* other = nullptr;
+    if (visible[0] == s.pane) other = visible[1];
+    else if (visible[1] == s.pane) other = visible[0];
+    else return;
+    app::Tab* src = s.pane->ActiveTab();
+    app::Tab* dst = other ? other->ActiveTab() : nullptr;
+    if (!src || !dst || TabIsSearching(src) || TabIsSearching(dst)) return;
+    if (!SyncFolderPath(from) || !SyncFolderPath(to) || !SyncFolderPath(dst->current_path)) return;
+    const app::SyncRelation rel = app::RelateSyncPaths(from, to);
+    if (!rel.follows()) return;
+    const std::wstring dest = app::ApplySyncPath(dst->current_path, rel, DirectoryNames(*dst));
+    if (dest.empty() || app::SyncSamePath(dest, dst->current_path)) return;
+    inside = true;
+    dst->NavigateTo(dest);
+    StartLoadingPath(s, *dst, dest);
+    inside = false;
+}
+
+void SetSyncBrowse(AppState& s, bool on) {
+    app::LayoutTab* lt = s.window_tabs.Active();
+    if (!lt) return;
+    if (on && !FolderCompareAvailable(s)) return;
+    if (on && lt->compare) {
+        lt->compare = false;
+        lt->compare_diff_only = false;
+        lt->compare_visibility = -1;
+        UpdateFolderCompare(s);
+    }
+    lt->sync_browse = on;
+    InvalidateRect(s.hwnd, nullptr, FALSE);
+}
+
 void SetFolderCompare(AppState& s, bool on) {
     app::LayoutTab* lt = s.window_tabs.Active();
     if (!lt) return;
     if (on && !FolderCompareAvailable(s)) return;
     if (lt->compare_diff_only) ResetCompareScroll(s);
+    if (on) lt->sync_browse = false;
     lt->compare = on;
     lt->compare_diff_only = false;
     lt->compare_visibility = -1;
@@ -2949,7 +3044,9 @@ void TransferToTarget(AppState& s, bool move) {
     if (!(move ? caps.cut : caps.copy)) return;
     app::Tab* dst = target->ActiveTab();
     if (!dst || dst->current_path.empty()) return;
-    // A phone on either side: Explorer's engine, as a Pulse task.
+    if (_wcsicmp(fs::NormalizePath(src->current_path).c_str(), fs::NormalizePath(dst->current_path).c_str()) == 0)
+        return;
+    // A phone on either side: Explorer's engine, as a Keel task.
     if (IsDeviceTab(src) || IsDeviceTab(dst)) {
         uint64_t task = 0;
         std::vector<std::wstring> items = IsDeviceTab(src) ? SelectedShellIds(*src) : SelectedFullPaths(*src);
@@ -3001,7 +3098,7 @@ void TransferSelectionToFolder(AppState& s, const std::wstring& folder, bool mov
     if (!src || folder.empty()) return;
     const app::SelectionCaps caps = app::ComputeSelectionCaps(*src, &s.places);
     if (!(move ? caps.cut : caps.copy)) return;
-    // A phone on either side: Explorer's engine, as a Pulse task.
+    // A phone on either side: Explorer's engine, as a Keel task.
     if (IsDeviceTab(src) || fs::IsDevicePath(folder)) {
         std::vector<std::wstring> items = IsDeviceTab(src) ? SelectedShellIds(*src) : SelectedFullPaths(*src);
         if (!items.empty()) SubmitDeviceTransfer(s, std::move(items), folder, move);
@@ -3058,7 +3155,7 @@ void SetSort(AppState& s, ui::SortColumn col, ui::SortDirection direction) {
     app::Tab* tab = ActiveTab(s);
     if (!tab) return;
     std::wstring kind;
-    if (app::ParsePulsePath(tab->current_path, &kind, nullptr) &&
+    if (app::ParseKeelPath(tab->current_path, &kind, nullptr) &&
         kind == L"recent") {
         return;
     }
@@ -3091,7 +3188,7 @@ void SetFolderSort(AppState& s, int mode) {
     app::Tab* tab = ActiveTab(s);
     if (!tab || mode < 0 || mode > 2) return;
     std::wstring kind;
-    if (app::ParsePulsePath(tab->current_path, &kind, nullptr) &&
+    if (app::ParseKeelPath(tab->current_path, &kind, nullptr) &&
         kind == L"recent") {
         return;
     }
@@ -3111,11 +3208,11 @@ void SetGroupBy(AppState& s, int group_by) {
     app::Tab* tab = ActiveTab(s);
     if (!tab || tab->content_results) return;
     std::wstring kind;
-    const bool pulse_view = app::ParsePulsePath(tab->current_path, &kind, nullptr);
-    const bool recent = pulse_view && kind == L"recent";
+    const bool keel_view = app::ParseKeelPath(tab->current_path, &kind, nullptr);
+    const bool recent = keel_view && kind == L"recent";
     // Search results and tag views span folders: they group by Location.
     // The recycle bin groups by deleted date (mtime) or original folder.
-    const bool multi = pulse_view && (kind == L"search" || kind == L"saved-search" ||
+    const bool multi = keel_view && (kind == L"search" || kind == L"saved-search" ||
                                       app::IsTagViewKind(kind) || kind == L"recycle");
     if (!recent && !multi && (tab->current_path.empty() || fs::IsVirtualPath(tab->current_path))) return;
     const app::GroupBy by = app::GroupByFromInt(group_by);
@@ -3160,7 +3257,7 @@ static void OpenThisPcLauncher(AppState& s, const fs::DirEntry& e) {
         break;
     }
     wchar_t data[MAX_PATH]{};
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data));
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data));
     if (n > 0 && n < ARRAYSIZE(data)) {
         const std::wstring log = std::wstring(data) + L"\\launched.txt";
         FILE* f = nullptr;
@@ -3193,7 +3290,7 @@ void OpenSelected(AppState& s, bool folder_in_new_window) {
     const auto indices = tab->SelectedIndices();
     if (indices.empty()) return;
     const auto open_folder = [&](const std::wstring& path) {
-        if (folder_in_new_window) OpenPulseWindow(s, WindowInit{path});
+        if (folder_in_new_window) OpenKeelWindow(s, WindowInit{path});
         else NavigateTo(s, path);
     };
     if (indices.size() == 1) {
@@ -3386,12 +3483,14 @@ void GoBack(AppState& s) {
     if (s.addressSearching) HideAddressEditor(s, false);
     if (tab->search_content_active) CancelActiveContentSearch(s, *tab);
     app::RememberContentNavigation(*tab);
+    const bool sync_search = tab->content_results || tab->search_entries || tab->search_content_active;
     const std::wstring from = tab->current_path;
     std::wstring path = tab->GoBack();
     StartLoadingPath(s, *tab, path, PathLoadReason::History);
     RecordRecentOpen(s, path, app::PlaceItemKind::Folder);
     RestoreNavigationReturnSelection(
         s, *tab, app::NavigationReturnChildName(from, path));
+    if (!sync_search) FollowSyncBrowse(s, from, path);
     s.timing.first_frame_recorded = false;
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
@@ -3403,9 +3502,12 @@ void GoForward(AppState& s) {
     if (s.addressSearching) HideAddressEditor(s, false);
     if (tab->search_content_active) CancelActiveContentSearch(s, *tab);
     app::RememberContentNavigation(*tab);
+    const bool sync_search = tab->content_results || tab->search_entries || tab->search_content_active;
+    const std::wstring from = tab->current_path;
     std::wstring path = tab->GoForward();
     StartLoadingPath(s, *tab, path, PathLoadReason::History);
     RecordRecentOpen(s, path, app::PlaceItemKind::Folder);
+    if (!sync_search) FollowSyncBrowse(s, from, path);
     s.timing.first_frame_recorded = false;
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
@@ -3413,7 +3515,7 @@ void GoForward(AppState& s) {
 bool IsSettingsTab(const app::Tab* tab) {
     if (!tab) return false;
     std::wstring kind;
-    return app::ParsePulsePath(tab->current_path, &kind, nullptr) && kind == L"settings";
+    return app::ParseKeelPath(tab->current_path, &kind, nullptr) && kind == L"settings";
 }
 
 std::wstring NewTabPath(const AppState& s) {
@@ -3460,17 +3562,19 @@ void NewTab(AppState& s, const std::wstring& path) {
 namespace {
 constexpr ULONGLONG kTabFlashMs = 900;
 
-// Window-tab index whose pane currently shows `path`, or -1.
+bool PaneShowsFolder(const app::Pane* pane, const std::wstring& path) {
+    const app::Tab* tab = pane ? pane->ActiveTab() : nullptr;
+    if (!tab || tab->content_results || tab->search_entries || tab->search_content_active) return false;
+    return SameShownFolder(tab->current_path, path);
+}
+
+// Window-tab index whose pane currently shows `path`, or -1. Earliest tab first.
 int FindFolderTab(AppState& s, const std::wstring& path, app::Pane** pane_out) {
-    if (s.window_tabs.items.empty() || path.empty() || fs::IsVirtualPath(path)) return -1;
-    const std::wstring normalized = fs::NormalizePath(path);
+    if (s.window_tabs.items.empty() || path.empty()) return -1;
     for (size_t i = 0; i < s.window_tabs.items.size(); ++i) {
         app::LayoutTab& layout = *s.window_tabs.items[i];
         for (auto* pane : layout.VisiblePanes()) {
-            const app::Tab* tab = pane ? pane->ActiveTab() : nullptr;
-            if (!tab || tab->current_path.empty()) continue;
-            const std::wstring tab_path = fs::NormalizePath(tab->current_path);
-            if (_wcsicmp(tab_path.c_str(), normalized.c_str()) != 0) continue;
+            if (!PaneShowsFolder(pane, path)) continue;
             if (pane_out) *pane_out = pane;
             return static_cast<int>(i);
         }
@@ -3512,7 +3616,7 @@ float TabFlashAmount(const AppState& s, const app::LayoutTab* key) {
     if (!key || key != s.tabFlashKey) return 0.0f;
     const ULONGLONG elapsed = GetTickCount64() - s.tabFlashAt;
     if (elapsed >= kTabFlashMs) return 0.0f;
-    // Two soft pulses.
+    // Two soft keels.
     const float x = std::sin(3.14159265f * static_cast<float>(elapsed) / (kTabFlashMs / 2.0f));
     return x * x;
 }
@@ -3550,11 +3654,6 @@ void NewBackgroundTab(AppState& s, const std::wstring& path) {
     const app::LayoutTab* opener = s.window_tabs.Active();
     if (path.empty() || !opener) {
         NewTab(s, path);
-        return;
-    }
-    // Already open: point at it without stealing focus.
-    if (const int existing = FindFolderTab(s, path, nullptr); existing >= 0) {
-        FlashTab(s, static_cast<size_t>(existing));
         return;
     }
     if (s.backgroundTabOpener != opener) {
@@ -3670,16 +3769,35 @@ void SwitchTab(AppState& s, size_t idx) {
 }
 
 bool ActivateExistingFolderTab(AppState& s, const std::wstring& path) {
+    if (path.empty()) return false;
+    const std::wstring recent = fs::IsVirtualPath(path) ? path : fs::NormalizePath(path);
+    app::LayoutTab* current = s.window_tabs.Active();
+    app::Pane* focused = current ? current->FocusedPane() : nullptr;
+    // The pane already showing it stays put.
+    if (PaneShowsFolder(focused, path)) {
+        if (!recent.empty()) RecordRecentOpen(s, recent, app::PlaceItemKind::Folder);
+        return true;
+    }
+    // Another pane of this tab: activate that pane, not another tab.
+    if (current) {
+        for (app::Pane* pane : current->VisiblePanes()) {
+            if (pane == focused || !PaneShowsFolder(pane, path)) continue;
+            FocusPane(s, pane);
+            if (!recent.empty()) RecordRecentOpen(s, recent, app::PlaceItemKind::Folder);
+            return true;
+        }
+    }
+    // The earliest tab in this window, and the pane there that shows it.
     app::Pane* pane = nullptr;
     const int index = FindFolderTab(s, path, &pane);
     if (index < 0) return false;
     SwitchTab(s, static_cast<size_t>(index));
     FocusPane(s, pane);
-    RecordRecentOpen(s, fs::NormalizePath(path), app::PlaceItemKind::Folder);
+    if (!recent.empty()) RecordRecentOpen(s, recent, app::PlaceItemKind::Folder);
     FlashTab(s, static_cast<size_t>(index));
     return true;
 }
 
 bool ShowsFolder(AppState& s, const std::wstring& path) { return FindFolderTab(s, path, nullptr) >= 0; }
 
-} // namespace pulse
+} // namespace keel

@@ -1,4 +1,4 @@
-// ai_agent_internal.h - what Pulse 助手's agent files share: ai_assistant_agent.cpp
+// ai_agent_internal.h - what Keel 助手's agent files share: ai_assistant_agent.cpp
 // and ai_agent_*.cpp. The agent's state, the run_actions run, the text helpers
 // and the functions one file calls in another. Only those files include it.
 #pragma once
@@ -70,7 +70,7 @@
 #include <shobjidl.h>
 #include <shlobj.h>
 
-namespace pulse {
+namespace keel {
 // 55 P2: model messages cut off the history with a version (ai_assistant_chat.h).
 struct AiHistoryTail {
     json::Value messages = json::Value::Array();
@@ -107,9 +107,9 @@ struct AiAgent {
     struct QueryCard {
         app::AdvancedSearchSpec spec;
         std::vector<app::ai::SearchField> fields;   // per chip on the card
-        std::wstring path;                          // pulse:search: path of the tab
+        std::wstring path;                          // keel:search: path of the tab
         std::wstring label;                         // the model's title (发票 · 9 月)
-        std::vector<std::wstring> paths;            // results Pulse loaded (复制路径)
+        std::vector<std::wstring> paths;            // results Keel loaded (复制路径)
         size_t count = 0;
         uint64_t ms = 0;
         uint32_t block_id = 0, follow_id = 0;
@@ -188,7 +188,7 @@ std::wstring ResolveTaskDest(std::wstring d);
 void ToolTask(AppState& s, const app::ai::ModelToolCall& call, const json::Value& args);
 // ---------------------------------------------------------- space (D) --
 // disk_usage and find_cleanup (flow D): where a drive's space went, then what in the user's own folders can
-// go to the Recycle Bin, after the user ticks and confirms it in Pulse.
+// go to the Recycle Bin, after the user ticks and confirms it in Keel.
 
 constexpr double kGiB = 1024.0 * 1024.0 * 1024.0;
 
@@ -238,7 +238,7 @@ void ToolFindCleanup(AppState& s, const app::ai::ModelToolCall& call, const json
 void ToolFindDuplicates(AppState& s, const app::ai::ModelToolCall& call, const json::Value& args);
 // --------------------------------------------------------- run_actions --
 // P3, grown from the third batch's
-// control_pulse (flow F): the assistant runs actions of the action table
+// control_keel (flow F): the assistant runs actions of the action table
 // (actions/action_registry.h) by id, in order. View, organize and create
 // actions run at once; programs and system actions ask first (one confirm
 // card for the call); moving and deleting files stays with the flow tools
@@ -298,7 +298,7 @@ struct CtlRun {
     // 分布在 9 个文件夹), not the same line again.
     bool override_alone = false;
     bool search_partial = false;   // the search was not done within the wait
-    // P5: run for an AI app (ai_mcp_run.h): no chat; Pulse's dialog asks.
+    // P5: run for an AI app (ai_mcp_run.h): no chat; Keel's dialog asks.
     std::shared_ptr<app::ai::McpActionsRun> mcp;
     std::wstring mcp_line;   // the file step's done line (6 项已移到「2026」)
     std::wstring mcp_open;   // where its notification's 打开 goes
@@ -385,7 +385,7 @@ CtlStep CtlChooser(AppState& s, const std::string& id);
 // A move, copy, rename or delete in
 // run_actions shows its plan card (the first batch's 整理计划 row for moves,
 // the second batch's Recycle Bin card, the red two-click card for a permanent
-// delete); only after 确认 does Pulse queue the menus' own requests, under one
+// delete); only after 确认 does Keel queue the menus' own requests, under one
 // undo group, and the call goes on once they are done.
 
 namespace fo = app::actions;
@@ -404,7 +404,7 @@ void ToolChangeSettings(AppState& s, const app::ai::ModelToolCall& call, const j
 // ai_agent_files.cpp
 void ToolRunActions(AppState& s, const app::ai::ModelToolCall& call, const json::Value& args);
 void ToolFindActions(AppState& s, const app::ai::ModelToolCall& call, const json::Value& args);
-// ---- Third batch, flow S: Pulse's settings ----------------------------------
+// ---- Third batch, flow S: Keel's settings ----------------------------------
 // The rows live in actions/action_settings.cpp (the command palette lists them too).
 using app::actions::ApplySetting;
 using app::actions::ChoiceIndex;
@@ -429,4 +429,4 @@ using ui::AiIcon;
 // The agent's files see these as the single file's unnamed namespace did.
 using namespace ai_agent;
 
-} // namespace pulse
+} // namespace keel

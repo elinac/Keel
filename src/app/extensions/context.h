@@ -1,8 +1,8 @@
 #pragma once
 #include <cstddef>
 #include <string>
-namespace pulse { struct AppState; }
-namespace pulse::extensions {
+namespace keel { struct AppState; }
+namespace keel::extensions {
 struct PanelContext {
     std::wstring directory;
     size_t selection_count = 0;

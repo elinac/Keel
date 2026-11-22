@@ -60,8 +60,8 @@ def main():
         if len(set(digests)) != 3:
             raise ValueError('A/B/C must have distinct manifest digests to prove version switching')
         build = args.build.resolve(strict=True)
-        setup = build / 'pulse_setup_dialog_versions_test.exe'
-        host = build / 'pulse_dialog_upgrade_host_test.exe'
+        setup = build / 'keel_setup_dialog_versions_test.exe'
+        host = build / 'keel_dialog_upgrade_host_test.exe'
         if not setup.is_file() or not host.is_file():
             raise ValueError('build both test executables before running')
         output = args.output
@@ -88,7 +88,7 @@ def main():
             streams.append(log)
             env = os.environ.copy()
             if control is not None:
-                env['PULSE_TEST_DATA_DIR'] = str(control)
+                env['KEEL_TEST_DATA_DIR'] = str(control)
             process = subprocess.Popen([str(arg) for arg in command], stdout=log, stderr=subprocess.STDOUT,
                                        env=env, cwd=output)
             children.append(process)

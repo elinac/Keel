@@ -4,7 +4,7 @@
 #include <thread>
 
 int main() {
-    using namespace pulse::app;
+    using namespace keel::app;
     BreadcrumbCache cache;
     bool ok = true;
     const auto check = [&](bool pass, const char* message) {

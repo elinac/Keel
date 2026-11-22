@@ -9,7 +9,7 @@
 #include <cmath>
 #include <mutex>
 
-namespace pulse {
+namespace keel {
 struct SidebarRefreshLoad {
     std::atomic<bool> cancelled{false};
     std::mutex mutex;
@@ -183,4 +183,4 @@ bool SyncDeviceSidebar(AppState& state) {
 void CancelSidebarRefresh(AppState& state) {
     if (state.sidebarRefresh) state.sidebarRefresh->cancelled = true;
 }
-} // namespace pulse
+} // namespace keel

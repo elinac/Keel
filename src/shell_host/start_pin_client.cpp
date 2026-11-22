@@ -5,7 +5,7 @@
 #include <exdisp.h>
 #include <wrl/client.h>
 
-namespace pulse::start_pin {
+namespace keel::start_pin {
 namespace {
 using Microsoft::WRL::ComPtr;
 HRESULT Explorer(IShellDispatch2** output) {
@@ -51,7 +51,7 @@ HRESULT Invoke(const std::wstring& path, bool pin) {
     wchar_t temp[32768]{}; const auto length = GetTempPathW(32768, temp);
     if (!length || length >= 32768) return HRESULT_FROM_WIN32(ERROR_BAD_PATHNAME);
     RequestFile request_file;
-    request_file.path = std::wstring(temp) + nonce + L".pulse-start-pin";
+    request_file.path = std::wstring(temp) + nonce + L".keel-start-pin";
     {
         Handle file(CreateFileW(request_file.path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, security.get(),
                                 CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY, nullptr));
@@ -65,7 +65,7 @@ HRESULT Invoke(const std::wstring& path, bool pin) {
     if (!connected && error != ERROR_IO_PENDING && error != ERROR_PIPE_CONNECTED) return HRESULT_FROM_WIN32(error);
     VARIANT args{}, directory{}, verb{}, show{};
     args.vt = VT_BSTR; args.bstrVal = SysAllocString(nonce);
-    verb.vt = VT_BSTR; verb.bstrVal = SysAllocString(L"PulseStartPin");
+    verb.vt = VT_BSTR; verb.bstrVal = SysAllocString(L"KeelStartPin");
     show.vt = VT_I4; show.lVal = SW_HIDE;
     BSTR file = SysAllocString(request_file.path.c_str());
     hr = explorer->ShellExecute(file, args, directory, verb, show);

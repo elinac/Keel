@@ -10,8 +10,8 @@ size_t allocations=0,allocated_bytes=0;
 void* operator new(size_t n) {if(void* p=std::malloc(n?n:1)){++allocations;allocated_bytes+=n;return p;}throw std::bad_alloc();}
 void operator delete(void* p) noexcept {std::free(p);}
 void operator delete(void* p,size_t) noexcept {std::free(p);}
-using pulse::ui::SearchHighlight;
-using pulse::ui::SearchHighlights;
+using keel::ui::SearchHighlight;
+using keel::ui::SearchHighlights;
 bool Same(const std::vector<SearchHighlight>& a,const std::vector<SearchHighlight>& b){
     if(a.size()!=b.size())return false;
     for(size_t i=0;i<a.size();++i)if(a[i].start!=b[i].start||a[i].length!=b[i].length||a[i].current!=b[i].current)return false;

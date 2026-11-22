@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <string>
 #include <cstdint>
-namespace pulse {
+namespace keel {
 struct AppState;
 struct DriveEjectTask;
 bool StartPreparedDriveEject(AppState& state, const std::wstring& root, uint8_t type);

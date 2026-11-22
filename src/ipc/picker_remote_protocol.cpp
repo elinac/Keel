@@ -3,10 +3,10 @@
 #include <cstring>
 #include <limits>
 
-namespace pulse::ipc::picker::remote {
+namespace keel::ipc::picker::remote {
 namespace {
 bool TextValid(const std::wstring &s) {
-    if (s.size() > PULSE_PICKER_UI_V2_MAX_UNITS)
+    if (s.size() > KEEL_PICKER_UI_V2_MAX_UNITS)
         return false;
     for (size_t i = 0; i < s.size(); ++i) {
         auto c = static_cast<uint16_t>(s[i]);
@@ -86,7 +86,7 @@ struct Reader {
     void operator()(std::wstring &s) {
         uint32_t n = 0;
         (*this)(n);
-        if (!ok || n > PULSE_PICKER_UI_V2_MAX_UNITS || n > (bytes.size() - pos) / 2) {
+        if (!ok || n > KEEL_PICKER_UI_V2_MAX_UNITS || n > (bytes.size() - pos) / 2) {
             ok = false;
             return;
         }
@@ -142,7 +142,7 @@ template <class A> void Fields(A &a, Result &v) {
     Visit(a, v.status, v.flags, v.win32_error, v.terminal_hr, v.filter_index, v.show_id, v.generation, v.path, v.paths);
 }
 bool Valid(const Control &c) {
-    if (c.kind < 1 || c.kind > PULSE_PICKER_UI_V2_CONTROL_SEPARATOR || c.has_parent > 1 || c.has_selected > 1 || c.checked > 1 || (c.state & ~7u) ||
+    if (c.kind < 1 || c.kind > KEEL_PICKER_UI_V2_CONTROL_SEPARATOR || c.has_parent > 1 || c.has_selected > 1 || c.checked > 1 || (c.state & ~7u) ||
         c.items.size() > 32)
         return false;
     for (auto &i : c.items)
@@ -153,7 +153,7 @@ bool Valid(const Control &c) {
 bool Valid(const Config &c) {
     if (c.version != 2 || (c.required_capabilities & ~0x3fu) || (c.appearance & ~1u) || (c.open_options & ~0x7fu) ||
         c.access_policy < 1 || c.access_policy > 3 || (c.save_options & ~0x3fu) || (c.label_flags & ~7u) ||
-        (c.native_options & ~PULSE_PICKER_UI_V2_NATIVE_OPTIONS_MASK) || c.filters.size() > 64 ||
+        (c.native_options & ~KEEL_PICKER_UI_V2_NATIVE_OPTIONS_MASK) || c.filters.size() > 64 ||
         c.controls.size() > 16 || c.places.size() > 64 || c.properties.size() > 16 ||
         (c.filters.empty() ? c.filter_index != 0 : c.filter_index >= c.filters.size()))
         return false;
@@ -183,7 +183,7 @@ bool Valid(const Config &c) {
         for (auto &v : p.values)
             units += v.size();
     }
-    return units <= PULSE_PICKER_UI_V2_MAX_INPUT_UNITS;
+    return units <= KEEL_PICKER_UI_V2_MAX_INPUT_UNITS;
 }
 bool PathsValid(const std::vector<std::wstring> &p) {
     size_t n = 0;
@@ -194,7 +194,7 @@ bool PathsValid(const std::vector<std::wstring> &p) {
             return false;
         n += x.size() + 1;
     }
-    return n <= PULSE_PICKER_UI_V2_MAX_PACKED_UNITS;
+    return n <= KEEL_PICKER_UI_V2_MAX_PACKED_UNITS;
 }
 bool Valid(const Snapshot &s) {
     return !(s.flags & ~7u) && s.filter_index < 64 && PathsValid(s.selection_paths) && PathsValid(s.candidate_paths);
@@ -268,17 +268,17 @@ template <class A> void Payload(A &a, Message &m) {
         break;
     }
 }
-PulsePickerUiV2Text Text(const std::wstring &s) { return {s.data(), static_cast<uint32_t>(s.size())}; }
-bool Read(PulsePickerUiV2Text t, std::wstring &out) {
+KeelPickerUiV2Text Text(const std::wstring &s) { return {s.data(), static_cast<uint32_t>(s.size())}; }
+bool Read(KeelPickerUiV2Text t, std::wstring &out) {
     if (t.units > 32767 || (!t.data && t.units))
         return false;
     out = t.units ? std::wstring(t.data, t.units) : std::wstring{};
     return TextValid(out);
 }
-bool Read(const PulsePickerUiV2Buffer &b, std::wstring &out) {
-    return b.units < b.capacity && Read(PulsePickerUiV2Text{b.data, b.units}, out) || (!b.units && (out.clear(), true));
+bool Read(const KeelPickerUiV2Buffer &b, std::wstring &out) {
+    return b.units < b.capacity && Read(KeelPickerUiV2Text{b.data, b.units}, out) || (!b.units && (out.clear(), true));
 }
-bool Packed(const PulsePickerUiV2Buffer &b, uint32_t count, std::vector<std::wstring> &out) {
+bool Packed(const KeelPickerUiV2Buffer &b, uint32_t count, std::vector<std::wstring> &out) {
     if (count > 1024 || b.units > 524288 || (!b.data && b.units) || b.units >= b.capacity && b.units)
         return false;
     out.clear();
@@ -350,7 +350,7 @@ bool Decode(std::span<const uint8_t> bytes, Message &output) {
         return false;
     }
 }
-bool FromAbi(const PulsePickerUiV2Control &a, Control &out) {
+bool FromAbi(const KeelPickerUiV2Control &a, Control &out) {
     try {
         if (a.size != sizeof(a) || a.reserved[0] || a.reserved[1] || a.item_count > 32 || (!a.items && a.item_count))
             return false;
@@ -382,7 +382,7 @@ bool FromAbi(const PulsePickerUiV2Control &a, Control &out) {
         return false;
     }
 }
-bool FromAbi(const PulsePickerUiV2Config &a, Config &out) {
+bool FromAbi(const KeelPickerUiV2Config &a, Config &out) {
     try {
         if (a.size != sizeof(a) || a.reserved[0] || a.reserved[1] || a.filter_count > 64 || a.control_count > 16 ||
             a.place_count > 64 || a.property_count > 16 || (!a.filters && a.filter_count) ||
@@ -447,7 +447,7 @@ bool FromAbi(const PulsePickerUiV2Config &a, Config &out) {
         return false;
     }
 }
-bool FromAbi(const PulsePickerUiV2Event &a, Event &out) {
+bool FromAbi(const KeelPickerUiV2Event &a, Event &out) {
     try {
         if (a.size != sizeof(a) || a.reserved[0] || a.reserved[1] || a.kind < 1 || a.kind > 14 ||
             a.property_value_count > 16 || (!a.property_values && a.property_value_count))
@@ -474,7 +474,7 @@ bool FromAbi(const PulsePickerUiV2Event &a, Event &out) {
         return false;
     }
 }
-bool FromAbi(const PulsePickerUiV2OverwriteEvent &a, Event &out) {
+bool FromAbi(const KeelPickerUiV2OverwriteEvent &a, Event &out) {
     try {
         if (a.size != sizeof(a) || a.reserved)
             return false;
@@ -490,7 +490,7 @@ bool FromAbi(const PulsePickerUiV2OverwriteEvent &a, Event &out) {
         return false;
     }
 }
-bool FromAbi(const PulsePickerUiV2Snapshot &a, Snapshot &out) {
+bool FromAbi(const KeelPickerUiV2Snapshot &a, Snapshot &out) {
     try {
         if (a.size != sizeof(a) || a.reserved)
             return false;
@@ -510,7 +510,7 @@ bool FromAbi(const PulsePickerUiV2Snapshot &a, Snapshot &out) {
         return false;
     }
 }
-bool FromAbi(const PulsePickerUiV2Result &a, Result &out) {
+bool FromAbi(const KeelPickerUiV2Result &a, Result &out) {
     try {
         if (a.size != sizeof(a))
             return false;
@@ -533,7 +533,7 @@ bool FromAbi(const PulsePickerUiV2Result &a, Result &out) {
 OwnedControl::OwnedControl(const Control &value) : value_(value) {
     auto &c = value_;
     for (auto &x : c.items)
-        items_.push_back({sizeof(PulsePickerUiV2ControlItem), x.id, x.state, 0, Text(x.label)});
+        items_.push_back({sizeof(KeelPickerUiV2ControlItem), x.id, x.state, 0, Text(x.label)});
     abi_.size = sizeof(abi_);
     abi_.kind = c.kind;
     abi_.id = c.id;
@@ -551,19 +551,19 @@ OwnedControl::OwnedControl(const Control &value) : value_(value) {
 OwnedConfig::OwnedConfig(const Config &value) : value_(value) {
     auto &c = value_;
     for (auto &f : c.filters)
-        filters_.push_back({sizeof(PulsePickerUiV2Filter), 0, Text(f.label), Text(f.pattern)});
+        filters_.push_back({sizeof(KeelPickerUiV2Filter), 0, Text(f.label), Text(f.pattern)});
     for (auto &x : c.controls) {
         owned_controls_.push_back(std::make_unique<OwnedControl>(x));
         controls_.push_back(owned_controls_.back()->Get());
     }
     for (auto &p : c.places)
-        places_.push_back({sizeof(PulsePickerUiV2Place), p.location, Text(p.label), Text(p.path)});
+        places_.push_back({sizeof(KeelPickerUiV2Place), p.location, Text(p.label), Text(p.path)});
     values_.resize(c.properties.size());
     for (size_t i = 0; i < c.properties.size(); ++i) {
         auto &p = c.properties[i];
         for (auto &v : p.values)
             values_[i].push_back(Text(v));
-        properties_.push_back({sizeof(PulsePickerUiV2Property), p.index, p.kind, Text(p.label), values_[i].data(),
+        properties_.push_back({sizeof(KeelPickerUiV2Property), p.index, p.kind, Text(p.label), values_[i].data(),
                                static_cast<uint32_t>(values_[i].size())});
     }
     auto &a = abi_;
@@ -619,7 +619,7 @@ OwnedOverwriteEvent::OwnedOverwriteEvent(const Event &value) : value_(value) {
     abi_.target = Text(value_.target);
 }
 namespace {
-bool BuffersValid(const void* structure, size_t size, std::initializer_list<const PulsePickerUiV2Buffer*> buffers) {
+bool BuffersValid(const void* structure, size_t size, std::initializer_list<const KeelPickerUiV2Buffer*> buffers) {
     const auto start = reinterpret_cast<uintptr_t>(structure);
     if (size > UINTPTR_MAX - start) return false;
     std::vector<std::pair<uintptr_t, uintptr_t>> ranges{{start, start + size}};
@@ -635,18 +635,18 @@ bool BuffersValid(const void* structure, size_t size, std::initializer_list<cons
     }
     return true;
 }
-bool Fits(PulsePickerUiV2Buffer &b, const std::wstring &s) {
+bool Fits(KeelPickerUiV2Buffer &b, const std::wstring &s) {
     b.units = static_cast<uint32_t>(s.size());
     return s.empty() ? (!b.capacity || b.data != nullptr) : (b.data && b.capacity > s.size());
 }
-void Copy(PulsePickerUiV2Buffer &b, const std::wstring &s) {
+void Copy(KeelPickerUiV2Buffer &b, const std::wstring &s) {
     if (b.data && b.capacity > s.size()) {
         std::copy(s.begin(), s.end(), b.data);
         b.data[s.size()] = 0;
     }
 }
 } // namespace
-HRESULT CopyToAbi(const Snapshot &s, PulsePickerUiV2Snapshot &a) {
+HRESULT CopyToAbi(const Snapshot &s, KeelPickerUiV2Snapshot &a) {
     try {
         if (a.size != sizeof(a) || a.reserved || !Valid(s) || s.window > UINTPTR_MAX ||
             !BuffersValid(&a, sizeof(a), {&a.folder, &a.filename, &a.selection, &a.candidate, &a.selection_paths, &a.candidate_paths}))
@@ -688,7 +688,7 @@ HRESULT CopyToAbi(const Snapshot &s, PulsePickerUiV2Snapshot &a) {
         return E_OUTOFMEMORY;
     }
 }
-HRESULT CopyToAbi(const Result &r, PulsePickerUiV2Result &a) {
+HRESULT CopyToAbi(const Result &r, KeelPickerUiV2Result &a) {
     try {
         if (a.size != sizeof(a) || !Valid(r) || !BuffersValid(&a, sizeof(a), {&a.path, &a.paths}))
             return E_INVALIDARG;
@@ -717,4 +717,4 @@ HRESULT CopyToAbi(const Result &r, PulsePickerUiV2Result &a) {
         return E_OUTOFMEMORY;
     }
 }
-} // namespace pulse::ipc::picker::remote
+} // namespace keel::ipc::picker::remote

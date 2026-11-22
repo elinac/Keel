@@ -7,7 +7,7 @@
 #include <iostream>
 
 namespace fs = std::filesystem;
-using namespace pulse::extensions::store;
+using namespace keel::extensions::store;
 using namespace package_fixture;
 namespace {
 int passed = 0, failed = 0;
@@ -73,11 +73,11 @@ int wmain() {
         consent = Consent(true); consent.native_execution = false;
         Check(!CommitInstall(native_root, native, review, consent, cancel, output, error) && error == "native_confirmation_required" && !fs::exists(native_root / L"binaries"), "native consent required before writing DLL", error);
         Check(CommitInstall(native_root, native, review, Consent(true), cancel, output, error) && output.enabled && Read(native_root / L"binaries" / (native.Declaration().native->sha256 + ".dll")) == Pe(), "single native DLL published in compatible binaries layout", error);
-        const auto loaded = pulse::extensions::LoadPackageStore(native_root.wstring());
+        const auto loaded = keel::extensions::LoadPackageStore(native_root.wstring());
         Check(loaded && loaded.packages.size() == 1 && loaded.packages[0].id == native.Declaration().id, "production startup loader verifies newly installed enabled native revision", loaded.error);
         const auto multi_root = Root(L"multi");
         Check(ReviewInstall(multi_root, multi, review, error) && CommitInstall(multi_root, multi, review, Consent(true), cancel, output, error), "multi-file revision publishes as one directory", error);
-        const auto multi_loaded = pulse::extensions::LoadPackageStore(multi_root.wstring());
+        const auto multi_loaded = keel::extensions::LoadPackageStore(multi_root.wstring());
         Check(multi_loaded && multi_loaded.packages.size() == 1 && !TemporaryFiles(multi_root), "multi-file native revision passes real startup verifier without temporary residue", multi_loaded.error);
         const auto multi_registry = Read(multi_root / L"registry.json");
         Check(ReviewInstall(multi_root, multi, review, error), "existing multi-file review", error);
@@ -138,11 +138,11 @@ int wmain() {
         }) && write_denied, "verified payload stays write-locked through registry commit", error);
         Key other_key; const auto other_package = Package(other_key, 0);
         const auto publisher_bound = Root(L"publisher-bound-review");
-        pulse::json::Value policy, other_policy;
-        if (!pulse::json::Parse(Policy(key.publisher), policy) || !pulse::json::Parse(Policy(other_key.publisher), other_policy))
+        keel::json::Value policy, other_policy;
+        if (!keel::json::Parse(Policy(key.publisher), policy) || !keel::json::Parse(Policy(other_key.publisher), other_policy))
             throw std::runtime_error("policy fixture parse failed");
         auto pins = *policy.find("publishers"); pins.push(other_policy.find("publishers")->at(0)); policy.set("publishers", pins);
-        Write(publisher_bound / L"signature-policy.json", pulse::json::Serialize(policy));
+        Write(publisher_bound / L"signature-policy.json", keel::json::Serialize(policy));
         Check(first.Revision() == other_package.Revision() && ReviewInstall(publisher_bound, first, review, error) && review.publisher_id == key.publisher.id,
             "review binds publisher even for byte-identical manifests signed by different trusted keys", error);
         Check(!CommitInstall(publisher_bound, other_package, review, Consent(), cancel, output, error) && error == "install_review_stale" &&
@@ -162,7 +162,7 @@ int wmain() {
         };
         const bool retried = testing::CommitInstallWithHooks(transient, multi, review, Consent(true), cancel, output, error, hooks);
         if (child != INVALID_HANDLE_VALUE) { CloseHandle(child); child = INVALID_HANDLE_VALUE; }
-        Check(retried && retries >= 1 && pulse::extensions::LoadPackageStore(transient.wstring()),
+        Check(retried && retries >= 1 && keel::extensions::LoadPackageStore(transient.wstring()),
             "temporarily open descendant causes real rename failure then successful bounded retry", error);
         const auto retry_cancelled = Root(L"cancel-during-rename-retry");
         Check(ReviewInstall(retry_cancelled, multi, review, error), "prepare cancellation during directory publication retry", error);

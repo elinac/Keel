@@ -6,7 +6,7 @@
 #include "ai_agent_internal.h"
 #include "dup_finder.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 // How long the call waits for a compare before answering with what it has
@@ -23,7 +23,7 @@ bool DupStepAsk(AppState& s, std::shared_ptr<CtlRun> run, const json::Value& arg
     };
     if (!run->mcp) {
         // The assistant has its own flow (E) with the funnel and group cards.
-        st->error = "file.find_duplicates is for AI apps; in Pulse use find_duplicates (its cards keep the user in charge)";
+        st->error = "file.find_duplicates is for AI apps; in Keel use find_duplicates (its cards keep the user in charge)";
         st->why = Text(I::AiActWhyLater);
         answer();
         return false;
@@ -73,4 +73,4 @@ bool DupStepAsk(AppState& s, std::shared_ptr<CtlRun> run, const json::Value& arg
 }
 
 }  // namespace ai_agent
-}  // namespace pulse
+}  // namespace keel

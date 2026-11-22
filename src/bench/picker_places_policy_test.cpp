@@ -3,8 +3,8 @@
 #include <cstdio>
 
 int main() {
-    using namespace pulse::ui;
-    namespace places = pulse::picker_places;
+    using namespace keel::ui;
+    namespace places = keel::picker_places;
     int failures = 0;
     auto check = [&](bool okay, const char* label) {
         std::printf("[%s] %s\n", okay ? "PASS" : "FAIL", label);

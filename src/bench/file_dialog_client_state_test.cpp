@@ -1,8 +1,8 @@
 #include "../shell_bridge/file_dialog_client_state.h"
 #include <cstdio>
-using pulse::shell_bridge::FileDialogClientState;
+using keel::shell_bridge::FileDialogClientState;
 int wmain() {
-    const std::wstring root = L"Software\\Pulse\\Tests\\FileDialogClientState-" +
+    const std::wstring root = L"Software\\Keel\\Tests\\FileDialogClientState-" +
         std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
     struct Cleanup {
         std::wstring root;

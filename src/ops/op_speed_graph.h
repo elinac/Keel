@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <deque>
 
-namespace pulse::ops {
+namespace keel::ops {
 
 // The progress card's speed history (speed graph).
 // OpsManager records it in the background for the running task, so a card
@@ -70,4 +70,4 @@ struct OpSpeedGraph {
     }
 };
 
-} // namespace pulse::ops
+} // namespace keel::ops

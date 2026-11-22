@@ -6,7 +6,7 @@
 #include <chrono>
 #include <algorithm>
 
-namespace pulse::ops {
+namespace keel::ops {
 struct OpsManagerAuditAccess {
     static void Seed(OpsManager& manager, const OpRequest& request, const std::vector<OpFailure>& failures) {
         manager.running_ = true; // No worker: inspect real retry admission without executing synthetic paths.
@@ -28,7 +28,7 @@ struct OpsManagerAuditAccess {
 };
 }
 namespace {
-using namespace pulse::ops;
+using namespace keel::ops;
 int failed = 0;
 void Check(bool value, const char* text) { printf("[%s] %s\n", value ? "PASS" : "FAIL", text); if (!value) ++failed; }
 size_t SourceBytes(const OpRequest& request) {

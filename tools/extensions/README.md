@@ -1,15 +1,15 @@
-# Pulse extension development CLI
+# Keel extension development CLI
 
 Executable extensions use the [C++ native SDK](../../sdk/native/README.md). This CLI manages package manifests, installation and declarative UI metadata; its TypeScript files are contract declarations only. Start with the [native author quickstart](../../docs/extensions-sdk-quickstart.md).
 
 Python 3.8 or newer; standard library only. Global options precede the command:
 
 ```text
-python pulse_ext.py --pulse ABS_EXE --json test ABS_MANIFEST
-python pulse_ext.py --pulse ABS_EXE --json pack ABS_MANIFEST --output NEW_ARCHIVE
-python pulse_ext.py --pulse ABS_EXE --json verify ARCHIVE
-python pulse_ext.py --pulse ABS_EXE --json doctor
-python pulse_ext.py --pulse ABS_EXE --json dev ABS_MANIFEST --profile NEW_DIRECTORY
+python keel_ext.py --keel ABS_EXE --json test ABS_MANIFEST
+python keel_ext.py --keel ABS_EXE --json pack ABS_MANIFEST --output NEW_ARCHIVE
+python keel_ext.py --keel ABS_EXE --json verify ARCHIVE
+python keel_ext.py --keel ABS_EXE --json doctor
+python keel_ext.py --keel ABS_EXE --json dev ABS_MANIFEST --profile NEW_DIRECTORY
 ```
 
 `test` validates the original file and the exact in-memory snapshot using the real host, then compares command capabilities, view modes, panel bindings, explicit layout/density/placement and toolbar contributions against host discovery. Sidebar placement additionally requires `sidebarPanels`. It does not click buttons or execute commands; `functionalExecutionTested` is always false.
@@ -51,7 +51,7 @@ For declarations, `pack` produces a version 1 ZIP containing exactly two entries
 
 ```json
 {
-  "format": "pulse-extension-local",
+  "format": "keel-extension-local",
   "formatVersion": 1,
   "apiVersion": 1,
   "id": "example.package",
@@ -72,30 +72,30 @@ Publication uses an atomic hard-link creation from a completed temporary file in
 ## Explicit local package stores
 
 ```text
-python pulse_ext.py install PACKAGE.zip --store ABS_DIRECTORY
-python pulse_ext.py list --store ABS_DIRECTORY
-python pulse_ext.py enable PACKAGE_ID --store ABS_DIRECTORY
-python pulse_ext.py disable PACKAGE_ID --store ABS_DIRECTORY
-python pulse_ext.py rollback PACKAGE_ID --store ABS_DIRECTORY
-python pulse_ext.py uninstall PACKAGE_ID --store ABS_DIRECTORY
-python pulse_ext.py run --store ABS_DIRECTORY [--profile NEW_DIRECTORY]
+python keel_ext.py install PACKAGE.zip --store ABS_DIRECTORY
+python keel_ext.py list --store ABS_DIRECTORY
+python keel_ext.py enable PACKAGE_ID --store ABS_DIRECTORY
+python keel_ext.py disable PACKAGE_ID --store ABS_DIRECTORY
+python keel_ext.py rollback PACKAGE_ID --store ABS_DIRECTORY
+python keel_ext.py uninstall PACKAGE_ID --store ABS_DIRECTORY
+python keel_ext.py run --store ABS_DIRECTORY [--profile NEW_DIRECTORY]
 ```
 
-Store commands use `%LOCALAPPDATA%/Pulse/extensions` by default; `--store` selects an explicit absolute local directory. `install` may create its directory. Other commands require it to exist. A registry contains at most 32 packages and occupies at most 64 KiB. It has format version 1 and entries containing `id`, `name`, `enabled`, `activeRevision` and optionally `previousRevision`. Revisions are SHA-256 names under `versions`, never package IDs used as paths.
+Store commands use `%LOCALAPPDATA%/Keel/extensions` by default; `--store` selects an explicit absolute local directory. `install` may create its directory. Other commands require it to exist. A registry contains at most 32 packages and occupies at most 64 KiB. It has format version 1 and entries containing `id`, `name`, `enabled`, `activeRevision` and optionally `previousRevision`. Revisions are SHA-256 names under `versions`, never package IDs used as paths.
 
-Native packages add a closed `native` object with `version: 1`, `architecture: "windows-x64"`, a single `library` filename and its lowercase `sha256`; Windows reserved device names, including dotted variants, are rejected. Generate it with `native-manifest TEMPLATE --library DLL --output MANIFEST`; the new manifest must be beside the DLL and generation does not execute code. Distribute with `pack MANIFEST --output PACKAGE.pulse-ext`, inspect with `verify PACKAGE.pulse-ext`, then `install PACKAGE.pulse-ext --allow-native` and separately `enable ID --allow-native`. Direct manifest installation remains available. Native upgrades and `rollback ID --allow-native` require renewed explicit consent to trusted in-process code. Native binaries are verified bounded x64 PE snapshots stored at `binaries/<sha256>.dll`; extra bundled DLLs are unsupported. Restart Pulse after updates or rollback. The native SDK includes the full author workflow in `docs/native-packages.md`; manifest/runtime discovery never grants execution authority.
+Native packages add a closed `native` object with `version: 1`, `architecture: "windows-x64"`, a single `library` filename and its lowercase `sha256`; Windows reserved device names, including dotted variants, are rejected. Generate it with `native-manifest TEMPLATE --library DLL --output MANIFEST`; the new manifest must be beside the DLL and generation does not execute code. Distribute with `pack MANIFEST --output PACKAGE.pulse-ext`, inspect with `verify PACKAGE.pulse-ext`, then `install PACKAGE.pulse-ext --allow-native` and separately `enable ID --allow-native`. Direct manifest installation remains available. Native upgrades and `rollback ID --allow-native` require renewed explicit consent to trusted in-process code. Native binaries are verified bounded x64 PE snapshots stored at `binaries/<sha256>.dll`; extra bundled DLLs are unsupported. Restart Keel after updates or rollback. The native SDK includes the full author workflow in `docs/native-packages.md`; manifest/runtime discovery never grants execution authority.
 
 New installations are disabled. Reinstalling the same content is a no-op. Upgrades preserve the enabled state and retain the preceding revision; adding a command capability or resource permission requires `--accept-capabilities`. This acknowledges a declaration change and grants no additional filesystem permissions. Rollback swaps the active and previous revisions. Disable and uninstall remain available when version content is damaged; rollback requires an intact previous revision. Uninstall removes only the registry reference and retains immutable version files.
 
 Mutations hold an operating-system lock on `.registry.lock`; registry publication is atomic, and immutable content is published without replacement. A failed update preserves the old registry. Lock contention produces `store_busy`; closing the handle or process termination releases the lock automatically. The lock file remains in place and must not be removed while operations may be running. Symbolic links and Windows reparse points at managed paths and store ancestors are rejected, as are mapped network drives; these checks are not a sandbox against a malicious local filesystem actor. Enable and rollback validate the target revision with the real host before changing the registry.
 
-`run` requires host discovery to advertise `installedDeclarativePackages`, validates each enabled revision with the real host, then starts an independent application instance. It returns immediately with a process ID, a `processLog` path and `loadVerified: false`; launch success does not prove that the window loaded every package. Standard output and errors are retained in `extension-store-process.log` under the new profile when provided, or a unique `pulse-extension-run-*.log` in the system temporary directory otherwise. `--profile` requires a new directory and isolates application preferences; without it the launched app uses its normal preferences. Enabling/disabling a package in this registry takes effect on the next launch. Package controls in an already running window affect only that process.
+`run` requires host discovery to advertise `installedDeclarativePackages`, validates each enabled revision with the real host, then starts an independent application instance. It returns immediately with a process ID, a `processLog` path and `loadVerified: false`; launch success does not prove that the window loaded every package. Standard output and errors are retained in `extension-store-process.log` under the new profile when provided, or a unique `keel-extension-run-*.log` in the system temporary directory otherwise. `--profile` requires a new directory and isolates application preferences; without it the launched app uses its normal preferences. Enabling/disabling a package in this registry takes effect on the next launch. Package controls in an already running window affect only that process.
 
 Store errors such as `invalid_store`, `store_busy`, `store_full`, `package_not_found`, `no_previous_revision` and `capability_confirmation_required` exit with code 2. Host compatibility or launch failures exit with code 3. Archive hashes alone provide integrity, not publisher trust. Optional detached signatures and a pinned store signature policy are separate checks; they never grant execution authority.
 
 ## Isolated interactive development
 
-`dev PATH --profile NEW_DIRECTORY` validates the manifest and requires the host to advertise `isolatedDevReload`. It creates a fresh profile and launches an interactive test instance with `PULSE_TEST_DATA_DIR` directed there. Inherited `PULSE_*` switches are removed. Existing profiles are rejected.
+`dev PATH --profile NEW_DIRECTORY` validates the manifest and requires the host to advertise `isolatedDevReload`. It creates a fresh profile and launches an interactive test instance with `KEEL_TEST_DATA_DIR` directed there. Inherited `KEEL_*` switches are removed. Existing profiles are rejected.
 
 The CLI waits for this child process. Ctrl+C stops only that process; the new profile and diagnostics are retained. `extension-dev-process.log` contains process output; `extension-dev-status.json` is the native reload diagnostic. Machine-readable output is printed once when the child exits. The CLI reports process termination, not a verified successful reload; inspect the native diagnostic for reload status.
 
@@ -122,14 +122,14 @@ Executable extensions use the C++ native SDK. The removed `runtime` declaration,
 
 ## Maintainer SDK delivery
 
-This bundle is a declarative metadata reference and static preview toolkit. Native plugin authors use the C++ SDK delivery described in the quickstart. From the source checkout, build `pulse_extension_preview` and run:
+This bundle is a declarative metadata reference and static preview toolkit. Native plugin authors use the C++ SDK delivery described in the quickstart. From the source checkout, build `keel_extension_preview` and run:
 
 ```text
-python tools/extensions/bundle_sdk.py --pulse build-extensions/pulse.exe --preview-host build-extensions/Pulse.ExtensionPreview.exe --output NEW_DIRECTORY
-python tools/extensions/live_sdk_check.py --bundle NEW_DIRECTORY/Pulse-Extension-SDK-v1-preview.zip --pulse build-extensions/pulse.exe --output NEW_ACCEPTANCE_DIRECTORY
+python tools/extensions/bundle_sdk.py --keel build-extensions/keel.exe --preview-host build-extensions/Keel.ExtensionPreview.exe --output NEW_DIRECTORY
+python tools/extensions/live_sdk_check.py --bundle NEW_DIRECTORY/Keel-Extension-SDK-v1-preview.zip --keel build-extensions/keel.exe --output NEW_ACCEPTANCE_DIRECTORY
 ```
 
-The builder checks generated contracts, exact host discovery and all catalog template snapshots before publishing a deterministic ZIP without replacing existing output. It includes the Python CLI, schemas/types, offline documentation, examples, x64 previewer, its LumaText dependency and notices. The Pulse application is supplied separately. The release inventory records content hashes and the tested host hash; it is not a signature. Repository-only source references in bundled documentation are rendered as plain references, while public documentation links must resolve within the SDK.
+The builder checks generated contracts, exact host discovery and all catalog template snapshots before publishing a deterministic ZIP without replacing existing output. It includes the Python CLI, schemas/types, offline documentation, examples, x64 previewer, its LumaText dependency and notices. The Keel application is supplied separately. The release inventory records content hashes and the tested host hash; it is not a signature. Repository-only source references in bundled documentation are rendered as plain references, while public documentation links must resolve within the SDK.
 
 The delivery harness verifies the ZIP inventory before extraction, then runs the extracted CLI and native previewer with isolated data. It covers authoring, six preview images, package upgrades/rollback and actual installed-package UI commands with internal screenshots. `live_store_run_check.py --sdk-root EXTRACTED_DIRECTORY` additionally exercises the extracted CLI's `run` command and closes only its own process. These maintainer build/acceptance scripts are not required by, or shipped inside, the author SDK.
 

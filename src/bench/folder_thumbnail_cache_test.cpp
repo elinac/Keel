@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct FolderThumbnailCacheTestAccess {
 #include "folder_thumbnail_revisit_live.inc"
     static int Live(const wchar_t* folder) {
@@ -536,9 +536,9 @@ struct FolderThumbnailCacheTestAccess {
 int wmain(int argc, wchar_t** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc == 4 && std::wstring_view(argv[1]) == L"--live-scroll")
-        return pulse::ui::FolderThumbnailCacheTestAccess::LiveScroll(argv[2], argv[3]);
+        return keel::ui::FolderThumbnailCacheTestAccess::LiveScroll(argv[2], argv[3]);
     if (argc == 3 && std::wstring_view(argv[1]) == L"--live")
-        return pulse::ui::FolderThumbnailCacheTestAccess::Live(argv[2]);
-    return pulse::ui::FolderThumbnailCacheTestAccess::Run(
+        return keel::ui::FolderThumbnailCacheTestAccess::Live(argv[2]);
+    return keel::ui::FolderThumbnailCacheTestAccess::Run(
         argc == 2 && std::wstring_view(argv[1]) == L"--revisit");
 }

@@ -3,14 +3,14 @@
 #include "setup_service.h"
 #include <cstring>
 #include <vector>
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 constexpr const wchar_t *keys[] = {L"Software\\Classes\\CLSID\\{B3C9ED45-7A51-48A2-9DF1-D46BA187A312}\\InprocServer32",
                                    L"Software\\Classes\\CLSID\\{B3C9ED45-7A51-48A2-9DF1-D46BA187A312}\\InprocServer32",
-                                   L"Software\\Classes\\.pulse-start-pin",
-                                   L"Software\\Classes\\Pulse.StartPin.Request\\shell\\PulseStartPin",
-                                   L"Software\\Classes\\Pulse.StartPin.Request\\shell\\PulseStartPin\\command",
-                                   L"Software\\Classes\\Pulse.StartPin.Request\\shell\\PulseStartPin\\command"};
+                                   L"Software\\Classes\\.keel-start-pin",
+                                   L"Software\\Classes\\Keel.StartPin.Request\\shell\\KeelStartPin",
+                                   L"Software\\Classes\\Keel.StartPin.Request\\shell\\KeelStartPin\\command",
+                                   L"Software\\Classes\\Keel.StartPin.Request\\shell\\KeelStartPin\\command"};
 constexpr const wchar_t *names[] = {L"", L"ThreadingModel", L"", L"", L"", L"DelegateExecute"};
 struct ServiceHandle {
     SC_HANDLE h;
@@ -41,7 +41,7 @@ bool RuntimeRegistrationTransaction::Prepare(std::wstring &error) {
         std::string captured;
         if (!api_.capture(captured, error))
             return false;
-        HANDLE file = CreateFileW((app_ + L"\\.pulse-setup\\runtime-registration").c_str(), GENERIC_WRITE, 0, nullptr,
+        HANDLE file = CreateFileW((app_ + L"\\.keel-setup\\runtime-registration").c_str(), GENERIC_WRITE, 0, nullptr,
                                   CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file == INVALID_HANDLE_VALUE)
             return Fail(error, GetLastError());
@@ -102,7 +102,7 @@ bool RuntimeRegistrationTransaction::Prepare(std::wstring &error) {
         Put(data, static_cast<DWORD>(bytes.size()));
         data.append(reinterpret_cast<const char *>(bytes.data()), bytes.size());
     }
-    HANDLE file = CreateFileW((app_ + L"\\.pulse-setup\\runtime-registration").c_str(), GENERIC_WRITE, 0, nullptr,
+    HANDLE file = CreateFileW((app_ + L"\\.keel-setup\\runtime-registration").c_str(), GENERIC_WRITE, 0, nullptr,
                               CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE)
         return Fail(error, GetLastError());
@@ -116,7 +116,7 @@ bool RuntimeRegistrationTransaction::Prepare(std::wstring &error) {
 bool RuntimeRegistrationTransaction::Recover(std::wstring &error) {
     if (!real_)
         return true;
-    const auto path = app_ + L"\\.pulse-setup\\runtime-registration";
+    const auto path = app_ + L"\\.keel-setup\\runtime-registration";
     if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
         return GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND ||
                Fail(error, GetLastError());
@@ -206,4 +206,4 @@ bool RuntimeRegistrationTransaction::Recover(std::wstring &error) {
     }
     return true;
 }
-} // namespace pulse::setup
+} // namespace keel::setup

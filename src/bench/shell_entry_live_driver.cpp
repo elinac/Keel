@@ -28,20 +28,20 @@ int wmain(int argc, wchar_t** argv) {
     wchar_t self[32768]{};
     if (!GetModuleFileNameW(nullptr, self, ARRAYSIZE(self))) return 2;
     const std::filesystem::path location(self);
-    if (location.filename() == L"pulse_coverage_relay.exe") {
+    if (location.filename() == L"keel_coverage_relay.exe") {
         const auto run = std::filesystem::canonical(location.parent_path());
         if (!run.filename().wstring().starts_with(L"shell-entry-live-") ||
             run.parent_path().filename() != L"bench_data") return 2;
         wchar_t target[32768]{};
-        GetPrivateProfileStringW(L"relay", L"pulse", L"", target, ARRAYSIZE(target),
+        GetPrivateProfileStringW(L"relay", L"keel", L"", target, ARRAYSIZE(target),
             (run / L"relay.ini").c_str());
         std::error_code error;
         const auto executable = std::filesystem::canonical(target, error);
-        if (error || executable.filename() != L"pulse.exe" ||
+        if (error || executable.filename() != L"keel.exe" ||
             executable.parent_path().parent_path() != run.parent_path().parent_path()) return 2;
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", run.c_str());
-        SetEnvironmentVariableW(L"PULSE_TEST_LIVE_SHELL_ENTRY", L"1");
-        SetEnvironmentVariableW(L"PULSE_TEST_WIN_E_HOTKEY", L"1");
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", run.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_LIVE_SHELL_ENTRY", L"1");
+        SetEnvironmentVariableW(L"KEEL_TEST_WIN_E_HOTKEY", L"1");
         auto command = Quote(executable.c_str());
         for (int i = 1; i < argc; ++i) command += L" " + Quote(argv[i]);
         STARTUPINFOW startup{}; startup.cb = sizeof(startup);
@@ -101,7 +101,7 @@ int wmain(int argc, wchar_t** argv) {
         return started ? 0 : 1;
     }
     if (argc == 5 && wcscmp(argv[1], L"apply") == 0) {
-        using pulse::app::ShellIntegrationKind;
+        using keel::app::ShellIntegrationKind;
         ShellIntegrationKind kind;
         const std::wstring name = argv[2];
         if (name == L"folders") kind = ShellIntegrationKind::Folders;
@@ -109,9 +109,9 @@ int wmain(int argc, wchar_t** argv) {
         else if (name == L"pc") kind = ShellIntegrationKind::ThisPc;
         else if (name == L"recycle") kind = ShellIntegrationKind::RecycleBin;
         else return 2;
-        const bool success = pulse::app::ApplyShellIntegration(kind, argv[4], wcscmp(argv[3], L"on") == 0);
+        const bool success = keel::app::ApplyShellIntegration(kind, argv[4], wcscmp(argv[3], L"on") == 0);
         SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST | SHCNF_FLUSH, nullptr, nullptr);
-        const auto failure = pulse::app::LastShellIntegrationFailure();
+        const auto failure = keel::app::LastShellIntegrationFailure();
         std::wprintf(L"APPLY\t%s\t%s\t%d\terror=%ld\t%s\n", argv[2], argv[3], success,
             failure.status, failure.key.c_str());
         return success ? 0 : 1;

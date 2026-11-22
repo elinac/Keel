@@ -12,7 +12,7 @@
 #include "../common/current_user_security.h"
 
 namespace {
-namespace hp = pulse::app::hot_entry_probe;
+namespace hp = keel::app::hot_entry_probe;
 struct Handle { HANDLE value = nullptr; ~Handle() { if (value && value != INVALID_HANDLE_VALUE) CloseHandle(value); } };
 struct View { hp::Shared* value = nullptr; ~View() { if (value) UnmapViewOfFile(value); } };
 struct Child { Handle process; DWORD pid = 0; };
@@ -45,11 +45,11 @@ std::vector<wchar_t> Environment(const std::wstring& fixture, const std::wstring
     auto inherited = GetEnvironmentStringsW();
     if (!inherited) return {};
     for (const wchar_t* p = inherited; *p; p += wcslen(p) + 1)
-        if (_wcsnicmp(p, L"PULSE_TEST_", 11) != 0) entries.emplace_back(p);
+        if (_wcsnicmp(p, L"KEEL_TEST_", 11) != 0) entries.emplace_back(p);
     FreeEnvironmentStringsW(inherited);
-    entries.push_back(L"PULSE_TEST_DATA_DIR=" + fixture);
-    entries.push_back(L"PULSE_TEST_HOT_ENTRY=" + nonce);
-    entries.push_back(L"PULSE_TEST_HOT_SLOT=" + (slot < 0 ? std::wstring(L"primary") : std::to_wstring(slot)));
+    entries.push_back(L"KEEL_TEST_DATA_DIR=" + fixture);
+    entries.push_back(L"KEEL_TEST_HOT_ENTRY=" + nonce);
+    entries.push_back(L"KEEL_TEST_HOT_SLOT=" + (slot < 0 ? std::wstring(L"primary") : std::to_wstring(slot)));
     std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) {
         return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_LESS_THAN;
     });
@@ -85,7 +85,7 @@ int wmain(int argc, wchar_t** argv) {
     const DWORD size = GetModuleFileNameW(nullptr, executable, ARRAYSIZE(executable));
     if (!size || size >= ARRAYSIZE(executable) || argc != 2) return 2;
     const auto build = std::filesystem::path(executable).parent_path();
-    if (!std::filesystem::path(argv[1]).is_absolute() || !Same(Canonical(argv[1]), Canonical(build / L"pulse.exe"))) return 2;
+    if (!std::filesystem::path(argv[1]).is_absolute() || !Same(Canonical(argv[1]), Canonical(build / L"keel.exe"))) return 2;
     const auto bench = build.parent_path() / L"bench_data";
     if (!CreateDirectoryW(bench.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return 2;
     GUID guid{}; wchar_t nonce[40]{};
@@ -101,12 +101,12 @@ int wmain(int argc, wchar_t** argv) {
     Handle other_guard{CreateFileW(other.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE,
         nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr)};
     if (folder_guard.value == INVALID_HANDLE_VALUE || other_guard.value == INVALID_HANDLE_VALUE) return 2;
-    pulse::app::entry_probe::Contract contract;
-    if (wcscpy_s(contract.nonce, nonce) || wcscpy_s(contract.pulse_path, argv[1]) || wcscpy_s(contract.target_path, folder.c_str()) ||
-        !Write(fixture / pulse::app::entry_probe::kContractFile, &contract, sizeof(contract))) return 2;
-    constexpr char prefs[] = "{\"external_open\":1,\"open_win_e\":1,\"open_pulse_icon\":0,\"open_this_pc\":0,\"new_window_shows\":1,\"auto_check_updates\":false}";
+    keel::app::entry_probe::Contract contract;
+    if (wcscpy_s(contract.nonce, nonce) || wcscpy_s(contract.keel_path, argv[1]) || wcscpy_s(contract.target_path, folder.c_str()) ||
+        !Write(fixture / keel::app::entry_probe::kContractFile, &contract, sizeof(contract))) return 2;
+    constexpr char prefs[] = "{\"external_open\":1,\"open_win_e\":1,\"open_keel_icon\":0,\"open_this_pc\":0,\"new_window_shows\":1,\"auto_check_updates\":false}";
     if (!Write(fixture / L"app.json", prefs, static_cast<DWORD>(sizeof(prefs) - 1))) return 2;
-    pulse::CurrentUserSecurityAttributes security;
+    keel::CurrentUserSecurityAttributes security;
     if (!security) return 2;
     SetLastError(ERROR_SUCCESS);
     Handle mapping{CreateFileMappingW(INVALID_HANDLE_VALUE, security.get(), PAGE_READWRITE, 0, sizeof(hp::Shared), hp::MappingName(nonce).c_str())};

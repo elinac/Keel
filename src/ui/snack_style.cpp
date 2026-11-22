@@ -7,7 +7,7 @@
 
 #include "window_material.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 // CLSID_D2D1Shadow (d2d1.lib does not export effect CLSIDs; same as the menus).
 constexpr GUID kShadowClsid = {0xC67EA361, 0x1863, 0x4e69, {0x89, 0xdb, 0x69, 0x5d, 0x3e, 0x9a, 0x5b, 0x6b}};
@@ -83,4 +83,4 @@ void DrawSnackPlate(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect, float radiu
     dc->DrawRoundedRectangle(edge, brush.get(), 1.0f);
     if (fading) dc->PopLayer();
 }
-}  // namespace pulse::ui
+}  // namespace keel::ui

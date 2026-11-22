@@ -6,9 +6,9 @@
 #include <chrono>
 #include <memory>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 // Shared UI/worker gate. Invalid versions/SDK values return false; no I/O or throws.
-// Host is canonical three-part numeric; catalog minPulse permits zero padding.
+// Host is canonical three-part numeric; catalog minKeel permits zero padding.
 bool IsReleaseCompatible(const Release& release, std::string_view host_version, int sdk_preview);
 
 enum class InstallServicePhase {
@@ -58,7 +58,7 @@ public:
     // Non-joining/idempotent. Cancels active and pending work; advances generation.
     void Stop();
 
-#ifdef PULSE_EXTENSION_INSTALL_SERVICE_TESTING
+#ifdef KEEL_EXTENSION_INSTALL_SERVICE_TESTING
     struct Operations {
         std::function<bool(const Catalog&, std::string_view, std::string_view,
             const std::atomic<bool>&, PackageDownload&, std::string&)> download;
@@ -82,4 +82,4 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

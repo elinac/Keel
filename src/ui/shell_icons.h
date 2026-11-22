@@ -17,7 +17,7 @@
 #include <deque>
 #include <optional>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class ShellIconCache {
 public:
@@ -134,4 +134,4 @@ private:
     std::atomic<bool> running_{false};
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

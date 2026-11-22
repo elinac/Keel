@@ -5,7 +5,7 @@
 
 #include <cstdio>
 
-using namespace pulse;
+using namespace keel;
 
 namespace {
 
@@ -70,13 +70,13 @@ void TestDeletedKeepers() {
 }
 
 void TestCleanupGuard() {
-    namespace fs = std::filesystem;
-    const fs::path root = fs::absolute(fs::path(__FILE__).parent_path().parent_path().parent_path() /
+    namespace stdfs = std::filesystem;
+    const stdfs::path root = stdfs::absolute(stdfs::path(__FILE__).parent_path().parent_path().parent_path() /
         L"bench_data" / (L"duplicate-guard-" + std::to_wstring(GetCurrentProcessId()) +
                          L"-" + std::to_wstring(GetTickCount64())));
     std::error_code error;
-    fs::create_directories(root.parent_path(), error);
-    const bool created = fs::create_directory(root, error);
+    stdfs::create_directories(root.parent_path(), error);
+    const bool created = stdfs::create_directory(root, error);
     Check(created, L"guard fixture is an isolated new directory");
     if (!created) return;
     const auto kept = (root / L"keeper.bin").wstring();

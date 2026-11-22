@@ -16,7 +16,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class OpenWithIconCache {
 public:
@@ -87,4 +87,4 @@ private:
     std::atomic<bool> running_{false};
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

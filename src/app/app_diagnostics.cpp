@@ -10,15 +10,15 @@
 #include "../index/index_config.h"
 #include <windows.h>
 
-namespace pulse {
+namespace keel {
 bool ExportAppDiagnostics(const std::wstring& destination, bool include_service, bool include_dumps, std::wstring& error) {
     diagnostics::runtime::Event("diagnostics_export_start", {{"service", include_service}, {"dumps", include_dumps}});
     try {
-        const bool environment_saved = WriteFramePerfEnvironment(app::GetPulseDataDir() +
+        const bool environment_saved = WriteFramePerfEnvironment(app::GetKeelDataDir() +
             L"\\Diagnostics\\Perf\\perf-environment-" + std::to_wstring(GetCurrentProcessId()) + L".json");
         diagnostics::runtime::Event("frame_environment_status", {{"saved", environment_saved}});
         diagnostics::ExportOptions options;
-        options.source_root = app::GetPulseDataDir();
+        options.source_root = app::GetKeelDataDir();
         options.include_dumps = include_dumps;
         options.support_report = options.collect_environment = true;
         options.configuration_file = index::MachineConfigPath();

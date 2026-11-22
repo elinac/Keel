@@ -5,7 +5,7 @@
 #include <vector>
 #include <algorithm>
 
-namespace pulse::diagnostics {
+namespace keel::diagnostics {
 namespace {
 namespace fs = std::filesystem;
 void Put(std::ostream& s, uint32_t n, unsigned bytes) {

@@ -7,7 +7,7 @@
 #include <functional>
 #include <string>
 #include <vector>
-namespace pulse::ops {
+namespace keel::ops {
 struct VerificationStamp {
     DWORD volume = 0, index_high = 0, index_low = 0;
     uint64_t bytes = 0;

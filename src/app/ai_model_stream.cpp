@@ -10,7 +10,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 struct ModelStream::Shared {
     std::mutex mu;
@@ -169,10 +169,10 @@ void Run(std::shared_ptr<ModelStream::Shared> sh, ModelEndpoint endpoint, std::s
         Push(*sh, Failure(0, ERROR_INVALID_PARAMETER, "bad_url", "The service address is not a valid URL."));
         return;
     }
-    Handle session(WinHttpOpen(L"Pulse", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+    Handle session(WinHttpOpen(L"Keel", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session.value)   // Windows before 8.1: no automatic proxy
-        session.value = WinHttpOpen(L"Pulse", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+        session.value = WinHttpOpen(L"Keel", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                                     WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session.value) {
         Push(*sh, Failure(0, GetLastError(), "network", {}));
@@ -331,10 +331,10 @@ ModelProbe ProbeModelService(ModelEndpoint endpoint) {
         probe.error_type = "bad_url";
         return probe;
     }
-    Handle session(WinHttpOpen(L"Pulse", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+    Handle session(WinHttpOpen(L"Keel", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session.value)
-        session.value = WinHttpOpen(L"Pulse", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+        session.value = WinHttpOpen(L"Keel", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                                     WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session.value) {
         probe.win32_error = GetLastError();
@@ -404,4 +404,4 @@ std::wstring ModelHost(const std::wstring& base_url) {
     return Crack(base_url, url) ? url.host : base_url;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

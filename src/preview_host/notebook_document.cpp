@@ -10,7 +10,7 @@
 #include "markdown_document.h"
 #include "table_document.h"
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 constexpr size_t kMaxNotebookBytes = 48u * 1024u * 1024u;  // outputs carry base64 pictures
@@ -356,7 +356,7 @@ bool MakeNotebookDocument(const std::wstring& path, std::wstring& payload, uint3
     if (source_cost + 4096 >= ipc::kPreviewMaxArchiveChars) return false;
     const size_t limit = ipc::kPreviewMaxArchiveChars - source_cost - 64;
 
-    std::wstring out = L"PULSEMD\t1\nG\t" + std::to_wstring(kGutter) + L"\nI\t";
+    std::wstring out = L"KEELMD\t1\nG\t" + std::to_wstring(kGutter) + L"\nI\t";
     AppendField(out, kernel);
     out += L'\t' + std::to_wstring(cells->items.size()) + L'\n';
 
@@ -389,4 +389,4 @@ bool MakeNotebookDocument(const std::wstring& path, std::wstring& payload, uint3
     return true;
 }
 
-}  // namespace pulse::preview
+}  // namespace keel::preview

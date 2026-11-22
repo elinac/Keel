@@ -4,7 +4,7 @@
 #include <cwctype>
 #include <cstring>
 #include <utility>
-namespace pulse::extensions::transfer_snapshot {
+namespace keel::extensions::transfer_snapshot {
 Handles::~Handles() { Reset(); }
 Handles::Handles(Handles&& other) noexcept : chain_(std::move(other.chain_)) { other.chain_.clear(); }
 Handles& Handles::operator=(Handles&& other) noexcept {

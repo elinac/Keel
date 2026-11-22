@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cstdint>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct MtimeHint {
     int style = 1;            // 0 off, 1 dots, 2 bars, 3 text only
@@ -149,4 +149,4 @@ inline void DrawMtimeMark(ID2D1DeviceContext* dc, ID2D1SolidColorBrush* brush, f
     }
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

@@ -4,7 +4,7 @@
 #include <fstream>
 #include <iostream>
 #include <cstring>
-using namespace pulse::index;
+using namespace keel::index;
 int main() {
     int failures = 0;
     auto check = [&](bool value, const char* name) { std::cout << (value ? "[PASS] " : "[FAIL] ") << name << '\n'; failures += !value; };

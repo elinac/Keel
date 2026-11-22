@@ -5,9 +5,9 @@
 #include <cwctype>
 #include <limits>
 
-namespace pulse::extensions::transfer_plan {
+namespace keel::extensions::transfer_plan {
 namespace {
-constexpr std::string_view kDigestDomain = "Pulse.TransferPlan.v2";
+constexpr std::string_view kDigestDomain = "Keel.TransferPlan.v2";
 uint64_t Now() {
     return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());

@@ -3,7 +3,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::shell {
+namespace keel::shell {
 // One request owns this index. Revalidate matching payloads on each lookup:
 // an earlier explicit restore in the same batch may remove an ambiguous version.
 class RecycleRestoreIndex {

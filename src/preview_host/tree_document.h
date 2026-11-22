@@ -2,7 +2,7 @@
 //
 // Payload (UTF-16, one record per line, tab-separated; text fields escape
 // backslash, tab and newline as \\ \t \n):
-//   PULSETREE\t1
+//   KEELTREE\t1
 //   H\t<kind>\t<nodes>\t<truncated>\t<error>\t<line>\t<column>
 //       kind: "json" or "xml"; nodes: N records that follow; truncated: 1 when
 //       the document has more nodes than were sent; error: empty when the
@@ -27,7 +27,7 @@
 
 #include "../ipc/preview_protocol.h"
 
-namespace pulse::preview {
+namespace keel::preview {
 
 bool IsJsonExtension(std::wstring_view extension);
 bool IsXmlExtension(std::wstring_view extension);
@@ -37,4 +37,4 @@ bool IsXmlExtension(std::wstring_view extension);
 bool MakeTreeDocument(const std::wstring& path, std::wstring_view extension, std::wstring& payload,
                       uint32_t& bytes_read, bool& truncated, ipc::PreviewTextEncoding& encoding);
 
-}  // namespace pulse::preview
+}  // namespace keel::preview

@@ -2,7 +2,7 @@
 // tools: hello first, results and errors, permission classes (Create asks,
 // always-allow only for Create, Change refused), confirmation denied / timed
 // out, tool timeout, cancel, the per-connection call limit, malformed and
-// oversized frames, impostor clients (this test process is not Pulse.AI.exe),
+// oversized frames, impostor clients (this test process is not Keel.AI.exe),
 // undo_last limited to AI undo groups, plus ai.json and the activity log
 // (summaries only, no arguments verbatim). LOCALAPPDATA is redirected to a
 // scratch folder.
@@ -21,9 +21,9 @@
 #include <thread>
 #include <vector>
 
-using namespace pulse;
-using namespace pulse::app::ai;
-namespace proto = pulse::ipc::ai;
+using namespace keel;
+using namespace keel::app::ai;
+namespace proto = keel::ipc::ai;
 
 namespace {
 int g_failed = 0, g_passed = 0;
@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
     const bool settings_only = argc == 2 && std::string_view(argv[1]) == "--settings-only";
     wchar_t tmp[MAX_PATH];
     GetTempPathW(MAX_PATH, tmp);
-    const std::wstring root = std::wstring(tmp) + L"pulse_ai_broker_test_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring root = std::wstring(tmp) + L"keel_ai_broker_test_" + std::to_wstring(GetCurrentProcessId());
     app::RemovePackTree(root);
     const std::wstring local = root + L"\\local";
     CreateDirectoryW(root.c_str(), nullptr);
@@ -107,9 +107,9 @@ int main(int argc, char** argv) {
     const std::wstring name = PipeFor(local, L"");
     if (!settings_only) {
     const size_t last_dot = name.find_last_of(L'.');
-    Check(name.rfind(L"\\\\.\\pipe\\Pulse.Tools.", 0) == 0 && last_dot != std::wstring::npos &&
+    Check(name.rfind(L"\\\\.\\pipe\\Keel.Tools.", 0) == 0 && last_dot != std::wstring::npos &&
           name.size() - last_dot - 1 == 16 && name.find_first_not_of(L"0123456789abcdef", last_dot + 1) == std::wstring::npos,
-          "pipe name is Pulse.Tools.<session>.<16 hex digits>");
+          "pipe name is Keel.Tools.<session>.<16 hex digits>");
     Check(proto::ToolPipeName(1, L"S-1-5-21-1", L"C:\\A") == proto::ToolPipeName(1, L"s-1-5-21-1", L"c:\\a") &&
           proto::ToolPipeName(1, L"S-1-5-21-1", L"C:\\A") != proto::ToolPipeName(1, L"S-1-5-21-1", L"C:\\B") &&
           proto::ToolPipeName(1, L"S-1-5-21-1", L"C:\\A") != proto::ToolPipeName(2, L"S-1-5-21-1", L"C:\\A") &&
@@ -134,7 +134,7 @@ int main(int argc, char** argv) {
         s.mcp_enabled = true;
         s.log_days = 45;
         s.clients = {{L"Claude", ClientGrant::Allowed}, {L"Other", ClientGrant::Session}, {L"Bad", ClientGrant::Denied}};
-        s.allow = {{L"Claude", "pulse.create_zip", L"C:/Work/../Work/"}};
+        s.allow = {{L"Claude", "keel.create_zip", L"C:/Work/../Work/"}};
         Check(SaveSettings(s), "SaveSettings writes ai.json");
         bool malformed = true;
         const Settings back = LoadSettings(&malformed);
@@ -143,22 +143,22 @@ int main(int argc, char** argv) {
               back.clients[1].grant == ClientGrant::Ask && back.clients[2].grant == ClientGrant::Denied,
               "ai.json round-trips; a session approval is not remembered");
         Check(back.allow.size() == 1 && back.allow[0].folder == L"C:\\Work", "allow folders are normalized");
-        Check(IsAlwaysAllowed(back, PermissionClass::Create, L"claude", "pulse.create_zip", L"C:\\Work") &&
-              IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "pulse.create_zip", L"c:\\work\\Sub\\Deeper"),
+        Check(IsAlwaysAllowed(back, PermissionClass::Create, L"claude", "keel.create_zip", L"C:\\Work") &&
+              IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "keel.create_zip", L"c:\\work\\Sub\\Deeper"),
               "always-allow covers the folder and its subfolders");
-        Check(!IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "pulse.create_zip", L"C:\\Workshop") &&
-              !IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "pulse.create_zip", L"C:\\Work\\..\\Windows") &&
-              !IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "pulse.other", L"C:\\Work") &&
-              !IsAlwaysAllowed(back, PermissionClass::Create, L"Other", "pulse.create_zip", L"C:\\Work") &&
-              !IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "pulse.create_zip", L"Work"),
+        Check(!IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "keel.create_zip", L"C:\\Workshop") &&
+              !IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "keel.create_zip", L"C:\\Work\\..\\Windows") &&
+              !IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "keel.other", L"C:\\Work") &&
+              !IsAlwaysAllowed(back, PermissionClass::Create, L"Other", "keel.create_zip", L"C:\\Work") &&
+              !IsAlwaysAllowed(back, PermissionClass::Create, L"Claude", "keel.create_zip", L"Work"),
               "always-allow refuses siblings, .. escapes, other tools, other clients, relative paths");
-        Check(!IsAlwaysAllowed(back, PermissionClass::Change, L"Claude", "pulse.create_zip", L"C:\\Work") &&
-              !IsAlwaysAllowed(back, PermissionClass::Read, L"Claude", "pulse.create_zip", L"C:\\Work"),
+        Check(!IsAlwaysAllowed(back, PermissionClass::Change, L"Claude", "keel.create_zip", L"C:\\Work") &&
+              !IsAlwaysAllowed(back, PermissionClass::Read, L"Claude", "keel.create_zip", L"C:\\Work"),
               "always-allow applies to Create only");
         Settings drive;
-        drive.allow = {{L"Claude", "pulse.create_zip", L"D:\\"}};
+        drive.allow = {{L"Claude", "keel.create_zip", L"D:\\"}};
         Check(IsAlwaysAllowed(ParseSettings(SerializeSettings(drive)), PermissionClass::Create, L"Claude",
-                              "pulse.create_zip", L"D:\\x\\y"), "a drive-root rule covers the drive");
+                              "keel.create_zip", L"D:\\x\\y"), "a drive-root rule covers the drive");
         WriteUtf8FileAtomic(SettingsPath(), L"{\"mcp_enabled\":true,}");
         const Settings broken = LoadSettings(&malformed);
         Check(malformed && !broken.mcp_enabled, "a malformed ai.json reads as defaults (MCP off)");
@@ -441,7 +441,7 @@ int main(int argc, char** argv) {
         Check(GetTickCount64() - t0 < 3000 && !broker.running(), "Stop cancels running calls and returns promptly");
     }
 
-    // --- impostors: the app's verifier only admits the verified Pulse.AI.exe.
+    // --- impostors: the app's verifier only admits the verified Keel.AI.exe.
     {
         BrokerOptions strict = options;
         strict.pipe_name = PipeFor(local, L"\\strict");
@@ -454,7 +454,7 @@ int main(int argc, char** argv) {
         c.Send(proto::MakeCall(1, "t.echo", json::Value::Object()));
         json::Value m;
         Check(c.ok() && c.Read(m, 3000) != proto::FrameStatus::Ok,
-              "this test process (not Pulse.AI.exe) is rejected before anything is read");
+              "this test process (not Keel.AI.exe) is rejected before anything is read");
         Check(!app::IsAiHostProcess(GetCurrentProcessId()), "IsAiHostProcess: the test executable is not the host");
         guarded.Stop();
     }
@@ -550,16 +550,16 @@ int main(int argc, char** argv) {
               "status: listening without clients is an idle chip");
         event(BrokerEventKind::Connected, 1, L"Claude");
         event(BrokerEventKind::Connected, 2, L"Claude");
-        event(BrokerEventKind::CallStarted, 1, L"Claude", "pulse.search", 5);
+        event(BrokerEventKind::CallStarted, 1, L"Claude", "keel.search", 5);
         AiChip chip = GetAiChip(GetTickCount64());
         Check(chip.state == AiChipState::Busy && chip.client == L"Claude" && chip.tool == "search" && chip.clients == 2,
               "status: a running call makes the chip busy, with client and short tool name");
-        event(BrokerEventKind::CallStarted, 2, L"Claude", "pulse.create_zip", 6);
-        event(BrokerEventKind::WaitingUser, 2, L"Claude", "pulse.create_zip", 6);
+        event(BrokerEventKind::CallStarted, 2, L"Claude", "keel.create_zip", 6);
+        event(BrokerEventKind::WaitingUser, 2, L"Claude", "keel.create_zip", 6);
         chip = GetAiChip(GetTickCount64());
         Check(chip.state == AiChipState::Waiting && chip.tool == "create_zip", "status: waiting for the user wins over busy");
-        event(BrokerEventKind::CallFinished, 2, L"Claude", "pulse.create_zip", 6, false, "user_denied");
-        event(BrokerEventKind::CallFinished, 1, L"Claude", "pulse.search", 5);
+        event(BrokerEventKind::CallFinished, 2, L"Claude", "keel.create_zip", 6, false, "user_denied");
+        event(BrokerEventKind::CallFinished, 1, L"Claude", "keel.search", 5);
         const uint64_t now = GetTickCount64();
         chip = GetAiChip(now);
         Check(chip.state == AiChipState::Done && chip.burst_calls == 2 && AiChipSettlesIn(now) > 0,
@@ -571,7 +571,7 @@ int main(int argc, char** argv) {
                   snap.recent.size() == 2 && snap.recent[0].tool == "create_zip" && !snap.recent[0].ok &&
                   snap.recent[0].code == "user_denied" && snap.recent[1].ok && !snap.recent[1].running,
               "status: the snapshot lists clients once and calls newest first with outcomes");
-        event(BrokerEventKind::CallStarted, 1, L"Claude", "pulse.list_folder", 7);
+        event(BrokerEventKind::CallStarted, 1, L"Claude", "keel.list_folder", 7);
         SetAiListening(false);
         const AiStatusSnapshot stopped = GetAiStatus();
         Check(!stopped.listening && stopped.clients.empty() && !stopped.recent[0].running &&

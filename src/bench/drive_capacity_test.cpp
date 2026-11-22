@@ -9,8 +9,8 @@
 #include <initializer_list>
 #include <string>
 
-using namespace pulse;
-using namespace pulse::ui;
+using namespace keel;
+using namespace keel::ui;
 
 namespace {
 int g_failed = 0, g_passed = 0;

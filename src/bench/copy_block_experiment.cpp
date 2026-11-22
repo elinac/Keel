@@ -273,16 +273,16 @@ Result BaselineWork(const std::wstring& source, const std::wstring& target) {
     BY_HANDLE_FILE_INFORMATION info{};
     if (input.value == INVALID_HANDLE_VALUE) { result.error = GetLastError(); return result; }
     if (!Supported(source, input.value, info, result)) return result;
-    pulse::ops::VerificationStamp stamp;
+    keel::ops::VerificationStamp stamp;
     DWORD error = 0;
-    if (!pulse::ops::CaptureVerificationStamp(source, stamp, error)) { result.error = error; return result; }
+    if (!keel::ops::CaptureVerificationStamp(source, stamp, error)) { result.error = error; return result; }
     COPYFILE2_EXTENDED_PARAMETERS parameters{};
     parameters.dwSize = sizeof(parameters);
     parameters.dwCopyFlags = COPY_FILE_FAIL_IF_EXISTS;
     const HRESULT hr = CopyFile2(source.c_str(), target.c_str(), &parameters);
     if (FAILED(hr)) { result.error = HRESULT_CODE(hr); return result; }
     std::atomic<bool> cancel{false};
-    pulse::ops::SHA256VerificationWorker verifier;
+    keel::ops::SHA256VerificationWorker verifier;
     const auto verified = verifier.Verify(source, target, cancel, {}, &stamp);
     result.source_read = verified.source_bytes;
     result.target_read = verified.target_bytes;
@@ -338,7 +338,7 @@ int Checks(const std::filesystem::path& root, unsigned blocks, DWORD block_bytes
     auto existing = Pipeline(source, target, blocks, block_bytes, cancel);
     check(!existing.ok && (existing.error == ERROR_FILE_EXISTS || existing.error == ERROR_ALREADY_EXISTS),
           "CREATE_NEW preserves existing destination");
-    pulse::ops::SHA256VerificationWorker retained_verifier;
+    keel::ops::SHA256VerificationWorker retained_verifier;
     const auto retained = retained_verifier.Verify(source, target, cancel, {});
     check(retained.Success(), "existing destination content still equals source");
     check(RemoveFixture(target), "remove successful output");

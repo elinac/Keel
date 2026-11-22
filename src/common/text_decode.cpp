@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace pulse::text {
+namespace keel::text {
 namespace {
 
 bool IsOneOf(std::wstring_view extension,
@@ -139,4 +139,4 @@ bool ReadFile(const std::wstring& path, uint64_t maximum_bytes, std::wstring& ou
     return decoded;
 }
 
-} // namespace pulse::text
+} // namespace keel::text

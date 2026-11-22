@@ -9,7 +9,7 @@
     "nativePackages"
   ],
   "developmentNotes": [
-    "Native DLL packages run in the Pulse process after explicit enablement.",
+    "Native DLL packages run in the Keel process after explicit enablement.",
     "Resource declarations disclose package capabilities during installation; they do not authorize individual calls or sandbox native code.",
     "The broker retains operation names, request shape, snapshot freshness, task ownership and file-operation confirmation checks."
   ],

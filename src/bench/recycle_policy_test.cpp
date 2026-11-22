@@ -11,7 +11,7 @@
 // before RecycleItem. No fixture ever enters the user's Recycle Bin.
 static int PrepareBenchmark() {
     namespace filesystem = std::filesystem;
-    using namespace pulse::ops;
+    using namespace keel::ops;
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(initialized)) return 2;
     const auto root = filesystem::current_path() / L"bench_data" /
@@ -57,10 +57,10 @@ static int PrepareBenchmark() {
 int main(int argc, char** argv) {
     if (argc == 2 && std::strcmp(argv[1], "--prepare-bench") == 0) return PrepareBenchmark();
     namespace fs = std::filesystem;
-    using namespace pulse::ops;
+    using namespace keel::ops;
     wchar_t temp[MAX_PATH]{};
     if (!GetTempPathW(MAX_PATH, temp)) return 1;
-    const auto root = fs::path(temp) / (L"PulseRecyclePolicyTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+    const auto root = fs::path(temp) / (L"KeelRecyclePolicyTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     int failed = 0;
     auto check = [&](bool ok, const char* name) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); if (!ok) ++failed; };
     try {
@@ -77,9 +77,9 @@ int main(int argc, char** argv) {
         DWORD error = 0;
         const auto legacy = ReadRecycleBinLimits(root.wstring(), &error);
         check(policy.volume_error == error && policy.limits.disabled == legacy.disabled && policy.limits.max_bytes == legacy.max_bytes, "combined policy matches public capacity query");
-        const auto unc = QueryRecyclePolicy(L"\\\\pulse-invalid-test-host\\share\\file");
+        const auto unc = QueryRecyclePolicy(L"\\\\keel-invalid-test-host\\share\\file");
         check(!unc.available && !unc.volume_error, "UNC is refused without contacting network");
-        const auto extended_unc = QueryRecyclePolicy(L"\\\\?\\UNC\\pulse-invalid-test-host\\share\\file");
+        const auto extended_unc = QueryRecyclePolicy(L"\\\\?\\UNC\\keel-invalid-test-host\\share\\file");
         check(!extended_unc.available && !extended_unc.volume_error, "extended UNC is refused without contacting network");
         check(fs::file_size(root / L"sub" / L"file") == 8192, "policy checks preserve source");
         fs::remove_all(root);

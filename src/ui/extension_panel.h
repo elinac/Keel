@@ -8,7 +8,7 @@
 #include <vector>
 #include "extension_tree.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 enum class ExtensionPanelLayout { Auto, Stack, Grid };
 enum class ExtensionPanelDensity { Comfortable, Compact };
 enum class ExtensionPanelTitleTone { Default, Accent };

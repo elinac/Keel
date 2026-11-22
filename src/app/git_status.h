@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct GitRepoStatus {
     std::wstring root;
@@ -58,4 +58,4 @@ std::shared_ptr<const GitRepoStatus> GitStatusFor(const std::wstring& root);
 void StoreGitStatus(std::shared_ptr<const GitRepoStatus> status);
 uint64_t GitStatusRevision();
 
-}  // namespace pulse::app
+}  // namespace keel::app

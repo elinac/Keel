@@ -1,4 +1,4 @@
-# Pulse · P2 命令模板实机回归
+# Keel · P2 命令模板实机回归
 
 日期：2026-10-06。项目：`<repo>`。
 
@@ -52,14 +52,14 @@
 
 ## 交付与证据
 
-- 本批补丁：`pulse-review/p2-template.patch`，已在本地修复前基线通过 `git apply --check`，未重复应用到已修改的 Windows 工作树。
+- 本批补丁：`keel-review/p2-template.patch`，已在本地修复前基线通过 `git apply --check`，未重复应用到已修改的 Windows 工作树。
 - Windows 报告：`docs/review-p2-template-2026-10-06.md`。
 - 对照日志：`bench_data/p2-template-baseline-test.log`、`p2-template-fixed-test.log`，及对应退出码。
 - 最终证据：`bench_data/p2-template-final-{build,template,transfer,session,startup,generation,partial,shell,protocol,command}.log/.exit`。
 
 检查点 SHA-256（后续构建可能更新）：
-- `build_st/pulse.exe`：`64F6BAF14072F05E1167BBFB7FF689AFE095756AAC3E95E1DC54E1D938098717`
-- `build_st/pulse_elevated_session_test.exe`：`112E3DE883CD3BBDF2A9721DCB077041CC43095395104915CE2B6DF80D4A2002`
+- `build_st/keel.exe`：`64F6BAF14072F05E1167BBFB7FF689AFE095756AAC3E95E1DC54E1D938098717`
+- `build_st/keel_elevated_session_test.exe`：`112E3DE883CD3BBDF2A9721DCB077041CC43095395104915CE2B6DF80D4A2002`
 
 ## 尚未证明／继续处理
 

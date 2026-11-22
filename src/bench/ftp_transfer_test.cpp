@@ -41,7 +41,7 @@ std::wstring TempRoot() {
     wchar_t base[MAX_PATH]{};
     GetTempPathW(ARRAYSIZE(base), base);
     std::wstring root = base;
-    root += L"pulse_fake_ftp_xfer_";
+    root += L"keel_fake_ftp_xfer_";
     root += std::to_wstring(GetTickCount64());
     MakeDir(root);
     return root;
@@ -54,16 +54,16 @@ void WriteFileBytes(const std::wstring& path, const char* bytes, size_t length) 
 } // namespace
 
 int wmain() {
-    using pulse::fs::FormatFtpPath;
-    using pulse::ops::CollisionPolicy;
-    using pulse::ops::FtpCopyOne;
-    using pulse::ops::FtpCreateEmptyFile;
-    using pulse::ops::FtpCreateFolder;
-    using pulse::ops::FtpDeleteOne;
-    using pulse::ops::FtpRenameOne;
+    using keel::fs::FormatFtpPath;
+    using keel::ops::CollisionPolicy;
+    using keel::ops::FtpCopyOne;
+    using keel::ops::FtpCreateEmptyFile;
+    using keel::ops::FtpCreateFolder;
+    using keel::ops::FtpDeleteOne;
+    using keel::ops::FtpRenameOne;
 
     const std::wstring root = TempRoot();
-    SetEnvironmentVariableW(L"PULSE_TEST_FAKE_FTP", root.c_str());
+    SetEnvironmentVariableW(L"KEEL_TEST_FAKE_FTP", root.c_str());
     const std::wstring id = L"a1b2c3d4e5f6";
     const std::wstring conn = root + L"\\" + id;
     MakeDir(conn);
@@ -74,17 +74,17 @@ int wmain() {
     const std::wstring ftp_file = FormatFtpPath({id, {L"hello.txt"}});
     const std::wstring ftp_dest = FormatFtpPath({id, {L"dest"}});
 
-    pulse::app::FtpRegistry& registry = pulse::app::FtpRegistry::Instance();
+    keel::app::FtpRegistry& registry = keel::app::FtpRegistry::Instance();
     registry.Start();
 
-    std::vector<pulse::fs::DirEntry> rows;
-    Check(registry.ListFolder(ftp_root, rows, nullptr) == pulse::net::FtpError::None, "list root");
+    std::vector<keel::fs::DirEntry> rows;
+    Check(registry.ListFolder(ftp_root, rows, nullptr) == keel::net::FtpError::None, "list root");
     Check(rows.size() == 2, "root contains file and dest");
 
     wchar_t local[MAX_PATH]{};
     GetTempPathW(ARRAYSIZE(local), local);
     std::wstring local_file = local;
-    local_file += L"pulse_ftp_dl.txt";
+    local_file += L"keel_ftp_dl.txt";
     DeleteFileW(local_file.c_str());
 
     std::atomic_bool cancel{false};
@@ -106,7 +106,7 @@ int wmain() {
           "upload");
     Check(uploaded == upload_dest, "upload dest path");
     rows.clear();
-    Check(registry.ListFolder(ftp_root, rows, nullptr) == pulse::net::FtpError::None, "list after upload");
+    Check(registry.ListFolder(ftp_root, rows, nullptr) == keel::net::FtpError::None, "list after upload");
     Check(std::find_if(rows.begin(), rows.end(), [](const auto& row) { return row.name == L"from_local.txt"; }) !=
               rows.end(),
           "uploaded file listed");
@@ -138,6 +138,6 @@ int wmain() {
 
     RemoveTree(root);
     DeleteFileW(local_file.c_str());
-    std::printf("pulse_ftp_transfer_test: %d passed, %d failed\n", g_passes, g_failures);
+    std::printf("keel_ftp_transfer_test: %d passed, %d failed\n", g_passes, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

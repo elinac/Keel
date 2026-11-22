@@ -18,9 +18,9 @@
 #include <wincodec.h>
 #include <dwmapi.h>
 
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
-using namespace pulse;
-void Render(pulse::AppState&);
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
+using namespace keel;
+void Render(keel::AppState&);
 int RunSearchManagementTest(AppState& s,const wchar_t* output) {
     std::ofstream log{std::filesystem::path(output)};int failures=0;
     auto check=[&](bool ok,const char* label){log<<(ok ? "[PASS] " : "[FAIL] ")<<label<<std::endl;if(!ok)++failures;};
@@ -36,7 +36,7 @@ int RunSearchManagementTest(AppState& s,const wchar_t* output) {
         HWND menu=nullptr;
         EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM param)->BOOL{
             wchar_t title[64]{};GetWindowTextW(window,title,64);
-            if(IsWindowVisible(window) && wcscmp(title,L"PulseMenu")==0)*reinterpret_cast<HWND*>(param)=window;
+            if(IsWindowVisible(window) && wcscmp(title,L"KeelMenu")==0)*reinterpret_cast<HWND*>(param)=window;
             return TRUE;
         },reinterpret_cast<LPARAM>(&menu));
         if(step++==0 && menu) {
@@ -176,7 +176,7 @@ int RunSearchExitTest(AppState& s, const wchar_t* output) {
         ShowAddressSearch(s);
         SetWindowTextW(s.hwndAddressEdit, L"budget");
     };
-    for (const auto& origin : {folder, std::wstring(L"pulse:home"), std::wstring{}}) {
+    for (const auto& origin : {folder, std::wstring(L"keel:home"), std::wstring{}}) {
         prepare(origin);
         SubmitAddressSearch(s, true);
         check(tab->search_origin_valid && tab->search_origin_path == origin, "first search captures exact origin including virtual and This PC");
@@ -227,16 +227,16 @@ int RunSearchExitTest(AppState& s, const wchar_t* output) {
     SubmitAddressSearch(s, true);
     tab->search_origin_valid = false;
     tab->back_stack = {};
-    tab->back_stack.push(L"pulse:home");
+    tab->back_stack.push(L"keel:home");
     tab->back_stack.push(app::MakeSearchPath(L"older"));
     ExitAddressSearch(s);
-    check(tab->current_path == L"pulse:home", "missing origin falls back across searches to nearest virtual page");
+    check(tab->current_path == L"keel:home", "missing origin falls back across searches to nearest virtual page");
     // A repeated query can occur in multiple history entries with different origins.
     app::Tab history;
     history.current_path = folder;
     const auto same_query = app::MakeSearchPath(L"same");
     history.NavigateTo(same_query);
-    history.NavigateTo(L"pulse:home");
+    history.NavigateTo(L"keel:home");
     history.NavigateTo(same_query);
     history.GoBack();
     history.GoBack();
@@ -244,13 +244,13 @@ int RunSearchExitTest(AppState& s, const wchar_t* output) {
         "back restores source belonging to that search history entry");
     history.GoForward();
     history.GoForward();
-    check(history.search_origin_valid && history.search_origin_path == L"pulse:home",
+    check(history.search_origin_valid && history.search_origin_path == L"keel:home",
         "forward restores a repeated query with its own source");
     app::Tab network;
     network.current_path = L"\\\\server\\share\\folder";
     network.NavigateTo(same_query);
     check(network.search_origin_valid && network.search_origin_path == L"\\\\server\\share\\folder" &&
-        history.search_origin_path == L"pulse:home", "network paths and independent tabs keep distinct origins");
+        history.search_origin_path == L"keel:home", "network paths and independent tabs keep distinct origins");
     prepare(folder);
     SubmitAddressSearch(s, true);
     tab->search_entries = std::make_shared<std::vector<fs::DirEntry>>();
@@ -371,7 +371,7 @@ int RunContentHistoryTest(AppState& s, const wchar_t* output) {
     s.addressLiveDue = s.addressHistoryDue = 0;
     HideAddressEditor(s, false);
     auto* tab = ActiveTab(s); *tab = app::Tab{};
-    tab->current_path = L"pulse:home";
+    tab->current_path = L"keel:home";
     tab->search_input_path = tab->current_path; tab->search_input_text = L"20";
     ShowAddressSearch(s);
     s.addressLiveDue = s.addressHistoryDue = 0;
@@ -385,7 +385,7 @@ int RunContentHistoryTest(AppState& s, const wchar_t* output) {
         HWND menu = nullptr;
         EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM value)->BOOL {
             wchar_t title[64]{}; GetWindowTextW(window, title, 64);
-            if (IsWindowVisible(window) && wcscmp(title, L"PulseMenu") == 0)
+            if (IsWindowVisible(window) && wcscmp(title, L"KeelMenu") == 0)
                 *reinterpret_cast<HWND*>(value) = window;
             return TRUE;
         }, reinterpret_cast<LPARAM>(&menu));
@@ -467,7 +467,7 @@ int RunContentPagingUiTest(AppState& s,const wchar_t* output) {
     s.addressLiveDue=s.addressHistoryDue=0;HideAddressEditor(s,false);
     auto* tab=ActiveTab(s);*tab=app::Tab{};
     tab->current_path=app::MakeSearchPath(L"content:20");
-    tab->search_origin_valid=true;tab->search_origin_path=L"pulse:home";
+    tab->search_origin_valid=true;tab->search_origin_path=L"keel:home";
     tab->view_mode=ui::ViewMode::Details;tab->pending_generation=900012;tab->search_content_active=true;
     s.appPrefs.row_height=40;s.renderer.SetRowHeightDip(40);
     auto store=std::make_shared<index::ContentResultStore>(s.hwnd,WM_CONTENT_SEARCH);
@@ -549,7 +549,7 @@ int RunContentPagingUiTest(AppState& s,const wchar_t* output) {
     DeferContentSelection(s,[&](AppState&){staleAction=true;});
     ExitAddressSearch(s);pump();
     check(!s.contentSelectionAction && !staleAction,"exit cancels pending selection action without executing it");
-    check(tab->current_path==L"pulse:home" && !tab->content_results,"exit releases result source and restores original location");
+    check(tab->current_path==L"keel:home" && !tab->content_results,"exit releases result source and restores original location");
     log<<"failures="<<failures<<std::endl;return failures ? 1:0;
 }
 
@@ -696,7 +696,7 @@ int RunSidebarNarrowTest(AppState& s, const wchar_t* output) {
     SetWindowPos(s.hwnd,nullptr,previous.left,previous.top,previous.right-previous.left,previous.bottom-previous.top,SWP_NOZORDER|SWP_NOACTIVATE);
     Render(s);log<<"failures="<<failures<<std::endl;return failures?1:0;
 }
-namespace pulse::ui {
+namespace keel::ui {
 HWND ProbeToolbarPicker(const wchar_t*, POINT*, const wchar_t*);
 bool ProbeToolbarPickerLayout(const wchar_t*, const wchar_t*);
 }
@@ -773,7 +773,7 @@ void CALLBACK DriveToolbarInteraction(HWND, UINT, UINT_PTR timer, DWORD) {
         EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM arg)->BOOL {
             wchar_t title[32]{};
             GetWindowTextW(window,title,ARRAYSIZE(title));
-            if (IsWindowVisible(window) && wcscmp(title,L"PulseMenu")==0)
+            if (IsWindowVisible(window) && wcscmp(title,L"KeelMenu")==0)
                 *reinterpret_cast<HWND*>(arg)=window;
             return TRUE;
         },reinterpret_cast<LPARAM>(&menu));
@@ -851,7 +851,7 @@ void CALLBACK DriveToolbarMenuDrag(HWND,UINT,UINT_PTR timer,DWORD) {
     HWND menu=nullptr;
     EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM arg)->BOOL {
         wchar_t title[32]{};GetWindowTextW(window,title,ARRAYSIZE(title));
-        if(IsWindowVisible(window) && wcscmp(title,L"PulseMenu")==0)*reinterpret_cast<HWND*>(arg)=window;
+        if(IsWindowVisible(window) && wcscmp(title,L"KeelMenu")==0)*reinterpret_cast<HWND*>(arg)=window;
         return TRUE;
     },reinterpret_cast<LPARAM>(&menu));
     if(!menu)return;
@@ -874,7 +874,7 @@ int RunToolbarInteractionTest(AppState& s, const wchar_t* output) {
     const auto prefs=s.appPrefs; const bool dark=s.darkMode;
     s.appPrefs.persist=false;
     s.appPrefs.folder_size_auto=true;
-    if (GetEnvironmentVariableW(L"PULSE_TEST_TOOLBAR_LAYOUT_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_TOOLBAR_LAYOUT_ONLY", nullptr, 0)) {
         ToolbarInteractionProbe probe;
         probe.state = &s;
         probe.started = GetTickCount64();
@@ -893,7 +893,7 @@ int RunToolbarInteractionTest(AppState& s, const wchar_t* output) {
         log << "failures=" << failures << std::endl;
         return failures ? 1 : 0;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_TOOLBAR_DRAG_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_TOOLBAR_DRAG_ONLY", nullptr, 0)) {
         s.appPrefs.window_effect=L"none";
         s.appPrefs.background_image.clear();
         s.appPrefs.wallpaper_look=0;s.appPrefs.frame_transparency=0;s.appPrefs.menu_acrylic=false;
@@ -1146,7 +1146,6 @@ int RunToolbarLayoutTest(AppState& s, const wchar_t* output) {
         for (float dip_width : {480.0f, 640.0f, 900.0f, 1280.0f}) {
             const float w = dip_width * scale;
             const auto bounds = D2D1::RectF(0, 0, w, 900 * scale);
-            const auto address = s.renderer.AddressBarRect(w);
             const auto search = s.renderer.SearchBarRect(w);
             const auto sidebar = s.renderer.SidebarRect(w, bounds.bottom);
             const auto bar = s.renderer.ToolbarRect(w);
@@ -1154,9 +1153,9 @@ int RunToolbarLayoutTest(AppState& s, const wchar_t* output) {
             auto region = [&](D2D1_RECT_F r) {
                 return s.renderer.HitTest(vm, bounds, (r.left+r.right)/2, (r.top+r.bottom)/2).region;
             };
-            check(address.right < search.left && controls.input.right > controls.input.left,
-                "separate address and search fields fit narrow windows and DPI");
-            check(bar.left == sidebar.right && sidebar.top < bar.bottom && address.left > sidebar.right,
+            check(controls.input.right > controls.input.left,
+                "search field fits narrow windows and DPI");
+            check(bar.left == sidebar.right && sidebar.top < bar.bottom,
                 "toolbar starts after full-height sidebar");
             const auto toolbar = ui::MakeToolbarLayout(w,scale,s.renderer.TitleBarHeight(),s.renderer.Margin(),
                 s.renderer.NewCommandRect(w).right-s.renderer.NewCommandRect(w).left,sidebar.right,
@@ -1170,15 +1169,14 @@ int RunToolbarLayoutTest(AppState& s, const wchar_t* output) {
             const auto sidebar_hit=s.renderer.HitTest(vm,bounds,16*scale,sidebar.top+18*scale);
             check(sidebar_hit.region == ui::HitTestResult::SidebarItem,
                 "sidebar first item above file area is not intercepted by toolbar");
-            check(region(address) == ui::HitTestResult::AddressBar &&
-                  region(controls.input) == ui::HitTestResult::AddressSearchInput,
-                "address and search input have independent hit targets");
+            check(region(controls.input) == ui::HitTestResult::AddressSearchInput,
+                "search input keeps its hit target");
             check(region(controls.name) == ui::HitTestResult::AddressSearchMode &&
                   controls.content.right <= controls.content.left &&
                   region(controls.close) == ui::HitTestResult::AddressSearchClose,
                 "search controls remain reachable across window sizes");
             const auto create = s.renderer.NewCommandRect(w);
-            check(create.top > address.bottom && region(create) == ui::HitTestResult::NewButton,
+            check(region(create) == ui::HitTestResult::NewButton,
                 "second toolbar row and popup anchors match hit targets");
             const auto new_arrow = s.renderer.NewArrowRect(w);
             check(new_arrow.left > create.left && new_arrow.right == create.right &&
@@ -1220,7 +1218,7 @@ int RunToolbarLayoutTest(AppState& s, const wchar_t* output) {
     Render(s);
     check(s.compositor.SaveSnapshot((std::filesystem::path(output).parent_path()/L"search-separated.png").c_str()),
         "separate search screenshot captured");
-    const auto address = s.renderer.AddressBarRect(width);
+    const auto address = s.renderer.FocusedPaneAddress(BuildVm(s, false));
     toolbar_test_state = &s;
     toolbar_path_opened = false;
     const auto timer = SetTimer(nullptr, 0, 50, CloseToolbarPathMenu);
@@ -1234,15 +1232,15 @@ int RunToolbarLayoutTest(AppState& s, const wchar_t* output) {
 }
 
 int RunSearchFlowTest(AppState& s, const wchar_t* output) {
-    if (GetEnvironmentVariableW(L"PULSE_TEST_TOOLBAR_INTERACTION_ONLY", nullptr, 0)) return RunToolbarInteractionTest(s, output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_TOOLBAR_LAYOUT", nullptr, 0)) return RunToolbarLayoutTest(s, output);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_CONTENT_LIVE_SELECTION",nullptr,0)) return RunContentLiveSelectionTest(s,output);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_CONTENT_PAGING",nullptr,0)) return RunContentPagingUiTest(s,output);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_CONTENT_HISTORY",nullptr,0)) return RunContentHistoryTest(s,output);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_SEARCH_COLUMN_ALIGNMENT",nullptr,0)) return RunSearchColumnAlignmentTest(s,output);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_SEARCH_EXIT",nullptr,0)) return RunSearchExitTest(s,output);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_SEARCH_INTERACTION",nullptr,0)) return RunSearchInteractionTest(s,output);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_SEARCH_MANAGEMENT",nullptr,0)) return RunSearchManagementTest(s,output);
+    if (GetEnvironmentVariableW(L"KEEL_TEST_TOOLBAR_INTERACTION_ONLY", nullptr, 0)) return RunToolbarInteractionTest(s, output);
+    if (GetEnvironmentVariableW(L"KEEL_TEST_TOOLBAR_LAYOUT", nullptr, 0)) return RunToolbarLayoutTest(s, output);
+    if(GetEnvironmentVariableW(L"KEEL_TEST_CONTENT_LIVE_SELECTION",nullptr,0)) return RunContentLiveSelectionTest(s,output);
+    if(GetEnvironmentVariableW(L"KEEL_TEST_CONTENT_PAGING",nullptr,0)) return RunContentPagingUiTest(s,output);
+    if(GetEnvironmentVariableW(L"KEEL_TEST_CONTENT_HISTORY",nullptr,0)) return RunContentHistoryTest(s,output);
+    if(GetEnvironmentVariableW(L"KEEL_TEST_SEARCH_COLUMN_ALIGNMENT",nullptr,0)) return RunSearchColumnAlignmentTest(s,output);
+    if(GetEnvironmentVariableW(L"KEEL_TEST_SEARCH_EXIT",nullptr,0)) return RunSearchExitTest(s,output);
+    if(GetEnvironmentVariableW(L"KEEL_TEST_SEARCH_INTERACTION",nullptr,0)) return RunSearchInteractionTest(s,output);
+    if(GetEnvironmentVariableW(L"KEEL_TEST_SEARCH_MANAGEMENT",nullptr,0)) return RunSearchManagementTest(s,output);
     std::ofstream log{std::filesystem::path(output)};
     int failures = 0;
     auto check = [&](bool ok, const char* label) {
@@ -1294,13 +1292,13 @@ int RunSearchFlowTest(AppState& s, const wchar_t* output) {
     SwitchAddressSearchMode(s, false);
     SubmitAddressSearch(s, false);
     std::wstring mode_query;
-    app::ParsePulsePath(tab->current_path, nullptr, &mode_query);
+    app::ParseKeelPath(tab->current_path, nullptr, &mode_query);
     check(!app::SplitSearchQueryText(mode_query).content.present() && GetWindowTextLengthW(s.hwndAddressEdit) == 6,
           "name segment retains query and switches immediately");
     SwitchAddressSearchMode(s, true);
     SaveAddressSearchDraft(s); // History dismissal saves the newly selected mode first.
     SubmitAddressSearch(s, false);
-    app::ParsePulsePath(tab->current_path, nullptr, &mode_query);
+    app::ParseKeelPath(tab->current_path, nullptr, &mode_query);
     check(app::SplitSearchQueryText(mode_query).content.present() && app::ParseSearchQuery(mode_query).name.empty(),
           "content switch after draft save does not retain a filename filter");
     s.addressSearchComposing = true;
@@ -1310,7 +1308,7 @@ int RunSearchFlowTest(AppState& s, const wchar_t* output) {
     check(tab->current_path == composing_path, "mode switch waits for IME composition");
     s.addressSearchComposing = false;
     SubmitAddressSearch(s, false);
-    app::ParsePulsePath(tab->current_path, nullptr, &mode_query);
+    app::ParseKeelPath(tab->current_path, nullptr, &mode_query);
     check(!app::SplitSearchQueryText(mode_query).content.present(), "mode query applies after IME completion");
     auto vm = BuildVm(s, false);
     const float width = static_cast<float>(s.compositor.Width());

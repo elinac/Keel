@@ -207,7 +207,7 @@ void EncryptionSave(IPropertySystem* system) {
     std::printf("FIXTURE "); for (wchar_t c : root.wstring()) std::printf("\\u%04X", static_cast<unsigned>(c)); std::printf("\n"); std::fflush(stdout);
     if (!plain) { Check(RemoveDirectoryW(root.c_str()) != FALSE, "cleanup unsupported owned directory", true); return; }
     SaveRun run; run.system = system; run.thread = GetCurrentThreadId(); run.path = (root / L"new.txt").wstring();
-    run.owner = CreateWindowExW(0, L"STATIC", L"Pulse native property Save oracle", WS_OVERLAPPEDWINDOW,
+    run.owner = CreateWindowExW(0, L"STATIC", L"Keel native property Save oracle", WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT, CW_USEDEFAULT, 480, 240, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     Check(run.owner != nullptr, "create owned native oracle owner");
     ComPtr<IFileSaveDialog> dialog; HRESULT hr = CoCreateInstance(CLSID_FileSaveDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));

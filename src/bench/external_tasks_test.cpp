@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <thread>
 
-namespace pulse::ops {
+namespace keel::ops {
 struct OpsManagerAuditAccess {
     static void Builtin(OpsManager& manager, bool active) {
         manager.SetStatus([&](OpStatus& status) {
@@ -17,7 +17,7 @@ struct OpsManagerAuditAccess {
 };
 }
 int main() {
-    using namespace pulse::ops;
+    using namespace keel::ops;
     int failures = 0;
     const auto check = [&](bool ok, const char* label) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); if (!ok) ++failures; };
     OpsManager manager;
@@ -43,7 +43,7 @@ int main() {
     check(!manager.UpdateExternalTask(first, progress) && !manager.FinishExternalTask(first, ExternalOutcome::Completed) && !manager.CancelTask(first), "final snapshot is immutable");
     snapshot = manager.FinalStatus(first);
     check(snapshot && snapshot->external_outcome == ExternalOutcome::Cancelled && !snapshot->active && snapshot->percent == 25 &&
-        !pulse::ui::TransferCanAutoClose(*snapshot) && PresentOperationStatus(*snapshot).percent == 25,
+        !keel::ui::TransferCanAutoClose(*snapshot) && PresentOperationStatus(*snapshot).percent == 25,
         "cancelled terminal never presents fake 100 percent or autoclose");
     check(manager.FinishExternalTask(second, ExternalOutcome::Partial, progress) && !manager.HasPendingOperations(), "partial outcome finishes pending lifecycle");
     check(manager.Status().task_id == second && manager.RecentStatuses().front().task_id == second, "newest external terminal is visible in status and history");

@@ -4,7 +4,7 @@
 #include <shlwapi.h>
 #include "layout_pane_selection.h"
 
-namespace pulse {
+namespace keel {
 namespace { app::Pane* drag_source_pane = nullptr; }
 void SetPaneLayoutDragSource(app::Pane* pane) { drag_source_pane = pane; }
 float PaneLayoutProgress(float progress) {

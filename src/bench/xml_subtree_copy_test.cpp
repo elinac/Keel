@@ -16,9 +16,9 @@ std::string Utf8(const std::wstring& text) {
     std::string bytes(static_cast<size_t>(size), '\0');
     WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), bytes.data(), size, nullptr, nullptr); return bytes;
 }
-bool RequestTree(pulse_test::Host& host, const std::wstring& path, pulse_test::Result& result) {
-    const bool ok = host.Request(path, result, MAXDWORD, pulse::ipc::kPreviewDefaultPixelSize,
-        pulse::ipc::PreviewRequestKind::Content, pulse::ipc::kPreviewRequestFlagRichText);
+bool RequestTree(keel_test::Host& host, const std::wstring& path, keel_test::Result& result) {
+    const bool ok = host.Request(path, result, MAXDWORD, keel::ipc::kPreviewDefaultPixelSize,
+        keel::ipc::PreviewRequestKind::Content, keel::ipc::kPreviewRequestFlagRichText);
     std::cout << "[RESPONSE] file=" << Utf8(std::filesystem::path(path).filename().wstring())
               << " transport=" << ok << " status=" << result.response.status
               << " kind=" << static_cast<unsigned>(result.response.kind)
@@ -71,7 +71,7 @@ int wmain() {
     const auto folder = root / (L"xml-copy-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     if (!CreateDirectoryW(folder.c_str(), nullptr)) return 2;
     {
-        pulse_test::Host host; Check(host.Start(), "start isolated real preview host");
+        keel_test::Host host; Check(host.Start(), "start isolated real preview host");
         const std::vector<std::wstring> cases{
             LR"(<empty a="A &amp; B &lt; C &quot;Q&quot;" b='both &apos;single&apos; and "double"' />)",
             LR"(<root id="normal"><child a="&amp;quot; &amp;amp; &gt;"/><child quote='" &amp; &lt;'/></root>)",
@@ -85,11 +85,11 @@ int wmain() {
         for (const auto& xml : cases) {
             const auto path = folder / (std::to_wstring(index++) + L".xml");
             Check(Write(path, xml), "write exclusive XML fixture");
-            pulse_test::Result response;
-            const bool received = RequestTree(host, path, response) && response.response.status == 0 && response.response.kind == pulse::ipc::PreviewContentKind::Tree;
+            keel_test::Result response;
+            const bool received = RequestTree(host, path, response) && response.response.status == 0 && response.response.kind == keel::ipc::PreviewContentKind::Tree;
             Check(received, "host returns actual XML tree payload");
             if (!received) continue;
-            pulse::ui::TreeView view;
+            keel::ui::TreeView view;
             Check(view.SetPayload(response.text) && !view.HasError() && view.IsXml(), "production TreeView accepts host payload");
             view.Reveal(0);
             const auto copy = view.CurrentValue();
@@ -99,9 +99,9 @@ int wmain() {
         const auto nested = folder / L"namespace.xml";
         const std::wstring original = LR"(<root xmlns="urn:outer" xmlns:p="urn:old"><p:branch xmlns:p="urn:new" p:label="&quot; &amp;"><leaf a="&lt;"/></p:branch></root>)";
         Check(Write(nested, original), "write inherited namespace fixture");
-        pulse_test::Result response;
+        keel_test::Result response;
         Check(RequestTree(host, nested, response), "read namespace fixture through host");
-        pulse::ui::TreeView view; view.SetPayload(response.text);
+        keel::ui::TreeView view; view.SetPayload(response.text);
         const auto position = view.PlainText().find(L"p:branch");
         Check(position != std::wstring::npos, "display still contains qualified child name");
         if (position != std::wstring::npos) view.Reveal(static_cast<uint32_t>(position));
@@ -116,7 +116,7 @@ int wmain() {
         Write(json, LR"({"value":"A & B"})"); RequestTree(host, json, response); view.SetPayload(response.text);
         const auto value = view.PlainText().find(L"value"); if (value != std::wstring::npos) view.Reveal(static_cast<uint32_t>(value));
         Check(view.CurrentValue() == L"A & B", "JSON scalar copying unaffected");
-        Check(view.SetPayload(L"PULSETREE\t1\nH\txml\t1\t0\t\t0\t0\nN\t0\te\tlegacy\ta=\"A & B\"\t0\t\nX\t<legacy/>\n"), "legacy payload remains displayable");
+        Check(view.SetPayload(L"KEELTREE\t1\nH\txml\t1\t0\t\t0\t0\nN\t0\te\tlegacy\ta=\"A & B\"\t0\t\nX\t<legacy/>\n"), "legacy payload remains displayable");
         view.Reveal(0); Check(view.CurrentValue().empty(), "legacy flattened attributes cannot silently produce invalid XML");
     }
     std::filesystem::remove_all(folder);

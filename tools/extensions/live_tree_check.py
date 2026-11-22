@@ -9,12 +9,12 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--catalog', action='store_true', help='Exercise the full component catalog')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    pulse = args.pulse.resolve()
+    keel = args.keel.resolve()
     output = args.output.resolve()
     output.mkdir(exist_ok=False)
     profile = output / 'profile'
@@ -23,18 +23,18 @@ def main():
     folder.mkdir()
     (folder / 'sample.txt').write_text('isolated UI tree fixture\n', encoding='utf-8')
     manifest = root / 'examples/extensions' / ('ui-catalog' if args.catalog else 'ui-tree') / 'manifest.json'
-    env = {key: value for key, value in os.environ.items() if not key.startswith('PULSE_')}
-    env.update(LOCALAPPDATA=str(output / 'local-app-data'), PULSE_TEST_DATA_DIR=str(profile),
-               PULSE_TEST_EXTENSION_CAPTURE=str(output / 'capture'))
+    env = {key: value for key, value in os.environ.items() if not key.startswith('KEEL_')}
+    env.update(LOCALAPPDATA=str(output / 'local-app-data'), KEEL_TEST_DATA_DIR=str(profile),
+               KEEL_TEST_EXTENSION_CAPTURE=str(output / 'capture'))
     completed = False
     try:
-        validation = subprocess.run([str(pulse), '--extension-validate-json', str(manifest)],
+        validation = subprocess.run([str(keel), '--extension-validate-json', str(manifest)],
                                     env=env, capture_output=True, timeout=30)
         (output / 'validation.json').write_bytes(validation.stdout)
         if validation.returncode or not json.loads(validation.stdout).get('valid'):
             raise RuntimeError('Native host rejected the UI tree template: ' + validation.stdout.decode('utf-8', errors='replace'))
         with (output / 'process.log').open('wb') as log:
-            process = subprocess.Popen([str(pulse), '--test-instance', '--extension-manifest', str(manifest), str(folder)],
+            process = subprocess.Popen([str(keel), '--test-instance', '--extension-manifest', str(manifest), str(folder)],
                                        env=env, stdout=log, stderr=subprocess.STDOUT)
             try:
                 code = process.wait(timeout=240 if args.catalog else 120)

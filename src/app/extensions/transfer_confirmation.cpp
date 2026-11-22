@@ -2,7 +2,7 @@
 #include "../../common/localization.h"
 #include <limits>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 std::wstring Text(l10n::StringId id) { return l10n::Get(id); }
 std::wstring Fill(std::wstring text, std::wstring_view key, std::wstring_view value) {
@@ -94,4 +94,4 @@ TransferConfirmation BuildTransferConfirmation(const transfer_plan::Plan& plan,
     spec.note = Text(I::ExtensionTransferPolicy);
     return {TransferConfirmationError::None, std::move(spec)};
 }
-} // namespace pulse::extensions
+} // namespace keel::extensions

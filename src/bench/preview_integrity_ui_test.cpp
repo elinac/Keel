@@ -55,7 +55,7 @@ bool GuardUnchanged(ID2D1DeviceContext* dc, ID2D1Bitmap1* bitmap, const D2D1_REC
     return ok;
 }
 std::wstring Workbook(size_t selected = 0, bool failed = false) {
-    std::wstring p=L"PULSETBL\t1\nW\t100\t" + std::wstring(failed ? L"0" : L"1") + L"\t"+std::to_wstring(selected)+L"\n";
+    std::wstring p=L"KEELTBL\t1\nW\t100\t" + std::wstring(failed ? L"0" : L"1") + L"\t"+std::to_wstring(selected)+L"\n";
     for (size_t i=0;i<100;++i) {
         p += L"S\txlsx\tSheet"+std::to_wstring(i+1);
         if (i==selected && failed) p += L"\t0\t0\t1\tread-failed\t0\n";
@@ -64,8 +64,8 @@ std::wstring Workbook(size_t selected = 0, bool failed = false) {
     }
     return p;
 }
-void Run(pulse::ui::Compositor& compositor, bool dark, float scale, const wchar_t* language) {
-    using namespace pulse::ui;
+void Run(keel::ui::Compositor& compositor, bool dark, float scale, const wchar_t* language) {
+    using namespace keel::ui;
     auto* dc=compositor.Dc();
     auto* factory=compositor.DwriteFactory();
     const auto theme=MakeTheme(dark,HexColor(0x0078d4));
@@ -80,7 +80,7 @@ void Run(pulse::ui::Compositor& compositor, bool dark, float scale, const wchar_
     const std::wstring tag=std::wstring(language)+L"-"+(dark ? L"dark-" : L"light-")+std::to_wstring(static_cast<int>(scale*100));
     auto save=[&](const wchar_t* name) { Check(SavePng(dc,bitmap.Get(),std::filesystem::path(L"build/preview-integrity-ui")/(std::wstring(name)+L"-"+tag+L".png")),"save screenshot"); };
     ArchivePreview archive;
-    Check(archive.SetPayload(L"PULSEARC\t1\tDIR\t-\t1\n0\td\t14\t-\t-\tfolder\n1\t-\t14\t-\t-\tnested.txt\n0\t-\t10\t-\t-\tsecond.txt\n",L"Sample folder",24),"parse folder fixture");
+    Check(archive.SetPayload(L"KEELARC\t1\tDIR\t-\t1\n0\td\t14\t-\t-\tfolder\n1\t-\t14\t-\t-\tnested.txt\n0\t-\t10\t-\t-\tsecond.txt\n",L"Sample folder",24),"parse folder fixture");
     auto drawArchive=[&] { dc->BeginDraw();dc->Clear(bg);archive.Draw(dc,&compositor,rect,theme,scale,true);Check(SUCCEEDED(dc->EndDraw()),"draw real archive control"); };
     drawArchive();
     auto pointFor=[&](const wchar_t* path) {
@@ -98,9 +98,9 @@ void Run(pulse::ui::Compositor& compositor, bool dark, float scale, const wchar_
     Check(archive.SelectAt(rect.left+30*scale,nested) && archive.SelectedPath()==L"folder\\nested.txt","nested row remains visible after directory right-click");
     drawArchive();save(L"folder-selected-nested");
     Check(!archive.SelectAt(rect.left+30*scale,rect.bottom-scale) && !archive.HasSelection() && archive.SelectedPath().empty(),"blank space clears prior context target");
-    archive.SetPayload(L"PULSEARC\t1\tISO/UDF\t-\t1\n0\t-\t14\t-\t-\tloaded.txt\n",L"Hybrid.iso",50000);
+    archive.SetPayload(L"KEELARC\t1\tISO/UDF\t-\t1\n0\t-\t14\t-\t-\tloaded.txt\n",L"Hybrid.iso",50000);
     archive.SetFilter(L"missing");
-    Check(archive.FilterHits()==0 && archive.StateNote().find(pulse::l10n::IsChinese() ? L"已加载" : L"loaded")!=std::wstring::npos && archive.StateNote().find(L"UDF")!=std::wstring::npos,"empty search retains loaded-only UDF warning");
+    Check(archive.FilterHits()==0 && archive.StateNote().find(keel::l10n::IsChinese() ? L"已加载" : L"loaded")!=std::wstring::npos && archive.StateNote().find(L"UDF")!=std::wstring::npos,"empty search retains loaded-only UDF warning");
     drawArchive();save(L"archive-partial-search");
     TableView table;
     Check(table.SetPayload(Workbook()) && table.PlainText()==L"value1\n","parse on-demand workbook with only selected content");
@@ -139,7 +139,7 @@ void Run(pulse::ui::Compositor& compositor, bool dark, float scale, const wchar_
     Check(!table.IsSheetRequestPending() && !table.TakePendingSheetRequest(requested) && table.SetPayload(Workbook()) &&
         table.PlainText()==L"value1\n","file change clears pending sheet requests and cached contents");
     table.Clear();
-    Check(table.SetPayload(L"PULSETBL\t1\nS\tcsv\tdata.csv\t2\t2\t0\tcomma\t1\nR\ta\tb\nR\t1\t2\nX\ta,b\\n1,2\\n\n") &&
+    Check(table.SetPayload(L"KEELTBL\t1\nS\tcsv\tdata.csv\t2\t2\t0\tcomma\t1\nR\ta\tb\nR\t1\t2\nX\ta,b\\n1,2\\n\n") &&
         !table.IsSpreadsheet() && table.PlainText()==L"a\tb\n1\t2\n" && !table.TakePendingSheetRequest(requested),
         "CSV rows and source mode remain independent of spreadsheet loading state");
     WrlPtr<IDWriteTextFormat> format;
@@ -148,7 +148,7 @@ void Run(pulse::ui::Compositor& compositor, bool dark, float scale, const wchar_
     if (!format) return;
     for (const auto* error : {L"svg-unsupported:text", L"image-preview-incomplete:frame-limit", L"docx-reading"}) {
         const bool apng = error[0] == L'i';
-        const auto text=PreviewNotice(error, apng ? L"PULSEIMG\t1\nT\tanimation\nF\t4096\t4097\n" : L"");
+        const auto text=PreviewNotice(error, apng ? L"KEELIMG\t1\nT\tanimation\nF\t4096\t4097\n" : L"");
         if (apng) Check(text.find(L"4096 / 4097") != std::wstring::npos,
                         "APNG notice includes actual loaded and declared frame counts");
         const auto notice=D2D1::RectF(24*scale,24*scale,240*scale,240*scale);
@@ -170,18 +170,18 @@ void Run(pulse::ui::Compositor& compositor, bool dark, float scale, const wchar_
 }
 int wmain() {
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr),L"en-US");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr),L"en-US");
     std::filesystem::create_directories(L"build/preview-integrity-ui");
     HWND window=CreateWindowExW(0,L"STATIC",L"Preview integrity render tests",WS_OVERLAPPEDWINDOW,0,0,800,600,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
     Check(window!=nullptr,"create hidden compositor window");
     {
-        pulse::ui::Compositor compositor;
+        keel::ui::Compositor compositor;
         const bool initialized=window && compositor.Init(window);
         Check(initialized,"initialize production compositor");
         if(initialized) for(const auto* language : {L"en-US", L"zh-CN"}) {
-            pulse::l10n::SetLanguage(language);
-            Check(!pulse::l10n::Get(pulse::l10n::StringId::ArcFiles).empty() &&
-                  !pulse::l10n::Get(pulse::l10n::StringId::ArcFolders).empty(), "localized archive labels are loaded");
+            keel::l10n::SetLanguage(language);
+            Check(!keel::l10n::Get(keel::l10n::StringId::ArcFiles).empty() &&
+                  !keel::l10n::Get(keel::l10n::StringId::ArcFolders).empty(), "localized archive labels are loaded");
             for(bool dark : {false,true}) for(float scale : {1.0f,1.5f}) Run(compositor,dark,scale,language);
         }
     }

@@ -7,7 +7,7 @@
 #include <iostream>
 #include <aclapi.h>
 
-namespace pulse::ops {
+namespace keel::ops {
 std::function<void(OpsManager&, const std::wstring&)> review_scan_observer;
 std::function<void(OpsManager&, uint64_t)> review_start_observer;
 void ObserveTransferStartForReview(OpsManager& manager, uint64_t task) {
@@ -130,7 +130,7 @@ struct OpsManagerReviewTestAccess {
 }
 
 namespace {
-namespace fs = std::filesystem;
+namespace stdfs = std::filesystem;
 class ReviewEvent {
 public:
     ReviewEvent() : handle_(CreateEventW(nullptr, TRUE, FALSE, nullptr)) {}
@@ -146,7 +146,7 @@ private:
 // this tests omitted grants rather than relying on a broad deny ACE.
 class FixtureAccess {
 public:
-    FixtureAccess(const fs::path& path, DWORD access) : path_(path) {
+    FixtureAccess(const stdfs::path& path, DWORD access) : path_(path) {
         if (GetNamedSecurityInfoW(path_.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
             nullptr, nullptr, &original_, nullptr, &descriptor_) != ERROR_SUCCESS) return;
         SECURITY_DESCRIPTOR_CONTROL control{}; DWORD revision = 0;
@@ -172,7 +172,7 @@ public:
         LocalFree(acl);
     }
     ~FixtureAccess() { Restore(); if (descriptor_) LocalFree(descriptor_); }
-    void Relocate(const fs::path& path) { path_ = path; }
+    void Relocate(const stdfs::path& path) { path_ = path; }
     bool valid() const { return applied_; }
     bool Restore() {
         if (!applied_) return true;
@@ -181,7 +181,7 @@ public:
         applied_ = false; return true;
     }
 private:
-    fs::path path_;
+    stdfs::path path_;
     PACL original_ = nullptr;
     PSECURITY_DESCRIPTOR descriptor_ = nullptr;
     SECURITY_INFORMATION restore_flags_ = 0;
@@ -189,7 +189,7 @@ private:
 };
 class DenyDirectoryListing {
 public:
-    explicit DenyDirectoryListing(const fs::path& path) : path_(path) {
+    explicit DenyDirectoryListing(const stdfs::path& path) : path_(path) {
         if (GetNamedSecurityInfoW(path_.c_str(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION,
             nullptr, nullptr, &original_, nullptr, &descriptor_) != ERROR_SUCCESS) return;
         BYTE world[SECURITY_MAX_SID_SIZE]{}; DWORD bytes = sizeof(world);
@@ -216,32 +216,32 @@ public:
         return restored;
     }
 private:
-    fs::path path_;
+    stdfs::path path_;
     PSECURITY_DESCRIPTOR descriptor_ = nullptr;
     PACL original_ = nullptr;
     bool applied_ = false;
 };
-void Write(const fs::path& file, const char* text) {
-    fs::create_directories(file.parent_path());
+void Write(const stdfs::path& file, const char* text) {
+    stdfs::create_directories(file.parent_path());
     std::ofstream(file, std::ios::binary) << text;
 }
-std::string Read(const fs::path& file) {
+std::string Read(const stdfs::path& file) {
     std::ifstream in(file, std::ios::binary);
     return {std::istreambuf_iterator<char>(in), {}};
 }
-bool EqualPath(const std::wstring& actual, const fs::path& expected) {
-    return pulse::path::EqualInsensitive(pulse::path::StripExtendedPathPrefix(actual), expected.wstring());
+bool EqualPath(const std::wstring& actual, const stdfs::path& expected) {
+    return keel::path::EqualInsensitive(keel::path::StripExtendedPathPrefix(actual), expected.wstring());
 }
 }
 
 int RunReviewTransferTests() {
-    using namespace pulse::ops;
+    using namespace keel::ops;
     int failures = 0;
     const auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << std::endl;
         failures += !ok;
     };
-    const auto root = fs::absolute(fs::path("bench_data") /
+    const auto root = stdfs::absolute(stdfs::path("bench_data") /
         ("review-transfer-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64())));
     DWORD retained_helper = 0;
     try {
@@ -279,7 +279,7 @@ int RunReviewTransferTests() {
             check(conflicts == 1 && manager.Status().phase == OpPhase::Failed && !manager.Status().active,
                   "M04-012/013 real OpsManager conflict callback reaches one failed/cancelled terminal state");
             check(Read(dest_a) == "confirmed first item" && Read(dest_b) == "original destination" &&
-                  Read(b) == "new second item" && (move ? !fs::exists(a) : fs::exists(a)),
+                  Read(b) == "new second item" && (move ? !stdfs::exists(a) : stdfs::exists(a)),
                   "M04-013 actual partial Copy/Move/merge preserves completed and uncompleted file contents");
             const auto completions = manager.DrainCompletions();
             size_t refreshes = 0, mappings = 0;
@@ -334,20 +334,20 @@ int RunReviewTransferTests() {
         }
         for (const auto& invalid : {L"..\\escape", L"NUL.txt", L"C:\\escape", L"a:stream", L"a/b"}) {
             const auto folder = root / "invalid-named-move", source = folder / "source.txt", target = folder / "target";
-            Write(source, "must not move"); fs::create_directories(target);
+            Write(source, "must not move"); stdfs::create_directories(target);
             OpsManager manager; OpRequest request;
             request.type = OpType::Move; request.sources = {source.wstring()}; request.dest_dir = target.wstring();
             request.new_name = invalid;
             OpsManagerReviewTestAccess::RunLocal(manager, request);
             check(manager.Status().phase == OpPhase::Failed && Read(source) == "must not move" &&
-                  fs::is_empty(target) && manager.DrainCompletions().empty(),
+                  stdfs::is_empty(target) && manager.DrainCompletions().empty(),
                   "M04-003 local named Move rejects an invalid leaf before filesystem mutation");
             std::atomic<bool> cancel{false};
             const DWORD before = ElevatedHelperProcessIdForTesting();
             const auto result = TransferWithElevatedHelper(request.sources, request.dest_dir, true, nullptr, cancel,
                 ShellCollisionPolicy::System, {}, invalid);
             check(result.hr == E_INVALIDARG && !result.mutated && result.sources.empty() &&
-                  before == ElevatedHelperProcessIdForTesting() && Read(source) == "must not move" && fs::is_empty(target),
+                  before == ElevatedHelperProcessIdForTesting() && Read(source) == "must not move" && stdfs::is_empty(target),
                   "M04-003 client rejects an invalid named Move before submitting or replacing the helper");
         }
         for (const bool roundtrip : {false, true}) for (int scenario = 0; scenario < 9; ++scenario) {
@@ -378,8 +378,8 @@ int RunReviewTransferTests() {
                 forward[0].destinations.size() == 1 && EqualPath(forward[0].sources[0], source) && manager.CanUndo();
             check(fixture_ok, "M04-003 real KeepBoth Move records one exact undo mapping including merged/partial work");
             if (!fixture_ok) continue;
-            const fs::path moved(forward[0].destinations[0]);
-            check(!fs::exists(source) && moved.filename() != source.filename() &&
+            const stdfs::path moved(forward[0].destinations[0]);
+            check(!stdfs::exists(source) && moved.filename() != source.filename() &&
                   Read(directory ? moved / "inside.txt" : moved) == "undo payload",
                   "M04-003 forward KeepBoth really changes the destination name");
             OpsManager restored, recovered;
@@ -429,12 +429,12 @@ int RunReviewTransferTests() {
                       engine.Status().phase == (scenario == 4 ? OpPhase::Failed : OpPhase::Completed),
                       "M04-003 undo conflict Cancel/Skip never overwrites the recreated original path");
             } else if (scenario == 6) {
-                check(inverse_conflicts == 1 && Read(source) == "recreated source must be protected" && !fs::exists(moved) &&
+                check(inverse_conflicts == 1 && Read(source) == "recreated source must be protected" && !stdfs::exists(moved) &&
                       done.size() == 1 && done[0].destinations.size() == 1 && !EqualPath(done[0].destinations[0], source) &&
-                      Read(fs::path(done[0].destinations[0])) == "undo payload",
+                      Read(stdfs::path(done[0].destinations[0])) == "undo payload",
                       "M04-003 explicit KeepBoth on undo preserves recreated content and publishes the chosen alternate path");
             } else {
-                check(engine.Status().phase == OpPhase::Completed && !fs::exists(moved) &&
+                check(engine.Status().phase == OpPhase::Completed && !stdfs::exists(moved) &&
                       Read(directory ? source / "inside.txt" : source) == "undo payload" &&
                       done.size() == 1 && done[0].sources.size() == 1 && done[0].destinations.size() == 1 &&
                       EqualPath(done[0].sources[0], moved) && EqualPath(done[0].destinations[0], source) &&
@@ -455,7 +455,7 @@ int RunReviewTransferTests() {
             OpsManagerReviewTestAccess::RunLocal(manager, request);
             const auto forward = manager.DrainCompletions();
             const bool fixture_ok = manager.Status().phase == OpPhase::Completed && forward.size() == 1 &&
-                forward[0].sources.size() == 2 && forward[0].destinations.size() == 2 && !fs::exists(source);
+                forward[0].sources.size() == 2 && forward[0].destinations.size() == 2 && !stdfs::exists(source);
             check(fixture_ok, "M04-003 merged multi-leaf KeepBoth records each moved leaf and removes the empty source tree");
             if (fixture_ok) {
                 OpsManager restored, recovered;
@@ -482,8 +482,8 @@ int RunReviewTransferTests() {
                     bool matched = false;
                     if (item.sources.size() == 1 && item.destinations.size() == 1)
                         for (size_t i = 0; i < forward[0].sources.size(); ++i)
-                            matched = matched || (EqualPath(item.sources[0], fs::path(forward[0].destinations[i])) &&
-                                EqualPath(item.destinations[0], fs::path(forward[0].sources[i])));
+                            matched = matched || (EqualPath(item.sources[0], stdfs::path(forward[0].destinations[i])) &&
+                                EqualPath(item.destinations[0], stdfs::path(forward[0].sources[i])));
                     exact = exact && matched;
                 }
                 check(exact, "M04-003 each recovered completion reverses its exact forward mapping");
@@ -493,7 +493,7 @@ int RunReviewTransferTests() {
             std::cout << "[SCENARIO] M04-011 " << (move ? "Move" : "Copy") << " barrier=" << scenario << std::endl;
             const auto folder = root / (std::string("startup-") + (move ? "move-" : "copy-") + std::to_string(scenario));
             const auto source = folder / "first.txt", target = folder / "target";
-            Write(source, "request-scoped control"); fs::create_directories(target);
+            Write(source, "request-scoped control"); stdfs::create_directories(target);
             ReviewEvent entered, release_start, initialized, release_initialized, paused, finished, next_finished;
             std::atomic<bool> barrier_ok{true};
             OpsManager manager; OpRequest request;
@@ -533,7 +533,7 @@ int RunReviewTransferTests() {
             }
             if (scenario == 1 || scenario == 3 || scenario == 4 || scenario == 7) {
                 check(paused.Wait() && !finished.Wait(150) && Read(source) == "request-scoped control" &&
-                      !fs::exists(target / "first.txt"),
+                      !stdfs::exists(target / "first.txt"),
                       "M04-011 accepted pause survives startup and no filesystem mutation precedes Resume");
                 if (scenario == 4) manager.CancelCurrent();
                 else manager.ResumeCurrent();
@@ -545,9 +545,9 @@ int RunReviewTransferTests() {
                   status.phase == (cancel ? OpPhase::Failed : OpPhase::Completed),
                   "M04-011 request reaches exactly one terminal result with the intended control outcome");
             const auto done = manager.DrainCompletions();
-            check(cancel ? (Read(source) == "request-scoped control" && !fs::exists(target / "first.txt") &&
+            check(cancel ? (Read(source) == "request-scoped control" && !stdfs::exists(target / "first.txt") &&
                             done.empty() && !manager.CanUndo())
-                         : (Read(target / "first.txt") == "request-scoped control" && (move ? !fs::exists(source) : fs::exists(source)) &&
+                         : (Read(target / "first.txt") == "request-scoped control" && (move ? !stdfs::exists(source) : stdfs::exists(source)) &&
                             done.size() == 1 && done[0].sources.size() == 1 && done[0].destinations.size() == 1 &&
                             EqualPath(done[0].sources[0], source) && EqualPath(done[0].destinations[0], target / "first.txt")),
                   "M04-011 cancelled request changes nothing; resumed request publishes exact paths");
@@ -564,9 +564,9 @@ int RunReviewTransferTests() {
             const bool files = (allowed & 1) != 0, directories = (allowed & 2) != 0;
             const auto folder = root / ("acl-" + std::to_string(allowed));
             const auto target = folder / "target", file = folder / "file.txt", tree = folder / "empty";
-            Write(file, "minimum access copy"); fs::create_directories(tree);
-            fs::create_directories(target / "merged");
-            fs::create_directories(folder / "merged");
+            Write(file, "minimum access copy"); stdfs::create_directories(tree);
+            stdfs::create_directories(target / "merged");
+            stdfs::create_directories(folder / "merged");
             DWORD rights = FILE_ALL_ACCESS & ~(FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY);
             if (files) rights |= FILE_ADD_FILE;
             if (directories) rights |= FILE_ADD_SUBDIRECTORY;
@@ -598,7 +598,7 @@ int RunReviewTransferTests() {
                 OpsManager manager; OpRequest request;
                 request.type = OpType::Copy; request.sources = {tree.wstring()}; request.dest_dir = target.wstring();
                 OpsManagerReviewTestAccess::RunLocal(manager, request);
-                check(manager.Status().phase == OpPhase::Completed && fs::is_directory(target / "empty"),
+                check(manager.Status().phase == OpPhase::Completed && stdfs::is_directory(target / "empty"),
                       "M04-014 actual empty-directory copy succeeds without file creation permission");
             }
             check(acl.Restore(), "M04-014 target fixture ACL restored");
@@ -607,7 +607,7 @@ int RunReviewTransferTests() {
             const bool direct_delete = (allowed & 1) != 0, parent_delete = (allowed & 2) != 0;
             const auto folder = root / ("move-acl-" + std::to_string(allowed));
             const auto parent = folder / "source", target = folder / "target", file = parent / "file.txt";
-            Write(file, "move by either delete permission"); fs::create_directories(target);
+            Write(file, "move by either delete permission"); stdfs::create_directories(target);
             FixtureAccess source_acl(file, direct_delete ? FILE_ALL_ACCESS : FILE_ALL_ACCESS & ~DELETE);
             FixtureAccess parent_acl(parent, parent_delete ? FILE_ALL_ACCESS : FILE_ALL_ACCESS & ~FILE_DELETE_CHILD);
             check(source_acl.valid() && parent_acl.valid(), "M04-014 isolated Move delete-rights matrix acquired");
@@ -618,7 +618,7 @@ int RunReviewTransferTests() {
                 OpsManager manager; OpRequest request;
                 request.type = OpType::Move; request.sources = {file.wstring()}; request.dest_dir = target.wstring();
                 OpsManagerReviewTestAccess::RunLocal(manager, request);
-                const bool moved = !fs::exists(file) && fs::exists(target / "file.txt");
+                const bool moved = !stdfs::exists(file) && stdfs::exists(target / "file.txt");
                 if (moved) source_acl.Relocate(target / "file.txt");
                 check(manager.Status().phase == OpPhase::Completed && moved &&
                       Read(target / "file.txt") == "move by either delete permission",
@@ -631,7 +631,7 @@ int RunReviewTransferTests() {
             const auto source = folder / "source" / "tree", target = folder / "target";
             const auto blocked = source / "blocked";
             Write(blocked / "secret.txt", "must remain at source");
-            fs::create_directories(target / "tree"); // Move must exercise merge, not atomic root rename.
+            stdfs::create_directories(target / "tree"); // Move must exercise merge, not atomic root rename.
             DenyDirectoryListing deny(blocked);
             check(deny.valid(), "M04-002 isolated child directory denies enumeration");
             OpsManager manager; OpRequest request;
@@ -639,7 +639,7 @@ int RunReviewTransferTests() {
             request.sources = {source.wstring()}; request.dest_dir = target.wstring();
             OpsManagerReviewTestAccess::RunLocal(manager, request);
             check(manager.Status().phase == OpPhase::Failed && !manager.Status().last_error.empty() &&
-                  manager.DrainCompletions().empty() && !fs::exists(target / "tree" / "blocked"),
+                  manager.DrainCompletions().empty() && !stdfs::exists(target / "tree" / "blocked"),
                   "M04-002 Copy/merged Move cannot report success after descendant enumeration failure");
             check(deny.Restore() && Read(blocked / "secret.txt") == "must remain at source",
                   "M04-002 failed scan preserves source payload and fixture ACL is restored");
@@ -647,29 +647,29 @@ int RunReviewTransferTests() {
         {
             const auto folder = root / "cancel-single", target = folder / "target";
             const auto source = folder / "source.txt";
-            Write(source, "do not move"); fs::create_directories(target);
+            Write(source, "do not move"); stdfs::create_directories(target);
             OpsManager manager; OpRequest request;
             request.type = OpType::Move; request.sources = {source.wstring()}; request.dest_dir = target.wstring();
             OpsManagerReviewTestAccess::RunLocal(manager, request, {}, [&] {
                 if (manager.Status().phase == OpPhase::Scanning) manager.CancelCurrent();
             });
-            check(manager.Status().phase == OpPhase::Failed && fs::exists(source) &&
-                  !fs::exists(target / "source.txt") && manager.DrainCompletions().empty(),
+            check(manager.Status().phase == OpPhase::Failed && stdfs::exists(source) &&
+                  !stdfs::exists(target / "source.txt") && manager.DrainCompletions().empty(),
                   "M04-008 cancel observed at scanning prevents the single-root atomic move");
         }
         {
             const auto folder = root / "cancel-next", target = folder / "target";
             const auto first = folder / "first.txt", second = folder / "second.txt";
-            Write(first, "already done"); Write(second, "must stay"); fs::create_directories(target);
+            Write(first, "already done"); Write(second, "must stay"); stdfs::create_directories(target);
             OpsManager manager; OpRequest request;
             request.type = OpType::Move; request.sources = {first.wstring(), second.wstring()}; request.dest_dir = target.wstring();
             OpsManagerReviewTestAccess::RunLocal(manager, request, [&](OpsManager& active, const auto& path) {
                 if (EqualPath(path, second)) active.CancelCurrent();
             });
             const auto completed = manager.DrainCompletions();
-            check(manager.Status().phase == OpPhase::Failed && !fs::exists(first) &&
+            check(manager.Status().phase == OpPhase::Failed && !stdfs::exists(first) &&
                   Read(target / "first.txt") == "already done" && Read(second) == "must stay" &&
-                  !fs::exists(target / "second.txt"),
+                  !stdfs::exists(target / "second.txt"),
                   "M04-008 cancellation after first root does not start a second atomic move");
             check(completed.size() == 1 && completed[0].sources.size() == 1 &&
                   EqualPath(completed[0].sources[0], first) && manager.CanUndo(),
@@ -677,7 +677,7 @@ int RunReviewTransferTests() {
         }
         {
             const auto folder = root / "cancel-enumeration", source = folder / "tree", target = folder / "target";
-            fs::create_directories(target);
+            stdfs::create_directories(target);
             for (int i = 0; i < 100; ++i) Write(source / (std::to_string(i) + ".txt"), "untouched");
             OpsManager manager; OpRequest request;
             request.type = OpType::Copy; request.sources = {source.wstring()}; request.dest_dir = target.wstring();
@@ -686,12 +686,12 @@ int RunReviewTransferTests() {
                 if (++observed == 3) active.CancelCurrent();
             });
             check(observed == 3 && manager.Status().phase == OpPhase::Failed &&
-                  !fs::exists(target / "tree") && manager.DrainCompletions().empty(),
+                  !stdfs::exists(target / "tree") && manager.DrainCompletions().empty(),
                   "M04-008 recursive enumeration stops at cancellation without creating a destination");
         }
         {
             const auto folder = root / "late-source", source = folder / "tree", target = folder / "target";
-            Write(source / "file.txt", "moved content"); fs::create_directories(target / "tree");
+            Write(source / "file.txt", "moved content"); stdfs::create_directories(target / "tree");
             OpsManager manager; OpRequest request;
             request.type = OpType::Move; request.sources = {source.wstring()}; request.dest_dir = target.wstring();
             bool injected = false;
@@ -731,23 +731,23 @@ int RunReviewTransferTests() {
           "isolated non-elevated test helper shuts down after regression");
     if (helper) CloseHandle(helper);
     std::error_code error;
-    fs::remove_all(root, error);
-    check(!error && !fs::exists(root), "only this test's unique fixture directory is cleaned up");
+    stdfs::remove_all(root, error);
+    check(!error && !stdfs::exists(root), "only this test's unique fixture directory is cleaned up");
     return failures ? 1 : 0;
 }
 int RunReviewTemplateTests() {
-    using namespace pulse::ops;
+    using namespace keel::ops;
     int failures = 0;
     const auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << std::endl; failures += !ok;
     };
-    const auto root = fs::absolute(fs::path("bench_data") /
+    const auto root = stdfs::absolute(stdfs::path("bench_data") /
         ("review-template-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64())));
     try {
-        fs::create_directories(root);
+        stdfs::create_directories(root);
         wchar_t module[32768]{}; GetModuleFileNameW(nullptr, module, ARRAYSIZE(module));
         const auto child = root / "argv recorder.exe";
-        fs::copy_file(fs::path(module), child);
+        stdfs::copy_file(stdfs::path(module), child);
         const std::vector<std::wstring> values{
             L"C:\\docs\\%L report.txt", L"C:\\docs\\%1-%L-%l-%V-%v-%*.txt",
             L"C:\\资料 folder\\百分号%L.txt", L"C:\\", L"C:\\folder with spaces\\",
@@ -755,7 +755,7 @@ int RunReviewTemplateTests() {
             L"\\\\?\\UNC\\server\\share\\%L folder\\"};
         unsigned index = 0;
         for (const auto& path : values) {
-            const auto expected = pulse::path::StripExtendedPathPrefix(path);
+            const auto expected = keel::path::StripExtendedPathPrefix(path);
             OpsManager manager;
             // An independent expected command for the simple no-trailing-slash regression.
             if (index == 0) {
@@ -795,11 +795,11 @@ int RunReviewTemplateTests() {
         check(OpsManagerReviewTestAccess::ExpandOnly(manager, L"viewer.exe --literal %% %Q", L"C:\\unused.txt") ==
               L"viewer.exe --literal %% %Q", "M04-010 unrecognized percent text and templates without placeholders stay unchanged");
     } catch (const std::exception& error) { check(false, error.what()); }
-    std::error_code error; fs::remove_all(root, error);
-    check(!error && !fs::exists(root), "M04-010 only the isolated argv recorder and its output fixtures are cleaned up");
+    std::error_code error; stdfs::remove_all(root, error);
+    check(!error && !stdfs::exists(root), "M04-010 only the isolated argv recorder and its output fixtures are cleaned up");
     return failures ? 1 : 0;
 }
-namespace pulse::ipc {
+namespace keel::ipc {
 std::function<void(ShellClient&, uint32_t, uint32_t)> review_submit;
 bool InterceptShellSubmitForReview(ShellClient& client, uint32_t type, uint32_t id) {
     if (!review_submit) return false;
@@ -830,10 +830,10 @@ struct ShellClientReviewTestAccess {
 }
 namespace {
 struct RoutingFixture {
-    pulse::ops::OpsManager manager;
-    pulse::ipc::ShellClient& client = pulse::ipc::ShellClient::Instance();
+    keel::ops::OpsManager manager;
+    keel::ipc::ShellClient& client = keel::ipc::ShellClient::Instance();
     RoutingFixture() {
-        using namespace pulse;
+        using namespace keel;
         if (!ipc::ShellClientReviewTestAccess::IsIsolated(client)) ExitProcess(2);
         ops::review_shell_callbacks = [&](const ipc::ShellClient::Callbacks& cb) {
             ipc::ShellClientReviewTestAccess::Configure(client, cb);
@@ -842,13 +842,13 @@ struct RoutingFixture {
         ops::review_shell_callbacks = {};
     }
     ~RoutingFixture() {
-        pulse::ipc::review_submit = {};
-        pulse::ipc::ShellClientReviewTestAccess::Reset(client);
+        keel::ipc::review_submit = {};
+        keel::ipc::ShellClientReviewTestAccess::Reset(client);
     }
 };
 }
 int RunReviewRoutingTests(bool invoke_only = false) {
-    using namespace pulse;
+    using namespace keel;
     using A = ops::OpsManagerReviewTestAccess;
     using C = ipc::ShellClientReviewTestAccess;
     int failures = 0;

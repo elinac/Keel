@@ -1,18 +1,18 @@
-// ai_search_spec.h - Pulse 助手's search_files tool as Pulse's own search.
+// ai_search_spec.h - Keel 助手's search_files tool as Keel's own search.
 //
 // The model turns a sentence into conditions (name, type or extensions,
 // modified dates, size, folder); they become an AdvancedSearchSpec, so the
 // query in the search box, the advanced search dialog and the chips on the
 // conversation's 搜索条件 card all describe the same search. Removing a
 // chip clears one field and searches again locally (no model call).
-// No AppState, no UI: pulse_ai_tools_test runs it.
+// No AppState, no UI: keel_ai_tools_test runs it.
 #pragma once
 #include "ai_broker.h"
 #include "search_query.h"
 #include <string>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 // search_files {name?, exclude?, type?, extensions?, modified_after?,
 // modified_before?, larger_than?, smaller_than?, folder?}: at least one
@@ -33,7 +33,7 @@ struct SearchChip {
 // names a folder for the 位置 chip (empty: the folder's last part).
 std::vector<SearchChip> SearchChips(const AdvancedSearchSpec& spec,
                                     std::wstring (*folder_label)(const std::wstring&) = nullptr);
-// The spec of a query edited in Pulse (the advanced search dialog, the search
+// The spec of a query edited in Keel (the advanced search dialog, the search
 // box): ParseSearchQuery plus the dm: range it keeps only as text; it then
 // compiles from its fields.
 AdvancedSearchSpec SearchSpecFromQuery(const std::wstring& query);
@@ -44,4 +44,4 @@ bool SearchHasCondition(const AdvancedSearchSpec& spec);
 // "9月1日 – 9月30日" for a dm range; `this_year` drops the year when it matches.
 std::wstring SearchDateText(const std::wstring& from, const std::wstring& to, int this_year);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

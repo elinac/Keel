@@ -1,4 +1,4 @@
-// ai_providers.cpp - The model services Pulse 助手 knows (ai_providers.h).
+// ai_providers.cpp - The model services Keel 助手 knows (ai_providers.h).
 #include "ai_providers.h"
 
 #include "ai_settings.h"
@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <initializer_list>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 using I = l10n::StringId;
@@ -398,4 +398,4 @@ std::wstring AddressForKey(const Provider& p, const std::wstring& url, std::wstr
     return url;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

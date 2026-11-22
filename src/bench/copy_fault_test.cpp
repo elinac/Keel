@@ -1,4 +1,4 @@
-// Test-executable-only CopyFile2 import replacement. Never linked into Pulse.
+// Test-executable-only CopyFile2 import replacement. Never linked into Keel.
 #include "../ops/transfer_engine.h"
 #include "../ops/owned_transfer_output.h"
 #include <objbase.h>
@@ -7,7 +7,7 @@
 #include <array>
 #include <vector>
 #include <cstring>
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace fs = std::filesystem;
 namespace {
 using CopyApi = HRESULT (WINAPI*)(PCWSTR, PCWSTR, COPYFILE2_EXTENDED_PARAMETERS*);

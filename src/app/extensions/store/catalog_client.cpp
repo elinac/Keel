@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 namespace {
 using Validator = std::function<bool(std::string_view, std::string_view, Catalog&, std::string&)>;
 enum class Point { BeforeRead, AfterRead, BeforeWrite, AfterWrite, BeforeCommit };
@@ -249,7 +249,7 @@ CatalogFetchStatus FetchCatalog(const std::filesystem::path& cache_file, const s
     CatalogSnapshot& out, std::string& error, const app::UpdateResponseReader& read) {
     return Fetch(cache_file, cancelled, out, error, read, LoadVerifiedCatalog, {});
 }
-#ifdef PULSE_EXTENSION_CATALOG_CLIENT_TESTING
+#ifdef KEEL_EXTENSION_CATALOG_CLIENT_TESTING
 namespace testing {
 CatalogFetchStatus FetchCatalogWithValidator(const std::filesystem::path& cache_file,
     const std::atomic<bool>& cancelled, CatalogSnapshot& out, std::string& error,
@@ -259,4 +259,4 @@ CatalogFetchStatus FetchCatalogWithValidator(const std::filesystem::path& cache_
 }
 }
 #endif
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

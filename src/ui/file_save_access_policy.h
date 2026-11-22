@@ -1,7 +1,7 @@
 #pragma once
 #include "file_save_revalidation.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 enum class SaveAccessState { Failed, Ready, NeedsConfirmation };
 // Tracks removal of a newly-created probe, not persistence of arbitrary handles.
 enum class SaveAccessCleanup { NotRequired, Confirmed, Unconfirmed };

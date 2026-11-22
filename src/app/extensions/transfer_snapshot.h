@@ -2,7 +2,7 @@
 #include "transfer_plan.h"
 #include <windows.h>
 #include <atomic>
-namespace pulse::extensions::transfer_snapshot {
+namespace keel::extensions::transfer_snapshot {
 // Worker-only read leases. No mutation permission, and no path-based execution
 // guarantee after release. Size/mtime is a version hint, not immutable content.
 class Handles {

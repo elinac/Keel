@@ -13,7 +13,7 @@
 
 using Microsoft::WRL::ComPtr;
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 struct ThreadCom {
@@ -228,4 +228,4 @@ void ResolveLinksInPlace(const std::wstring& parent_path,
     }, [&cancel] { return cancel && cancel(); });
 }
 
-} // namespace pulse::app
+} // namespace keel::app

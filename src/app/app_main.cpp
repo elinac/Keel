@@ -7,7 +7,7 @@
 #include "file_click_controller.h"
 #include "../common/app_runtime_paths.h"
 #include "../common/app_identity.h"
-namespace pulse::app { bool RunMediaColumnResizeCapture(); }
+namespace keel::app { bool RunMediaColumnResizeCapture(); }
 #include "../ui/edit_host.h"
 #include "quick_access.h"
 #include "pane_close.h"
@@ -38,6 +38,8 @@ namespace pulse::app { bool RunMediaColumnResizeCapture(); }
 #include "tag_ads_sync.h"
 #include "app_prompts.h"
 #include "vertical_tabs.h"
+#include "space_breakdown.h"
+#include "local_api_host.h"
 #include "favorites_bar.h"
 #include "tag_view.h"
 #include "tag_rules.h"
@@ -46,7 +48,7 @@ namespace pulse::app { bool RunMediaColumnResizeCapture(); }
 #include "sidebar_resize.h"
 #include "ui_timer_pacer.h"
 #include <dwmapi.h>
-// app_main.cpp — Pulse UI process entry point, window, input, shot mode.
+// app_main.cpp — Keel UI process entry point, window, input, shot mode.
 #include "../ui/ui_compositor.h"
 #include "../ui/known_extensions.h"
 #include "../ui/lumatext_renderer.h"
@@ -71,7 +73,7 @@ namespace pulse::app { bool RunMediaColumnResizeCapture(); }
 #include "../common/crash_reporter.h"
 #include "../common/diagnostics_exporter.h"
 #include "../common/localization.h"
-#include "pulse_version.h"
+#include "keel_version.h"
 #include "../fs/fs_enum.h"
 #include "../fs/fs_recycle.h"
 #include "../fs/fs_snapshot.h"
@@ -109,7 +111,7 @@ namespace pulse::app { bool RunMediaColumnResizeCapture(); }
 #include "extensions/native/session.h"
 #include "extensions/native/crash_guard.h"
 #include "extensions/native/package_lifecycle.h"
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
 #include "extensions/native/package_probe.h"
 #include "extensions/native/ui_probe.h"
 #endif
@@ -152,7 +154,7 @@ namespace pulse::app { bool RunMediaColumnResizeCapture(); }
 #include "../ui/color_picker.h"
 #include "../ui/bloom_accent_picker.h"
 #include "../ui/folder_picker_dialog.h"
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 #include "selftest_1b2.h"
 #include "../bench/startup_rollback_test.h"
 #endif
@@ -217,7 +219,7 @@ void RegisterAssocChangeNotify(HWND hwnd) {
     if (FAILED(SHGetFolderLocation(nullptr, CSIDL_DESKTOP, nullptr, 0, &desktop))) return;
     SHChangeNotifyEntry entry{desktop, TRUE};
     g_assocNotify = SHChangeNotifyRegister(hwnd, SHCNRF_ShellLevel, SHCNE_ASSOCCHANGED,
-                                           pulse::WM_ASSOC_CHANGED, 1, &entry);
+                                           keel::WM_ASSOC_CHANGED, 1, &entry);
     CoTaskMemFree(desktop);
 }
 
@@ -231,7 +233,7 @@ void UnregisterAssocChangeNotify() {
 // than the user's own folder: the pipe name and ai.json follow it, so a test
 // never answers on the user's pipe or reads their AI settings.
 bool TestAiBroker() {
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     bool asked = false;
     for (int i = 1; i < __argc; ++i) asked = asked || wcscmp(__wargv[i], L"--test-ai-broker") == 0;
     if (!asked) return false;
@@ -269,18 +271,18 @@ bool TestAiBroker() {
 #include "startup_trace.h"
 #include "../ui/text_contrast_scope.h"
 #include "../ui/lumatext_renderer.h"
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
 #include "startup_perf_probe.h"
 #endif
 #include <commctrl.h>
 #include <dbt.h> // WM_DEVICECHANGE / DEV_BROADCAST_HDR
 #include "../ui/device_crumbs.h"
 
-using namespace pulse;
-namespace pulse {
+using namespace keel;
+namespace keel {
 int RunRecycleSearchLiveTest(AppState&, const wchar_t*);
-void DispatchMenuCommand(AppState& s, int cmd); // app_commands.cpp (--menushot PULSE_TEST_MENU_RUN)
-constexpr UINT_PTR kTimerDeviceHelpTest = 0xD2B1;  // PULSE_TEST_DEVICE_HELP_MS (test instances)
+void DispatchMenuCommand(AppState& s, int cmd); // app_commands.cpp (--menushot KEEL_TEST_MENU_RUN)
+constexpr UINT_PTR kTimerDeviceHelpTest = 0xD2B1;  // KEEL_TEST_DEVICE_HELP_MS (test instances)
 }
 
 uint64_t FileTimeValue(const FILETIME& value) {
@@ -374,16 +376,16 @@ public:
 static bool TestNestedFrames() {
     static const bool on = [] {
         wchar_t v[4]{};
-        return GetEnvironmentVariableW(L"PULSE_TEST_NESTED_FRAME", v, ARRAYSIZE(v)) == 1 && v[0] == L'1';
+        return GetEnvironmentVariableW(L"KEEL_TEST_NESTED_FRAME", v, ARRAYSIZE(v)) == 1 && v[0] == L'1';
     }();
     return on;
 }
 // Keeps frames coming while anything moves: the display rate, or about 30 fps
 // when only decorative motion runs. Render and the UI timer both decide here.
 static bool HiddenFrameBaselineForTest() {
-#ifdef PULSE_WITH_SELFTEST
-    static const bool baseline = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_HIDDEN_RENDER_BASELINE", nullptr, 0);
+#ifdef KEEL_WITH_SELFTEST
+    static const bool baseline = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+        GetEnvironmentVariableW(L"KEEL_TEST_HIDDEN_RENDER_BASELINE", nullptr, 0);
     return baseline;
 #else
     return false;
@@ -411,7 +413,7 @@ static bool IndexStatusVisible(AppState& s) {
     ForEachPane(s, [&](app::Pane& pane) {
         const app::Tab* tab = pane.ActiveTab();
         std::wstring kind;
-        if (tab && app::ParsePulsePath(tab->current_path, &kind, nullptr) &&
+        if (tab && app::ParseKeelPath(tab->current_path, &kind, nullptr) &&
             (kind == L"search" || kind == L"saved-search" || kind == L"settings"))
             visible = true;
     });
@@ -574,7 +576,7 @@ void Render(AppState& s) {
         return;
     }
     FrameScope frame_scope;
-    pulse::app::startup_trace::Mark("frame_begin");
+    keel::app::startup_trace::Mark("frame_begin");
     const auto thread_cpu = [] (uint64_t& value) {
         FILETIME created{}, exited{}, kernel{}, user{};
         if (!GetThreadTimes(GetCurrentThread(), &created, &exited, &kernel, &user)) return false;
@@ -662,7 +664,7 @@ void Render(AppState& s) {
             ExplorerTakeoverProbeNavigation(s, tab, hidden ? "frame-hidden-capture" : "frame-present-hr", static_cast<unsigned>(present));
         });
     };
-    pulse::app::startup_trace::Mark("frame_vm");
+    keel::app::startup_trace::Mark("frame_vm");
     vm.backdrop_enabled = !hc && s.compositor.UsesTransparentComposition() && s.backdropActive;
     vm.pane.hover_index = s.hoverRow;
 
@@ -691,9 +693,9 @@ void Render(AppState& s) {
     const auto scene_start = std::chrono::steady_clock::now();
     s.renderer.Render(vm, rect, theme);
     const auto scene_end = std::chrono::steady_clock::now();
-    pulse::app::startup_trace::Mark("frame_scene");
+    keel::app::startup_trace::Mark("frame_scene");
     if (const auto* text_stats = s.compositor.GetLumaTextStats()) {
-        const auto count = [](const char* label, std::uint64_t us) { pulse::app::startup_trace::Counter(label, static_cast<double>(us) / 1000.0); };
+        const auto count = [](const char* label, std::uint64_t us) { keel::app::startup_trace::Counter(label, static_cast<double>(us) / 1000.0); };
         count("luma_layout_ms", text_stats->layout_time_us);
         count("luma_draw_ms", text_stats->draw_time_us);
         count("luma_frame_end_ms", text_stats->frame_end_time_us);
@@ -713,7 +715,7 @@ void Render(AppState& s) {
         RECT edit_bounds{};
         GetClientRect(s.hwndFilterEdit, &edit_bounds);
         MapWindowPoints(s.hwndFilterEdit, s.hwnd, reinterpret_cast<POINT*>(&edit_bounds), 2);
-        ui::DrawPulsePaintedChildEdit(s.compositor, HostedEditFormat(s, s.hwndFilterEdit),
+        ui::DrawKeelPaintedChildEdit(s.compositor, HostedEditFormat(s, s.hwndFilterEdit),
             HostedEditForeground(s), HostedEditBackground(s), s.hwndFilterEdit,
             D2D1::RectF(static_cast<float>(edit_bounds.left), static_cast<float>(edit_bounds.top),
                 static_cast<float>(edit_bounds.right), static_cast<float>(edit_bounds.bottom)));
@@ -721,12 +723,12 @@ void Render(AppState& s) {
     DrawThemeReveal(s, dc, rect);
     if (partial) dc->PopAxisAlignedClip();
     s.renderer.SetFrameDamage(nullptr);
-    pulse::app::startup_trace::Mark("frame_overlays");
+    keel::app::startup_trace::Mark("frame_overlays");
 
     const auto end_draw_start = std::chrono::steady_clock::now();
     const HRESULT end_hr = dc->EndDraw();
     const auto end_draw_end = std::chrono::steady_clock::now();
-    pulse::app::startup_trace::Mark("frame_drawn");
+    keel::app::startup_trace::Mark("frame_drawn");
     const auto draw_end = std::chrono::steady_clock::now();
     s.timing.draw_ms = std::chrono::duration<double, std::milli>(draw_end - draw_start).count();
     if (end_hr == D2DERR_RECREATE_TARGET || end_hr == DXGI_ERROR_DEVICE_REMOVED ||
@@ -739,7 +741,7 @@ void Render(AppState& s) {
     const auto present_start = std::chrono::steady_clock::now();
     wchar_t hidden_frame[4]{};
     const bool hidden_capture = s.shot.active &&
-        GetEnvironmentVariableW(L"PULSE_TEST_HIDDEN_SHOT", hidden_frame, ARRAYSIZE(hidden_frame)) == 1 &&
+        GetEnvironmentVariableW(L"KEEL_TEST_HIDDEN_SHOT", hidden_frame, ARRAYSIZE(hidden_frame)) == 1 &&
         hidden_frame[0] == L'1';
     // An occluded flip chain advances to an unpainted buffer after Present.
     HRESULT presented_hr = S_FALSE;
@@ -752,8 +754,8 @@ void Render(AppState& s) {
         EntryCommandProbePresented(s);
     if (app::ExplorerNavigationLease::FrameSucceeded(end_hr, presented_hr, hidden_capture))
         HotEntryProbePresented(s);
-    pulse::app::startup_trace::Mark("frame_present");
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+    keel::app::startup_trace::Mark("frame_present");
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
     if (!hidden_capture) app::startup_perf_probe::Presented(s.hwnd);
 #endif
     const auto present_end = std::chrono::steady_clock::now();
@@ -765,7 +767,7 @@ void Render(AppState& s) {
         LARGE_INTEGER qpc{};
         QueryPerformanceCounter(&qpc);
         wchar_t line[96]{};
-        swprintf_s(line, L"PulseFirstPresent hwnd=%p qpc=%lld\n", static_cast<void*>(s.hwnd), qpc.QuadPart);
+        swprintf_s(line, L"KeelFirstPresent hwnd=%p qpc=%lld\n", static_cast<void*>(s.hwnd), qpc.QuadPart);
         OutputDebugStringW(line);
     }
     s.timing.present_ms = std::chrono::duration<double, std::milli>(present_end - present_start).count();
@@ -780,7 +782,7 @@ void Render(AppState& s) {
     if (s.filterEditing) LayoutFilterEditor(s);
     AiAssistantLayout(s);
     SyncShellWindows(s);
-    // Test instances: PULSE_TEST_NESTED_FRAME=1 paints again from inside the
+    // Test instances: KEEL_TEST_NESTED_FRAME=1 paints again from inside the
     // frame, the way an IME's modal loop did (stack-overflow regression check).
     if (s.isolatedTest && TestNestedFrames() && s.hwnd)
         RedrawWindow(s.hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
@@ -791,9 +793,9 @@ void Render(AppState& s) {
         s.timing.first_frame_recorded = true;
     }
 
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     const bool frame_diagnostic_probe = s.isolatedTest &&
-        GetEnvironmentVariableW(L"PULSE_TEST_FRAME_DIAGNOSTICS", nullptr, 0) > 0;
+        GetEnvironmentVariableW(L"KEEL_TEST_FRAME_DIAGNOSTICS", nullptr, 0) > 0;
     if (frame_diagnostic_probe) Sleep(120); // deterministic wait-vs-CPU and stack/export regression
 #else
     constexpr bool frame_diagnostic_probe = false;
@@ -903,12 +905,12 @@ void Render(AppState& s) {
             {"row_columns_fallbacks", render_perf.row_columns_fallbacks}
         }, diagnostics::runtime::Level::Warning);
     }
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     extern void RecordViewSwitchFrame(AppState&, double, HRESULT, HRESULT, bool);
     if (s.isolatedTest) RecordViewSwitchFrame(s, s.lastFrameMs, end_hr, presented_hr, hidden_capture);
 #endif
     // FPS = frames presented per second over a sliding ~1 s window of
-    // continuous rendering. Pulse paints on demand: 1/dt of two adjacent
+    // continuous rendering. Keel paints on demand: 1/dt of two adjacent
     // paints reported the idle gap as "1 FPS" and back-to-back paints as
     // thousands. An idle gap restarts the window instead of being averaged in,
     // and the value only updates once the window spans enough frames.
@@ -1061,11 +1063,11 @@ static void MoveTabToNewWindow(AppState& s) {
     auto& tabs = s.window_tabs;
     const size_t index = tabs.active;
     if (tabs.items.size() < 2 || index >= tabs.items.size() || !tabs.items[index]) return;
-    WindowInit init;  // no place: OpenPulseWindow cascades from `s`
+    WindowInit init;  // no place: OpenKeelWindow cascades from `s`
     if (const app::Tab* view = ActiveTab(s)) init.path = view->current_path;
     init.adopt_from = &s;
     init.adopt_index = index;
-    OpenPulseWindow(s, init);
+    OpenKeelWindow(s, init);
 }
 
 // WM_CREATE of a window opened by MoveTabToNewWindow: the tab moves in and
@@ -1092,7 +1094,7 @@ static void ReopenClosedWindow(AppState& from) {
     DismissReopenToasts(from, WM_REOPEN_CLOSED_WINDOW);  // M7f: it came back
     WindowInit init;
     init.restore = std::move(closed);
-    OpenPulseWindow(from, init);
+    OpenKeelWindow(from, init);
 }
 
 // Writes session.json and app.json when they differ from the last write (or always
@@ -1109,7 +1111,7 @@ static bool SaveWindowSession(AppState& s, HWND hwnd, bool force) {
     return session_saved && prefs_saved;
 }
 
-bool pulse::PrepareSessionForUpdate(AppState& s) {
+bool keel::PrepareSessionForUpdate(AppState& s) {
     s.updateSessionPrepared = SaveWindowSession(s, s.hwnd, false);
     return s.updateSessionPrepared;
 }
@@ -1119,7 +1121,7 @@ bool pulse::PrepareSessionForUpdate(AppState& s) {
 // shares `s`'s core (only `s` when it is not registered).
 // Close button, Alt+F4, WM_CLOSE (plan §8.1). One of several windows is
 // destroyed and takes only its own state along; the last window hides to the
-// tray when Pulse keeps running in the background, otherwise it exits.
+// tray when Keel keeps running in the background, otherwise it exits.
 static void CloseMainWindow(AppState& s) {
     const HWND hwnd = s.hwnd;
     if (!s.core.windows.IsLastWindow(hwnd)) {
@@ -1152,7 +1154,7 @@ private:
 };
 static ULONGLONG g_exitStarted = 0;  // GetTickCount64 when the last window began to close
 
-// After the hand-off nothing left matters to the user or to a new Pulse, so a
+// After the hand-off nothing left matters to the user or to a new Keel, so a
 // service, destructor or DLL that hangs from there must not keep a process
 // without windows alive. Saved files are replaced atomically or journaled;
 // ending here loses at most an update in flight, never a file.
@@ -1183,9 +1185,9 @@ static void StartExitWatchdog() {
 }
 
 // The last window's first steps on the way out: what the user sees and what a
-// new Pulse would depend on. The tray icon goes, saved state is written, file
+// new Keel would depend on. The tray icon goes, saved state is written, file
 // operations stop and leave their recovery journal, and only then is the
-// single-instance claim released, so a Pulse started now reads finished files
+// single-instance claim released, so a Keel started now reads finished files
 // instead of being forwarded to this one. Stopping the services comes after.
 static void HandOffAtExit(AppState& s, HWND hwnd) {
     g_exitStarted = GetTickCount64();
@@ -1200,7 +1202,7 @@ static void HandOffAtExit(AppState& s, HWND hwnd) {
     if (s.startupComplete && !s.shot.active && !s.menushot && !s.isolatedTest) {
         // A hidden tag-only launch must not overwrite the real
         // window/tab session (SessionWritable); tags and places still save below.
-        // ExitPulse saved every window before closing them (M4d);
+        // ExitKeel saved every window before closing them (M4d);
         // by now this is the only one left.
         if (!s.updateSessionPrepared && !s.core.exiting) SaveWindowSession(s, hwnd, true);
         s.places.Save();
@@ -1210,11 +1212,11 @@ static void HandOffAtExit(AppState& s, HWND hwnd) {
     s.searchHistoryWriter.Flush();
     const uint64_t save_ms = timer.Lap();
     // AI calls end before the operations they could start (cancelled, pipe closed).
-    pulse::app::ai::StopAiService();
+    keel::app::ai::StopAiService();
     s.ops.Stop();
     ops::ShutdownElevatedTransferHelper();
     const uint64_t ops_ms = timer.Lap();
-    // Sweeps every stage, so it must finish before another Pulse can make one.
+    // Sweeps every stage, so it must finish before another Keel can make one.
     app::SweepDropStages(app::DropStageRoot(), true);
     const uint64_t sweep_ms = timer.Lap();
     s.single_instance.Release();
@@ -1223,11 +1225,11 @@ static void HandOffAtExit(AppState& s, HWND hwnd) {
         {"save", save_ms}, {"ops", ops_ms}, {"sweep", sweep_ms}, {"release", timer.Lap()}});
 }
 
-// Tray "Exit" and the palette's "Exit Pulse": the session is saved while every
+// Tray "Exit" and the palette's "Exit Keel": the session is saved while every
 // window is still open (v8, M4d), then every window closes, the most recent
 // one last so its WM_DESTROY stops the services (it skips the session write).
 // `s` may be gone once its window is destroyed; only the snapshot is used.
-static void ExitPulse(AppState& s) {
+static void ExitKeel(AppState& s) {
     if (!s.updateSessionPrepared) SaveWindowSession(s, s.hwnd, true);
     s.core.open_failure_notice.Clear();
     s.core.exiting = true;  // these closes are not undoable (closed_windows)
@@ -1254,7 +1256,7 @@ static LRESULT HandleSystemBroadcast(AppState& s, app::SystemBroadcast kind, WPA
             InvalidateRect(window.hwnd, nullptr, FALSE);
         });
         // The taskbar dots are ringed in the taskbar's color, which follows
-        // the Windows mode rather than Pulse's own theme.
+        // the Windows mode rather than Keel's own theme.
         SyncWindowIdentities(s);
         return 0;
     case app::SystemBroadcast::Volumes:
@@ -1341,7 +1343,7 @@ static void NoteUiActivity(AppState& s, HWND hwnd, bool visible) {
 // The second launch waits for this reply, and opening a folder can touch the
 // disk: a drive spinning up, a share that does not answer (~3 s), a BitLocker
 // prompt. Run inside WM_COPYDATA, that ran out the sender's time and it
-// reported “无法确认运行中的 Pulse 已收到此请求” although the folder opened a
+// reported “无法确认运行中的 Keel 已收到此请求” although the folder opened a
 // moment later. So the request is accepted now and opened from the queue.
 static BOOL QueueExternalOpen(AppState& s, std::wstring path) {
     using Coordinator = app::SingleInstanceCoordinator;
@@ -1362,7 +1364,7 @@ static BOOL HandleInstanceCopyData(AppState& s, COPYDATASTRUCT* cds) {
         cds->dwData == picker_places::kAddStarredBatchMessage || cds->dwData == picker_places::kManagePlacesMessage))
         return HandlePickerAddStarred(s, cds) ? TRUE : FALSE;
     if (app::ShellTagRequest tag_request; app::DecodeShellTagRequest(cds, tag_request)) {
-        // Explorer "Pulse tags" verb: tag in place, never raise the window.
+        // Explorer "Keel tags" verb: tag in place, never raise the window.
         QueueShellTagRequest(s, std::move(tag_request), false);
         return TRUE;
     }
@@ -1472,16 +1474,16 @@ static void StartDeferredServices(AppState& s) {
 }
 
 LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    pulse::app::startup_trace::MessageScope trace_message(msg);
+    keel::app::startup_trace::MessageScope trace_message(msg);
     AppState* s = GetAppState(hwnd);
-    if (msg && msg == pulse::ArchivePluginMigrationNoticeMessage()) {
-        if (s && pulse::IsArchivePluginMigrationNoticeTarget(hwnd, wParam)) {
+    if (msg && msg == keel::ArchivePluginMigrationNoticeMessage()) {
+        if (s && keel::IsArchivePluginMigrationNoticeTarget(hwnd, wParam)) {
             s->notification_toast.Show(hwnd, l10n::Get(l10n::StringId::ArchivePluginMigrationTitle),
                 l10n::Get(l10n::StringId::ArchivePluginMigrationBody));
         }
         return 0;
     }
-    if (s && msg == ui::PulsePaintedChildEditFailureMessage() &&
+    if (s && msg == ui::KeelPaintedChildEditFailureMessage() &&
         reinterpret_cast<HWND>(wParam) == s->hwndFilterEdit) {
         // Retain the user's query if both raster paths fail; the normal filter
         // affordance remains available for a fresh editor on the next open.
@@ -1547,13 +1549,15 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
     case WM_CREATE: {
         auto cs = reinterpret_cast<CREATESTRUCTW*>(lParam);
         s = reinterpret_cast<AppState*>(cs->lpCreateParams);
-        pulse::app::startup_trace::Mark("wm_create");
+        keel::app::startup_trace::Mark("wm_create");
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(s));
         s->hwnd = hwnd;
-        const HRESULT taskbar_identity = pulse::app_identity::SetWindow(hwnd, pulse::app_runtime_paths::StableEntryPath());
-        pulse::diagnostics::runtime::Event("taskbar_identity", {{"hresult", static_cast<uint32_t>(taskbar_identity)}},
-            FAILED(taskbar_identity) ? pulse::diagnostics::runtime::Level::Error : pulse::diagnostics::runtime::Level::Info);
+        const HRESULT taskbar_identity = keel::app_identity::SetWindow(hwnd, keel::app_runtime_paths::StableEntryPath());
+        keel::diagnostics::runtime::Event("taskbar_identity", {{"hresult", static_cast<uint32_t>(taskbar_identity)}},
+            FAILED(taskbar_identity) ? keel::diagnostics::runtime::Level::Error : keel::diagnostics::runtime::Level::Info);
         s->core.windows.Add(hwnd, s);
+        app::SetLocalApiHost(hwnd);
+        app::StartLocalApi();
         // Later windows (M4a) skip the process-level setup below: services,
         // saved state and the tray already belong to the first window.
         const bool init_core = !s->core.started;
@@ -1563,37 +1567,37 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         }
 
         s->scale = s->shot_scale_override > 0.0f
-            ? s->shot_scale_override : (float)pulse::compat::WindowDpi(hwnd) / 96.0f;
+            ? s->shot_scale_override : (float)keel::compat::WindowDpi(hwnd) / 96.0f;
         s->accentColor = ui::GetAccentColor();
         s->darkMode = ui::ShouldUseDarkMode(s->themeOverride);
         s->backdropActive = ui::ApplyWindowEffect(hwnd, ui::WindowEffect::MicaAlt, s->darkMode);
 
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
         if (StartupRollbackFaultForTest(1)) return -1;
 #endif
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
         // Fault injection is disabled unless all persistence is redirected.
         wchar_t startup_fault[32]{};
-        const bool startup_fixture = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0;
-        if (startup_fixture) GetEnvironmentVariableW(L"PULSE_TEST_STARTUP_FAIL", startup_fault, ARRAYSIZE(startup_fault));
+        const bool startup_fixture = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0;
+        if (startup_fixture) GetEnvironmentVariableW(L"KEEL_TEST_STARTUP_FAIL", startup_fault, ARRAYSIZE(startup_fault));
         if (wcscmp(startup_fault, L"graphics") == 0) return -1;
 #endif
-        pulse::app::startup_trace::Mark("pre_graphics");
+        keel::app::startup_trace::Mark("pre_graphics");
         if (!s->compositor.Init(hwnd)) {
             const std::wstring message = L"Failed to initialize D3D/D2D/DWrite\n\n" +
-                s->compositor.InitializationError() + L"\n\nLog: %LOCALAPPDATA%\\Pulse\\pulse_graphics.log";
-            MessageBoxW(hwnd, message.c_str(), L"Pulse", MB_OK | MB_ICONERROR);
+                s->compositor.InitializationError() + L"\n\nLog: %LOCALAPPDATA%\\Keel\\keel_graphics.log";
+            MessageBoxW(hwnd, message.c_str(), L"Keel", MB_OK | MB_ICONERROR);
             return -1;
         }
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
         if (wcscmp(startup_fault, L"after-graphics") == 0) return -1;
 #endif
-        pulse::app::startup_trace::Mark("compositor_init");
+        keel::app::startup_trace::Mark("compositor_init");
         s->compositor.RecreateTextFormats(s->scale);
-        pulse::app::startup_trace::Mark("text_formats");
+        keel::app::startup_trace::Mark("text_formats");
         if (s->shot.active) {
             wchar_t toast_test[2]{};
-            if (GetEnvironmentVariableW(L"PULSE_TEST_TOAST", toast_test, 2) == 1 && toast_test[0] == L'1')
+            if (GetEnvironmentVariableW(L"KEEL_TEST_TOAST", toast_test, 2) == 1 && toast_test[0] == L'1')
                 s->notification_toast.Show(hwnd,
                     l10n::Get(l10n::StringId::IndexMigrationIncomplete),
                     l10n::Get(l10n::StringId::IndexMigrationNoSpace));
@@ -1612,8 +1616,8 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
 
         s->window_tabs.EnsureDefault();
         BindCurrentLayout(*s);
-        pulse::app::startup_trace::Mark("layout_bound");
-#ifdef PULSE_WITH_SELFTEST
+        keel::app::startup_trace::Mark("layout_bound");
+#ifdef KEEL_WITH_SELFTEST
         if (StartupRollbackFaultForTest(2)) return -1;
 #endif
         s->tabs.SetCallbacks({
@@ -1633,14 +1637,14 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (init_core) {
             if (s->isolatedTest) {
                 s->places.persist = false;
-                s->appPrefs.persist = s->isolatedTestPersist; // only into PULSE_TEST_DATA_DIR
+                s->appPrefs.persist = s->isolatedTestPersist; // only into KEEL_TEST_DATA_DIR
                 s->ctxMenuPrefs.persist = s->isolatedTestPersist;
             }
             s->savedSearches.Load();
             SyncSavedSearchSidebar(*s);
             s->places.Load();
             if (!s->isolatedTest || s->isolatedTestPersist)
-                app::AliasStore::Instance().Load(app::GetPulseDataDir() + L"\\aliases.json");
+                app::AliasStore::Instance().Load(app::GetKeelDataDir() + L"\\aliases.json");
             app::AliasStore::PinyinHook() = [](std::wstring_view name, std::wstring_view query) {
                 return index::PinyinEligible(query) && static_cast<bool>(index::FindPinyinMatch(name, query));
             };
@@ -1650,14 +1654,14 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 // GUI verification of the menu settings with a given hidden mask
                 // (decimal), without touching the user's context_menu.json.
                 wchar_t mask[16]{};
-                if (GetEnvironmentVariableW(L"PULSE_TEST_BUILTIN_HIDDEN", mask, ARRAYSIZE(mask)) > 0) {
+                if (GetEnvironmentVariableW(L"KEEL_TEST_BUILTIN_HIDDEN", mask, ARRAYSIZE(mask)) > 0) {
                     s->ctxMenuPrefs.builtin_hidden = static_cast<uint64_t>(wcstoull(mask, nullptr, 10));
                     s->ctxMenuPrefs.persist = false;
                 }
-                // PULSE_TEST_BUILTIN_ORDER0/1/2: comma-joined row keys per surface.
+                // KEEL_TEST_BUILTIN_ORDER0/1/2: comma-joined row keys per surface.
                 for (int surface = 0; surface < static_cast<int>(app::BuiltinMenuSurface::Count); ++surface) {
                     wchar_t name[32]{};
-                    swprintf_s(name, L"PULSE_TEST_BUILTIN_ORDER%d", surface);
+                    swprintf_s(name, L"KEEL_TEST_BUILTIN_ORDER%d", surface);
                     wchar_t keys[512]{};
                     if (GetEnvironmentVariableW(name, keys, ARRAYSIZE(keys)) == 0) continue;
                     app::BuiltinMenuOrder order;
@@ -1698,7 +1702,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             if (s->shot.active) {
                 // GUI verification of hidden / protected item styling (never persisted).
                 wchar_t show_hidden[2]{};
-                if (GetEnvironmentVariableW(L"PULSE_TEST_SHOW_HIDDEN", show_hidden, 2) == 1 &&
+                if (GetEnvironmentVariableW(L"KEEL_TEST_SHOW_HIDDEN", show_hidden, 2) == 1 &&
                     show_hidden[0] == L'1') {
                     s->appPrefs.show_hidden_files = true;
                     s->appPrefs.show_protected_os_files = true;
@@ -1712,7 +1716,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 s->update_result_ready = true;
                 s->update_result.update_available = true;
                 s->update_result.version = L"9.8.7";
-                s->update_result.download_page = L"https://updates.example.test/pulse";
+                s->update_result.download_page = L"https://updates.example.test/keel";
                 s->update_result.installer_sha256 =
                     L"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
             }
@@ -1759,10 +1763,10 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         ApplyAppWindowChrome(*s);
         if (init_core) {
             bool selection_fixture = false;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
             wchar_t fixture_scope[32]{};
-            selection_fixture = s->isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-                GetEnvironmentVariableW(L"PULSE_TEST_P1_SCOPE", fixture_scope, ARRAYSIZE(fixture_scope)) &&
+            selection_fixture = s->isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+                GetEnvironmentVariableW(L"KEEL_TEST_P1_SCOPE", fixture_scope, ARRAYSIZE(fixture_scope)) &&
                 (wcscmp(fixture_scope, L"selection") == 0 || wcscmp(fixture_scope, L"menu") == 0 ||
                  wcscmp(fixture_scope, L"layout") == 0);
 #endif
@@ -1804,14 +1808,14 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 ShellExecuteW(app::CurrentWindow(*s).hwnd, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             };
             settings_callbacks.open_diagnostics = [s] {
-                const std::wstring path = app::GetPulseDataDir() + L"\\Diagnostics";
-                CreateDirectoryW((app::GetPulseDataDir() + L"\\Diagnostics").c_str(), nullptr);
+                const std::wstring path = app::GetKeelDataDir() + L"\\Diagnostics";
+                CreateDirectoryW((app::GetKeelDataDir() + L"\\Diagnostics").c_str(), nullptr);
                 CreateDirectoryW(path.c_str(), nullptr);
                 ShellExecuteW(app::CurrentWindow(*s).hwnd, L"open", path.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             };
             settings_callbacks.clear_diagnostics = [s](std::wstring& error) {
                 if (!ConfirmClearDiagnostics(app::CurrentWindow(*s))) return true;
-                if (diagnostics::ClearCrashReports(app::GetPulseDataDir(), &error)) return true;
+                if (diagnostics::ClearCrashReports(app::GetKeelDataDir(), &error)) return true;
                 error = l10n::Get(l10n::StringId::DiagnosticsClearFailed);
                 return false;
             };
@@ -1861,19 +1865,20 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             // help after N ms so its dialog can be captured.
             if (s->isolatedTest) {
                 wchar_t ms[16]{};
-                if (GetEnvironmentVariableW(L"PULSE_TEST_DEVICE_HELP_MS", ms, 16) > 0 && _wtoi(ms) > 0)
+                if (GetEnvironmentVariableW(L"KEEL_TEST_DEVICE_HELP_MS", ms, 16) > 0 && _wtoi(ms) > 0)
                     SetTimer(hwnd, kTimerDeviceHelpTest, static_cast<UINT>(_wtoi(ms)), nullptr);
             }
 
             // Ops layer: queue worker + shell host IPC; notify repaints the status bar.
-            const std::wstring data_dir = app::GetPulseDataDir();
+            const std::wstring data_dir = app::GetKeelDataDir();
             if (!s->isolatedTest && !data_dir.empty())
                 s->ops.SetJournalPath(data_dir + L"\\operations.json");
             s->ops.SetVerifyCopies(s->appPrefs.verify_copies);
-            // Shell dialogs (打开方式…/属性) must be owned by the Pulse window.
+            s->ops.SetFastRecycle(s->appPrefs.fast_recycle);
+            // Shell dialogs (打开方式…/属性) must be owned by the Keel window.
             s->ops.SetUiWindow(hwnd);
             s->ops.Start([notify = ServiceWindow(*s)] { PostMessageW(notify, WM_OPS_NOTIFY, 0, 0); });
-            // Drop stages of Pulse processes that are gone (#55).
+            // Drop stages of Keel processes that are gone (#55).
             app::SweepDropStages(app::DropStageRoot(), false);
             const ops::RecoverySnapshot recovery = s->isolatedTest
                 ? ops::RecoverySnapshot{} : s->ops.PendingRecovery();
@@ -1957,16 +1962,16 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         AddClipboardFormatListener(hwnd);
 
         if (init_core) {
-            if (s->open_path == L"pulse:activate") {
+            if (s->open_path == L"keel:activate") {
                 // A cold taskbar activation uses normal startup/session policy;
                 // the internal entry token must never become a navigation path.
                 s->open_path.clear();
             }
-            const bool explicit_launch = s->open_path == L"pulse:win-e" ||
-                s->open_path == L"pulse:new-window" || s->open_path == L"pulse:new-tab" ||
-                s->open_path == L"pulse:this-pc";
+            const bool explicit_launch = s->open_path == L"keel:win-e" ||
+                s->open_path == L"keel:new-window" || s->open_path == L"keel:new-tab" ||
+                s->open_path == L"keel:this-pc";
             if (explicit_launch) {
-                const std::wstring launch_path = s->open_path == L"pulse:this-pc" || s->appPrefs.new_window_shows == 1
+                const std::wstring launch_path = s->open_path == L"keel:this-pc" || s->appPrefs.new_window_shows == 1
                     ? std::wstring() : s->appPrefs.new_window_shows == 0
                     ? app::DefaultLocation(s->appPrefs) : s->session_path;
                 s->session_layout_tabs.clear();
@@ -2038,7 +2043,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         } else if (s->window_adopt_from && AdoptMovedTab(*s)) {
             // Ctrl+Shift+M (M5c): the moved tab arrived alive; nothing to load.
         } else {
-            // A later window opens one tab at its start folder (OpenPulseWindow).
+            // A later window opens one tab at its start folder (OpenKeelWindow).
             const std::wstring start = s->window_start_path;
             s->pane->NewTab(start);
             StartLoadingPath(*s, *s->pane->ActiveTab(), start, PathLoadReason::Navigate);
@@ -2050,9 +2055,9 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (init_core && !s->isolatedTest && !s->shot.active && !s->menushot) {
             app::CleanupAbandonedUpdateStagesAsync();
             // AI clients' tool broker, when the AI pack and ai.json allow it (worker thread).
-            pulse::app::ai::StartAiServiceAsync({s->core.host.Hwnd(), &s->core.ops, &s->core.index});
+            keel::app::ai::StartAiServiceAsync({s->core.host.Hwnd(), &s->core.ops, &s->core.index});
         } else if (init_core && s->isolatedTest && ::TestAiBroker()) {
-            pulse::app::ai::StartAiServiceAsync({s->core.host.Hwnd(), &s->core.ops, &s->core.index});
+            keel::app::ai::StartAiServiceAsync({s->core.host.Hwnd(), &s->core.ops, &s->core.index});
         }
         s->startupComplete = true;
         s->lastFrameTime = std::chrono::steady_clock::now();
@@ -2094,11 +2099,11 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (!IsZoomed(hwnd)) {
             RECT wr{};
             GetWindowRect(hwnd, &wr);
-            const UINT dpi = pulse::compat::WindowDpi(hwnd);
-            const int frameX = pulse::compat::SystemMetricsForDpi(SM_CXSIZEFRAME, dpi)
-                             + pulse::compat::SystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-            const int frameY = pulse::compat::SystemMetricsForDpi(SM_CYSIZEFRAME, dpi)
-                             + pulse::compat::SystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+            const UINT dpi = keel::compat::WindowDpi(hwnd);
+            const int frameX = keel::compat::SystemMetricsForDpi(SM_CXSIZEFRAME, dpi)
+                             + keel::compat::SystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+            const int frameY = keel::compat::SystemMetricsForDpi(SM_CYSIZEFRAME, dpi)
+                             + keel::compat::SystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
             const bool left = screenPt.x >= wr.left && screenPt.x < wr.left + frameX;
             const bool right = screenPt.x < wr.right && screenPt.x >= wr.right - frameX;
             const bool top = screenPt.y >= wr.top && screenPt.y < wr.top + frameY;
@@ -2217,7 +2222,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
 
     case app::TrayController::kCallbackMessage: {
         if (!s) return 0;
-        // The host hands tray clicks to the most recent window; "Show Pulse"
+        // The host hands tray clicks to the most recent window; "Show Keel"
         // brings that one back (M4c), not whichever window the tray had.
         if (s->tray_controller.Window() != hwnd) {
             s->tray_controller.Retarget(hwnd);
@@ -2226,14 +2231,14 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         const auto result = s->tray_controller.HandleCallback(lParam,
             [&](POINT point, HWND owner) { return TrackTrayMenu(*s, point, owner); });
         if (result == app::TrayController::CallbackResult::ExitRequested)
-            ExitPulse(*s);
+            ExitKeel(*s);
         return 0;
     }
 
-    case WM_EXIT_PULSE:
-        // Palette "Exit Pulse" (#57): the tray menu's full exit, reachable
+    case WM_EXIT_KEEL:
+        // Palette "Exit Keel" (#57): the tray menu's full exit, reachable
         // when the icon is hidden. Posted so the palette unwinds first.
-        if (s) ExitPulse(*s);
+        if (s) ExitKeel(*s);
         else DestroyWindow(hwnd);
         return 0;
 
@@ -2323,7 +2328,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
     case WM_ACTIVATE:
         if (s && LOWORD(wParam) == WA_INACTIVE) {
             CancelFileClick(*s);
-            pulse::CloseSidebarPeek(*s);
+            keel::CloseSidebarPeek(*s);
         }
         if (s && LOWORD(wParam) != WA_INACTIVE) {
             s->core.windows.Touch(hwnd);
@@ -2338,7 +2343,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (s && LOWORD(wParam) != WA_INACTIVE) {
             std::wstring kind, page;
             const auto* tab = ActiveTab(*s);
-            if (tab && app::ParsePulsePath(tab->current_path, &kind, &page) && kind == L"settings" &&
+            if (tab && app::ParseKeelPath(tab->current_path, &kind, &page) && kind == L"settings" &&
                 app::SettingsController::PageFromName(page) == 5)
                 ui::DetectPreviewCodecs(true, hwnd);
         }
@@ -2501,7 +2506,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
 
     case WM_AI_SNACK_UNDO:
     case WM_AI_SNACK_OPEN:
-        if (s) pulse::HandleAiSnackMessage(*s, msg);
+        if (s) keel::HandleAiSnackMessage(*s, msg);
         return 0;
 
     case WM_PACK_RETRY:
@@ -2509,7 +2514,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
     case WM_PACK_CHECK_UPDATE:
     case WM_PACK_DETAILS:
     case WM_PACK_OPEN_FOLDER:
-        if (s) pulse::HandlePackFailureMessage(*s, msg);
+        if (s) keel::HandlePackFailureMessage(*s, msg);
         return 0;
 
     case WM_SOURCE_PROBE_DONE:
@@ -2571,7 +2576,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
     }
 
     case WM_FRAME_PUMP: {
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
         if (app::startup_perf_probe::report) ++app::startup_perf_probe::frame_wakes;
 #endif
         if (!s) return 0;
@@ -2630,8 +2635,8 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
         }
-        if (s && wParam == pulse::kHoldPreviewTimer) {   // 按住预览
-            pulse::HoldPreviewTimer(*s);
+        if (s && wParam == keel::kHoldPreviewTimer) {   // 按住预览
+            keel::HoldPreviewTimer(*s);
             return 0;
         }
         if (s && wParam == 0xD311) { PollDeletePreflight(*s); return 0; }
@@ -2683,7 +2688,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         }
         if (s && wParam == kTimerUi) {
             PublishPickerPlaces(*s);
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
             app::startup_perf_probe::WorkScope tick_work(app::startup_perf_probe::tick_ms);
             if (app::startup_perf_probe::report) ++app::startup_perf_probe::ticks;
 #endif
@@ -2745,7 +2750,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 if (s->framePump.Running()) ArmMotionFrames(*s, app_motion);
                 else dirty = true;
             }
-            if (pulse::TickSidebarPeek(*s, now)) dirty = true;
+            if (keel::TickSidebarPeek(*s, now)) dirty = true;
             TickShellTagMenu(*s, now);
             // A hidden tag launch whose window the user opened meanwhile.
             if (!ShellTagHeadlessLaunch()) StartDeferredServices(*s);
@@ -2840,13 +2845,13 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 // Tags changed: a tag-grouped folder re-sorts into its new groups,
                 // and a tag view picks up newly tagged (or untagged) items.
                 if (app::Tab* tab = ActiveTab(*s); tab && (tab->EffectiveGroup() ==
-                        static_cast<int>(app::GroupBy::Tag) || tab->current_path.starts_with(L"pulse:tag")))
+                        static_cast<int>(app::GroupBy::Tag) || tab->current_path.starts_with(L"keel:tag")))
                     RefreshActiveTab(*s);
                 dirty = true;
             }
             if (app::Tab* tab = ActiveTab(*s)) {
                 std::wstring kind, rest;
-                if (app::ParsePulsePath(tab->current_path, &kind, &rest) &&
+                if (app::ParseKeelPath(tab->current_path, &kind, &rest) &&
                     kind == L"settings") {
                     const int page = app::SettingsController::PageFromName(rest);
                     if (page == 0 && s->bloom_accent.Tick(0.016f)) dirty = true;
@@ -2864,19 +2869,19 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             }
             if (UpdateTeachTip(*s)) dirty = true;
             if (s->renderer.SettleBreadcrumbScroll(GetTickCount64())) dirty = true;   // 地址栏 back to its end
-            // Staging tray: notice items moved or deleted outside Pulse.
+            // Staging tray: notice items moved or deleted outside Keel.
             if (!s->tray.batches().empty() && GetTickCount64() - s->trayProbeAt >= 2000) {
                 s->trayProbeAt = GetTickCount64();
                 if (s->tray.RefreshExists()) dirty = true;
             }
             {
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
                 app::startup_perf_probe::WorkScope tags_work(app::startup_perf_probe::tags_ms);
 #endif
                 QueueVisibleTagDiscovery(*s);
             }
             {
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
                 app::startup_perf_probe::WorkScope ops_work(app::startup_perf_probe::ops_ms);
 #endif
                 UpdateOperationWindow(*s, false);
@@ -2980,7 +2985,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         }
         if (hit.region == ui::HitTestResult::SettingsToggle && hit.index >= ui::kSettingsMenuRowHit) {
             // Hand, not IDC_SIZEALL: some pointer themes draw "move" like "no".
-            SetCursor(LoadCursorW(nullptr, IDC_HAND)); // movable Pulse menu preview row
+            SetCursor(LoadCursorW(nullptr, IDC_HAND)); // movable Keel menu preview row
             return TRUE;
         }
         break;
@@ -2994,13 +2999,13 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (GetCapture() == hwnd) ReleaseCapture();
         break;
     case WM_MOUSEMOVE:
-        if (s) pulse::HoldPreviewMouseMove(*s, POINT{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)});
-        if (s) pulse::UpdateSidebarPeek(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
+        if (s) keel::HoldPreviewMouseMove(*s, POINT{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)});
+        if (s) keel::UpdateSidebarPeek(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         if (HandleSidebarResize(s, hwnd, msg, lParam)) return 0;
         return HandleMouseMove(s, hwnd, msg, wParam, lParam);
 
     case WM_MOUSELEAVE:
-        if (s && !s->renderer.SidebarPeekPinned()) pulse::CloseSidebarPeek(*s);
+        if (s && !s->renderer.SidebarPeekPinned()) keel::CloseSidebarPeek(*s);
         return HandleMouseLeave(s, hwnd, msg, wParam, lParam);
 
     case WM_LBUTTONDOWN:
@@ -3013,7 +3018,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         return HandleLButtonDblClk(s, hwnd, msg, wParam, lParam);
 
     case WM_LBUTTONUP:
-        if (s) pulse::HoldPreviewButtonUp(*s);   // a peek closes on release
+        if (s) keel::HoldPreviewButtonUp(*s);   // a peek closes on release
         if (HandleSidebarResize(s, hwnd, msg, lParam)) return 0;
         return HandleLButtonUp(s, hwnd, msg, wParam, lParam);
 
@@ -3030,8 +3035,8 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         break;
 
     case WM_MBUTTONUP:
-        if (s && pulse::HandleTabMiddleClick(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
-        if (s && pulse::HandleFolderMiddleClick(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
+        if (s && keel::HandleTabMiddleClick(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
+        if (s && keel::HandleFolderMiddleClick(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         break;
 
     case WM_RBUTTONUP:
@@ -3300,11 +3305,11 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                             std::unordered_set<std::wstring> moved;
                             moved.reserve(s->completedCutClipboardPaths.size());
                             for (const auto& actual : s->completedCutClipboardPaths)
-                                moved.insert(pulse::path::FoldedKey(actual));
+                                moved.insert(keel::path::FoldedKey(actual));
                             const bool all_done = std::all_of(
                                 s->pendingCutClipboardPaths.begin(),
                                 s->pendingCutClipboardPaths.end(), [&](const std::wstring& expected) {
-                                    return moved.contains(pulse::path::FoldedKey(fs::NormalizePath(expected)));
+                                    return moved.contains(keel::path::FoldedKey(fs::NormalizePath(expected)));
                                 });
                             if (all_done) {
                                 ops::CompleteCutClipboard(s->pendingCutClipboardSequence,
@@ -3479,20 +3484,20 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (s) {
             switch (wParam) {
             case 0:
-                pulse::app::startup_trace::Mark("deferred_begin");
+                keel::app::startup_trace::Mark("deferred_begin");
                 RegisterAssocChangeNotify(ServiceWindow(*s));
-                pulse::app::startup_trace::Mark("deferred_assoc");
+                keel::app::startup_trace::Mark("deferred_assoc");
                 break;
             case 1:
                 s->quickPreview.Initialize(hwnd, WM_QUICK_PREVIEW_NAVIGATE,
                                            WM_QUICK_PREVIEW_OPEN, WM_QUICK_PREVIEW_COMMAND);
-                pulse::app::startup_trace::Mark("deferred_quick_look");
+                keel::app::startup_trace::Mark("deferred_quick_look");
                 break;
             default:
                 EnsureOperationWindow(*s);
-                StartTagRules(hwnd);   // 自动规则 watch while Pulse runs
-                pulse::app::startup_trace::Mark("deferred_end");
-                pulse::app::startup_trace::ScheduleFlush(hwnd, 3000);
+                StartTagRules(hwnd);   // 自动规则 watch while Keel runs
+                keel::app::startup_trace::Mark("deferred_end");
+                keel::app::startup_trace::ScheduleFlush(hwnd, 3000);
                 return 0;
             }
             app::ScheduleStartupIdle(hwnd, static_cast<UINT>(wParam + 1));
@@ -3553,7 +3558,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 ForEachPane(*s, [&](app::Pane& pane) {
                     auto* tab = pane.ActiveTab();
                     std::wstring kind, rest;
-                    if (!tab || !app::ParsePulsePath(tab->current_path, &kind, &rest) ||
+                    if (!tab || !app::ParseKeelPath(tab->current_path, &kind, &rest) ||
                         kind != L"search" || app::SplitSearchQueryText(rest).content.present()) return;
                     if (tab->snapshot && tab->selected_index >= 0 &&
                         static_cast<size_t>(tab->selected_index) < tab->EntryCount())
@@ -3603,7 +3608,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
     case WM_INDEX_SEARCH: {
         if (!s) return 0;
         const uint32_t id = static_cast<uint32_t>(wParam);
-        if (pulse::app::ai::ClaimAiIndexResult(id)) return 0;   // an AI client's search (ai_tools.h)
+        if (keel::app::ai::ClaimAiIndexResult(id)) return 0;   // an AI client's search (ai_tools.h)
         index::SearchResult result;
         if (!s->index.TakeResult(id, result)) return 0;
         AcceptIndexProviderResult(SearchResultWindow(*s, id), id, std::move(result), false);
@@ -3664,6 +3669,27 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
     case WM_HISTORY_REDO:
         if (s) s->ops.Redo();
         return 0;
+    case WM_SPACE_BREAKDOWN:
+        ShowSpaceBreakdownWindow(hwnd, reinterpret_cast<SpaceReport*>(lParam));
+        return 0;
+    case WM_LOCAL_API: {
+        auto* posted = reinterpret_cast<std::shared_ptr<app::LocalApiCall>*>(lParam);
+        if (posted) {
+            const std::shared_ptr<app::LocalApiCall> call = *posted;
+            delete posted;
+            std::wstring answer = L"error\tno-window";
+            if (s && call) answer = app::AnswerLocalApi(*s, call->line);
+            if (call) {
+                std::lock_guard lock(call->mu);
+                if (!call->abandoned) {
+                    call->answer = std::move(answer);
+                    call->ready = true;
+                }
+                call->cv.notify_one();
+            }
+        }
+        return 0;
+    }
     case WM_FTP_OPEN_LOCAL: {
         auto* payload = reinterpret_cast<FtpOpenLocalPayload*>(lParam);
         if (s && payload && !payload->local.empty()) {
@@ -3824,14 +3850,14 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         // Another window at this window's current folder.
         if (s && s->startupComplete && !s->shot.active && !s->menushot) {
             const app::Tab* tab = ActiveTab(*s);
-            OpenPulseWindow(*s, WindowInit{s->appPrefs.new_window_shows == 0 ? s->appPrefs.home_folder :
+            OpenKeelWindow(*s, WindowInit{s->appPrefs.new_window_shows == 0 ? s->appPrefs.home_folder :
                 s->appPrefs.new_window_shows == 1 ? std::wstring() : tab ? tab->current_path : std::wstring()});
         }
         return 0;
 
     case WM_NCDESTROY:
-        pulse::app_identity::ClearWindow(hwnd);
-        // A window opened by OpenPulseWindow owns its state: retired here and
+        keel::app_identity::ClearWindow(hwnd);
+        // A window opened by OpenKeelWindow owns its state: retired here and
         // freed on the host's next message, after this window is gone.
         if (s && RetireWindowState(*s)) SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
         break;
@@ -3865,7 +3891,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 s->probe_scheduler.Clear();
                 s->probeQueue.clear();
                 s->probeUnc.clear();
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
                 extern void RecordP1StartupRollback(const AppState&);
                 RecordP1StartupRollback(*s);
 #endif
@@ -3969,6 +3995,10 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             if (last_window) ui::ResetRenderCaches(s->core.render_caches);
             s->compositor.Shutdown();
             ReleaseWindowOverlay(*s);
+            if (app::LocalApiHostWindow().load() == hwnd) {
+                AppState* other = s->core.windows.MostRecentExcept(hwnd);
+                app::SetLocalApiHost(other ? other->hwnd : nullptr);
+            }
             s->core.windows.Remove(hwnd);
             s->hwnd = nullptr;
             if (!last_window) {
@@ -3998,8 +4028,8 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     __try {
         return WndProcImpl(hwnd, msg, wParam, lParam);
-    } __except (pulse::crash::AddBreadcrumb(1, msg, static_cast<int32_t>(GetExceptionCode())),
-                pulse::crash::ReportFatal(GetExceptionInformation(), "wndproc")) {
+    } __except (keel::crash::AddBreadcrumb(1, msg, static_cast<int32_t>(GetExceptionCode())),
+                keel::crash::ReportFatal(GetExceptionInformation(), "wndproc")) {
         TerminateProcess(GetCurrentProcess(), GetExceptionCode());
         return 0;
     }
@@ -4021,7 +4051,7 @@ static void AwaitFirstListing(AppState& s, std::chrono::milliseconds budget) {
     }
     ProcessPendingResults(s);
     ClampScroll(s);
-    pulse::app::startup_trace::Mark("first_listing");
+    keel::app::startup_trace::Mark("first_listing");
 }
 
 bool WaitForShotReady(AppState& s) {
@@ -4035,14 +4065,14 @@ bool WaitForShotReady(AppState& s) {
         ProcessPendingResults(s);
         app::Tab* tab = ActiveTab(s);
         if (tab && !tab->loading && tab->snapshot) {
-            // PULSE_TEST_SHOT_SELECT=name (isolated instances): select that row
+            // KEEL_TEST_SHOT_SELECT=name (isolated instances): select that row
             // with the details panel open, so the shot shows its well;
-            // PULSE_TEST_SHOT_DOWNLOAD=1 then presses 下载并预览 in it. Retried
+            // KEEL_TEST_SHOT_DOWNLOAD=1 then presses 下载并预览 in it. Retried
             // while settling: the rows can land after the snapshot does.
             static bool shot_selected = false;
             const auto select_for_shot = [&s] {
                 wchar_t pick[260]{};
-                const DWORD pick_len = GetEnvironmentVariableW(L"PULSE_TEST_SHOT_SELECT", pick, ARRAYSIZE(pick));
+                const DWORD pick_len = GetEnvironmentVariableW(L"KEEL_TEST_SHOT_SELECT", pick, ARRAYSIZE(pick));
                 if (shot_selected || !s.isolatedTest || pick_len == 0 || pick_len >= ARRAYSIZE(pick)) return;
                 app::Tab* shown = ActiveTab(s);
                 if (!shown || shown->loading || !shown->snapshot) return;
@@ -4052,7 +4082,7 @@ bool WaitForShotReady(AppState& s) {
                     shown->SelectIndices({static_cast<int>(i)});
                     s.showDetailsPanel = true;
                     s.renderer.SetDetailsPanelVisible(true);
-                    if (GetEnvironmentVariableW(L"PULSE_TEST_SHOT_DOWNLOAD", nullptr, 0) > 0) {
+                    if (GetEnvironmentVariableW(L"KEEL_TEST_SHOT_DOWNLOAD", nullptr, 0) > 0) {
                         std::wstring full = shown->current_path;
                         if (!full.empty() && full.back() != L'\\') full += L'\\';
                         StartCloudPreviewDownload(s, full + shown->EntryAt(i).name, shown->EntryAt(i).size);
@@ -4062,10 +4092,10 @@ bool WaitForShotReady(AppState& s) {
                 }
             };
             select_for_shot();
-            // PULSE_TEST_SHOT_SETTLE_MS: keep pumping after the folder loaded so
+            // KEEL_TEST_SHOT_SETTLE_MS: keep pumping after the folder loaded so
             // asynchronous results (thumbnails from the preview host) land in the shot.
             wchar_t settle[16]{};
-            if (GetEnvironmentVariableW(L"PULSE_TEST_SHOT_SETTLE_MS", settle, 16)) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_SHOT_SETTLE_MS", settle, 16)) {
                 const auto until = std::chrono::steady_clock::now() +
                     std::chrono::milliseconds((std::min)(_wtoi(settle), 15000));
                 while (std::chrono::steady_clock::now() < until) {
@@ -4144,11 +4174,11 @@ void StageTagShotStates(AppState& state) {
 }
 
 // No C++ objects with destructors here: SEH (__try/__except) forbids unwinding.
-// Verification hook for --shot-tray: PULSE_SHOT_TRAY_ACTION=<action>:<ms>.
+// Verification hook for --shot-tray: KEEL_SHOT_TRAY_ACTION=<action>:<ms>.
 static void ApplyShotTrayAction(AppState& state) {
     wchar_t tray_action[64]{};
     if (state.shot_tray &&
-        GetEnvironmentVariableW(L"PULSE_SHOT_TRAY_ACTION", tray_action, ARRAYSIZE(tray_action))) {
+        GetEnvironmentVariableW(L"KEEL_SHOT_TRAY_ACTION", tray_action, ARRAYSIZE(tray_action))) {
         // Verification hook: <action>:<ms> captures the card stack in the
         // middle of an animation (throw, back, drag:<dx>, dismiss, clear, hover).
         int ms = 0;
@@ -4187,27 +4217,27 @@ static void ApplyShotTrayAction(AppState& state) {
     }
 }
 
-// GUI verification for two-pane layouts: PULSE_SHOT_SPLIT_PATH opens that
-// folder in a second pane (PULSE_SHOT_SPLIT_STACKED=1: top/bottom instead of
-// left/right; PULSE_SHOT_SPLIT_FOCUS=1 focuses the second pane).
+// GUI verification for two-pane layouts: KEEL_SHOT_SPLIT_PATH opens that
+// folder in a second pane (KEEL_SHOT_SPLIT_STACKED=1: top/bottom instead of
+// left/right; KEEL_SHOT_SPLIT_FOCUS=1 focuses the second pane).
 static void StageSplitShot(AppState& state) {
     wchar_t second[MAX_PATH]{}, flag[4]{};
     if (!state.isolatedTest ||
-        !GetEnvironmentVariableW(L"PULSE_SHOT_SPLIT_PATH", second, ARRAYSIZE(second))) return;
-    const bool stacked = GetEnvironmentVariableW(L"PULSE_SHOT_SPLIT_STACKED", flag, ARRAYSIZE(flag)) > 0;
+        !GetEnvironmentVariableW(L"KEEL_SHOT_SPLIT_PATH", second, ARRAYSIZE(second))) return;
+    const bool stacked = GetEnvironmentVariableW(L"KEEL_SHOT_SPLIT_STACKED", flag, ARRAYSIZE(flag)) > 0;
     ApplyLayoutPreset(state, stacked ? app::LayoutPreset::TwoHorizontal : app::LayoutPreset::TwoVertical);
     std::vector<app::Pane*> visible;
     if (Root(state)) Root(state)->CollectPanes(visible);
     if (visible.size() != 2 || !visible[1]->ActiveTab()) return;
     app::Tab* tab = visible[1]->ActiveTab();
     StartLoadingPath(state, *tab, second);
-    if (GetEnvironmentVariableW(L"PULSE_SHOT_SPLIT_FOCUS", flag, ARRAYSIZE(flag)) > 0)
+    if (GetEnvironmentVariableW(L"KEEL_SHOT_SPLIT_FOCUS", flag, ARRAYSIZE(flag)) > 0)
         FocusPane(state, visible[1]);
-    // PULSE_SHOT_SPLIT_SWAP=1 swaps the panes; PULSE_SHOT_SPLIT_HOVER=1|2 shows the
+    // KEEL_SHOT_SPLIT_SWAP=1 swaps the panes; KEEL_SHOT_SPLIT_HOVER=1|2 shows the
     // divider hover (1) or the swap button hover (2).
-    if (GetEnvironmentVariableW(L"PULSE_SHOT_SPLIT_SWAP", flag, ARRAYSIZE(flag)) > 0)
+    if (GetEnvironmentVariableW(L"KEEL_SHOT_SPLIT_SWAP", flag, ARRAYSIZE(flag)) > 0)
         SwapSplitPanes(state);
-    if (GetEnvironmentVariableW(L"PULSE_SHOT_SPLIT_HOVER", flag, ARRAYSIZE(flag)) > 0) {
+    if (GetEnvironmentVariableW(L"KEEL_SHOT_SPLIT_HOVER", flag, ARRAYSIZE(flag)) > 0) {
         state.hoverRegion = static_cast<int>(ui::HitTestResult::Splitter);
         state.hoverControlIndex = flag[0] == L'2' ? ui::kSplitterSwapIndex : 0;
     }
@@ -4225,14 +4255,14 @@ static void StageSplitShot(AppState& state) {
 
 static void StageLinkPillShot(AppState& state) {
     wchar_t mode[24]{}, index[16]{};
-    if (!state.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_LINK_PILL_SHOT", mode, ARRAYSIZE(mode)) ||
+    if (!state.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_LINK_PILL_SHOT", mode, ARRAYSIZE(mode)) ||
         !state.pane || !state.pane->ActiveTab()) return;
     // Apply preference-derived visibility before staging selection: the first
     // view-model fill may clear selection when those preferences change.
     BuildVm(state);
     auto* tab = state.pane->ActiveTab();
     if (!tab->snapshot || tab->snapshot->empty()) return;
-    GetEnvironmentVariableW(L"PULSE_TEST_LINK_PILL_INDEX", index, ARRAYSIZE(index));
+    GetEnvironmentVariableW(L"KEEL_TEST_LINK_PILL_INDEX", index, ARRAYSIZE(index));
     const int row = std::clamp(_wtoi(index), 0, static_cast<int>(tab->snapshot->size()) - 1);
     tab->ClearSelection();
     state.hoverRow = -1;
@@ -4281,7 +4311,7 @@ int ShotModeMain(AppState& state, HWND hwnd) {
         }
         ApplyShotTrayAction(state); // separate frame: __try forbids unwinding objects
         if (g_shot_ai >= 0) {
-            pulse::StageAiShot(g_shot_ai);
+            keel::StageAiShot(g_shot_ai);
             Render(state);   // the snapshot reads the frame before the last Present
         }
         StageLinkPillShot(state);
@@ -4300,7 +4330,7 @@ int ShotModeMain(AppState& state, HWND hwnd) {
         if (g_shot_favorites_drop >= 0) state.dropFavorite = g_shot_favorites_drop;
         if (g_shot_favorites_focus >= 0 && CycleFavoritesBarFocus(state))
             for (int step = 0; step < g_shot_favorites_focus; ++step) HandleFavoritesBarKey(state, VK_RIGHT);
-        RunHoverBench(state);  // --bench-hover: env PULSE_BENCH_HOVER_LIST / _OUT
+        RunHoverBench(state);  // --bench-hover: env KEEL_BENCH_HOVER_LIST / _OUT
         if (state.shot_hover_dwell >= 0 && StageHoverDwellShot(state, state.shot_hover_dwell)) {
             for (int i = 0; i < 2; ++i) {
                 Render(state);
@@ -4320,7 +4350,7 @@ int ShotModeMain(AppState& state, HWND hwnd) {
         }
         Render(state);
         ok = state.compositor.SaveSnapshot(state.shot.output.c_str());
-    } __except (pulse::crash::ReportFatal(GetExceptionInformation(), "shot")) {
+    } __except (keel::crash::ReportFatal(GetExceptionInformation(), "shot")) {
         return 2;
     }
     if (ok && (state.shot_hover_preview >= 0 || state.shot_hover_dwell >= 0)) WriteHoverVideoProbe(state, state.shot.output);
@@ -4353,8 +4383,8 @@ int ShotModeMain(AppState& state, HWND hwnd) {
     return ok ? 0 : 1;
 }
 
-// Hidden: pulse.exe --picker-live file|folder|image [--dark] [--init <path>]
-// [--out <file>] opens Pulse's open dialog on its own, the way an app's
+// Hidden: keel.exe --picker-live file|folder|image [--dark] [--init <path>]
+// [--out <file>] opens Keel's open dialog on its own, the way an app's
 // IFileOpenDialog would, and writes "picked:<path>..." or "cancel" (UTF-8).
 int RunPickerLive(int first) {
     std::wstring kind = first < __argc && __wargv[first][0] != L'-' ? __wargv[first] : L"file";
@@ -4397,11 +4427,11 @@ int RunPickerLive(int first) {
 }
 
 bool SkipSingletonFromArgv() {
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     // Exercise the normal persistence branch without forwarding a fault test
-    // to a real running instance. GetPulseDataDir redirects every fixture.
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0 &&
-        GetEnvironmentVariableW(L"PULSE_TEST_STARTUP_FAIL", nullptr, 0) > 0) return true;
+    // to a real running instance. GetKeelDataDir redirects every fixture.
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0 &&
+        GetEnvironmentVariableW(L"KEEL_TEST_STARTUP_FAIL", nullptr, 0) > 0) return true;
 #endif
     for (int i = 1; i < __argc; ++i) {
         if (wcscmp(__wargv[i], L"--extension-store") == 0 ||
@@ -4421,9 +4451,9 @@ bool SkipSingletonFromArgv() {
     return false;
 }
 
-// A switch, not a folder: Pulse's own options, and the OLE ones COM passes
+// A switch, not a folder: Keel's own options, and the OLE ones COM passes
 // to a local server (-Embedding, /Automation, ...). The last argument used to
-// be taken as the folder whatever it was, so `pulse.exe -Embedding` opened
+// be taken as the folder whatever it was, so `keel.exe -Embedding` opened
 // <current directory>\-Embedding (#248, #250).
 static bool IsLaunchSwitch(const wchar_t* arg) {
     if (!arg || !*arg) return true;
@@ -4434,29 +4464,29 @@ static bool IsLaunchSwitch(const wchar_t* arg) {
     return false;
 }
 
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
 int RunFilePickerDialogTest(int argc, wchar_t** argv);
 int RunFilePickerOperationsTest();
 int RunPickerSharedPlacesUiTest();
 int RunPickerPlacesActionsUiTest();
 int RunPickerFilesystemDropUiTest();
 #endif
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 int RunUiModuleAuditTest();
 #endif
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
 int RunQuickPreviewAuditTest();
 int RunQuickPreviewFramePerf();
 #endif
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
-    pulse::app_identity::SetProcess();
+    keel::app_identity::SetProcess();
     // Isolated lifecycle regression: no main window, extensions or services.
     if (__argc == 2 && wcscmp(__wargv[1], L"--test-instance") == 0 &&
-        GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_DIALOG_JUMP_AUTO_ONLY", nullptr, 0)) {
+        GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+        GetEnvironmentVariableW(L"KEEL_TEST_DIALOG_JUMP_AUTO_ONLY", nullptr, 0)) {
         std::vector<wchar_t> output(32768);
-        const DWORD length = GetEnvironmentVariableW(L"PULSE_TEST_DIALOG_JUMP_CAPTURE", output.data(),
+        const DWORD length = GetEnvironmentVariableW(L"KEEL_TEST_DIALOG_JUMP_CAPTURE", output.data(),
             static_cast<DWORD>(output.size()));
         if (!length || length >= output.size()) return 2;
         if (FAILED(OleInitialize(nullptr))) return 3;
@@ -4464,66 +4494,66 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         OleUninitialize();
         return result;
     }
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     // The window-management probe's child must not reach normal routing.
     if (__argc == 4 && wcscmp(__wargv[1], L"--test-instance") == 0 &&
         wcscmp(__wargv[2], L"--tray-foreground-test-host") == 0) {
-        if (!GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) return 2;
+        if (!GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) return 2;
         return RunTrayForegroundTestHost(__wargv[3]);
     }
 #endif
     if (const auto fast = app::TryWinEFastEntry(__argc, __wargv,
             [] { return app::SingleInstanceCoordinator::FindPrimaryEndpoint().has_value(); },
             [] { app::SingleInstanceCoordinator existing;
-                 return existing.ForwardOpenPath(L"pulse:win-e", 2000); })) return *fast;
-    const auto extension_startup = pulse::extensions::PrepareStartup(__argc, __wargv);
+                 return existing.ForwardOpenPath(L"keel:win-e", 2000); })) return *fast;
+    const auto extension_startup = keel::extensions::PrepareStartup(__argc, __wargv);
     struct ExtensionShutdown {
-        ~ExtensionShutdown() { pulse::extensions::native::StopAll(); pulse::extensions::PrepareShutdown(); }
+        ~ExtensionShutdown() { keel::extensions::native::StopAll(); keel::extensions::PrepareShutdown(); }
     } extension_shutdown;
     if (extension_startup.exit_requested) return extension_startup.exit_code;
     // Before any package can start: a native package that crashed or hung
-    // Pulse last time stays off until a different build is installed.
+    // Keel last time stays off until a different build is installed.
     bool extension_isolated = false;
     for (int i = 1; i < __argc; ++i) extension_isolated |= wcscmp(__wargv[i], L"--test-instance") == 0;
     const std::vector<std::wstring> crash_disabled_extensions =
-        pulse::extensions::native::crash_guard::ApplyAtStartup(extension_isolated);
+        keel::extensions::native::crash_guard::ApplyAtStartup(extension_isolated);
     // Versioned paths validate their bundle once. Finish that filesystem work
     // before any UI or CLI branch can request the cached installation identity.
     bool runtime_paths_ready = false;
     try {
         std::thread prepare_paths([&] {
-            try { runtime_paths_ready = !pulse::app_runtime_paths::StableEntryPath().empty(); }
+            try { runtime_paths_ready = !keel::app_runtime_paths::StableEntryPath().empty(); }
             catch (...) {}
         });
         prepare_paths.join();
     } catch (...) {}
     if (!runtime_paths_ready) return 2;
-    // pulse.exe --mcp-stdio, started by AI clients: only the launcher, before
+    // keel.exe --mcp-stdio, started by AI clients: only the launcher, before
     // anything of the app (no window, no D2D, no single instance).
-    if (pulse::app::ai::IsMcpStdioLaunch(__argc, __wargv)) return pulse::app::ai::RunMcpStdioLauncher(hInstance);
-    pulse::app::startup_trace::Mark("wwinmain");
-#ifdef PULSE_WITH_SELFTEST
+    if (keel::app::ai::IsMcpStdioLaunch(__argc, __wargv)) return keel::app::ai::RunMcpStdioLauncher(hInstance);
+    keel::app::startup_trace::Mark("wwinmain");
+#ifdef KEEL_WITH_SELFTEST
     std::optional<CLSID> tag_com_audit_class;
     if (!app::shell_tags::PrepareCommandAudit(__argc, __wargv, tag_com_audit_class)) return 2;
 #endif
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
     if (__argc == 2 && wcscmp(__wargv[1], L"--tag-rule-reuse-test") == 0)
-        return pulse::RunTagRuleReuseTest();
+        return keel::RunTagRuleReuseTest();
     if (__argc == 2 && wcscmp(__wargv[1], L"--quick-preview-frame-perf") == 0)
         return RunQuickPreviewFramePerf();
     if (__argc == 2 && wcscmp(__wargv[1], L"--quick-preview-audit") == 0)
         return RunQuickPreviewAuditTest();
 #endif
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     if (__argc == 2 && wcscmp(__wargv[1], L"--ui-module-audit") == 0)
         return RunUiModuleAuditTest();
     if (__argc == 2 && wcscmp(__wargv[1], L"--startup-rollback-test") == 0)
         return RunStartupRollbackTest(hInstance, WndProc);
 #endif
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     if (__argc == 3 && wcscmp(__wargv[1], L"--dialog-jump-navigation-test") == 0) {
         if (FAILED(OleInitialize(nullptr))) return 3;
-        pulse::compat::EnableDpiAwareness();
+        keel::compat::EnableDpiAwareness();
         const int result = app::RunDialogJumpNavigationTest(__wargv[2]);
         OleUninitialize();
         return result;
@@ -4549,39 +4579,39 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                         wcscmp(__wargv[1], L"--picker-dialog-test") == 0))
         return 2;
 #endif
-    pulse::crash::Config crash_config{pulse::crash::ProcessRole::App, false, {}};
-#ifdef PULSE_WITH_SELFTEST
-    if (GetEnvironmentVariableW(L"PULSE_TEST_FRAME_DIAGNOSTICS", nullptr, 0) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0))
-        crash_config.data_root = app::GetPulseDataDir();
+    keel::crash::Config crash_config{keel::crash::ProcessRole::App, false, {}};
+#ifdef KEEL_WITH_SELFTEST
+    if (GetEnvironmentVariableW(L"KEEL_TEST_FRAME_DIAGNOSTICS", nullptr, 0) &&
+        GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0))
+        crash_config.data_root = app::GetKeelDataDir();
 #endif
-    pulse::crash::Initialize(crash_config);
-    pulse::app::startup_trace::Mark("crash_handler");
-    pulse::compat::EnableDpiAwareness();
+    keel::crash::Initialize(crash_config);
+    keel::app::startup_trace::Mark("crash_handler");
+    keel::compat::EnableDpiAwareness();
     (void)ui::SystemHighContrastState(); // Initialize before any window can paint.
     // OLE init (drag & drop + clipboard); implies STA COM init.
     OleInitialize(nullptr);
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     if (__argc == 2 && wcscmp(__wargv[1], L"--test-instance") == 0 &&
-        GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-        (GetEnvironmentVariableW(L"PULSE_TEST_OPERATION_PILL", nullptr, 0) ||
-         GetEnvironmentVariableW(L"PULSE_TEST_DRAG_REFERENCE", nullptr, 0) ||
-         GetEnvironmentVariableW(L"PULSE_TEST_HISTORY_REFERENCE", nullptr, 0))) {
+        GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+        (GetEnvironmentVariableW(L"KEEL_TEST_OPERATION_PILL", nullptr, 0) ||
+         GetEnvironmentVariableW(L"KEEL_TEST_DRAG_REFERENCE", nullptr, 0) ||
+         GetEnvironmentVariableW(L"KEEL_TEST_HISTORY_REFERENCE", nullptr, 0))) {
         extern int RunContentProgressUiTest(int, char**);
-        char program[] = "pulse";
+        char program[] = "keel";
         char pill_filter[] = "--operation-pill-only";
         char drag_filter[] = "--drag-reference-only";
         char history_filter[] = "--history-reference-only";
-        char* filter = GetEnvironmentVariableW(L"PULSE_TEST_DRAG_REFERENCE", nullptr, 0) ? drag_filter :
-            GetEnvironmentVariableW(L"PULSE_TEST_HISTORY_REFERENCE", nullptr, 0) ? history_filter : pill_filter;
+        char* filter = GetEnvironmentVariableW(L"KEEL_TEST_DRAG_REFERENCE", nullptr, 0) ? drag_filter :
+            GetEnvironmentVariableW(L"KEEL_TEST_HISTORY_REFERENCE", nullptr, 0) ? history_filter : pill_filter;
         char* args[] = {program, filter};
         const int result = RunContentProgressUiTest(2, args);
         OleUninitialize();
         return result;
     }
     if (__argc == 2 && wcscmp(__wargv[1], L"--test-instance") == 0 &&
-        GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_OPERATION_INTENT_UI", nullptr, 0)) {
+        GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+        GetEnvironmentVariableW(L"KEEL_TEST_OPERATION_INTENT_UI", nullptr, 0)) {
         l10n::Initialize(hInstance, L"zh-CN");
         extern bool RunOperationIntentUiTest();
         const int result = RunOperationIntentUiTest() ? 0 : 1;
@@ -4610,9 +4640,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         return result;
     }
     // Settings > 增强包 > 下载源 applies to every download from the start
-    // (packs and Pulse's own update); Settings re-applies it on change.
-    pulse::app::SetUpdateSource(static_cast<pulse::app::UpdateSource>(pulse::packs::LoadPackSettings().download_source));
-    pulse::app::startup_trace::Mark("ole");
+    // (packs and Keel's own update); Settings re-applies it on change.
+    keel::app::SetUpdateSource(static_cast<keel::app::UpdateSource>(keel::packs::LoadPackSettings().download_source));
+    keel::app::startup_trace::Mark("ole");
     for (int i = 1; i < __argc; ++i) {
         if (wcscmp(__wargv[i], L"--material-selftest") == 0) {
             const int rc = ui::RunMaterialSelfTest();
@@ -4643,22 +4673,22 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     struct ShellCacheShutdown {
         ~ShellCacheShutdown() { StopShellRegistryWatch(); }
     } shell_cache_shutdown;
-    pulse::app::startup_trace::Mark("appstate");
-    state.safeMode = pulse::crash::SafeModeRequested();
+    keel::app::startup_trace::Mark("appstate");
+    state.safeMode = keel::crash::SafeModeRequested();
     if (!PrepareHotEntryProbe(state)) return 1;
     for (int i = 1; i < __argc; ++i)
         if (wcscmp(__wargv[i], L"--test-instance") == 0) state.isolatedTest = true;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     // Persistence checks: a test instance may save, but only into its own data dir.
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0 &&
-        GetEnvironmentVariableW(L"PULSE_TEST_PERSIST", nullptr, 0) > 0)
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0 &&
+        GetEnvironmentVariableW(L"KEEL_TEST_PERSIST", nullptr, 0) > 0)
         state.isolatedTestPersist = true;
     if (tag_com_audit_class) state.isolatedTestPersist = false;
 #endif
     for (int i = 1; i < __argc; ++i)
         if (state.isolatedTest && wcscmp(__wargv[i], L"--content-index-observer") == 0) state.contentIndexObserver = true;
 
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     // Optional headless suite: excluded from production builds together with
     // the in-process index engine it exercises.
     for (int i = 1; i < __argc; ++i) {
@@ -4670,8 +4700,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     }
 #endif
 
-#if defined(PULSE_STARTUP_TRACE_DIAGNOSTICS)
-    const auto perf_directory = std::filesystem::path(app::GetPulseDataDir()) / L"Diagnostics" / L"Perf";
+#if defined(KEEL_STARTUP_TRACE_DIAGNOSTICS)
+    const auto perf_directory = std::filesystem::path(app::GetKeelDataDir()) / L"Diagnostics" / L"Perf";
     std::error_code perf_error;
     std::filesystem::create_directories(perf_directory, perf_error);
     const bool frame_watch_ready = !perf_error && app::hang::StartFrameWatch(
@@ -4716,7 +4746,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         if (state.darkMode) state.themeOverride = ui::ThemeMode::Dark;
     }
 
-    pulse::app::startup_trace::Mark("session");
+    keel::app::startup_trace::Mark("session");
     // Parse command line.
     unsigned long restart_after = 0;  // --restart-after <pid>
     for (int i = 1; i < __argc; ++i) {
@@ -4819,7 +4849,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                    wcscmp(__wargv[i], L"--hang-watch") == 0 || wcscmp(__wargv[i], L"--test-ai-broker") == 0 ||
                    wcscmp(__wargv[i], app::kStartupArgument) == 0) {
             continue;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
         } else if ((wcscmp(__wargv[i], L"--tag-com-audit-class") == 0 ||
                     wcscmp(__wargv[i], L"--tag-com-audit-dir") == 0) && i + 1 < __argc) {
             ++i;
@@ -4843,22 +4873,22 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                 state.shot.width = std::max(320, requestedWidth);
                 state.shot.height = std::max(240, requestedHeight);
             }
-        } else if (wcscmp(__wargv[i], pulse::shell_open_entry::kArgument) == 0) {
+        } else if (wcscmp(__wargv[i], keel::shell_open_entry::kArgument) == 0) {
             if (i + 1 >= __argc) return 1;
             const wchar_t* shell_args[] = {__wargv[0], __wargv[i], __wargv[i + 1]};
-            state.shot.path = pulse::shell_open_entry::Parse(3, shell_args);
+            state.shot.path = keel::shell_open_entry::Parse(3, shell_args);
             if (state.shot.path.empty()) return 1;
             ++i;
         } else if (wcscmp(__wargv[i], L"--activate") == 0) {
-            state.shot.path = L"pulse:activate";
+            state.shot.path = L"keel:activate";
         } else if (wcscmp(__wargv[i], L"--win-e") == 0) {
-            state.shot.path = L"pulse:win-e";
+            state.shot.path = L"keel:win-e";
         } else if (wcscmp(__wargv[i], L"--new-window") == 0) {
-            state.shot.path = L"pulse:new-window";
+            state.shot.path = L"keel:new-window";
         } else if (wcscmp(__wargv[i], L"--new-tab") == 0) {
-            state.shot.path = L"pulse:new-tab";
+            state.shot.path = L"keel:new-tab";
         } else if (wcscmp(__wargv[i], L"--this-pc") == 0) {
-            state.shot.path = L"pulse:this-pc";
+            state.shot.path = L"keel:this-pc";
         } else if (i == __argc - 1 && !IsLaunchSwitch(__wargv[i])) {
             state.shot.path = __wargv[i];
         } else if (!IsLaunchSwitch(__wargv[i]) && state.shot.path.empty()) {
@@ -4886,26 +4916,26 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     if (shell_tag || shell_tag_com) state.open_path.clear();
     std::wstring normalized_launch;
     if (!app::SingleInstanceCoordinator::NormalizeLaunchPath(state.open_path, normalized_launch)) {
-        MessageBoxW(nullptr, L"Invalid launch path.", L"Pulse", MB_OK | MB_ICONERROR);
+        MessageBoxW(nullptr, L"Invalid launch path.", L"Keel", MB_OK | MB_ICONERROR);
         return 1;
     }
     state.open_path = std::move(normalized_launch);
     if (shell_tag) {
         if (!app::SingleInstanceCoordinator::NormalizeLaunchPath(shell_tag->path, normalized_launch) ||
-            normalized_launch.empty() || normalized_launch.starts_with(L"pulse:") ||
+            normalized_launch.empty() || normalized_launch.starts_with(L"keel:") ||
             app::IsThisPcArgument(normalized_launch)) return 1;
         shell_tag->path = std::move(normalized_launch);
     }
     // Launched by the HKCU Run value (app_prefs.cpp), not by the user.
     const bool startup_launch = app::HasStartupArgument(__argc, __wargv);
-    // Restarted after 导入设置: the old Pulse still holds the endpoint and
+    // Restarted after 导入设置: the old Keel still holds the endpoint and
     // writes its last files; take over once it has gone.
-    if (restart_after) WaitForRestartingPulse(restart_after);
+    if (restart_after) WaitForRestartingKeel(restart_after);
     if (!SkipSingletonFromArgv()) {
         const auto result = state.single_instance.Acquire(HotEntryProbeMutexName());
         if (!HotEntryProbeAcquired(result)) return 1;
         if (result == app::SingleInstanceCoordinator::AcquireResult::Failed) {
-            MessageBoxW(nullptr, L"Could not establish the Pulse instance endpoint.", L"Pulse", MB_OK | MB_ICONERROR);
+            MessageBoxW(nullptr, L"Could not establish the Keel instance endpoint.", L"Keel", MB_OK | MB_ICONERROR);
             return 1;
         }
         if (result == app::SingleInstanceCoordinator::AcquireResult::Existing) {
@@ -4922,8 +4952,8 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                 failure_prefs.persist = false;
                 failure_prefs.Load();
                 l10n::Initialize(hInstance, failure_prefs.language);
-                const std::wstring message = l10n::HantText(l10n::Get(l10n::StringId::PulseIsBusyTheFolderWillShowUpInTheOpenPulseWindowShortlyIfI).c_str());
-                MessageBoxW(nullptr, message.c_str(), L"Pulse", MB_OK | MB_ICONINFORMATION);
+                const std::wstring message = l10n::HantText(l10n::Get(l10n::StringId::KeelIsBusyTheFolderWillShowUpInTheOpenKeelWindowShortlyIfI).c_str());
+                MessageBoxW(nullptr, message.c_str(), L"Keel", MB_OK | MB_ICONINFORMATION);
             }
             OleUninitialize();
             return forwarded ? 0 : 1;
@@ -4934,7 +4964,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     // shell's icon cache on worker threads while the main thread builds the
     // windows. On the main thread they cost about 250 ms (NVIDIA's driver
     // load) and 100 ms (the first system image list icon) of the cold start.
-    // Started by the Explorer tag verb while Pulse was closed: stay hidden,
+    // Started by the Explorer tag verb while Keel was closed: stay hidden,
     // apply the tag batch, then exit (shell_tag_menu.cpp). Known before the
     // window exists, so its creation can leave out what such a launch never
     // uses until the window is shown.
@@ -4944,7 +4974,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         ApplyStagedSettingsAtStartup();
     if (shell_tag) QueueShellTagRequest(state, *shell_tag, true);
     if (shell_tag_com) BeginShellTagComLaunch();
-    pulse::app::startup_trace::Mark("singleton");
+    keel::app::startup_trace::Mark("singleton");
     ui::Compositor::PrefetchSharedDevice();
     if (!ShellTagHeadlessLaunch()) ui::ShellIconCache::PrewarmSystemImageList();
     if (!state.isolatedTest && !state.shot.active) app::StartUpdateDownloadCleanup();
@@ -4954,9 +4984,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     wc.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
     wc.lpfnWndProc = WndProc;
     wc.hInstance = hInstance;
-    wc.hIcon = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_PULSE));
+    wc.hIcon = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_KEEL));
     wc.hIconSm = reinterpret_cast<HICON>(LoadImageW(
-        hInstance, MAKEINTRESOURCEW(IDI_PULSE), IMAGE_ICON,
+        hInstance, MAKEINTRESOURCEW(IDI_KEEL), IMAGE_ICON,
         GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR));
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.hbrBackground = nullptr;
@@ -4989,10 +5019,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                   "keep the system animations without DWM's duplicate caption buttons");
     // Hidden process window (host_window.h), created before the main window
     // so WM_CREATE can point services at it. It owns the single-instance
-    // endpoint (Pulse windows do not accept WM_COPYDATA) and forwards the
+    // endpoint (Keel windows do not accept WM_COPYDATA) and forwards the
     // process-level notifications in host_routing.h to the most recently
     // active window (WindowRegistry).
-    pulse::app::startup_trace::Mark("class_registered");
+    keel::app::startup_trace::Mark("class_registered");
     const bool host_created = state.core.host.Create(hInstance,
         [&state](HWND host, UINT message, WPARAM wParam, LPARAM lParam) -> std::optional<LRESULT> {
             AppState* const target = state.core.windows.MostRecent();
@@ -5002,16 +5032,16 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
             }
             if (message == WM_AI_UI_TASK) {
                 // An AI tool reading or showing something in a window (ai_tools_ui.h).
-                pulse::app::ai::HandleAiUiTask(target, lParam);
+                keel::app::ai::HandleAiUiTask(target, lParam);
                 return 0;
             }
             constexpr UINT_PTR kAiChipTimer = 0x41494348;   // 'AICH'
             if (message == WM_AI_STATUS || (message == WM_TIMER && wParam == kAiChipTimer)) {
                 // The AI chip in each status bar (ai_status.h); "done" fades by itself.
-                if (message == WM_AI_STATUS) pulse::app::ai::AckAiStatusMessage();
+                if (message == WM_AI_STATUS) keel::app::ai::AckAiStatusMessage();
                 else KillTimer(host, kAiChipTimer);
                 state.core.windows.ForEach([](HWND window, AppState&) { InvalidateRect(window, nullptr, FALSE); });
-                if (const uint64_t wait = pulse::app::ai::AiChipSettlesIn(GetTickCount64()))
+                if (const uint64_t wait = keel::app::ai::AiChipSettlesIn(GetTickCount64()))
                     SetTimer(host, kAiChipTimer, static_cast<UINT>(wait + 50), nullptr);
                 return 0;
             }
@@ -5046,13 +5076,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
             }
             if (message != WM_COPYDATA) return std::nullopt;
             // A --test-instance publishes no endpoint (a second launch would
-            // reach the user's own Pulse), so test scripts send the open
+            // reach the user's own Keel), so test scripts send the open
             // message straight to its host window (M7a end-to-end checks).
             if (!target || (!state.single_instance.OwnsEndpoint(host) && !state.isolatedTest)) return FALSE;
             return HandleInstanceCopyData(*target, reinterpret_cast<COPYDATASTRUCT*>(lParam));
         });
     if (!host_created) return 1;
-    pulse::app::startup_trace::Mark("host_window");
+    keel::app::startup_trace::Mark("host_window");
     // The first frame goes up before the window is activated: activation
     // loads the IME's text services (about 90 ms with a Chinese IME, per the
     // startup trace), which used to sit between ShowWindow and the first
@@ -5071,13 +5101,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     HWND hwnd = CreateWindowExW(
         WS_EX_NOREDIRECTIONBITMAP,
         wc.lpszClassName,
-        L"Pulse",
-        // Pulse paints the entire title bar (WM_NCCALCSIZE makes the whole
+        L"Keel",
+        // Keel paints the entire title bar (WM_NCCALCSIZE makes the whole
         // window client area). WS_CAPTION is what makes DWM play the system
         // minimize / maximize / restore animations; WM_NCACTIVATE keeps the
         // classic caption from being repainted. No WS_SYSMENU: with it DWM
         // also draws its own min / max / close buttons in the extended frame,
-        // and they show through the Mica title bar behind Pulse's buttons.
+        // and they show through the Mica title bar behind Keel's buttons.
         // Minimize / maximize / close commands, Alt+F4 and resizing do not
         // need it.
         kMainWindowStyle | (create_maximized ? WS_MAXIMIZE : 0),
@@ -5086,7 +5116,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
 
     if (!hwnd) return 1;
     if (!extensions::native::StartPackageMonitoring(hwnd)) { DestroyWindow(hwnd); return 2; }
-    pulse::app::startup_trace::Mark("create_window");
+    keel::app::startup_trace::Mark("create_window");
     if (!SkipSingletonFromArgv() && !state.single_instance.PublishEndpoint(state.core.host.Hwnd(), WM_OPEN_EXTERNAL)) {
         DestroyWindow(hwnd);
         return 1;
@@ -5096,13 +5126,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         if (wcscmp(__wargv[i], L"--hang-watch") != 0) continue;
         // Installed binaries live in a read-only version directory. Keep the
         // opt-in samples in the same writable/exported location as crash logs.
-        const std::wstring diagnostics_dir = app::GetPulseDataDir() + L"\\Diagnostics";
+        const std::wstring diagnostics_dir = app::GetKeelDataDir() + L"\\Diagnostics";
         CreateDirectoryW(diagnostics_dir.c_str(), nullptr);
         const std::wstring crashes_dir = diagnostics_dir + L"\\Crashes";
         CreateDirectoryW(crashes_dir.c_str(), nullptr);
-        const std::wstring log = crashes_dir + L"\\pulse_hang-" +
+        const std::wstring log = crashes_dir + L"\\keel_hang-" +
             std::to_wstring(GetCurrentProcessId()) + L".log";
-        pulse::app::hang::Start(hwnd, log);
+        keel::app::hang::Start(hwnd, log);
         break;
     }
     if (wc.hIcon) SendMessageW(hwnd, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(wc.hIcon));
@@ -5110,11 +5140,11 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
 
     wchar_t hidden_shot[4]{};
     const bool test_hidden = (state.shot.active || state.menushot || state.colorpickshot) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_HIDDEN_SHOT", hidden_shot, ARRAYSIZE(hidden_shot)) == 1 &&
+        GetEnvironmentVariableW(L"KEEL_TEST_HIDDEN_SHOT", hidden_shot, ARRAYSIZE(hidden_shot)) == 1 &&
         hidden_shot[0] == L'1';
     const CLSID* tag_com_class = nullptr;
     bool tag_com_allowed = !state.isolatedTest;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     if (tag_com_audit_class) { tag_com_class = &*tag_com_audit_class; tag_com_allowed = true; }
 #endif
     if (tag_com_allowed && state.appPrefs.shell_tag_menu) {
@@ -5127,7 +5157,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         !state.colorpickshot && !state.colorpickdialog &&
         app::StartsHiddenInTray(startup_launch, state.appPrefs.start_in_tray) &&
         state.tray_controller.StartHidden(nCmdShow == SW_SHOWMAXIMIZED, state.appPrefs.notify_icon_mode != 2);
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
     app::startup_perf_probe::Start(hwnd, state.isolatedTest, [&state] {
         app::startup_perf_probe::Listing result;
         if (auto* tab = ActiveTab(state)) {
@@ -5137,7 +5167,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         }
         return result;
     }, [&state](const std::wstring& path) { NavigateTo(state, path); }, [&state] {
-        if (GetEnvironmentVariableW(L"PULSE_TEST_HIDDEN_SCROLL", nullptr, 0)) {
+        if (GetEnvironmentVariableW(L"KEEL_TEST_HIDDEN_SCROLL", nullptr, 0)) {
             state.scrollAnimating = true;
             state.scrollHorizontal = false;
             state.scrollTargetY = 150.0f;
@@ -5150,16 +5180,16 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                                                   : state.shot.active ? SW_SHOWNORMAL
                                                   : create_maximized ? SW_SHOWNA
                                                   : show_before_activate ? SW_SHOWNOACTIVATE : nCmdShow);
-    pulse::app::startup_trace::Mark("show_window");
+    keel::app::startup_trace::Mark("show_window");
     // The first listing started in WM_CREATE: put it in the first frame
     // rather than after WM_DEFERRED_STARTUP. Its WM_WORKER_RESULT then finds
     // the queue empty.
     if (show_before_activate) AwaitFirstListing(state, std::chrono::milliseconds(60));
     UpdateWindow(hwnd);
-    pulse::app::startup_trace::Mark("update_window");
+    keel::app::startup_trace::Mark("update_window");
     if (show_before_activate) {
         SetForegroundWindow(hwnd);
-        pulse::app::startup_trace::Mark("activated");
+        keel::app::startup_trace::Mark("activated");
     }
 
     if (!extensions::native::StartFromArguments(state, __argc, __wargv)) {
@@ -5175,16 +5205,16 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         if (const size_t at = message.find(L"{names}"); at != std::wstring::npos) message.replace(at, 7, names);
         state.notification_toast.Show(hwnd, l10n::Get(l10n::StringId::ExtensionCrashDisabledTitle), message);
     }
-    if (!state.isolatedTest) pulse::StartArchivePluginMigrationNotice(hwnd);
+    if (!state.isolatedTest) keel::StartArchivePluginMigrationNotice(hwnd);
 
 
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     std::vector<wchar_t> native_probe_path(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_EXTENSION_CAPTURE", native_probe_path.data(),
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+        GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0) &&
+        GetEnvironmentVariableW(L"KEEL_TEST_EXTENSION_CAPTURE", native_probe_path.data(),
                                 static_cast<DWORD>(native_probe_path.size()))) {
-        const bool installed = GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_PACKAGES", nullptr, 0) != 0;
+        const bool installed = GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_PACKAGES", nullptr, 0) != 0;
         const bool ok = installed
             ? extensions::native::RunPackageProbe(state, native_probe_path.data())
             : extensions::native::RunUiProbe(state, native_probe_path.data());
@@ -5201,13 +5231,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         bool ok = m.Create(hwnd, &state.compositor, state.scale);
         if (ok && state.menushot_search && state.pane && state.pane->ActiveTab()) {
             // BuildFinderItemMenu only checks current_path for the search bit.
-            state.pane->ActiveTab()->current_path = L"pulse:search:widgets.json";
+            state.pane->ActiveTab()->current_path = L"keel:search:widgets.json";
         }
-        // PULSE_TEST_MENU_SELECT=name|name...: let the folder on the command line
+        // KEEL_TEST_MENU_SELECT=name|name...: let the folder on the command line
         // list, then select those rows, so the shot shows the rows that depend
         // on the selection (网盘: 始终保留在此设备上 / 释放空间).
         wchar_t menu_select[512]{};
-        const DWORD select_len = GetEnvironmentVariableW(L"PULSE_TEST_MENU_SELECT", menu_select, ARRAYSIZE(menu_select));
+        const DWORD select_len = GetEnvironmentVariableW(L"KEEL_TEST_MENU_SELECT", menu_select, ARRAYSIZE(menu_select));
         if (ok && select_len > 0 && select_len < ARRAYSIZE(menu_select)) {
             if (!state.shot.path.empty() && app::IsThisPcArgument(state.shot.path))
                 OpenTabAt(state, std::wstring());  // NewTab would open C: for ""
@@ -5238,7 +5268,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
             m.SetTheme(state.darkMode, state.accentColor);
             auto debug_items = BuildFinderItemMenu(state, true, L"撤销移动 a.txt");
             wchar_t quick_menu[4]{};
-            if (GetEnvironmentVariableW(L"PULSE_TEST_QUICK_MENU", quick_menu, ARRAYSIZE(quick_menu)) == 1 &&
+            if (GetEnvironmentVariableW(L"KEEL_TEST_QUICK_MENU", quick_menu, ARRAYSIZE(quick_menu)) == 1 &&
                 quick_menu[0] == L'1') {
                 debug_items = app::BuildBackgroundMenu(false, true, L"撤销移动 a.txt");
                 app::AppendBackgroundViewCommands(debug_items, {});
@@ -5262,12 +5292,12 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                 { app::CmdShellStaticBase + 0, L"打印", true }, group };
             // Long third-party verbs must ellipsize inside the menu width.
             wchar_t long_verb[256]{};
-            const DWORD verb_len = GetEnvironmentVariableW(L"PULSE_TEST_MENU_VERB", long_verb,
+            const DWORD verb_len = GetEnvironmentVariableW(L"KEEL_TEST_MENU_VERB", long_verb,
                                                            ARRAYSIZE(long_verb));
             if (verb_len > 0 && verb_len < ARRAYSIZE(long_verb))
                 shell_rows.push_back({ app::CmdShellStaticBase + 1, long_verb, true });
             app::AppendShellSection(debug_items, shell_rows);
-            if (GetEnvironmentVariableW(L"PULSE_TEST_SPLIT_MENU", quick_menu, ARRAYSIZE(quick_menu)) == 1) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_SPLIT_MENU", quick_menu, ARRAYSIZE(quick_menu)) == 1) {
                 debug_items = app::BuildSplitMenu(static_cast<int>(app::LayoutPreset::TwoVertical));
                 debug_items.back().separator_after = true;
                 ui::FluentMenuItem compare;
@@ -5275,13 +5305,18 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                 compare.text = l10n::Get(l10n::StringId::CompareMenu);
                 compare.glyph = L"\xE89F";
                 debug_items.push_back(std::move(compare));
+                ui::FluentMenuItem sync;
+                sync.command = app::CmdSyncBrowse;
+                sync.text = l10n::Get(l10n::StringId::SyncBrowse);
+                sync.glyph = L"\xE895";
+                debug_items.push_back(std::move(sync));
             }
             ok = m.SaveDebugSnapshot(state.menushot_out.c_str(), std::move(debug_items));
-            // PULSE_TEST_MENU_RUN=<command id>: then run that command on the
+            // KEEL_TEST_MENU_RUN=<command id>: then run that command on the
             // selection and keep pumping so its worker reports back (end-to-end
             // check of 始终保留 / 释放空间 on a fixture folder).
             wchar_t menu_run[16]{};
-            if (ok && GetEnvironmentVariableW(L"PULSE_TEST_MENU_RUN", menu_run, ARRAYSIZE(menu_run)) > 0) {
+            if (ok && GetEnvironmentVariableW(L"KEEL_TEST_MENU_RUN", menu_run, ARRAYSIZE(menu_run)) > 0) {
                 DispatchMenuCommand(state, _wtoi(menu_run));
                 const ULONGLONG until = GetTickCount64() + 3000;
                 while (GetTickCount64() < until) {
@@ -5311,21 +5346,21 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         return ok ? 0 : 1;
     }
 
-#ifdef PULSE_WITH_TEST_HOOKS
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_MEDIA_COLUMNS_ONLY", nullptr, 0)) {
+#ifdef KEEL_WITH_TEST_HOOKS
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_MEDIA_COLUMNS_ONLY", nullptr, 0)) {
         const bool ok = app::RunMediaColumnResizeCapture();
         DestroyWindow(hwnd); ReleaseWindowStatesAtExit(); OleUninitialize(); return ok ? 0 : 1;
     }
 #endif
     std::vector<wchar_t> jump_capture(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DIALOG_JUMP_CAPTURE", jump_capture.data(), static_cast<DWORD>(jump_capture.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DIALOG_JUMP_CAPTURE", jump_capture.data(), static_cast<DWORD>(jump_capture.size()))) {
         const int result = app::RunDialogJumpPlacementCapture(jump_capture.data());
         DestroyWindow(hwnd); ReleaseWindowStatesAtExit(); OleUninitialize(); return result;
     }
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     std::vector<wchar_t> recycle_search_report(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_RECYCLE_SEARCH", recycle_search_report.data(), static_cast<DWORD>(recycle_search_report.size()))) {
-        const int result = pulse::RunRecycleSearchLiveTest(state, recycle_search_report.data());
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_RECYCLE_SEARCH", recycle_search_report.data(), static_cast<DWORD>(recycle_search_report.size()))) {
+        const int result = keel::RunRecycleSearchLiveTest(state, recycle_search_report.data());
         DestroyWindow(hwnd);
         ReleaseWindowStatesAtExit();
         OleUninitialize();
@@ -5335,7 +5370,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     std::vector<wchar_t> window_management_report(32768);
     std::vector<wchar_t> background_drag_report(32768);
     std::vector<wchar_t> file_click_report(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_FILE_CLICK_REPORT", file_click_report.data(), static_cast<DWORD>(file_click_report.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_FILE_CLICK_REPORT", file_click_report.data(), static_cast<DWORD>(file_click_report.size()))) {
         extern int RunFileClickProbe(AppState&, FILE*);
         FILE* report = nullptr;
         int result = 2;
@@ -5350,7 +5385,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     }
     std::vector<wchar_t> ftp_accept_report(32768);
     if (state.isolatedTest &&
-        GetEnvironmentVariableW(L"PULSE_TEST_FTP_ACCEPT_REPORT", ftp_accept_report.data(),
+        GetEnvironmentVariableW(L"KEEL_TEST_FTP_ACCEPT_REPORT", ftp_accept_report.data(),
                                 static_cast<DWORD>(ftp_accept_report.size()))) {
         extern int RunFtpAcceptUiProbe(AppState&, FILE*);
         FILE* report = nullptr;
@@ -5364,7 +5399,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         OleUninitialize();
         return result;
     }
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_BACKGROUND_DRAG_REPORT", background_drag_report.data(), static_cast<DWORD>(background_drag_report.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_BACKGROUND_DRAG_REPORT", background_drag_report.data(), static_cast<DWORD>(background_drag_report.size()))) {
         extern int RunBackgroundDragProbe(AppState&, FILE*);
         FILE* report = nullptr;
         int result = 2;
@@ -5378,14 +5413,14 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         return result;
     }
     std::vector<wchar_t> hover_motion_report(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_HOVER_MOTION", hover_motion_report.data(), static_cast<DWORD>(hover_motion_report.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_HOVER_MOTION", hover_motion_report.data(), static_cast<DWORD>(hover_motion_report.size()))) {
         const int result = RunHoverMotionTest(state, hover_motion_report.data());
         DestroyWindow(hwnd);
         ReleaseWindowStatesAtExit();
         OleUninitialize();
         return result;
     }
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_WINDOW_MANAGEMENT", window_management_report.data(), static_cast<DWORD>(window_management_report.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_WINDOW_MANAGEMENT", window_management_report.data(), static_cast<DWORD>(window_management_report.size()))) {
         const int result = RunWindowManagementTest(state, window_management_report.data());
         CleanupWindowArrange();
         DestroyWindow(hwnd);
@@ -5395,7 +5430,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     }
 
     std::vector<wchar_t> details_preview_report(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DETAILS_PREVIEW_REPORT", details_preview_report.data(), static_cast<DWORD>(details_preview_report.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DETAILS_PREVIEW_REPORT", details_preview_report.data(), static_cast<DWORD>(details_preview_report.size()))) {
         extern int RunDetailsPreviewProbe(AppState&, const wchar_t*);
         const int result = WaitForShotReady(state) ? RunDetailsPreviewProbe(state, details_preview_report.data()) : 4;
         DestroyWindow(hwnd);
@@ -5418,10 +5453,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         return 0;
     }
 
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     std::vector<wchar_t> p1_probe(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0 &&
-        GetEnvironmentVariableW(L"PULSE_TEST_P1_FLOW", p1_probe.data(), static_cast<DWORD>(p1_probe.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0 &&
+        GetEnvironmentVariableW(L"KEEL_TEST_P1_FLOW", p1_probe.data(), static_cast<DWORD>(p1_probe.size()))) {
         extern int RunP1RegressionProbe(AppState&, const wchar_t*);
         const int result = WaitForShotReady(state) ? RunP1RegressionProbe(state, p1_probe.data()) : 4;
         DestroyWindow(hwnd);
@@ -5429,15 +5464,15 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         return result;
     }
 #endif
-#ifdef PULSE_WITH_TEST_HOOKS
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DIALOG_MANAGEMENT_UI", nullptr, 0) ||
-        GetEnvironmentVariableW(L"PULSE_TEST_WORKSPACE_UI", nullptr, 0)) {
+#ifdef KEEL_WITH_TEST_HOOKS
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DIALOG_MANAGEMENT_UI", nullptr, 0) ||
+        GetEnvironmentVariableW(L"KEEL_TEST_WORKSPACE_UI", nullptr, 0)) {
         extern int RunGuardedDialogManagementUiTest(AppState&);
         const int result = RunGuardedDialogManagementUiTest(state);
         DestroyWindow(hwnd); OleUninitialize(); return result;
     }
     std::vector<wchar_t> apply_all_sort_probe(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_APPLY_ALL_SORT", apply_all_sort_probe.data(), static_cast<DWORD>(apply_all_sort_probe.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_APPLY_ALL_SORT", apply_all_sort_probe.data(), static_cast<DWORD>(apply_all_sort_probe.size()))) {
         extern int RunApplyAllSortProbe(AppState&, const wchar_t*);
         const int result = RunApplyAllSortProbe(state, apply_all_sort_probe.data());
         DestroyWindow(hwnd);
@@ -5445,7 +5480,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         return result;
     }
     std::vector<wchar_t> view_switch_probe(32768);
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_VIEW_SWITCH", view_switch_probe.data(), static_cast<DWORD>(view_switch_probe.size()))) {
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_VIEW_SWITCH", view_switch_probe.data(), static_cast<DWORD>(view_switch_probe.size()))) {
         extern int RunViewSwitchProbe(AppState&, const wchar_t*);
         const int result = RunViewSwitchProbe(state, view_switch_probe.data());
         DestroyWindow(hwnd);
@@ -5454,81 +5489,81 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     }
 #endif
     if (state.shot.active) {
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
         std::vector<wchar_t> layout_shortcut_output(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_DOUBLE_CTRL_SETTINGS", layout_shortcut_output.data(),
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_DOUBLE_CTRL_SETTINGS", layout_shortcut_output.data(),
                 static_cast<DWORD>(layout_shortcut_output.size()))) {
             extern int RunDoubleCtrlSettingsTest(AppState&, const wchar_t*);
             const int result = WaitForShotReady(state) ? RunDoubleCtrlSettingsTest(state, layout_shortcut_output.data()) : 4;
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_LAYOUT_SHORTCUTS", layout_shortcut_output.data(),
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_LAYOUT_SHORTCUTS", layout_shortcut_output.data(),
                 static_cast<DWORD>(layout_shortcut_output.size()))) {
             extern int RunLayoutShortcutTest(AppState&, const wchar_t*);
             const int result = WaitForShotReady(state) ? RunLayoutShortcutTest(state, layout_shortcut_output.data()) : 4;
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
         std::wstring toolbar_interaction_output(32768, L'\0');
-        if (state.isolatedTest && (GetEnvironmentVariableW(L"PULSE_TEST_TOOLBAR_INTERACTION_ONLY", nullptr, 0) ||
-            GetEnvironmentVariableW(L"PULSE_TEST_SIDEBAR_NARROW_ONLY", nullptr, 0)) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_SEARCH_FLOW", toolbar_interaction_output.data(), static_cast<DWORD>(toolbar_interaction_output.size()))) {
+        if (state.isolatedTest && (GetEnvironmentVariableW(L"KEEL_TEST_TOOLBAR_INTERACTION_ONLY", nullptr, 0) ||
+            GetEnvironmentVariableW(L"KEEL_TEST_SIDEBAR_NARROW_ONLY", nullptr, 0)) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_SEARCH_FLOW", toolbar_interaction_output.data(), static_cast<DWORD>(toolbar_interaction_output.size()))) {
             extern int RunToolbarInteractionTest(AppState&, const wchar_t*);
             extern int RunSidebarNarrowTest(AppState&, const wchar_t*);
-            const bool sidebar_probe = GetEnvironmentVariableW(L"PULSE_TEST_SIDEBAR_NARROW_ONLY", nullptr, 0) != 0;
+            const bool sidebar_probe = GetEnvironmentVariableW(L"KEEL_TEST_SIDEBAR_NARROW_ONLY", nullptr, 0) != 0;
             const int result = !WaitForShotReady(state) ? 4 : sidebar_probe ?
                 RunSidebarNarrowTest(state, toolbar_interaction_output.c_str()) : RunToolbarInteractionTest(state, toolbar_interaction_output.c_str());
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
         std::vector<wchar_t> search_ui_output(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_SEARCH", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_FLOW", search_ui_output.data(), static_cast<DWORD>(search_ui_output.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_SEARCH", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_FLOW", search_ui_output.data(), static_cast<DWORD>(search_ui_output.size()))) {
             extern int RunSettingsSearchTest(AppState&, const wchar_t*);
             const int result = RunSettingsSearchTest(state, search_ui_output.data());
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
         std::vector<wchar_t> stable_entry_output(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_STABLE_ENTRY_REGISTRATION", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_FLOW", stable_entry_output.data(), static_cast<DWORD>(stable_entry_output.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_STABLE_ENTRY_REGISTRATION", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_FLOW", stable_entry_output.data(), static_cast<DWORD>(stable_entry_output.size()))) {
             extern int RunStableEntryRegistrationTest(const wchar_t*);
             const int result = RunStableEntryRegistrationTest(stable_entry_output.data());
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
         std::vector<wchar_t> integration_ui_output(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_INTEGRATION", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_FLOW", integration_ui_output.data(), static_cast<DWORD>(integration_ui_output.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_INTEGRATION", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_FLOW", integration_ui_output.data(), static_cast<DWORD>(integration_ui_output.size()))) {
             extern int RunSettingsIntegrationUiTest(AppState&, const wchar_t*);
             const int result = RunSettingsIntegrationUiTest(state, integration_ui_output.data());
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
         std::vector<wchar_t> assistant_toggle_output(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_ASSISTANT_TOGGLE_HIT", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_FLOW", assistant_toggle_output.data(), static_cast<DWORD>(assistant_toggle_output.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_ASSISTANT_TOGGLE_HIT", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_FLOW", assistant_toggle_output.data(), static_cast<DWORD>(assistant_toggle_output.size()))) {
             extern int RunAssistantToggleHitTest(const wchar_t*);
             const int result = RunAssistantToggleHitTest(assistant_toggle_output.data());
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
         std::vector<wchar_t> dialog_toggle_output(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DIALOG_JUMP_TOGGLES", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_FLOW", dialog_toggle_output.data(), static_cast<DWORD>(dialog_toggle_output.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DIALOG_JUMP_TOGGLES", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_FLOW", dialog_toggle_output.data(), static_cast<DWORD>(dialog_toggle_output.size()))) {
             extern int RunDialogJumpToggleTest(AppState&, const wchar_t*);
             const int result = RunDialogJumpToggleTest(state, dialog_toggle_output.data());
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
         std::vector<wchar_t> experience_probe(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_FOLDER_SIZE_EXPERIENCE", experience_probe.data(), static_cast<DWORD>(experience_probe.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_FOLDER_SIZE_EXPERIENCE", experience_probe.data(), static_cast<DWORD>(experience_probe.size()))) {
             extern int RunFolderSizeExperienceProbe(AppState&, const wchar_t*);
             const int result = WaitForShotReady(state) ? RunFolderSizeExperienceProbe(state, experience_probe.data()) : 4;
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
         std::vector<wchar_t> folder_probe(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_FOLDER_THUMB_FLOW", folder_probe.data(), static_cast<DWORD>(folder_probe.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_FOLDER_THUMB_FLOW", folder_probe.data(), static_cast<DWORD>(folder_probe.size()))) {
             extern int RunFolderThumbnailProbe(AppState&, const wchar_t*);
             const int result = WaitForShotReady(state) ? RunFolderThumbnailProbe(state, folder_probe.data()) : 4;
             DestroyWindow(hwnd);
@@ -5537,17 +5572,17 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         }
         std::vector<wchar_t> selection_probe(32768);
         std::vector<wchar_t> playback_probe(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_PLAYBACK_TRACKS", playback_probe.data(), static_cast<DWORD>(playback_probe.size()))) {
-            extern int PulsePlaybackUiMain(int, wchar_t**);
-            wchar_t program[] = L"pulse";
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_PLAYBACK_TRACKS", playback_probe.data(), static_cast<DWORD>(playback_probe.size()))) {
+            extern int KeelPlaybackUiMain(int, wchar_t**);
+            wchar_t program[] = L"keel";
             wchar_t mode[] = L"--tracks-only";
             wchar_t* args[] = {program, mode, playback_probe.data()};
-            const int result = PulsePlaybackUiMain(3, args);
+            const int result = KeelPlaybackUiMain(3, args);
             DestroyWindow(hwnd);
             OleUninitialize();
             return result;
         }
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_SELECTION_FLOW", selection_probe.data(), static_cast<DWORD>(selection_probe.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_SELECTION_FLOW", selection_probe.data(), static_cast<DWORD>(selection_probe.size()))) {
             extern int RunSelectionInputProbe(AppState&, const wchar_t*);
             const int result = WaitForShotReady(state) ? RunSelectionInputProbe(state, selection_probe.data()) : 4;
             DestroyWindow(hwnd);
@@ -5557,7 +5592,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
 #endif
         if (state.isolatedTest && state.shot.active) {
             wchar_t fixture[256]{};
-            if (GetEnvironmentVariableW(L"PULSE_TEST_TAB_LAYOUT",fixture,ARRAYSIZE(fixture))) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_TAB_LAYOUT",fixture,ARRAYSIZE(fixture))) {
                 state.appPrefs.tab_layout=std::clamp(_wtoi(fixture),0,2);
                 for(int i=0;i<20;++i) NewTab(state, app::MakeSettingsPath(L"tabs"));
                 for(size_t i=0;i<state.window_tabs.items.size();++i)
@@ -5565,49 +5600,49 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
                 state.window_tabs.items[0]->pinned=true;
                 SwitchTab(state,8);
             }
-            if (GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_QUERY",fixture,ARRAYSIZE(fixture)))
+            if (GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_QUERY",fixture,ARRAYSIZE(fixture)))
                 state.settingsSearchQuery=fixture;
         }
         wchar_t settings_fixture[32]{};
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_EXPANDED",settings_fixture,ARRAYSIZE(settings_fixture)))
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_EXPANDED",settings_fixture,ARRAYSIZE(settings_fixture)))
             state.settingsExpanded=static_cast<unsigned>(wcstoul(settings_fixture,nullptr,10)) & 0x3f0fu;
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_SCROLL",settings_fixture,ARRAYSIZE(settings_fixture))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_SCROLL",settings_fixture,ARRAYSIZE(settings_fixture))) {
             auto vm=BuildVm(state,false);
             state.settings.SetScroll(static_cast<float>(_wtof(settings_fixture))*state.scale,
                 state.renderer.SettingsMaxScroll(vm,static_cast<float>(state.compositor.Width()),static_cast<float>(state.compositor.Height())));
         }
         std::vector<wchar_t> panel_shot(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_OPTIONS_SHOT", panel_shot.data(), static_cast<DWORD>(panel_shot.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_OPTIONS_SHOT", panel_shot.data(), static_cast<DWORD>(panel_shot.size()))) {
             ShowAddressSearch(state);
             ShowSearchOptions(state);
         }
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_HISTORY_SHOT", panel_shot.data(), static_cast<DWORD>(panel_shot.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_HISTORY_SHOT", panel_shot.data(), static_cast<DWORD>(panel_shot.size()))) {
             state.searchHistory.Record(L"setup-dia", app::MakeSearchPath(L"setup-dia"));
             state.searchHistory.Record(L"项目预算", app::MakeSearchPath(L"content:项目预算"));
             ShowAddressSearch(state);
             ShowAddressSearchHistory(state);
         }
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
         std::vector<wchar_t> settings_interactions(32768);
         std::vector<wchar_t> quicklook_settings(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_QUICKLOOK_SETTINGS", quicklook_settings.data(), static_cast<DWORD>(quicklook_settings.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_QUICKLOOK_SETTINGS", quicklook_settings.data(), static_cast<DWORD>(quicklook_settings.size()))) {
             extern int RunQuickLookSettingsTest(AppState&, const wchar_t*);
             const int result = RunQuickLookSettingsTest(state, quicklook_settings.data());
             DestroyWindow(hwnd); OleUninitialize(); return result;
         }
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_INTERACTIONS",settings_interactions.data(),static_cast<DWORD>(settings_interactions.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_INTERACTIONS",settings_interactions.data(),static_cast<DWORD>(settings_interactions.size()))) {
             extern int RunSettingsInteractionTest(AppState&,const wchar_t*);
             const int result=RunSettingsInteractionTest(state,settings_interactions.data());
             DestroyWindow(hwnd);OleUninitialize();return result;
         }
         std::vector<wchar_t> settings_flow(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_FLOW",settings_flow.data(),static_cast<DWORD>(settings_flow.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_FLOW",settings_flow.data(),static_cast<DWORD>(settings_flow.size()))) {
             extern int RunSettingsFlowTest(AppState&,const wchar_t*);
             const int result=RunSettingsFlowTest(state,settings_flow.data());
             DestroyWindow(hwnd);OleUninitialize();return result;
         }
         std::vector<wchar_t> flow_output(32768);
-        if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_SEARCH_FLOW", flow_output.data(), static_cast<DWORD>(flow_output.size()))) {
+        if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_SEARCH_FLOW", flow_output.data(), static_cast<DWORD>(flow_output.size()))) {
             extern int RunSearchFlowTest(AppState&, const wchar_t*);
             const int result = RunSearchFlowTest(state, flow_output.data());
             DestroyWindow(hwnd);
@@ -5693,14 +5728,14 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
         return rc;
     }
 
-#ifdef PULSE_WITH_SELFTEST
-    if (state.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_FRAME_DIAGNOSTICS", nullptr, 0)) {
+#ifdef KEEL_WITH_SELFTEST
+    if (state.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_FRAME_DIAGNOSTICS", nullptr, 0)) {
         Render(state);
         Sleep(1100); // Refresh the sampler's rate budget after cold-start work.
         Render(state);
         app::hang::StopFrameWatch();
         std::wstring export_error;
-        const auto destination = (std::filesystem::path(app::GetPulseDataDir()) / L"export").wstring();
+        const auto destination = (std::filesystem::path(app::GetKeelDataDir()) / L"export").wstring();
         std::filesystem::create_directories(destination);
         bool exported = false;
         std::thread export_worker([&] {
@@ -5726,7 +5761,7 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int nCmdShow) {
     CleanupWindowArrange();
     ReleaseWindowStatesAtExit();
     const uint64_t windows_ms = tail.Lap();
-    pulse::app::hang::Stop();
+    keel::app::hang::Stop();
     const uint64_t hang_ms = tail.Lap();
     OleUninitialize();
     const uint64_t ole_ms = tail.Lap();

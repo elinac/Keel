@@ -23,7 +23,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace pulse::app::dup {
+namespace keel::app::dup {
 namespace {
 
 using I = l10n::StringId;
@@ -110,7 +110,7 @@ struct Check {
 struct Session {
     HWND owner = nullptr;
     uint32_t id = 0;
-    std::wstring path;                      // pulse:ai-list:<id>
+    std::wstring path;                      // keel:ai-list:<id>
     std::vector<std::wstring> labels;       // per root: 下载, 图片, a folder's name
     std::wstring where;                     // 下载、图片
     std::shared_ptr<Work> work;
@@ -676,7 +676,7 @@ uint32_t Start(AppState& s, const std::vector<std::wstring>& roots, uint64_t min
     }
     static uint32_t next = 0;
     x->id = 0x40000000u + (++next) * 8u;
-    x->path = L"pulse:ai-list:" + std::to_wstring(x->id);
+    x->path = L"keel:ai-list:" + std::to_wstring(x->id);
     x->owner = s.hwnd;
     x->show = show;
     x->started = GetTickCount64();
@@ -909,4 +909,4 @@ void NoteFinished(AppState& s, const ops::FinishedTask& done) {
     }
 }
 
-}  // namespace pulse::app::dup
+}  // namespace keel::app::dup

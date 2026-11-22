@@ -4,7 +4,7 @@
 #include "utf8_file.h"
 #include <shlobj.h>
 
-namespace pulse::picker_places {
+namespace keel::picker_places {
 namespace detail {
 inline std::vector<std::wstring> SavedObjects(const std::wstring& text, const wchar_t* key) {
     std::vector<std::wstring> result;
@@ -61,7 +61,7 @@ inline Snapshot ReadSaved(const std::wstring& file = {}) {
     if (path.empty()) {
         wchar_t local[MAX_PATH]{};
         if (FAILED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, local))) return {};
-        path = std::wstring(local) + L"\\Pulse\\places.json";
+        path = std::wstring(local) + L"\\Keel\\places.json";
     }
     std::wstring text;
     return ReadUtf8File(path, text) ? ParseSaved(text) : Snapshot{};

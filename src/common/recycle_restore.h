@@ -9,10 +9,10 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace pulse::recycle {
+namespace keel::recycle {
 
 inline std::wstring CanonPath(std::wstring p) {
-    p = pulse::path::StripExtendedPathPrefix(p);
+    p = keel::path::StripExtendedPathPrefix(p);
     for (auto& c : p) {
         if (c == L'/') c = L'\\';
         c = static_cast<wchar_t>(towupper(c));
@@ -23,8 +23,8 @@ inline std::wstring CanonPath(std::wstring p) {
 
 inline bool ReadRecycleOriginal(const std::wstring& i_path, std::wstring& original) {
     original.clear();
-    pulse::recycle::IndexRecord record;
-    if (!pulse::recycle::ReadIndex(i_path, record)) return false;
+    keel::recycle::IndexRecord record;
+    if (!keel::recycle::ReadIndex(i_path, record)) return false;
     original = std::move(record.original_path);
     return true;
 }
@@ -32,7 +32,7 @@ inline bool ReadRecycleOriginal(const std::wstring& i_path, std::wstring& origin
 // \\?\ form for the Win32 calls below: this host has no longPathAware
 // manifest, and restored items are often deeper than MAX_PATH.
 inline std::wstring ExtendedPath(const std::wstring& path) {
-    std::wstring plain = pulse::path::StripExtendedPathPrefix(path);
+    std::wstring plain = keel::path::StripExtendedPathPrefix(path);
     std::replace(plain.begin(), plain.end(), L'/', L'\\');
     if (plain.size() > 2 && plain[0] == L'\\' && plain[1] == L'\\')
         return L"\\\\?\\UNC\\" + plain.substr(2);
@@ -115,22 +115,22 @@ inline bool RestoreSelectedRecyclePayload(const std::wstring& payload, std::wstr
         }
     }
     if (!moved) {
-        error = L"还原失败 | " + pulse::path::StripExtendedPathPrefix(original);
+        error = L"还原失败 | " + keel::path::StripExtendedPathPrefix(original);
         return false;
     }
     DeleteFileW(ExtendedPath(index).c_str());
     // Explorer windows on the original folder and on the Recycle Bin update.
-    const std::wstring shown = pulse::path::StripExtendedPathPrefix(dest);
-    const std::wstring gone = pulse::path::StripExtendedPathPrefix(source);
+    const std::wstring shown = keel::path::StripExtendedPathPrefix(dest);
+    const std::wstring gone = keel::path::StripExtendedPathPrefix(source);
     SHChangeNotify(folder ? SHCNE_MKDIR : SHCNE_CREATE, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, shown.c_str(), nullptr);
     SHChangeNotify(folder ? SHCNE_RMDIR : SHCNE_DELETE, SHCNF_PATHW | SHCNF_FLUSHNOWAIT, gone.c_str(), nullptr);
     return true;
 }
 
 inline bool RestoreOneFromRecycle(const std::wstring& payload, std::wstring& error,
-                           pulse::shell::RecycleRestoreIndex& lookup, bool exact_destination = false) {
+                           keel::shell::RecycleRestoreIndex& lookup, bool exact_destination = false) {
     const std::wstring wanted = CanonPath(payload);
-    const std::wstring sid = pulse::CurrentUserSidString();
+    const std::wstring sid = keel::CurrentUserSidString();
     if (wanted.size() < 3 || wanted[1] != L':' || sid.empty()) {
         error = L"无法确定当前用户的回收站";
         return false;
@@ -141,7 +141,7 @@ inline bool RestoreOneFromRecycle(const std::wstring& payload, std::wstring& err
     if (parent != expected || name.size() <= 2 || name.substr(0, 2) != L"$R") {
         // Legacy undo records contain only the original path. Never guess
         // between multiple versions of that path.
-        const auto load = [](const std::wstring& root, pulse::shell::RecycleRestoreIndex::Entries& entries) {
+        const auto load = [](const std::wstring& root, keel::shell::RecycleRestoreIndex::Entries& entries) {
             WIN32_FIND_DATAW data{};
             HANDLE find = FindFirstFileW((root + L"\\$I*").c_str(), &data);
             if (find == INVALID_HANDLE_VALUE) return;
@@ -168,4 +168,4 @@ inline bool RestoreOneFromRecycle(const std::wstring& payload, std::wstring& err
     return RestoreSelectedRecyclePayload(payload, error, exact_destination);
 }
 
-} // namespace pulse::recycle
+} // namespace keel::recycle

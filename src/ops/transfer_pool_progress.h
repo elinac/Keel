@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <unordered_map>
 
-namespace pulse::ops {
+namespace keel::ops {
 // Contains only admitted jobs, so storage is bounded by the pool capacity.
 class TransferPoolProgress {
 public:

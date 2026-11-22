@@ -1,7 +1,7 @@
 #pragma once
 #include "../../ops/controlled_transfer.h"
 
-namespace pulse::extensions {
+namespace keel::extensions {
 enum class TransferDisplayState { Unavailable, Preparing, WaitingConfirmation, Queued, Running,
     Cancelling, Completed, Partial, Cancelled, Failed };
 

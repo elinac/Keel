@@ -1,7 +1,7 @@
 #include "../app/delete_departure.h"
 // ops_test_main.cpp — Stage 1B-1 ops-layer self test (console).
 //
-// Drives the full stack: OpsManager -> ShellClient -> pipe -> pulse_shell.exe
+// Drives the full stack: OpsManager -> ShellClient -> pipe -> keel_shell.exe
 // -> IFileOperation. All file operations are confined to
 // bench_data/opstest (created/cleaned by this test). Prints one PASS/FAIL
 // line per check; exit code 0 iff all checks pass.
@@ -32,7 +32,7 @@
 #include <string>
 #include <vector>
 
-using namespace pulse;
+using namespace keel;
 
 namespace {
 
@@ -467,7 +467,7 @@ static int RunUndoRedoHistoryTests(bool progress_only = false) {
     const auto root = std::filesystem::current_path() / L"bench_data" /
         (L"undo-redo-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     std::filesystem::create_directories(root / L"to");
-    pulse::diagnostics::runtime::Initialize((root.parent_path() / L"undo-redo-diagnostics").wstring(), "undo_redo_test");
+    keel::diagnostics::runtime::Initialize((root.parent_path() / L"undo-redo-diagnostics").wstring(), "undo_redo_test");
     ops::OpsManager manager;
     manager.Start([] {}, false);
     const auto wait = [&] {
@@ -559,7 +559,7 @@ static int RunUndoRedoHistoryTests(bool progress_only = false) {
             !manager.HistoryProgress().busy && manager.CanRedo() && !manager.Status().active,
             L"rename history progress preserves final state and redo admission");
         manager.Stop();
-        pulse::diagnostics::runtime::Shutdown();
+        keel::diagnostics::runtime::Shutdown();
         std::error_code error;
         std::filesystem::remove_all(root, error);
         Check(!error, L"isolated rename history fixture cleanup");
@@ -605,7 +605,7 @@ static int RunUndoRedoHistoryTests(bool progress_only = false) {
     Check(HistoryProgressMatches(manager) && manager.HistoryProgress().completed_sequence > 0,
         L"lightweight history preserves completed undo-redo notification state");
     manager.Stop();
-    pulse::diagnostics::runtime::Shutdown();
+    keel::diagnostics::runtime::Shutdown();
     std::error_code error; std::filesystem::remove_all(root, error);
     Check(!error, L"isolated undo-redo fixture cleanup");
     CoUninitialize();
@@ -682,7 +682,7 @@ int wmain(int argc, wchar_t** argv) {
                 }
             }
             for (const auto& completed : g_ops.DrainCompletions())
-                pulse::app::RecordConfirmedDelete(completed, leaving, since, done, task, GetTickCount64());
+                keel::app::RecordConfirmedDelete(completed, leaving, since, done, task, GetTickCount64());
             Check(std::find(leaving.begin(), leaving.end(), locked.wstring()) == leaving.end() &&
                 std::filesystem::exists(locked), L"failed occupied file remains visible and exists on disk");
             Check((std::find(leaving.begin(), leaving.end(), free.wstring()) != leaving.end()) == (scenario != 0),
@@ -690,7 +690,7 @@ int wmain(int argc, wchar_t** argv) {
             ops::CompletedOperation refresh;
             refresh.task_id = 123; refresh.type = ops::OpType::RealDelete;
             refresh.sources = {locked.wstring()}; refresh.refresh_only = true;
-            Check(!pulse::app::RecordConfirmedDelete(refresh, leaving, since, done, task, GetTickCount64()),
+            Check(!keel::app::RecordConfirmedDelete(refresh, leaving, since, done, task, GetTickCount64()),
                 L"refresh-only completion cannot hide an occupied file");
             if (handle != INVALID_HANDLE_VALUE) CloseHandle(handle);
         }
@@ -713,7 +713,7 @@ int wmain(int argc, wchar_t** argv) {
     {
         const std::wstring phone = L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}\\\\?\\usb#vid_04e8&pid_6860#x#{6ac27878-a6fa-4155-ba85-f98f491d4f33}\\SID-{10001,,1}\\{A}";
         Check(ops::IsShellItemId(phone) && !ops::IsShellItemId(L"C:\\x") && !ops::IsShellItemId(L"::") &&
-                  !ops::IsShellItemId(L"pulse:device:k\\s"),
+                  !ops::IsShellItemId(L"keel:device:k\\s"),
               L"shell routing: only a parsing name starting with :: is a shell item");
         Check(ops::IsShellTransferRequest(SimpleOp(ops::OpType::Copy, {L"C:\\a.txt"}, phone.c_str())) &&
                   ops::IsShellTransferRequest(SimpleOp(ops::OpType::Move, {phone.c_str()}, L"C:\\dest")) &&
@@ -733,20 +733,20 @@ int wmain(int argc, wchar_t** argv) {
         PIDLIST_ABSOLUTE decoded = nullptr;
         std::wstring id;
         if (SUCCEEDED(SHParseDisplayName(windows_dir, nullptr, &original, 0, nullptr)) && original)
-            id = pulse::shell_id::EncodePidl(original);
-        Check(pulse::shell_id::IsPidlId(id) && ops::IsShellItemId(id) &&
+            id = keel::shell_id::EncodePidl(original);
+        Check(keel::shell_id::IsPidlId(id) && ops::IsShellItemId(id) &&
                   id.find_first_of(L"\\/") == std::wstring::npos &&
-                  SUCCEEDED(pulse::shell_id::ParseId(id, &decoded)) && decoded && ILIsEqual(original, decoded),
+                  SUCCEEDED(keel::shell_id::ParseId(id, &decoded)) && decoded && ILIsEqual(original, decoded),
               L"shell id: an ID list round-trips through its id, a shell id with no path separators");
         CoTaskMemFree(decoded);
         decoded = nullptr;
         IShellItem* item = nullptr;
         LPWSTR path = nullptr;
         bool same_path = false;
-        if (SUCCEEDED(pulse::shell_id::CreateItem(id, IID_PPV_ARGS(&item))) && item &&
+        if (SUCCEEDED(keel::shell_id::CreateItem(id, IID_PPV_ARGS(&item))) && item &&
             SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path)
             same_path = _wcsicmp(path, windows_dir) == 0;
-        Check(same_path && pulse::shell_id::FromItem(item) == id,
+        Check(same_path && keel::shell_id::FromItem(item) == id,
               L"shell id: the item made from an id is the same item, and gives the same id");
         if (path) CoTaskMemFree(path);
         if (item) item->Release();
@@ -754,12 +754,12 @@ int wmain(int argc, wchar_t** argv) {
         bool all_rejected = true;
         for (const wchar_t* bad : {L"::pidl:0", L"::pidl:00", L"::pidl:0G00", L"::pidl:0400", L"::pidl:030000",
                                    L"::pidl:01000000", L"::pidl:0000FF"}) {
-            if (pulse::shell_id::ParseId(bad, &decoded) != E_INVALIDARG || decoded) all_rejected = false;
+            if (keel::shell_id::ParseId(bad, &decoded) != E_INVALIDARG || decoded) all_rejected = false;
             CoTaskMemFree(decoded);
             decoded = nullptr;
         }
         Check(all_rejected, L"shell id: a malformed ID list is refused, never read past its end");
-        Check(SUCCEEDED(pulse::shell_id::ParseId(L"::pidl:0000", &decoded)) && decoded && ILIsEmpty(decoded),
+        Check(SUCCEEDED(keel::shell_id::ParseId(L"::pidl:0000", &decoded)) && decoded && ILIsEmpty(decoded),
               L"shell id: the empty ID list (the desktop) decodes");
         CoTaskMemFree(decoded);
         if (SUCCEEDED(co)) CoUninitialize();
@@ -769,7 +769,7 @@ int wmain(int argc, wchar_t** argv) {
         // A phone's operations without a phone: a local folder named by its
         // shell parsing name under This PC is a shell id too, so the same
         // path runs (OpsManager -> REQ_SHELL_TRANSFER -> IFileOperation),
-        // with Pulse's conflict prompts. Sandbox only.
+        // with Keel's conflict prompts. Sandbox only.
         const auto root = std::filesystem::path(SandboxRoot()).parent_path() /
             (L"shell-transfer-" + std::to_wstring(GetCurrentProcessId()));
         const auto source = root / L"source";
@@ -798,7 +798,7 @@ int wmain(int argc, wchar_t** argv) {
                                ops::ConflictChoice::KeepBoth, false, &prompts);
         Check(status.phase == ops::OpPhase::Completed && prompts == 1 &&
                   Exists((target / L"sample.txt").wstring()) && Exists((target / L"sample (2).txt").wstring()),
-              L"shell transfer: a name taken asks Pulse's dialog, keep both names it as Explorer does");
+              L"shell transfer: a name taken asks Keel's dialog, keep both names it as Explorer does");
         if (!Exists((target / L"sample (2).txt").wstring())) {
             fwprintf(stderr, L"[test] keep both: phase=%d prompts=%zu error=%ls\n", static_cast<int>(status.phase),
                      prompts, status.last_error.c_str());
@@ -820,14 +820,14 @@ int wmain(int argc, wchar_t** argv) {
                   _wcsicmp(completions[0].destinations[0].c_str(), (back / L"sample.txt").c_str()) == 0,
               L"shell transfer: a local target names its arrivals");
         auto create = SimpleOp(ops::OpType::CreateFolder, {}, target_id.c_str(), L"新建文件夹");
-        create.refresh_directories.push_back(L"pulse:device:test\\storage");
+        create.refresh_directories.push_back(L"keel:device:test\\storage");
         status = RunOp(std::move(create));
         completions = g_ops.DrainCompletions();
         Check(status.phase == ops::OpPhase::Completed && Exists((target / L"新建文件夹").wstring()),
               L"shell transfer: new folder in a shell folder");
         Check(completions.size() == 1 && completions[0].destinations.size() == 1 &&
-                  completions[0].destinations[0] == L"pulse:device:test\\storage\\新建文件夹",
-              L"shell transfer: the new folder is named by its Pulse path (rename in place)");
+                  completions[0].destinations[0] == L"keel:device:test\\storage\\新建文件夹",
+              L"shell transfer: the new folder is named by its Keel path (rename in place)");
         const std::wstring folder_id = shell_id(target / L"新建文件夹");
         status = RunOp(SimpleOp(ops::OpType::RealDelete, {folder_id.c_str()}));
         Check(status.phase == ops::OpPhase::Completed && !Exists((target / L"新建文件夹").wstring()),
@@ -840,12 +840,12 @@ int wmain(int argc, wchar_t** argv) {
                 PIDLIST_ABSOLUTE pidl = nullptr;
                 std::wstring id;
                 if (SUCCEEDED(SHParseDisplayName(path.c_str(), nullptr, &pidl, 0, nullptr)) && pidl)
-                    id = pulse::shell_id::EncodePidl(pidl);
+                    id = keel::shell_id::EncodePidl(pidl);
                 CoTaskMemFree(pidl);
                 return id;
             };
             const std::wstring target_pidl = pidl_id(target);
-            Check(pulse::shell_id::IsPidlId(target_pidl), L"shell transfer (ID list): fixture id");
+            Check(keel::shell_id::IsPidlId(target_pidl), L"shell transfer (ID list): fixture id");
             g_ops.DrainCompletions();
             status = RunOp(SimpleOp(ops::OpType::Copy, {(back / L"sample.txt").c_str()}, target_pidl.c_str()));
             Check(status.phase == ops::OpPhase::Completed && Exists((target / L"sample.txt").wstring()),
@@ -1066,7 +1066,7 @@ int wmain(int argc, wchar_t** argv) {
             struct WindowFixture { ops::OpsManager operations; bool migration_pending = true; } fixture;
             WNDCLASSW window_class{};
             window_class.hInstance = GetModuleHandleW(nullptr);
-            window_class.lpszClassName = L"PulseUpdateShutdownTest";
+            window_class.lpszClassName = L"KeelUpdateShutdownTest";
             window_class.lpfnWndProc = [](HWND window, UINT message, WPARAM wp, LPARAM lp) -> LRESULT {
                 auto* state = reinterpret_cast<WindowFixture*>(GetWindowLongPtrW(window, GWLP_USERDATA));
                 if (state && message == app::UpdateShutdownMessage()) {
@@ -1199,7 +1199,7 @@ int wmain(int argc, wchar_t** argv) {
         return 2;
     }
 
-    const char payload[] = "pulse ops self-test payload";
+    const char payload[] = "keel ops self-test payload";
     MakeFile(srcDir + L"\\a.txt", payload, sizeof(payload) - 1);
     MakeFile(srcDir + L"\\b.txt", payload, sizeof(payload) - 1);
     MakeFile(srcDir + L"\\d.txt", payload, sizeof(payload) - 1);
@@ -1551,9 +1551,9 @@ int wmain(int argc, wchar_t** argv) {
         if (!recycle_only) {
             // OPS-01: neither ordinary names nor ancestor names prove ownership.
             for (bool retry : { false, true }) {
-                const auto dir = root + (retry ? L"\\retry.pulse-copy-parent" : L"\\discard.pulse-backup-parent");
+                const auto dir = root + (retry ? L"\\retry.keel-copy-parent" : L"\\discard.keel-backup-parent");
                 MakeDir(dir);
-                const auto keep = dir + L"\\user.pulse-copy-123";
+                const auto keep = dir + L"\\user.keel-copy-123";
                 MakeDir(keep);
                 MakeFile(keep + L"\\keep.txt", payload, sizeof(payload));
                 const auto journal = root + L"\\recovery.json";
@@ -1677,7 +1677,7 @@ int wmain(int argc, wchar_t** argv) {
                 const size_t offset = schema == 2 ? 28 : 24;
                 const auto text = reinterpret_cast<const wchar_t*>(bytes.data() + offset);
                 const std::wstring original(text, wcsnlen(text, (read - offset) / sizeof(wchar_t)));
-                if (!pulse::path::EqualInsensitive(pulse::path::StripExtendedPathPrefix(original), pulse::path::StripExtendedPathPrefix(wanted))) continue;
+                if (!keel::path::EqualInsensitive(keel::path::StripExtendedPathPrefix(original), keel::path::StripExtendedPathPrefix(wanted))) continue;
                 auto content = index; content[content.find_last_of(L'\\') + 2] = L'R';
                 result.push_back(content);
             } while (FindNextFileW(find, &data));
@@ -1891,7 +1891,7 @@ int wmain(int argc, wchar_t** argv) {
 
     // --- 1. Ping ------------------------------------------------------------
     {
-        Check(ipc::ShellClient::Instance().Ping(), L"IPC ping pulse_shell.exe");
+        Check(ipc::ShellClient::Instance().Ping(), L"IPC ping keel_shell.exe");
     }
 
     // --- 2. Copy ------------------------------------------------------------
@@ -2868,7 +2868,7 @@ int wmain(int argc, wchar_t** argv) {
 
     // --- Open: a \\?\ path reaches the handler in plain form (#55) --------
     {
-        // Pulse lists folders as \\?\C:\...; association handlers (and the
+        // Keel lists folders as \\?\C:\...; association handlers (and the
         // shell itself) reject that form and answer "Windows cannot find".
         const std::wstring run_dir = root + L"\\long form";
         MakeDir(run_dir);
@@ -2922,7 +2922,7 @@ int wmain(int argc, wchar_t** argv) {
         }
         size_t small_temporaries = 0, big_temporaries = 0;
         for (const auto& name : names) {
-            if (name.find(L".pulse-copy-") == std::wstring::npos) continue;
+            if (name.find(L".keel-copy-") == std::wstring::npos) continue;
             if (name.rfind(L"big.bin", 0) == 0) ++big_temporaries; else ++small_temporaries;
         }
         wprintf(L"[INFO] fast copy names seen=%zu small_tmp=%zu big_tmp=%zu\n", names.size(),
@@ -2933,8 +2933,8 @@ int wmain(int argc, wchar_t** argv) {
         Check(big_temporaries > 0, L"a large file still goes through a temporary name");
         bool leftovers = false;
         for (const auto& item : std::filesystem::directory_iterator(dst))
-            leftovers = leftovers || item.path().filename().wstring().find(L".pulse-") != std::wstring::npos;
-        Check(!leftovers, L"no .pulse- temporaries remain after the copy");
+            leftovers = leftovers || item.path().filename().wstring().find(L".keel-") != std::wstring::npos;
+        Check(!leftovers, L"no .keel- temporaries remain after the copy");
 
         // Replacing an existing file keeps the temporary + ReplaceFileW path.
         const std::string newer = "replacement body";
@@ -2947,7 +2947,7 @@ int wmain(int argc, wchar_t** argv) {
         const auto replaced = RunConflictOp(replace, ops::ConflictChoice::Replace, true);
         const auto replace_names = watch_replace.Stop();
         const bool replace_temp = std::any_of(replace_names.begin(), replace_names.end(),
-            [](const std::wstring& name) { return name.find(L"s0.txt.pulse-copy-") == 0; });
+            [](const std::wstring& name) { return name.find(L"s0.txt.keel-copy-") == 0; });
         Check(replaced.phase == ops::OpPhase::Completed && FileHash(dst + L"\\s0.txt") == FileHash(src + L"\\s0.txt"),
               L"replacing an existing file still succeeds");
         Check(replace_temp, L"replacement keeps the atomic temporary-file path");

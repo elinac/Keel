@@ -26,7 +26,7 @@
 #include <initializer_list>
 #include <utility>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -134,7 +134,7 @@ bool Items(AppState& s, const json::Value& args, std::vector<std::wstring>& out,
     if (const json::Value* items = args.find("items"); items && items->is_array() && items->size()) {
         for (size_t i = 0; i < items->size(); ++i) {
             if (!items->at(i).is_string()) continue;
-            std::wstring path = pulse::path::StripExtendedPathPrefix(Trimmed(json::Wide(items->at(i).as_string())));
+            std::wstring path = keel::path::StripExtendedPathPrefix(Trimmed(json::Wide(items->at(i).as_string())));
             for (wchar_t& c : path)
                 if (c == L'/') c = L'\\';
             while (path.size() > 3 && path.back() == L'\\') path.pop_back();
@@ -163,7 +163,7 @@ bool Items(AppState& s, const json::Value& args, std::vector<std::wstring>& out,
         out = SelectedFullPaths(*tab);
         // A tab opened on \\?\C:\… keeps the prefix; plans, drives and
         // cards work on the plain path.
-        for (std::wstring& x : out) x = pulse::path::StripExtendedPathPrefix(x);
+        for (std::wstring& x : out) x = keel::path::StripExtendedPathPrefix(x);
     }
     if (out.empty()) {
         p = Fail(std::move(p), "nothing to work on", Text(I::AiFoNoItems));
@@ -180,7 +180,7 @@ bool Items(AppState& s, const json::Value& args, std::vector<std::wstring>& out,
             return false;
         }
         if (const std::wstring root = SystemFolderOf(path); !root.empty()) {
-            p = Fail(std::move(p), "the item is inside a system or program folder; Pulse never touches those",
+            p = Fail(std::move(p), "the item is inside a system or program folder; Keel never touches those",
                      Fill(Text(I::AiFoSystem), L"{folder}", root));
             return false;
         }
@@ -225,7 +225,7 @@ FilePlan PlanTransfer(AppState& s, FilePlan p, const json::Value& args, DestReso
                 if (const std::wstring root = SystemFolderOf(path); !root.empty())
                     return Fail(std::move(p), "a cut item is inside a system or program folder",
                                 Fill(Text(I::AiFoSystem), L"{folder}", root));
-        p.dest = pulse::path::StripExtendedPathPrefix(tab->current_path);
+        p.dest = keel::path::StripExtendedPathPrefix(tab->current_path);
     } else {
         std::vector<std::wstring> items;
         if (!Items(s, args, items, p)) return p;
@@ -241,7 +241,7 @@ FilePlan PlanTransfer(AppState& s, FilePlan p, const json::Value& args, DestReso
             app::Tab* dst = s.targetPane && s.targetPane != s.pane ? s.targetPane->ActiveTab() : nullptr;
             if (!dst || !RealFolder(dst->current_path) || dst->net_readonly)
                 return Fail(std::move(p), "no destination: give dest (a folder)", Text(I::AiFoNoDest));
-            p.dest = pulse::path::StripExtendedPathPrefix(dst->current_path);
+            p.dest = keel::path::StripExtendedPathPrefix(dst->current_path);
         }
     }
     if (const std::wstring root = SystemFolderOf(p.dest); !root.empty())
@@ -394,7 +394,7 @@ FilePlan PlanPurge(AppState& s, FilePlan p, const json::Value& args) {
 FilePlan PlanRestore(AppState& s, FilePlan p) {
     app::Tab* tab = ActiveTab(s);
     if (!tab || !tab->snapshot || !IsRecycleTab(tab) || tab->SelectedCount() == 0)
-        return Fail(std::move(p), "open the Recycle Bin (nav.go pulse:recycle) and select the items first", Text(I::AiFoNotBin));
+        return Fail(std::move(p), "open the Recycle Bin (nav.go keel:recycle) and select the items first", Text(I::AiFoNotBin));
     for (int index : tab->SelectedIndices()) {
         if (index < 0 || index >= static_cast<int>(tab->EntryCount())) continue;
         const fs::DirEntry entry = tab->EntryAt(static_cast<size_t>(index));
@@ -456,10 +456,10 @@ FilePlan PlanOrganize(AppState& s, FilePlan p, const json::Value& args, DestReso
                     Fill(Text(I::AiFoTooMany), L"{n}", std::to_wstring(kMaxItems)));
     app::Tab* tab = ActiveTab(s);
     const std::wstring here = tab && RealFolder(tab->current_path) && !tab->net_readonly
-                                  ? pulse::path::StripExtendedPathPrefix(tab->current_path)
+                                  ? keel::path::StripExtendedPathPrefix(tab->current_path)
                                   : std::wstring();
     const auto clean = [](std::wstring x) {
-        x = pulse::path::StripExtendedPathPrefix(Trimmed(std::move(x)));
+        x = keel::path::StripExtendedPathPrefix(Trimmed(std::move(x)));
         for (wchar_t& c : x)
             if (c == L'/') c = L'\\';
         while (x.size() > 3 && x.back() == L'\\') x.pop_back();
@@ -739,4 +739,4 @@ std::vector<uint64_t> SubmitFilePlan(AppState& s, const FilePlan& plan, uint64_t
     return tasks;
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

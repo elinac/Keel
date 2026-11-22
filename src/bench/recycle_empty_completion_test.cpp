@@ -5,7 +5,7 @@
 
 int main() {
     namespace fs = std::filesystem;
-    namespace recycle = pulse::recycle_empty;
+    namespace recycle = keel::recycle_empty;
     int failures = 0;
     auto check = [&](bool passed, const char* message) {
         std::cout << (passed ? "[PASS] " : "[FAIL] ") << message << '\n';

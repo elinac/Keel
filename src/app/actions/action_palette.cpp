@@ -16,7 +16,7 @@
 #include <cwctype>
 #include <utility>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -234,4 +234,4 @@ std::vector<ui::FluentMenuItem> PaletteRows(const std::vector<ActionView>& views
     return rows;
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

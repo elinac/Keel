@@ -1,4 +1,4 @@
-// ai_panel_conversation.cpp — the Pulse 助手 conversation: user bubbles,
+// ai_panel_conversation.cpp — the Keel 助手 conversation: user bubbles,
 // thinking, tool steps, plan / confirm / result cards, the streamed answer.
 //
 // Sizes, margins and motion follow the design's "messages" … "result card"
@@ -13,7 +13,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 using namespace ai_draw;
 namespace {
 
@@ -412,7 +412,7 @@ void AiPanelView::DrawConversation(Compositor* compositor, const AiPanelViewMode
     };
 
     // Second batch: a value easing in over `ms` from `start` (0: settled),
-    // and the .bump pulse (scale 1 → 1.08 → 1, .45 s).
+    // and the .bump keel (scale 1 → 1.08 → 1, .45 s).
     const auto Count = [&](uint64_t start, uint32_t ms) {
         if (!start || !motion_on) return 1.0f;
         if (now_ms < start) { conv_anim_ = true; return 0.0f; }
@@ -3097,4 +3097,4 @@ void AiPanelView::DrawConversation(Compositor* compositor, const AiPanelViewMode
                   tweens_.end());
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

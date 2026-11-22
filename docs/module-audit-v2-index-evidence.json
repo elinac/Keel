@@ -319,7 +319,7 @@
         "logs": [
           "shell-client-generation-audit.log"
         ],
-        "verification": "实际自有stub子进程第一次启动在创建pipe前exit17，验证child_started和process/thread handles清除；同一ShellClient无需Stop/Start便按既有1500ms backoff自动启动下一child并完成请求。未启动真实pulse_shell或操作用户文件。"
+        "verification": "实际自有stub子进程第一次启动在创建pipe前exit17，验证child_started和process/thread handles清除；同一ShellClient无需Stop/Start便按既有1500ms backoff自动启动下一child并完成请求。未启动真实keel_shell或操作用户文件。"
       }
     }
   ],

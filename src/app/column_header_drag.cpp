@@ -6,7 +6,7 @@
 #include "../ui/ui_renderer.h"
 #include <cmath>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 using K = ui::MainRenderer::ColumnKind;
@@ -114,4 +114,4 @@ bool CancelColumnHeaderPress(AppState& s) {
     return true;
 }
 
-} // namespace pulse
+} // namespace keel

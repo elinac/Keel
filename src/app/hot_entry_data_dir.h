@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 bool PrepareHotEntryProbe(AppState& state);
 
@@ -10,7 +10,7 @@ class HotEntryDataDirectory {
     // Written once during validated startup, before data reads or workers.
     // No environment lookup or filesystem operation is performed by readers.
     static inline std::wstring directory_;
-    friend bool ::pulse::PrepareHotEntryProbe(AppState& state);
+    friend bool ::keel::PrepareHotEntryProbe(AppState& state);
 public:
     static const std::wstring& Read() noexcept { return directory_; }
 };

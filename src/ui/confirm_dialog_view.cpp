@@ -10,7 +10,7 @@
 #include <cmath>
 #include <cwchar>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 constexpr float kMinWidth = 420.0f;
@@ -478,4 +478,4 @@ void DrawConfirmDialog(Compositor& compositor, fluent::Painter& painter, const T
 
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

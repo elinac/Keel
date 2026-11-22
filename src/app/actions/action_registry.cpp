@@ -23,6 +23,7 @@
 #include "../places.h"
 #include "../app_hosted_edit.h"
 #include "../app_ops_ui.h"
+#include "../space_breakdown.h"
 #include "../app_runtime.h"
 #include "../folder_alias.h"
 #include "../global_search_controller.h"
@@ -47,7 +48,7 @@
 #include <string_view>
 #include <utility>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -123,7 +124,7 @@ std::wstring Current(const std::vector<ui::FluentMenuItem>& rows) {
 
 BackgroundViewOptions ViewOptions(AppState&, const Tab& tab) {
     std::wstring kind;
-    ParsePulsePath(tab.current_path, &kind, nullptr);
+    ParseKeelPath(tab.current_path, &kind, nullptr);
     const bool search = kind == L"search" || kind == L"saved-search";
     const bool real = !tab.current_path.empty() && !fs::IsVirtualPath(tab.current_path);
     BackgroundViewOptions o;
@@ -249,8 +250,24 @@ void FillCompare(AppState& s, ActionView& v) {
     v.value = OnOff(lt && lt->compare);
 }
 
+void FillSync(AppState& s, ActionView& v) {
+    if (LiveLayout(s).VisiblePanes().size() != 2) {
+        Off(v, I::SyncNeedsTwo);
+        return;
+    }
+    const LayoutTab* lt = s.window_tabs.Active();
+    v.value = OnOff(lt && lt->sync_browse);
+}
+
 void FillDetails(AppState& s, ActionView& v) { v.value = OnOff(s.showDetailsPanel); }
 void FillFolderSizes(AppState& s, ActionView& v) { v.value = OnOff(s.appPrefs.folder_size_auto); }
+void FillFastRecycle(AppState& s, ActionView& v) { v.value = OnOff(s.appPrefs.fast_recycle); }
+void FillVerifyCopies(AppState& s, ActionView& v) { v.value = OnOff(s.appPrefs.verify_copies); }
+void FillSpace(AppState& s, ActionView& v) {
+    const Tab* tab = ActiveTab(s);
+    const bool searching = tab && (tab->content_results || tab->search_entries || tab->search_content_active);
+    if (!tab || !SpaceBreakdownAllowed(SpaceFactsFor(tab->current_path, searching))) Off(v, I::SpaceNeedsFolder);
+}
 void FillSelection(AppState& s, ActionView& v) { NeedSelection(s, v); }
 void FillOne(AppState& s, ActionView& v) { NeedOne(s, v); }
 void FillFolder(AppState& s, ActionView& v) { NeedFolder(s, v); }
@@ -313,7 +330,7 @@ void PaneToWindow(AppState& s) {
     if (pane->ActiveTab()) init.path = pane->ActiveTab()->current_path;
     init.adopt_from = &s;
     init.adopt_index = *tab_index;
-    OpenPulseWindow(s, init);
+    OpenKeelWindow(s, init);
     for (size_t i = 0; i < s.window_tabs.items.size(); ++i)
         if (s.window_tabs.items[i].get() == into) {
             if (s.window_tabs.active != i) SwitchTab(s, i);
@@ -491,7 +508,7 @@ void FillFoldersFirst(AppState& s, ActionView& v) {
 bool InRecent(AppState& s) {
     const Tab* tab = ActiveTab(s);
     std::wstring kind;
-    if (tab) ParsePulsePath(tab->current_path, &kind, nullptr);
+    if (tab) ParseKeelPath(tab->current_path, &kind, nullptr);
     return kind == L"recent";
 }
 
@@ -718,6 +735,8 @@ constexpr Def kDefs[] = {
      +[](AppState& s) { ShowFilterEditor(s); }, kAlways},
     {"view.compare", I::ActCompare, I::ActDomView, L"\xF5B5", P::None, kNoKey, CmdCompareToggle,
      kNoRun, FillCompare},
+    {"view.sync", I::ActSyncBrowse, I::ActDomView, L"\xE895", P::None, kNoKey, CmdSyncBrowse,
+     kNoRun, FillSync},
     // 选择
     {"select.all", I::SelectAll, I::ActDomSelect, L"\xE8B3", P::None, L"Ctrl+A", CmdSelectAll, kNoRun, kAlways},
     {"select.invert", I::InvertSelection, I::ActDomSelect, L"\xE7A1", P::None, L"Ctrl+I",
@@ -761,6 +780,12 @@ constexpr Def kDefs[] = {
     // Shift+Delete's dialog by hand; the assistant's card asks twice, in red.
     {"file.delete_permanent", I::PermanentDelete, I::ActDomFiles, L"\xE74D", P::None, L"Shift+Delete", 0,
      +[](AppState& s) { DeleteSelected(s, true); }, FillSelection},
+    {"file.fast_recycle", I::ActFastRecycle, I::ActDomFiles, L"\xE74D", P::None, kNoKey, CmdFastRecycle, kNoRun,
+     FillFastRecycle},
+    {"file.verify_copies", I::ActVerifyCopies, I::ActDomFiles, L"\xE73E", P::None, kNoKey, CmdVerifyCopies, kNoRun,
+     FillVerifyCopies},
+    {"file.space", I::ActSpaceBreakdown, I::ActDomFiles, L"\xE8B7", P::None, kNoKey, CmdSpaceBreakdown, kNoRun,
+     FillSpace},
     {"recycle.restore", I::Restore, I::ActDomFiles, L"\xE7A7", P::None, kNoKey, CmdRestoreRecycle, kNoRun,
      FillRestore},
     {"recycle.empty", I::EmptyRecycleBin, I::ActDomFiles, L"\xE74D", P::None, kNoKey, CmdEmptyRecycle, kNoRun,
@@ -914,7 +939,7 @@ constexpr Def kDefs[] = {
      kNoRun, kAlways},
     {"app.shortcut_help", I::ShortcutHints, I::ActDomApp, L"\xE765", P::None, L"Ctrl+/", CmdShortcutHelp,
      kNoRun, kAlways},
-    {"app.exit", I::ExitPulse, I::ActDomApp, L"\xE7E8", P::None, kNoKey, CmdExitPulse, kNoRun, kAlways},
+    {"app.exit", I::ExitKeel, I::ActDomApp, L"\xE7E8", P::None, kNoKey, CmdExitKeel, kNoRun, kAlways},
 };
 
 constexpr int kDefCount = static_cast<int>(std::size(kDefs));
@@ -940,7 +965,7 @@ constexpr std::pair<std::string_view, const wchar_t*> kSettingGlyphs[] = {
     {"click_to_open", L"\xE8B0"}, {"name_highlight", L"\xE7E6"}, {"blank_double_click", L"\xE72B"},
     {"folders_first", L"\xE8CB"}, {"alias_mark", L"\xE8AC"}, {"tree_sticky", L"\xE840"}, {"mtime_marks", L"\xE916"},
     {"mtime_range", L"\xEC92"}, {"startup_open", L"\xE81C"}, {"new_tab_open", L"\xECCD"},
-    {"external_open", L"\xE8AD"}, {"tray_icon", L"\xECAA"}, {"open_folders_with_pulse", L"\xEC50"},
+    {"external_open", L"\xE8AD"}, {"tray_icon", L"\xECAA"}, {"open_folders_with_keel", L"\xEC50"},
     {"staging_icon_size", L"\xED1E"}, {"change_days", L"\xE9D5"},
     {"menu_acrylic", L"\xE700"}, {"hover_select", L"\xE815"}, {"item_checkboxes", L"\xE73A"},
     {"show_hidden", L"\xED1A"}, {"show_protected", L"\xEA18"}, {"smart_dates", L"\xE787"},
@@ -1070,4 +1095,4 @@ int ActionOfMenuCommand(AppState& s, int command) {
     return -1;
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

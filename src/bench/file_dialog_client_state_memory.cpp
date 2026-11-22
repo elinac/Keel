@@ -5,7 +5,7 @@
 #include <map>
 #include <mutex>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 std::mutex mutex;
 std::map<std::wstring, std::wstring> directories;

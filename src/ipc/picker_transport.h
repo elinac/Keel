@@ -3,7 +3,7 @@
 #include "picker_protocol.h"
 #include "elevated_transfer_transport.h"
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 using PipeHandle = elevated::Handle;
 
 struct WaitOptions {
@@ -52,16 +52,16 @@ bool IsValidPipeName(const std::wstring& name);
 TransportResult Connect(const std::wstring& name, HANDLE expected_parent, Channel& channel,
                         WaitOptions wait = {nullptr, 10000});
 
-// Standby host (a pre-started pulse.exe waiting for one request): a per-user,
+// Standby host (a pre-started keel.exe waiting for one request): a per-user,
 // per-session pipe name that clients can find without arguments. Any process
 // of the same user could create an instance of it, so each side verifies the
 // other: the host accepts only a client of its own user and session; the client
 // accepts only a server of its own user and session whose image is exactly the
-// pulse.exe it would otherwise start.
+// keel.exe it would otherwise start.
 // desktop: the caller's desktop name (a worker thread does not inherit its
 // caller's SetThreadDesktop); empty means the calling thread's desktop.
 std::wstring StandbyPipeName(const std::wstring& desktop = {});
-// Held by the one idle standby of a bundle (by its pulse.exe path).
+// Held by the one idle standby of a bundle (by its keel.exe path).
 std::wstring StandbyIdleMutexName(const std::wstring& executable);
 class StandbyServer {
 public:
@@ -75,4 +75,4 @@ private:
 // receives the verified host's pid.
 TransportResult ConnectStandby(const std::wstring& expected_executable, const std::wstring& desktop, Channel& channel,
                                DWORD& server_pid, WaitOptions wait = {nullptr, 200});
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

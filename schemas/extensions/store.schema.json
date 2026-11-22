@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Pulse local declarative package registry v1",
-  "description": "Maintainer contract for registry.json; manage it through pulse-ext, not by editing it. The host additionally enforces a 64 KiB UTF-8 limit, decoded UTF-8 string byte limits, unique package IDs, content hashes and enabled manifest identity. This is not a publisher identity or authorization scheme.",
+  "title": "Keel local declarative package registry v1",
+  "description": "Maintainer contract for registry.json; manage it through keel-ext, not by editing it. The host additionally enforces a 64 KiB UTF-8 limit, decoded UTF-8 string byte limits, unique package IDs, content hashes and enabled manifest identity. This is not a publisher identity or authorization scheme.",
   "type": "object",
   "additionalProperties": false,
   "required": ["formatVersion", "packages"],

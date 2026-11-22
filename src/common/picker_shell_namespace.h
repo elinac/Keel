@@ -8,12 +8,12 @@
 #include <string_view>
 #include <cstdint>
 
-namespace pulse::picker_shell {
+namespace keel::picker_shell {
 
 inline bool IsParsingName(std::wstring_view name) noexcept {
     if (name.starts_with(L"::{")) return true;
     const auto colon = name.find(L':');
-    if (colon == name.npos || colon < 2 || name.starts_with(L"pulse:")) return false;
+    if (colon == name.npos || colon < 2 || name.starts_with(L"keel:")) return false;
     for (size_t i = 0; i < colon; ++i) {
         const wchar_t c = name[i];
         if (!((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') ||
@@ -95,4 +95,4 @@ inline HRESULT ValidateStream(IShellItem* item) noexcept {
     return FAILED(hr) ? hr : stream ? S_OK : E_UNEXPECTED;
 }
 
-} // namespace pulse::picker_shell
+} // namespace keel::picker_shell

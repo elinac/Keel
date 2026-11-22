@@ -8,7 +8,7 @@
 #include <vector>
 #include <windows.h>
 #include <winioctl.h>
-using namespace pulse;
+using namespace keel;
 namespace {
 int failures = 0;
 void Check(bool ok, const char *text) {
@@ -119,7 +119,7 @@ int wmain(int argc, wchar_t **argv) {
         return 2;
     }
     const auto workspace =
-        std::filesystem::path(temporary) / (L"pulse-own-settings-" + std::to_wstring(GetCurrentProcessId()) +
+        std::filesystem::path(temporary) / (L"keel-own-settings-" + std::to_wstring(GetCurrentProcessId()) +
                                             L"-" + std::to_wstring(GetTickCount64()));
     if (!workspace.is_absolute() || !CreateDirectoryW(workspace.c_str(), nullptr)) {
         return 2;

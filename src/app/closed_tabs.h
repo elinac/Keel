@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct ClosedTab {
     LayoutTabSnapshot tab;
@@ -62,4 +62,4 @@ inline ReopenKind NextToReopen(const ClosedTabStack& tabs, const ClosedWindowSta
     return tabs.LatestSeq() > windows.LatestSeq() ? ReopenKind::Tabs : ReopenKind::Window;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

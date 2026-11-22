@@ -20,7 +20,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace pulse::app {
+namespace keel::app {
 
 class CloudSyncProbe {
 public:
@@ -72,4 +72,4 @@ private:
 // The real query: System.StorageProviderState of the shell item, 0 on failure.
 uint32_t QueryStorageProviderState(const std::wstring& path);
 
-} // namespace pulse::app
+} // namespace keel::app

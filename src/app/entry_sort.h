@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // How folders are ordered against files in the details list.
 enum class FolderSortMode : uint8_t {
@@ -94,4 +94,4 @@ private:
     const std::wstring* previous_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

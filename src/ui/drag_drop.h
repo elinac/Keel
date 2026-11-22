@@ -17,7 +17,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // ---------------------------------------------------------------------------
 // Pure helpers (unit-testable, no OLE).
@@ -29,7 +29,7 @@ std::wstring VolumeRoot(const std::wstring& path);
 // Explorer modifier semantics. allowed is the DoDragDrop dwOKEffects mask and
 // preferred_effect the source's Preferred DropEffect (0 when it sets none).
 // Modifiers win. With no modifier, a source that asks for exactly COPY or
-// exactly MOVE gets it; COPY|MOVE ("either is fine", which Pulse's own drags
+// exactly MOVE gets it; COPY|MOVE ("either is fine", which Keel's own drags
 // publish) keeps the same-volume default.
 DWORD ComputeDropEffect(DWORD key_state, const std::wstring& source_sample,
                         const std::wstring& dest_dir, DWORD allowed,
@@ -113,7 +113,7 @@ private:
 };
 
 // Optional visual that follows the pointer during a file drag (the card stack
-// in drag_stack.cpp). Pulse.exe registers a factory at start-up; builds that
+// in drag_stack.cpp). Keel.exe registers a factory at start-up; builds that
 // compile drag_drop.cpp alone (the console drag test) run without one.
 class DragVisual {
 public:
@@ -133,8 +133,8 @@ void SetDragVisualFactory(DragVisualFactory factory);
 bool SetDragVisualFeedback(const std::wstring& text);
 bool DragVisualActive();
 
-// Landing in the real slots (pulse_motion_v2, rolando-sound-cards): a drop
-// into a folder that a Pulse list shows asks the card stack to wait at the
+// Landing in the real slots (keel_motion_v2, rolando-sound-cards): a drop
+// into a folder that a Keel list shows asks the card stack to wait at the
 // drop point instead of gulping; once the new rows are on screen their
 // rects (screen px: icon left, row top/right/bottom) land the cards there.
 // Without an answer the stack gulps on its own after a short wait.
@@ -223,6 +223,7 @@ private:
     DropTargetCallbacks cb_;
     std::vector<std::wstring> sources_; // cached from DragEnter
     DWORD preferred_ = 0;               // source's Preferred DropEffect, from DragEnter
+    bool virtual_drop_ = false;         // file bytes, not a path; saved on drop
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

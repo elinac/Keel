@@ -4,13 +4,13 @@
 #include <utility>
 #include <thread>
 #include <chrono>
-using namespace pulse::ops;
+using namespace keel::ops;
 int main() {
     struct FairEnvironment {
         const wchar_t* name;
         std::wstring previous;
         bool existed = false;
-        explicit FairEnvironment(const wchar_t* variable = L"PULSE_FAIR_TRANSFER_BUDGET") : name(variable) {
+        explicit FairEnvironment(const wchar_t* variable = L"KEEL_FAIR_TRANSFER_BUDGET") : name(variable) {
             const DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
             existed = size != 0;
             if (existed) {
@@ -24,7 +24,7 @@ int main() {
             SetEnvironmentVariableW(name, existed ? previous.c_str() : nullptr);
         }
     } fair_environment;
-    FairEnvironment wake_environment(L"PULSE_TRANSFER_BUDGET_WAKE");
+    FairEnvironment wake_environment(L"KEEL_TRANSFER_BUDGET_WAKE");
     int failures = 0;
     const auto check = [&](bool ok, const char* name) {
         printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);
@@ -198,9 +198,9 @@ int main() {
         check(fair.Waiting() == 0, "waiter reset removes final registration");
     }
     {
-        check(SetEnvironmentVariableW(L"PULSE_FAIR_TRANSFER_BUDGET", L"0") != 0, "set fairness-only rollback");
+        check(SetEnvironmentVariableW(L"KEEL_FAIR_TRANSFER_BUDGET", L"0") != 0, "set fairness-only rollback");
         TransferDeviceBudget rollback(TransferSchedulerConfig{true, 8, 100});
-        check(SetEnvironmentVariableW(L"PULSE_FAIR_TRANSFER_BUDGET", L"1") != 0, "restore fairness for subsequent states");
+        check(SetEnvironmentVariableW(L"KEEL_FAIR_TRANSFER_BUDGET", L"1") != 0, "restore fairness for subsequent states");
         auto absent = rollback.Wait(hdd, hdd, 1, TransferDeviceBudget::CreateTask());
         check(!absent && rollback.Waiting() == 0, "fairness off is captured once and creates no tickets");
         auto first = rollback.TryAcquire(hdd, hdd, 60);

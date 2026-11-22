@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::index {
+namespace keel::index {
 enum class IndexMemoryPoint : size_t {
     ChangeFlushBefore, ChangeFlushSnapshot, ChangeFlushAfter, MergeBefore, MergeFlattened, TimingFlush,
     // WriteIndexFile stages: the full-merge peak lies after MergeFlattened.

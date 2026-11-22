@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Caller holds the notification queue mutex. A pending full reconciliation
 // supersedes per-entry patches for the same path, but not other paths. A
@@ -72,4 +72,4 @@ private:
     std::vector<Batch> held_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

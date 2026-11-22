@@ -1,5 +1,5 @@
 #include "../picker_inprocess/picker_ui_api_v2.h"
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
 #include "../shell_bridge/file_dialog_remote_provider.h"
 #endif
 #include <objbase.h>
@@ -16,10 +16,10 @@
 #include <mutex>
 
 namespace {
-// Snapshot requests: the remote picker HWND lives in pulse.exe, so pass the
+// Snapshot requests: the remote picker HWND lives in keel.exe, so pass the
 // path as a global atom; in-process pickers accept a same-process pointer.
 HANDLE SnapshotRequest(const std::wstring& path) {
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
     return reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(GlobalAddAtomW(path.c_str())));
 #else
     return const_cast<wchar_t*>(path.c_str());
@@ -48,15 +48,15 @@ void Check(bool ok, const char* name) {
     ++checks; if (!ok) ++failures;
     std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);
 }
-PulsePickerUiV2Text Text(const std::wstring& value) {
+KeelPickerUiV2Text Text(const std::wstring& value) {
     return {value.c_str(), static_cast<uint32_t>(value.size())};
 }
 struct OwnerReentry {
-    PulsePickerUiV2Api* api = nullptr;
-    PulsePickerUiV2Session session = 0;
-    const PulsePickerUiV2Config* config = nullptr;
-    const PulsePickerUiV2Callbacks* callbacks = nullptr;
-    PulsePickerUiV2Result nested{};
+    KeelPickerUiV2Api* api = nullptr;
+    KeelPickerUiV2Session session = 0;
+    const KeelPickerUiV2Config* config = nullptr;
+    const KeelPickerUiV2Callbacks* callbacks = nullptr;
+    KeelPickerUiV2Result nested{};
     bool armed = false, fired = false;
     HRESULT shutdown = E_PENDING, show = E_PENDING;
 };
@@ -117,7 +117,7 @@ struct StartupVisibility {
     unsigned visible_positions = 0;
     ~StartupVisibility() {
         if (hook) UnhookWindowsHookEx(hook); if (active == this) active = nullptr;
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
         if (observer.joinable()) { PostThreadMessageW(observer_thread, WM_QUIT, 0, 0); observer.join(); }
         if (remote == this) remote = nullptr;
 #endif
@@ -125,7 +125,7 @@ struct StartupVisibility {
     bool Install(const std::wstring& path) {
         snapshot = path;
         active = this;
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
         return InstallRemote();
 #else
         hook = SetWindowsHookExW(WH_CALLWNDPROC, Observe, nullptr, GetCurrentThreadId());
@@ -137,7 +137,7 @@ struct StartupVisibility {
     }
     void Verify() {
         Observed([this] { return shown; }, 2000);
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
         std::lock_guard guard(lock);
 #endif
         Check(requested && shown && visible_positions > 0, "record actual initial host request and first visible window position");
@@ -188,7 +188,7 @@ struct StartupVisibility {
             const auto* message = reinterpret_cast<const CWPSTRUCT*>(lp);
             if (!state->window) {
                 wchar_t name[128]{};
-                if (GetClassNameW(message->hwnd, name, 128) && wcscmp(name, L"PulseFolderPickerWindow") == 0)
+                if (GetClassNameW(message->hwnd, name, 128) && wcscmp(name, L"KeelFolderPickerWindow") == 0)
                     state->window = message->hwnd;
             }
             if (state->window == message->hwnd && message->message == WM_WINDOWPOSCHANGED && IsWindowVisible(message->hwnd))
@@ -209,8 +209,8 @@ struct StartupVisibility {
                 rectangle.right, rectangle.bottom, pixels_before_show);
         } else if (!SameRect(first, rectangle)) moved_visible = true;
     }
-#ifdef PULSE_REMOTE_PROVIDER_TEST
-    // The remote picker HWND lives in pulse.exe, where a WH_CALLWNDPROC hook on
+#ifdef KEEL_REMOTE_PROVIDER_TEST
+    // The remote picker HWND lives in keel.exe, where a WH_CALLWNDPROC hook on
     // this thread cannot see it. Out-of-context WinEvents arrive in order on a
     // dedicated thread, so creation, first visibility and every later move are
     // still observed (rectangles are read when each event is delivered).
@@ -224,7 +224,7 @@ struct StartupVisibility {
         std::lock_guard guard(state->lock);
         if (!state->window) {
             wchar_t name[128]{};
-            if (GetClassNameW(hwnd, name, 128) && wcscmp(name, L"PulseFolderPickerWindow") == 0) state->window = hwnd;
+            if (GetClassNameW(hwnd, name, 128) && wcscmp(name, L"KeelFolderPickerWindow") == 0) state->window = hwnd;
         }
         if (state->window == hwnd && (event == EVENT_OBJECT_SHOW || event == EVENT_OBJECT_LOCATIONCHANGE) && IsWindowVisible(hwnd))
             state->Record(hwnd);
@@ -255,7 +255,7 @@ struct StartupVisibility {
     // Events reach the remote observer asynchronously; give them a bounded
     // moment before reading what was observed.
     template <class Done> bool Observed(Done done, DWORD timeout_ms) {
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
         const auto deadline = GetTickCount64() + timeout_ms;
         for (;;) {
             { std::lock_guard guard(lock); if (done()) return true; }
@@ -268,8 +268,8 @@ struct StartupVisibility {
     }
 };
 struct State {
-    PulsePickerUiV2Api* api = nullptr;
-    PulsePickerUiV2Session session = 0;
+    KeelPickerUiV2Api* api = nullptr;
+    KeelPickerUiV2Session session = 0;
     DWORD thread = 0;
     HWND owner = nullptr, window = nullptr;
     DPI_AWARENESS_CONTEXT caller_dpi = nullptr;
@@ -283,8 +283,8 @@ struct State {
     std::atomic<bool> place_initial_loaded{false}, place_click_started{false};
     std::wstring place_path;
     bool prominent = false;
-    const PulsePickerUiV2Control* prominent_control = nullptr;
-    const PulsePickerUiV2Control* prominent_parent = nullptr;
+    const KeelPickerUiV2Control* prominent_control = nullptr;
+    const KeelPickerUiV2Control* prominent_parent = nullptr;
     bool separators = false;
     bool query = false, ready = false, custom = false, inspect = false, window_cancel = false;
     int escape_case = 0;
@@ -304,7 +304,7 @@ struct State {
     unsigned item_events=0,file_ok_events=0;
     bool driver_ok=false;
     bool values=false;
-    PulsePickerUiV2Control* value_controls=nullptr;
+    KeelPickerUiV2Control* value_controls=nullptr;
     unsigned check_events=0,edit_events=0;
     bool menus=false;
     unsigned activations=0,dropdown_events=0;
@@ -318,7 +318,7 @@ void CALLBACK NavigateTimer(HWND window, UINT, UINT_PTR timer, DWORD) {
     KillTimer(window, timer);
     auto& state = *external_state;
     auto snapshot = [&]() {
-        PulsePickerUiV2Snapshot value{}; value.size = sizeof(value);
+        KeelPickerUiV2Snapshot value{}; value.size = sizeof(value);
         wchar_t folder[32768]{}, name[32768]{}, selection[32768]{}, candidate[32768]{};
         value.folder={folder,32768,0}; value.filename={name,32768,0};
         value.selection={selection,32768,0}; value.candidate={candidate,32768,0};
@@ -337,10 +337,10 @@ void CALLBACK NavigateTimer(HWND window, UINT, UINT_PTR timer, DWORD) {
     Check(snapshot().first==state.place_path,"external navigation publishes exact destination");
     state.api->Close(state.session,state.show,state.requested);
 }
-HRESULT ValueInputUi(State& state,const PulsePickerUiV2Event* event) {
-    if(event->kind==PULSE_PICKER_UI_V2_EVENT_ITEM_SELECTED) {++state.item_events;Check(event->control_id==206 && event->item_id==207,"radio selection skips disabled option");return S_OK;}
-    if(event->kind==PULSE_PICKER_UI_V2_EVENT_CHECK_TOGGLED) {++state.check_events;Check(event->control_id==210 && event->item_id==1,"checkbox Space publishes checked state");return S_OK;}
-    if(event->kind==PULSE_PICKER_UI_V2_EVENT_EDIT_CHANGED) {
+HRESULT ValueInputUi(State& state,const KeelPickerUiV2Event* event) {
+    if(event->kind==KEEL_PICKER_UI_V2_EVENT_ITEM_SELECTED) {++state.item_events;Check(event->control_id==206 && event->item_id==207,"radio selection skips disabled option");return S_OK;}
+    if(event->kind==KEEL_PICKER_UI_V2_EVENT_CHECK_TOGGLED) {++state.check_events;Check(event->control_id==210 && event->item_id==1,"checkbox Space publishes checked state");return S_OK;}
+    if(event->kind==KEEL_PICKER_UI_V2_EVENT_EDIT_CHANGED) {
         ++state.edit_events;const std::wstring text(event->control_text.data,event->control_text.units);
         Check(event->control_id==213,"painted edit exact custom id");
         if(text==L"xy") {
@@ -352,11 +352,11 @@ HRESULT ValueInputUi(State& state,const PulsePickerUiV2Event* event) {
             std::printf("VALUE_CLOSE=%08lX\n",static_cast<unsigned long>(closed));std::fflush(stdout);
         }return S_OK;
     }
-    if(event->kind!=PULSE_PICKER_UI_V2_EVENT_READY)return S_OK;
+    if(event->kind!=KEEL_PICKER_UI_V2_EVENT_READY)return S_OK;
     state.ready=true;state.show=event->show_id;state.window=event->window;
     HWND input=GetDlgItem(event->window,2002);
     Check(input && !IsWindowVisible(input),"initially hidden edit exists without display");
-    Check(input && GetPropW(input,L"Pulse.PaintedPlainEdit") && !GetPropW(input,L"Pulse.NativeEditFallback"),"custom input is authoritative Pulse painted child without native fallback");
+    Check(input && GetPropW(input,L"Keel.PaintedPlainEdit") && !GetPropW(input,L"Keel.NativeEditFallback"),"custom input is authoritative Keel painted child without native fallback");
     for(unsigned i=0;i<3;++i){state.value_controls[i].state=3;Check(state.api->UpdateControl(state.session,event->show_id,&state.value_controls[i])==S_OK,"reveal hidden value control");}
     state.driver=std::thread([&state,window=event->window] {
         if(!SetThreadDesktop(GetThreadDesktop(state.thread)))return;
@@ -371,22 +371,22 @@ HRESULT ValueInputUi(State& state,const PulsePickerUiV2Event* event) {
         std::printf("VALUE_DRIVER_END=%u\n",state.driver_ok?1u:0u);std::fflush(stdout);
     });return S_OK;
 }
-HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
+HRESULT WINAPI Callback(void* opaque, const KeelPickerUiV2Event* event) {
     auto& state = *static_cast<State*>(opaque);
     struct Active { std::atomic<unsigned>& count; explicit Active(std::atomic<unsigned>& c) : count(c) { ++count; } ~Active() { --count; } } active{state.callbacks_active};
     try {
         if (state.callback_navigation) {
             auto folder = [&]() {
-                PulsePickerUiV2Snapshot value{}; value.size=sizeof(value);
+                KeelPickerUiV2Snapshot value{}; value.size=sizeof(value);
                 wchar_t a[32768]{},b[32768]{},c[32768]{},d[32768]{};
                 value.folder={a,32768,0};value.filename={b,32768,0};value.selection={c,32768,0};value.candidate={d,32768,0};
                 Check(state.api->Query(state.session,event->show_id,0,&value)==S_OK,"queued navigation snapshot query");
                 return std::wstring(a);
             };
-            if(event->kind==PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGING && event->proposed_folder.data &&
+            if(event->kind==KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGING && event->proposed_folder.data &&
                 std::wstring(event->proposed_folder.data,event->proposed_folder.units)==state.place_path+L"-veto") return S_FALSE;
 
-            if (event->kind==PULSE_PICKER_UI_V2_EVENT_READY) {
+            if (event->kind==KEEL_PICKER_UI_V2_EVENT_READY) {
                 state.ready=true;state.show=event->show_id;state.window=event->window;
                 state.navigation_original=folder();
                 const auto veto=state.place_path+L"-veto";
@@ -396,7 +396,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                 Check(state.api->Navigate(state.session,state.show,Text(state.place_path))==E_PENDING,"callback valid navigation queued");
                 Check(folder()==state.navigation_original,"callback returns before folder changes");
             }
-            if (event->kind==PULSE_PICKER_UI_V2_EVENT_NAVIGATION_COMPLETE) {
+            if (event->kind==KEEL_PICKER_UI_V2_EVENT_NAVIGATION_COMPLETE) {
                 ++state.navigation_completions;
                 if(state.navigation_completions==1) {
                     Check(event->navigation_result==S_FALSE,"queued veto completes S_FALSE");
@@ -414,8 +414,8 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             return S_OK;
         }
         if (state.external_navigation) {
-            if (event->kind==PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGING) return state.external_veto ? S_FALSE : S_OK;
-            if (event->kind==PULSE_PICKER_UI_V2_EVENT_READY) {
+            if (event->kind==KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGING) return state.external_veto ? S_FALSE : S_OK;
+            if (event->kind==KEEL_PICKER_UI_V2_EVENT_READY) {
                 state.ready=true;state.show=event->show_id;state.window=event->window;
                 external_state=&state;
                 Check(SetTimer(event->window,991,1000,NavigateTimer)!=0,"schedule outside-callback navigation");
@@ -427,14 +427,14 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
         if (!event || event->size != sizeof(*event)) return E_INVALIDARG;
         if (state.startup_terminal) {
             state.show = event->show_id; state.window = event->window;
-            if (event->kind == PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGING) {
+            if (event->kind == KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGING) {
                 ++state.startup_changing;
                 // The isolated directory is exclusively held. Its failed
                 // admission must take the existing fallback branch; reject
                 // that fallback so the terminal initialization error is tested.
                 if (state.startup_terminal == 3 && state.startup_changing == 2) return E_ACCESSDENIED;
             }
-            if (event->kind == PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGED) {
+            if (event->kind == KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGED) {
                 ++state.startup_changed;
                 if (state.startup_terminal == 1) {
                     Check(!IsWindowVisible(event->window) && !state.ready, "first verified FolderChanged can close before any visible UI");
@@ -442,18 +442,18 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                     return S_OK;
                 }
             }
-            if (state.startup_terminal == 2 && event->kind == PULSE_PICKER_UI_V2_EVENT_TYPE_CHANGED)
+            if (state.startup_terminal == 2 && event->kind == KEEL_PICKER_UI_V2_EVENT_TYPE_CHANGED)
                 Check(PostMessageW(event->window, WM_CLOSE, 0, 0) != FALSE, "queue cancellation while real picker is still initializing");
-            if (event->kind == PULSE_PICKER_UI_V2_EVENT_READY) { state.ready = true; return S_OK; }
+            if (event->kind == KEEL_PICKER_UI_V2_EVENT_READY) { state.ready = true; return S_OK; }
         }
-        if (state.mask_sequence && (event->kind == PULSE_PICKER_UI_V2_EVENT_TYPE_CHANGED || event->kind == PULSE_PICKER_UI_V2_EVENT_FILE_OK)) {
-            PulsePickerUiV2Snapshot snapshot{}; snapshot.size=sizeof(snapshot);
+        if (state.mask_sequence && (event->kind == KEEL_PICKER_UI_V2_EVENT_TYPE_CHANGED || event->kind == KEEL_PICKER_UI_V2_EVENT_FILE_OK)) {
+            KeelPickerUiV2Snapshot snapshot{}; snapshot.size=sizeof(snapshot);
             std::vector<wchar_t> folder(32768),name(32768),selection(32768),candidate(32768);
             snapshot.folder={folder.data(),32768,0};snapshot.filename={name.data(),32768,0};
             snapshot.selection={selection.data(),32768,0};snapshot.candidate={candidate.data(),32768,0};
             const HRESULT queried=state.api->Query(state.session,event->show_id,event->generation,&snapshot);
             Check(queried==S_OK,"mask sequence event exposes exact-generation snapshot");
-            if(event->kind==PULSE_PICKER_UI_V2_EVENT_TYPE_CHANGED) {
+            if(event->kind==KEEL_PICKER_UI_V2_EVENT_TYPE_CHANGED) {
                 state.mask_type_events.push_back(snapshot.filter_index);
                 state.mask_type=snapshot.filter_index;
                 std::printf("MASK_TYPE index=%u\n",snapshot.filter_index);
@@ -471,15 +471,15 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
         Check(GetCurrentThreadId() == state.thread, "callback on Show STA");
         Check(dpi.equal(dpi.get_thread(), state.caller_dpi) != FALSE,
             "callback restores caller thread DPI context");
-        if (state.property_edit && event->kind == PULSE_PICKER_UI_V2_EVENT_PROPERTY_CHANGED) {
+        if (state.property_edit && event->kind == KEEL_PICKER_UI_V2_EVENT_PROPERTY_CHANGED) {
             ++state.property_events;
             if (state.property_scroll) {
                 const bool valid = event->control_id == 107 && event->property_value_count == 1 && event->property_values &&
                     std::wstring(event->property_values[0].data, event->property_values[0].units) == L"edited last scalar";
                 Check(valid, "eight-field panel edits the exact final scalar after scrolling");
-                SetPropW(event->window, L"Pulse.PickerTestSnapshot", SnapshotRequest(state.screenshot));
+                SetPropW(event->window, L"Keel.PickerTestSnapshot", SnapshotRequest(state.screenshot));
                 SendMessageW(event->window, WM_PAINT, 0, 0);
-                RemovePropW(event->window, L"Pulse.PickerTestSnapshot");
+                RemovePropW(event->window, L"Keel.PickerTestSnapshot");
                 std::printf("PROPERTY_SCROLL_SCREENSHOT=%ls\n", state.screenshot.c_str()); std::fflush(stdout);
                 Check(state.api->Close(state.session, event->show_id, state.requested) == S_OK, "eight-field property edit cancels through Close");
                 return S_OK;
@@ -501,8 +501,8 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             Check(closed == S_OK, "property callback Close returns success");
             return S_OK;
         }
-        if (state.places && event->kind == PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGED) {
-            PulsePickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
+        if (state.places && event->kind == KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGED) {
+            KeelPickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
             std::vector<wchar_t> folder(32768), name(32768), selection(32768), candidate(32768);
             snapshot.folder = {folder.data(), 32768, 0}; snapshot.filename = {name.data(), 32768, 0};
             snapshot.selection = {selection.data(), 32768, 0}; snapshot.candidate = {candidate.data(), 32768, 0};
@@ -519,18 +519,18 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             state.navigated = queried == S_OK && state.place_path == folder.data();
             Check(state.navigated, "sidebar place click commits exact requested navigation destination");
             if (state.navigated && !state.screenshot.empty()) {
-                SetPropW(event->window, L"Pulse.PickerTestSnapshot", SnapshotRequest(state.screenshot));
+                SetPropW(event->window, L"Keel.PickerTestSnapshot", SnapshotRequest(state.screenshot));
                 SendMessageW(event->window, WM_PAINT, 0, 0);
-                RemovePropW(event->window, L"Pulse.PickerTestSnapshot");
+                RemovePropW(event->window, L"Keel.PickerTestSnapshot");
                 std::printf("COMPUTER_SCREENSHOT=%ls\n", state.screenshot.c_str());
                 std::fflush(stdout);
             }
             state.api->Close(state.session, event->show_id, state.requested);
             return S_OK;
         }
-        if(state.multi && event->kind==PULSE_PICKER_UI_V2_EVENT_FILE_OK) {
+        if(state.multi && event->kind==KEEL_PICKER_UI_V2_EVENT_FILE_OK) {
             ++state.file_ok_events;
-            PulsePickerUiV2Snapshot snapshot{};snapshot.size=sizeof(snapshot);
+            KeelPickerUiV2Snapshot snapshot{};snapshot.size=sizeof(snapshot);
             Check(state.api->Query(state.session,event->show_id,event->generation,&snapshot)==HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER),"multi candidate sizing");
             std::vector<wchar_t> folder(snapshot.folder.units+1),filename(snapshot.filename.units+1),selection(snapshot.selection.units+1),candidate(snapshot.candidate.units+1),selections(snapshot.selection_paths.units+1),candidates(snapshot.candidate_paths.units+1);
             snapshot.folder={folder.data(),static_cast<uint32_t>(folder.size()),0};snapshot.filename={filename.data(),static_cast<uint32_t>(filename.size()),0};
@@ -542,29 +542,29 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             return S_OK;
         }
         if(state.menus) {
-            if(event->kind==PULSE_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING) { ++state.activations; return S_OK; }
-            if(event->kind==PULSE_PICKER_UI_V2_EVENT_ITEM_SELECTED) {
+            if(event->kind==KEEL_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING) { ++state.activations; return S_OK; }
+            if(event->kind==KEEL_PICKER_UI_V2_EVENT_ITEM_SELECTED) {
                 ++state.item_events;
                 Check(event->control_id==42 && event->item_id==0 && state.activations==1 && state.file_ok_events==0,"real menu selection follows activation and does not submit");state.menu_selected.store(true);return S_OK;
             }
-            if(event->kind==PULSE_PICKER_UI_V2_EVENT_OPEN_DROPDOWN_SELECTED) {
+            if(event->kind==KEEL_PICKER_UI_V2_EVENT_OPEN_DROPDOWN_SELECTED) {
                 ++state.dropdown_events;
                 Check(event->control_id==50 && event->item_id==0 && state.activations==2 && state.item_events==1,"real split selection synchronizes without public item event");return S_OK;
             }
-            if(event->kind==PULSE_PICKER_UI_V2_EVENT_FILE_OK) {
+            if(event->kind==KEEL_PICKER_UI_V2_EVENT_FILE_OK) {
                 ++state.file_ok_events;
                 Check(state.dropdown_events==1 && state.item_events==1,"split selection precedes actual FileOk");
                 Check(state.api->Close(state.session,event->show_id,state.requested)==S_OK,"close owned menu fixture from FileOk");return S_OK;
             }
         }
-        if(state.combo && event->kind==PULSE_PICKER_UI_V2_EVENT_ITEM_SELECTED) {
+        if(state.combo && event->kind==KEEL_PICKER_UI_V2_EVENT_ITEM_SELECTED) {
             ++state.item_events;
             Check(event->control_id==42 && event->item_id==0,"real combo event preserves control ID and selected item zero");
             Check(state.api->Close(state.session,event->show_id,state.requested)==S_OK,"Close allowed from actual combo event");
             return E_FAIL; // Notifications cannot veto or replace the explicit Close result.
         }
         if (state.startup && !state.startup->requested && event->kind == (state.startup->folder_trigger
-            ? PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGED : PULSE_PICKER_UI_V2_EVENT_TYPE_CHANGED)) {
+            ? KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGED : KEEL_PICKER_UI_V2_EVENT_TYPE_CHANGED)) {
             auto& probe = *state.startup;
             probe.requested = true;
             if (probe.folder_trigger) Check(!state.ready, "initial FolderChanged host initialization precedes READY");
@@ -575,7 +575,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             Check(state.api->GetWindow(state.session, event->show_id, &actual) == S_OK && actual == event->window &&
                 actual == observed, "initial host callback obtains the observed real picker HWND");
             Check(!IsWindowVisible(actual) && !shown_before, "picker is hidden when initial host callback begins");
-            Check(SetPropW(actual, L"Pulse.PickerTestSnapshot", SnapshotRequest(probe.snapshot)) != FALSE,
+            Check(SetPropW(actual, L"Keel.PickerTestSnapshot", SnapshotRequest(probe.snapshot)) != FALSE,
                 "request actual compositor snapshot before first visibility");
             const auto previous = dpi.set_thread(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
             RECT initial{}; GetWindowRect(actual, &initial);
@@ -599,11 +599,11 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                 return S_OK;
             }
         }
-        if (state.initial_empty && event->kind == PULSE_PICKER_UI_V2_EVENT_TYPE_CHANGED && !state.initial_type_generation) {
+        if (state.initial_empty && event->kind == KEEL_PICKER_UI_V2_EVENT_TYPE_CHANGED && !state.initial_type_generation) {
             Check(event->generation != 0, "empty initial filename publishes nonzero TypeChanged generation");
             state.initial_type_generation = event->generation;
             wchar_t folder[1]{L'X'}, filename[1]{L'X'}, selection[1]{L'X'}, candidate[1]{L'X'};
-            PulsePickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
+            KeelPickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
             snapshot.folder = {folder, 1, 0}; snapshot.filename = {filename, 1, 0};
             snapshot.selection = {selection, 1, 0}; snapshot.candidate = {candidate, 1, 0};
             const HRESULT queried = state.api->Query(state.session, event->show_id, event->generation, &snapshot);
@@ -617,19 +617,19 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             Check(state.api->Query(state.session, event->show_id, event->generation + 1, &snapshot) == HRESULT_FROM_WIN32(ERROR_RETRY),
                 "initial Query still rejects mismatched generation");
         }
-        if (event->kind == PULSE_PICKER_UI_V2_EVENT_BUTTON_CLICKED) {
+        if (event->kind == KEEL_PICKER_UI_V2_EVENT_BUTTON_CLICKED) {
             ++state.button_clicks;
             Check(state.custom && event->control_id == 42 && event->window == state.window, "real button event exact control and HWND");
             Check(state.api->Close(state.session, event->show_id, state.requested) == S_OK, "button callback closes exact Show");
             return E_FAIL; // COM control callback HRESULT is ignored; explicit Close still wins.
         }
-        if (event->kind != PULSE_PICKER_UI_V2_EVENT_READY) return S_OK;
+        if (event->kind != KEEL_PICKER_UI_V2_EVENT_READY) return S_OK;
         Check(!IsWindowEnabled(state.owner), "owner disabled during actual UI READY");
         Check(!state.ready, "exactly one READY"); state.ready = true; state.show = event->show_id;
         state.window = event->window;
         DWORD pid = 0;
         const DWORD tid = GetWindowThreadProcessId(event->window, &pid);
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
         Check(event->window && IsWindowVisible(event->window) && pid != GetCurrentProcessId() && pid && tid,
             "READY carries visible remote process HWND");
 #else
@@ -647,22 +647,22 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
         if (state.initial_empty) {
             Check(state.initial_type_generation != 0 && event->generation > state.initial_type_generation,
                 "navigation advances rather than resets initial generation");
-            PulsePickerUiV2Snapshot stale{}; stale.size = sizeof(stale);
+            KeelPickerUiV2Snapshot stale{}; stale.size = sizeof(stale);
             Check(state.api->Query(state.session, event->show_id, state.initial_type_generation, &stale) == HRESULT_FROM_WIN32(ERROR_RETRY),
                 "READY rejects old initial TypeChanged generation");
         }
         if (state.query) {
-            PulsePickerUiV2Snapshot size{}; size.size = sizeof(size);
+            KeelPickerUiV2Snapshot size{}; size.size = sizeof(size);
             HRESULT hr = state.api->Query(state.session, event->show_id, 0, &size);
             std::printf("QUERY sizing=%08lX generation=%llu folder_units=%u filename_units=%u\n",
                 static_cast<unsigned long>(hr), size.generation, size.folder.units, size.filename.units);
             Check(hr == HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER) && size.folder.units > 0,
                 "query sizing reports coherent required lengths");
             if (hr == HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER) && size.folder.units > 0 &&
-                size.folder.units <= PULSE_PICKER_UI_V2_MAX_UNITS && size.filename.units <= PULSE_PICKER_UI_V2_MAX_UNITS &&
-                size.selection.units <= PULSE_PICKER_UI_V2_MAX_UNITS && size.candidate.units <= PULSE_PICKER_UI_V2_MAX_UNITS) {
+                size.folder.units <= KEEL_PICKER_UI_V2_MAX_UNITS && size.filename.units <= KEEL_PICKER_UI_V2_MAX_UNITS &&
+                size.selection.units <= KEEL_PICKER_UI_V2_MAX_UNITS && size.candidate.units <= KEEL_PICKER_UI_V2_MAX_UNITS) {
                 wchar_t folder_short[2]{L'F', L'X'}, name_short[2]{L'N', L'X'}, selection_short[2]{L'S', L'X'}, candidate_short[2]{L'C', L'X'};
-                PulsePickerUiV2Snapshot short_query{}; short_query.size = sizeof(short_query);
+                KeelPickerUiV2Snapshot short_query{}; short_query.size = sizeof(short_query);
                 short_query.folder = {folder_short, 1, 0}; short_query.filename = {name_short, 1, 0};
                 short_query.selection = {selection_short, 1, 0}; short_query.candidate = {candidate_short, 1, 0};
                 hr = state.api->Query(state.session, event->show_id, size.generation, &short_query);
@@ -671,7 +671,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                     candidate_short[0] == L'C' && candidate_short[1] == L'X', "short query writes no partial strings or canaries");
                 std::vector<wchar_t> folder(size.folder.units + 1), name(size.filename.units + 1),
                     selection(size.selection.units + 1), candidate(size.candidate.units + 1);
-                PulsePickerUiV2Snapshot full{}; full.size = sizeof(full);
+                KeelPickerUiV2Snapshot full{}; full.size = sizeof(full);
                 full.folder = {folder.data(), static_cast<uint32_t>(folder.size()), 0};
                 full.filename = {name.data(), static_cast<uint32_t>(name.size()), 0};
                 full.selection = {selection.data(), static_cast<uint32_t>(selection.size()), 0};
@@ -679,7 +679,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                 hr = state.api->Query(state.session, event->show_id, size.generation, &full);
                 Check(hr == S_OK && full.show_id == event->show_id && full.generation == size.generation && full.window == event->window,
                     "full callback query retains same show generation and HWND");
-                PulsePickerUiV2Snapshot stale{}; stale.size = sizeof(stale);
+                KeelPickerUiV2Snapshot stale{}; stale.size = sizeof(stale);
                 const uint64_t other_generation = size.generation == 1 ? 2 : 1;
                 Check(state.api->Query(state.session, event->show_id, other_generation, &stale) == HRESULT_FROM_WIN32(ERROR_RETRY),
                     "stale generation rejected");
@@ -691,22 +691,22 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             const auto capture = [&](const wchar_t* suffix) {
                 const auto path = std::filesystem::absolute(std::filesystem::path(L"bench_data") / ((state.separators ? L"picker-separators-" : L"picker-prominent-") + std::to_wstring(GetCurrentProcessId()) + suffix + L".png"));
                 const auto text = path.wstring();
-                SetPropW(event->window, L"Pulse.PickerTestSnapshot", SnapshotRequest(text));
+                SetPropW(event->window, L"Keel.PickerTestSnapshot", SnapshotRequest(text));
                 SendMessageW(event->window, WM_PAINT, 0, 0);
-                RemovePropW(event->window, L"Pulse.PickerTestSnapshot");
+                RemovePropW(event->window, L"Keel.PickerTestSnapshot");
                 Check(std::filesystem::exists(path), "prominent layout screenshot captured");
                 std::printf("PROMINENT_SCREENSHOT=%ls\n", text.c_str());
             };
             if (state.separators) {
-                PulsePickerUiV2Control separator{}; separator.size = sizeof(separator);
-                separator.kind = PULSE_PICKER_UI_V2_CONTROL_SEPARATOR; separator.id = 2027; separator.state = 0;
+                KeelPickerUiV2Control separator{}; separator.size = sizeof(separator);
+                separator.kind = KEEL_PICKER_UI_V2_CONTROL_SEPARATOR; separator.id = 2027; separator.state = 0;
                 Check(state.api->UpdateControl(state.session, event->show_id, &separator) == S_OK, "hide standalone separator during actual Show");
                 separator.state = 3;
                 Check(state.api->UpdateControl(state.session, event->show_id, &separator) == S_OK, "restore standalone separator during actual Show");
             }
             capture(L"-ordinary");
             auto group = *state.prominent_control;
-            group.state |= PULSE_PICKER_UI_V2_CONTROL_PROMINENT;
+            group.state |= KEEL_PICKER_UI_V2_CONTROL_PROMINENT;
             Check(state.api->UpdateControl(state.session, event->show_id, &group) == S_OK, "prominent group updated during show");
             capture(L"-wide");
             if (state.prominent_parent) {
@@ -722,17 +722,17 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             wchar_t title[2048]{};GetWindowTextW(event->window,title,2048);
             Check(std::wstring(title)==state.title,"explicit caller title reaches actual picker HWND including empty");
             if(!state.screenshot.empty()) {
-                SetPropW(event->window,L"Pulse.PickerTestSnapshot",SnapshotRequest(state.screenshot));
+                SetPropW(event->window,L"Keel.PickerTestSnapshot",SnapshotRequest(state.screenshot));
                 SendMessageW(event->window,WM_PAINT,0,0);
                 std::printf("LABEL_SCREENSHOT=%ls\n",state.screenshot.c_str());
-                RemovePropW(event->window,L"Pulse.PickerTestSnapshot");
+                RemovePropW(event->window,L"Keel.PickerTestSnapshot");
             }
         }
         if (state.property_edit) {
-#ifndef PULSE_REMOTE_PROVIDER_TEST
-            SetPropW(event->window, L"Pulse.PickerTestSnapshot", SnapshotRequest(state.screenshot));
+#ifndef KEEL_REMOTE_PROVIDER_TEST
+            SetPropW(event->window, L"Keel.PickerTestSnapshot", SnapshotRequest(state.screenshot));
             SendMessageW(event->window, WM_PAINT, 0, 0);
-            RemovePropW(event->window, L"Pulse.PickerTestSnapshot");
+            RemovePropW(event->window, L"Keel.PickerTestSnapshot");
 #endif
             std::printf("PROPERTY_SCREENSHOT=%ls\n", state.screenshot.c_str()); std::fflush(stdout);
             state.driver = std::thread([&state] {
@@ -825,13 +825,13 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             return S_OK;
         }
         if(state.menus) {
-            SetPropW(event->window,L"Pulse.PickerTestSnapshot",SnapshotRequest(state.screenshot));
+            SetPropW(event->window,L"Keel.PickerTestSnapshot",SnapshotRequest(state.screenshot));
             SendMessageW(event->window,WM_PAINT,0,0);
-            RemovePropW(event->window,L"Pulse.PickerTestSnapshot");
+            RemovePropW(event->window,L"Keel.PickerTestSnapshot");
             std::printf("MENU_SCREENSHOT=%ls\n",state.screenshot.c_str());
             state.driver=std::thread([&state,window=event->window] {
                 if(!SetThreadDesktop(GetThreadDesktop(state.thread)))return;
-                // Popups belong to the picker HWND thread (pulse.exe for the remote provider).
+                // Popups belong to the picker HWND thread (keel.exe for the remote provider).
                 DWORD ui_pid=0;const DWORD ui_thread=GetWindowThreadProcessId(window,&ui_pid);
                 HWND edit=nullptr;for(unsigned i=0;i<1000 && IsWindow(window);++i) {
                     edit=GetDlgItem(window,102);if(edit && IsWindowEnabled(edit))break;
@@ -847,7 +847,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                     for(unsigned i=0;i<1000 && IsWindow(window);++i) {
                         EnumThreadWindows(ui_thread,[](HWND hwnd,LPARAM out)->BOOL {
                             wchar_t name[64]{};GetClassNameW(hwnd,name,64);
-                            if(IsWindowVisible(hwnd) && std::wstring_view(name)==L"PulseFluentMenu") {*reinterpret_cast<HWND*>(out)=hwnd;return FALSE;}return TRUE;
+                            if(IsWindowVisible(hwnd) && std::wstring_view(name)==L"KeelFluentMenu") {*reinterpret_cast<HWND*>(out)=hwnd;return FALSE;}return TRUE;
                         },reinterpret_cast<LPARAM>(&menu));
                         if(menu)break;std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     }
@@ -870,7 +870,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
         if (state.mask_sequence) {
             state.driver=std::thread([&state,window=event->window] {
                 if(!SetThreadDesktop(GetThreadDesktop(state.thread)))return;
-                // Popups belong to the picker HWND thread (pulse.exe for the remote provider).
+                // Popups belong to the picker HWND thread (keel.exe for the remote provider).
                 DWORD ui_pid=0;const DWORD ui_thread=GetWindowThreadProcessId(window,&ui_pid);
                 const HWND edit=GetDlgItem(window,102);if(!edit)return;
                 const auto send=[](HWND target,UINT message,WPARAM wp,LPARAM lp=0) {
@@ -899,7 +899,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                     for(unsigned retry=0;retry<500 && IsWindow(window);++retry) {
                         EnumThreadWindows(ui_thread,[](HWND candidate,LPARAM output)->BOOL {
                             wchar_t name[64]{};GetClassNameW(candidate,name,64);
-                            if(IsWindowVisible(candidate) && std::wstring_view(name)==L"PulseFluentMenu") {
+                            if(IsWindowVisible(candidate) && std::wstring_view(name)==L"KeelFluentMenu") {
                                 *reinterpret_cast<HWND*>(output)=candidate;return FALSE;
                             }return TRUE;
                         },reinterpret_cast<LPARAM>(&menu));
@@ -943,7 +943,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                 }
                 DWORD pid=0;
                 const DWORD window_thread = GetWindowThreadProcessId(window, &pid);
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
                 if(!edit || !IsWindowEnabled(edit) || !window_thread || !pid) return;
 #else
                 if(!edit || !IsWindowEnabled(edit) || window_thread!=state.thread || pid!=GetCurrentProcessId()) return;
@@ -980,7 +980,7 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
                     for(unsigned i=0;i<1000 && IsWindow(window);++i) {
                         EnumThreadWindows(window_thread,[](HWND hwnd,LPARAM value)->BOOL {
                             wchar_t name[64]{};GetClassNameW(hwnd,name,64);
-                            if(IsWindowVisible(hwnd) && std::wstring_view(name)==L"PulseFluentMenu") { *reinterpret_cast<HWND*>(value)=hwnd;return FALSE; }return TRUE;
+                            if(IsWindowVisible(hwnd) && std::wstring_view(name)==L"KeelFluentMenu") { *reinterpret_cast<HWND*>(value)=hwnd;return FALSE; }return TRUE;
                         },reinterpret_cast<LPARAM>(&menu));
                         if(menu) break;std::this_thread::sleep_for(std::chrono::milliseconds(10));
                     }
@@ -993,14 +993,14 @@ HRESULT WINAPI Callback(void* opaque, const PulsePickerUiV2Event* event) {
             return S_OK;
         }
         if (state.custom) {
-            const std::wstring label = L"Updated Pulse button - press Enter or click";
-            PulsePickerUiV2Control control{sizeof(control), PULSE_PICKER_UI_V2_CONTROL_BUTTON, 42, 7, 1, 3, Text(label), {0, 0}};
+            const std::wstring label = L"Updated Keel button - press Enter or click";
+            KeelPickerUiV2Control control{sizeof(control), KEEL_PICKER_UI_V2_CONTROL_BUTTON, 42, 7, 1, 3, Text(label), {0, 0}};
             Check(state.api->UpdateControl(state.session, state.show, &control) == S_OK, "update existing control label and own state");
             control.parent_id = 8;
             Check(state.api->UpdateControl(state.session, state.show, &control) == E_INVALIDARG, "update cannot change control parent identity");
             control.parent_id = 7; control.id = 99;
             Check(state.api->UpdateControl(state.session, state.show, &control) == E_INVALIDARG, "update unknown ID fails");
-            if (state.inspect) { std::printf("INSPECT own Pulse custom controls ready; button 42 closes with exact HRESULT; up to 180 seconds\n"); std::fflush(stdout); return S_OK; }
+            if (state.inspect) { std::printf("INSPECT own Keel custom controls ready; button 42 closes with exact HRESULT; up to 180 seconds\n"); std::fflush(stdout); return S_OK; }
         }
         if (state.escape_case) {
             if (state.escape_case == 2) SendMessageW(event->window, WM_KEYDOWN, VK_F4, 0);
@@ -1062,16 +1062,16 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
     const bool initial_empty = wcscmp(selected_case, L"initial-empty") == 0;
     const bool prominent_nested = wcsncmp(selected_case, L"prominent-nested-", 17) == 0;
     const wchar_t* prominent_case = prominent_nested ? selected_case + 17 : selected_case + (wcsncmp(selected_case, L"prominent-", 10) == 0 ? 10 : 0);
-    const uint32_t prominent_kind = wcscmp(prominent_case, L"check") == 0 ? PULSE_PICKER_UI_V2_CONTROL_CHECK :
-        wcscmp(prominent_case, L"combo") == 0 ? PULSE_PICKER_UI_V2_CONTROL_COMBO :
-        wcscmp(prominent_case, L"button") == 0 ? PULSE_PICKER_UI_V2_CONTROL_BUTTON :
-        wcscmp(prominent_case, L"menu") == 0 ? PULSE_PICKER_UI_V2_CONTROL_MENU : PULSE_PICKER_UI_V2_CONTROL_GROUP;
-    const bool prominent = separators || prominent_kind != PULSE_PICKER_UI_V2_CONTROL_GROUP || wcscmp(selected_case, L"custom-prominent") == 0;
+    const uint32_t prominent_kind = wcscmp(prominent_case, L"check") == 0 ? KEEL_PICKER_UI_V2_CONTROL_CHECK :
+        wcscmp(prominent_case, L"combo") == 0 ? KEEL_PICKER_UI_V2_CONTROL_COMBO :
+        wcscmp(prominent_case, L"button") == 0 ? KEEL_PICKER_UI_V2_CONTROL_BUTTON :
+        wcscmp(prominent_case, L"menu") == 0 ? KEEL_PICKER_UI_V2_CONTROL_MENU : KEEL_PICKER_UI_V2_CONTROL_GROUP;
+    const bool prominent = separators || prominent_kind != KEEL_PICKER_UI_V2_CONTROL_GROUP || wcscmp(selected_case, L"custom-prominent") == 0;
     const bool inspect = wcscmp(selected_case, L"custom-inspect") == 0;
     const bool custom = inspect || wcscmp(selected_case, L"custom-update") == 0;
     if (inspect) interactive = true;
-#ifdef PULSE_REMOTE_PROVIDER_TEST
-    // The remote picker presents from pulse.exe and its readiness requires a
+#ifdef KEEL_REMOTE_PROVIDER_TEST
+    // The remote picker presents from keel.exe and its readiness requires a
     // composed frame. DWM only composes the input desktop, so a private
     // desktop that is never switched to always reports DXGI occlusion.
     interactive = true;
@@ -1089,7 +1089,7 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
         (L"picker-v2-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64())));
     std::filesystem::create_directories(directory.parent_path());
     if (!CreateDirectoryW(directory.c_str(), nullptr)) return 2;
-    const bool list_ten=GetEnvironmentVariableW(L"PULSE_TEST_PICKER_TEN_JPG",nullptr,0)!=0;
+    const bool list_ten=GetEnvironmentVariableW(L"KEEL_TEST_PICKER_TEN_JPG",nullptr,0)!=0;
     const auto file = directory / (list_ten ? L"00.jpg" : L"owned.txt");
     HANDLE created = folder_links ? INVALID_HANDLE_VALUE : CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (folder_links) { if (!CreateDirectoryW(file.c_str(),nullptr)) return 2; }
@@ -1108,7 +1108,7 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
     const auto second_file=open_missing ? directory/L"missing-parent"/L"missing.txt" : directory/(list_ten ? L"01.jpg" : L"second.txt");
     if(folder_links) { if (!CreateDirectoryW(second_file.c_str(),nullptr)) return 2; }
     else if(multi && !open_missing) { HANDLE second=CreateFileW(second_file.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);if(second==INVALID_HANDLE_VALUE) return 2;CloseHandle(second); }
-    const auto desktop_name = L"PulseV2Proof-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
+    const auto desktop_name = L"KeelV2Proof-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
     HDESK previous_desktop = GetThreadDesktop(GetCurrentThreadId());
     HDESK desktop = interactive ? nullptr : CreateDesktopW(desktop_name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     const bool switched = interactive || (desktop && SetThreadDesktop(desktop));
@@ -1124,18 +1124,18 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
     HMODULE module = nullptr;
     bool unload_safe = true;
     if (SUCCEEDED(com)) {
-#ifdef PULSE_REMOTE_PROVIDER_TEST
-        std::shared_ptr<const pulse::shell_bridge::FileDialogInprocessProvider> remote_provider;
-        const HRESULT api_hr = pulse::shell_bridge::LoadFileDialogRemoteProvider(dll, remote_provider, true);
-        PulsePickerUiV2Api api = remote_provider ? remote_provider->api : PulsePickerUiV2Api{};
-        Check(api_hr == S_OK && !GetModuleHandleW(L"PulsePickerUiProof.dll"), "remote provider without caller UI DLL");
+#ifdef KEEL_REMOTE_PROVIDER_TEST
+        std::shared_ptr<const keel::shell_bridge::FileDialogInprocessProvider> remote_provider;
+        const HRESULT api_hr = keel::shell_bridge::LoadFileDialogRemoteProvider(dll, remote_provider, true);
+        KeelPickerUiV2Api api = remote_provider ? remote_provider->api : KeelPickerUiV2Api{};
+        Check(api_hr == S_OK && !GetModuleHandleW(L"KeelPickerUiProof.dll"), "remote provider without caller UI DLL");
 #else
         module = LoadLibraryExW(dll, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
         Check(module != nullptr, "load explicit absolute UI DLL");
-        using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, PulsePickerUiV2Api*);
-        const auto get = module ? reinterpret_cast<GetApi>(GetProcAddress(module, "PulsePickerUiGetApiV2")) : nullptr;
-        PulsePickerUiV2Api api{};
-        const HRESULT api_hr = get ? get(PULSE_PICKER_UI_V2_VERSION, sizeof(api), &api) : E_NOINTERFACE;
+        using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, KeelPickerUiV2Api*);
+        const auto get = module ? reinterpret_cast<GetApi>(GetProcAddress(module, "KeelPickerUiGetApiV2")) : nullptr;
+        KeelPickerUiV2Api api{};
+        const HRESULT api_hr = get ? get(KEEL_PICKER_UI_V2_VERSION, sizeof(api), &api) : E_NOINTERFACE;
 #endif
         std::printf("API result=%08lX capabilities=%u; internal proof required_capabilities=0, NOT production certification\n",
             static_cast<unsigned long>(api_hr), api.capabilities);
@@ -1143,11 +1143,11 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
             api.Show && api.GetWindow && api.Query && api.Close && api.Shutdown && api.UpdateControl;
         Check(valid, "complete v2 API table");
         if (valid) {
-            PulsePickerUiV2Initialize init{}; init.size = sizeof(init); init.version = 2;
+            KeelPickerUiV2Initialize init{}; init.size = sizeof(init); init.version = 2;
             HRESULT mta_initialize = S_OK;
             std::thread apartment_probe([&] {
                 const HRESULT mta = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-                PulsePickerUiV2Session other = 0;
+                KeelPickerUiV2Session other = 0;
                 mta_initialize = SUCCEEDED(mta) ? api.Initialize(&init, &other) : mta;
                 if (other) { const HRESULT stopped = api.Shutdown(other); if (FAILED(stopped)) unload_safe = false; }
                 if (SUCCEEDED(mta)) CoUninitialize();
@@ -1155,7 +1155,7 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
             apartment_probe.join();
             std::printf("MTA Initialize=%08lX (before any STA session)\n", static_cast<unsigned long>(mta_initialize));
             Check(FAILED(mta_initialize), "MTA Initialize rejected before active session exists");
-            PulsePickerUiV2Session session = 0;
+            KeelPickerUiV2Session session = 0;
             const HRESULT initialized = api.Initialize(&init, &session);
             std::printf("INITIALIZE=%08lX\n", static_cast<unsigned long>(initialized));
             Check(initialized == S_OK && session, "initialize session");
@@ -1164,7 +1164,7 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                 HRESULT wrong_query = S_OK, wrong_shutdown = S_OK;
                 std::thread foreign([&] {
                     const HRESULT mta = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-                    PulsePickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
+                    KeelPickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
                     wrong_query = api.Query(session, 1, 0, &snapshot);
                     wrong_shutdown = api.Shutdown(session);
                     if (SUCCEEDED(mta)) CoUninitialize();
@@ -1173,7 +1173,7 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                 Check(wrong_query == RPC_E_WRONG_THREAD && wrong_shutdown == RPC_E_WRONG_THREAD, "foreign thread cannot query or destroy session");
                 OwnerReentry reentry;
                 WNDCLASSW owner_class{}; owner_class.lpfnWndProc = OwnerProc;
-                owner_class.hInstance = GetModuleHandleW(nullptr); owner_class.lpszClassName = L"PulseV2ProofOwner";
+                owner_class.hInstance = GetModuleHandleW(nullptr); owner_class.lpszClassName = L"KeelV2ProofOwner";
                 const ATOM registered = RegisterClassW(&owner_class);
                 Check(registered != 0, "register own owner procedure");
                 ThreadOwner threaded_owner;
@@ -1189,49 +1189,49 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                         ShowWindow(owner, SW_SHOWNOACTIVATE);
                         UpdateWindow(owner);
                     }
-                    const std::wstring folder = directory.wstring(), filename = initial_empty ? L"" : L"owned.txt", title = custom ? L"Pulse Custom Controls Inspection" : L"Pulse internal v2 proof";
-                    PulsePickerUiV2Config config{}; config.size = sizeof(config); config.version = 2;
-                    config.required_capabilities = 0; config.owner = owner; config.access_policy = PULSE_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
+                    const std::wstring folder = directory.wstring(), filename = initial_empty ? L"" : L"owned.txt", title = custom ? L"Keel Custom Controls Inspection" : L"Keel internal v2 proof";
+                    KeelPickerUiV2Config config{}; config.size = sizeof(config); config.version = 2;
+                    config.required_capabilities = 0; config.owner = owner; config.access_policy = KEEL_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
                     config.initial_folder = Text(folder); config.filename = Text(filename); config.title = Text(title);
                     const std::wstring first_property = L"original metadata", second_property = L"literal;semicolon", property_label = L"Test metadata";
-                    PulsePickerUiV2Text property_values[] = {Text(first_property), Text(second_property)};
-                    PulsePickerUiV2Property property{sizeof(PulsePickerUiV2Property), 42, PULSE_PICKER_UI_V2_PROPERTY_LIST, Text(property_label), property_values, 2};
+                    KeelPickerUiV2Text property_values[] = {Text(first_property), Text(second_property)};
+                    KeelPickerUiV2Property property{sizeof(KeelPickerUiV2Property), 42, KEEL_PICKER_UI_V2_PROPERTY_LIST, Text(property_label), property_values, 2};
                     std::vector<std::wstring> property_labels(8), property_text(8);
-                    std::vector<std::vector<PulsePickerUiV2Text>> scroll_values(8);
-                    std::vector<PulsePickerUiV2Property> scroll_properties;
+                    std::vector<std::vector<KeelPickerUiV2Text>> scroll_values(8);
+                    std::vector<KeelPickerUiV2Property> scroll_properties;
                     if (property_scroll) {
                         for (uint32_t i = 0; i < 8; ++i) {
                             property_labels[i] = L"Metadata field " + std::to_wstring(i + 1);
                             property_text[i] = i == 7 ? L"last scalar original" : i == 0 ? L"original metadata" : L"scalar value";
                             scroll_values[i].push_back(Text(property_text[i]));
                             if (i < 3) scroll_values[i].push_back(Text(second_property));
-                            scroll_properties.push_back({sizeof(PulsePickerUiV2Property), 100 + i,
-                                i < 3 ? PULSE_PICKER_UI_V2_PROPERTY_LIST : PULSE_PICKER_UI_V2_PROPERTY_SCALAR,
+                            scroll_properties.push_back({sizeof(KeelPickerUiV2Property), 100 + i,
+                                i < 3 ? KEEL_PICKER_UI_V2_PROPERTY_LIST : KEEL_PICKER_UI_V2_PROPERTY_SCALAR,
                                 Text(property_labels[i]), scroll_values[i].data(), static_cast<uint32_t>(scroll_values[i].size())});
                         }
                     }
                     if (startup_visibility || startup_terminal) {
-                        config.access_policy = PULSE_PICKER_UI_V2_ACCESS_LOCAL_SAVE_V1;
-                        config.save_options = PULSE_PICKER_UI_V2_SAVE_OVERWRITE_PROMPT;
+                        config.access_policy = KEEL_PICKER_UI_V2_ACCESS_LOCAL_SAVE_V1;
+                        config.save_options = KEEL_PICKER_UI_V2_SAVE_OVERWRITE_PROMPT;
                     }
                     if (property_edit) {
-                        config.access_policy = PULSE_PICKER_UI_V2_ACCESS_LOCAL_SAVE_V1;
-                        config.save_options = PULSE_PICKER_UI_V2_SAVE_OVERWRITE_PROMPT;
+                        config.access_policy = KEEL_PICKER_UI_V2_ACCESS_LOCAL_SAVE_V1;
+                        config.save_options = KEEL_PICKER_UI_V2_SAVE_OVERWRITE_PROMPT;
                         config.properties = property_scroll ? scroll_properties.data() : &property;
                         config.property_count = property_scroll ? 8u : 1u;
                     }
 
-                    const std::wstring place_path = computer ? L"pulse:computer" : (directory / L"place-target").wstring();
-                    PulsePickerUiV2Place place_navigation{sizeof(PulsePickerUiV2Place), PULSE_PICKER_UI_V2_PLACE_TOP, Text(title), Text(place_path)};
+                    const std::wstring place_path = computer ? L"keel:computer" : (directory / L"place-target").wstring();
+                    KeelPickerUiV2Place place_navigation{sizeof(KeelPickerUiV2Place), KEEL_PICKER_UI_V2_PLACE_TOP, Text(title), Text(place_path)};
                     if (external_navigation) Check(CreateDirectoryW(place_path.c_str(),nullptr)!=FALSE,"create external destination");
                     if (places) {
                         if (!computer) Check(CreateDirectoryW(place_path.c_str(), nullptr) != FALSE, "create isolated place destination");
                         config.places = &place_navigation; config.place_count = 1;
                     }
-                    const std::wstring group_label = L"Pulse application actions", button_label = L"Original action";
-                    PulsePickerUiV2Control controls[] = {
-                        {sizeof(PulsePickerUiV2Control), PULSE_PICKER_UI_V2_CONTROL_GROUP, 7, 0, 0, 3, Text(group_label), {0, 0}},
-                        {sizeof(PulsePickerUiV2Control), PULSE_PICKER_UI_V2_CONTROL_BUTTON, 42, 7, 1, 3, Text(button_label), {0, 0}}};
+                    const std::wstring group_label = L"Keel application actions", button_label = L"Original action";
+                    KeelPickerUiV2Control controls[] = {
+                        {sizeof(KeelPickerUiV2Control), KEEL_PICKER_UI_V2_CONTROL_GROUP, 7, 0, 0, 3, Text(group_label), {0, 0}},
+                        {sizeof(KeelPickerUiV2Control), KEEL_PICKER_UI_V2_CONTROL_BUTTON, 42, 7, 1, 3, Text(button_label), {0, 0}}};
                     if (custom) {
                         config.controls = controls; config.control_count = 2;
                         controls[1].id = 7;
@@ -1243,24 +1243,24 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                         config.control_count = 2;
                     }
                     if (custom) {
-                        PulsePickerUiV2Place place{sizeof(PulsePickerUiV2Place), PULSE_PICKER_UI_V2_PLACE_TOP, Text(title), Text(folder)};
+                        KeelPickerUiV2Place place{sizeof(KeelPickerUiV2Place), KEEL_PICKER_UI_V2_PLACE_TOP, Text(title), Text(folder)};
                         config.places = &place; config.place_count = 1;
                         Check(api.ValidateConfig(session, &config) == S_OK, "filesystem place accepted before UI");
                         place.location = 2;
                         Check(api.ValidateConfig(session, &config) == E_INVALIDARG, "unknown place position rejected");
-                        place.location = PULSE_PICKER_UI_V2_PLACE_BOTTOM; place.size = 0;
+                        place.location = KEEL_PICKER_UI_V2_PLACE_BOTTOM; place.size = 0;
                         Check(api.ValidateConfig(session, &config) == E_INVALIDARG, "wrong place size rejected");
-                        place.size = sizeof(place); config.place_count = PULSE_PICKER_UI_V2_MAX_PLACES + 1;
+                        place.size = sizeof(place); config.place_count = KEEL_PICKER_UI_V2_MAX_PLACES + 1;
                         Check(api.ValidateConfig(session, &config) == E_INVALIDARG, "place count bounded before array read");
                         config.places = nullptr; config.place_count = 1;
                         Check(api.ValidateConfig(session, &config) == E_INVALIDARG, "missing place array rejected");
                         config.place_count = 0;
                     }
                     const std::wstring prominent_labels[] = {L"Additional action", L"Export options", L"Open exported document after saving"};
-                    PulsePickerUiV2Control prominent_controls[3]{};
+                    KeelPickerUiV2Control prominent_controls[3]{};
                     for (unsigned i = 0; i < 3; ++i) {
-                        prominent_controls[i].size = sizeof(PulsePickerUiV2Control);
-                        prominent_controls[i].kind = i == 0 ? PULSE_PICKER_UI_V2_CONTROL_BUTTON : i == 1 ? PULSE_PICKER_UI_V2_CONTROL_GROUP : PULSE_PICKER_UI_V2_CONTROL_CHECK;
+                        prominent_controls[i].size = sizeof(KeelPickerUiV2Control);
+                        prominent_controls[i].kind = i == 0 ? KEEL_PICKER_UI_V2_CONTROL_BUTTON : i == 1 ? KEEL_PICKER_UI_V2_CONTROL_GROUP : KEEL_PICKER_UI_V2_CONTROL_CHECK;
                         prominent_controls[i].id = i == 0 ? 40 : i == 1 ? 7 : 42;
                         prominent_controls[i].state = 3;
                         prominent_controls[i].label = Text(prominent_labels[i]);
@@ -1268,49 +1268,49 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                     prominent_controls[2].has_parent = 1;
                     prominent_controls[2].parent_id = 7;
                     const std::wstring prominent_choice = L"Export current document";
-                    PulsePickerUiV2ControlItem prominent_item{sizeof(PulsePickerUiV2ControlItem), 91, 3, 0, Text(prominent_choice)};
+                    KeelPickerUiV2ControlItem prominent_item{sizeof(KeelPickerUiV2ControlItem), 91, 3, 0, Text(prominent_choice)};
                     const unsigned prominent_index = prominent_nested ? 2 : 1;
-                    if (prominent_kind != PULSE_PICKER_UI_V2_CONTROL_GROUP) {
+                    if (prominent_kind != KEEL_PICKER_UI_V2_CONTROL_GROUP) {
                         prominent_controls[prominent_index].kind = prominent_kind;
-                        if (prominent_kind == PULSE_PICKER_UI_V2_CONTROL_COMBO || prominent_kind == PULSE_PICKER_UI_V2_CONTROL_MENU) {
+                        if (prominent_kind == KEEL_PICKER_UI_V2_CONTROL_COMBO || prominent_kind == KEEL_PICKER_UI_V2_CONTROL_MENU) {
                             prominent_controls[prominent_index].items = &prominent_item;
                             prominent_controls[prominent_index].item_count = 1;
-                            prominent_controls[prominent_index].has_selected = prominent_kind == PULSE_PICKER_UI_V2_CONTROL_COMBO;
+                            prominent_controls[prominent_index].has_selected = prominent_kind == KEEL_PICKER_UI_V2_CONTROL_COMBO;
                             prominent_controls[prominent_index].selected_item_id = prominent_controls[prominent_index].has_selected ? 91 : 0;
                         }
                     }
                     if (prominent) {
                         config.controls = prominent_controls;
-                        config.control_count = prominent_nested || prominent_kind == PULSE_PICKER_UI_V2_CONTROL_GROUP ? 3 : 2;
-                        Check((api.implemented_features & (prominent_kind == PULSE_PICKER_UI_V2_CONTROL_GROUP ? PULSE_PICKER_UI_V2_FEATURE_CUSTOM_PROMINENT_GROUP : PULSE_PICKER_UI_V2_FEATURE_CUSTOM_PROMINENT_CONTROL)) != 0, "prominent group feature advertised");
+                        config.control_count = prominent_nested || prominent_kind == KEEL_PICKER_UI_V2_CONTROL_GROUP ? 3 : 2;
+                        Check((api.implemented_features & (prominent_kind == KEEL_PICKER_UI_V2_CONTROL_GROUP ? KEEL_PICKER_UI_V2_FEATURE_CUSTOM_PROMINENT_GROUP : KEEL_PICKER_UI_V2_FEATURE_CUSTOM_PROMINENT_CONTROL)) != 0, "prominent group feature advertised");
                     }
-                    PulsePickerUiV2Control separator_controls[5]{};
+                    KeelPickerUiV2Control separator_controls[5]{};
                     if (separators) {
                         for (unsigned i = 0; i < 5; ++i) {
                             auto& control = separator_controls[i];
                             control.size = sizeof(control); control.id = 2024 + i; control.state = 3;
-                            control.kind = i == 0 ? PULSE_PICKER_UI_V2_CONTROL_GROUP :
-                                i == 2 || i == 4 ? PULSE_PICKER_UI_V2_CONTROL_BUTTON : PULSE_PICKER_UI_V2_CONTROL_SEPARATOR;
+                            control.kind = i == 0 ? KEEL_PICKER_UI_V2_CONTROL_GROUP :
+                                i == 2 || i == 4 ? KEEL_PICKER_UI_V2_CONTROL_BUTTON : KEEL_PICKER_UI_V2_CONTROL_SEPARATOR;
                             if (i == 1 || i == 2) { control.has_parent = 1; control.parent_id = 2024; }
                         }
                         separator_controls[0].label = Text(group_label);
                         separator_controls[2].label = Text(button_label);
                         separator_controls[4].label = Text(prominent_labels[0]);
                         config.controls = separator_controls; config.control_count = 5;
-                        config.appearance = wcscmp(selected_case, L"separators-dark") == 0 ? PULSE_PICKER_UI_V2_DARK : 0;
-                        Check(api.implemented_features & PULSE_PICKER_UI_V2_FEATURE_CUSTOM_SEPARATOR, "separator feature explicitly advertised");
+                        config.appearance = wcscmp(selected_case, L"separators-dark") == 0 ? KEEL_PICKER_UI_V2_DARK : 0;
+                        Check(api.implemented_features & KEEL_PICKER_UI_V2_FEATURE_CUSTOM_SEPARATOR, "separator feature explicitly advertised");
                         separator_controls[1].state = 7;
                         Check(api.ValidateConfig(session, &config) == E_INVALIDARG, "separator rejects unsupported prominence");
                         separator_controls[1].state = 3;
                     }
                     const std::wstring mask_labels[]={L"Text",L"Literal",L"Extension mask",L"All"};
                     std::wstring mask_patterns[]={L"*.txt",L"*.md",L"*.xl*;*.xlsx",L"*.*"};
-                    PulsePickerUiV2Filter mask_filters[4]{};
+                    KeelPickerUiV2Filter mask_filters[4]{};
                     for(unsigned i=0;i<4;++i) {mask_filters[i].size=sizeof(mask_filters[i]);mask_filters[i].label=Text(mask_labels[i]);mask_filters[i].pattern=Text(mask_patterns[i]);}
                     const std::wstring open_extension=L"txt";
                     if(mask_sequence) {
                         config.filters=mask_filters;config.filter_count=4;config.default_extension=Text(open_extension);
-                        config.open_options|=PULSE_PICKER_UI_V2_OPEN_USE_DEFAULT_EXTENSION;
+                        config.open_options|=KEEL_PICKER_UI_V2_OPEN_USE_DEFAULT_EXTENSION;
                         Check(api.ValidateConfig(session,&config)==S_OK,"real UI accepts generic Open extension mask config");
                         const auto original=mask_patterns[2];
                         for(const auto* invalid:{L"report*.txt",L"C:\\*.xlsx",L"*.x?",L"*.a b"}) {
@@ -1321,58 +1321,58 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                         mask_patterns[2]=L"*.xl*;";mask_filters[2].pattern=Text(mask_patterns[2]);
                         Check(api.ValidateConfig(session,&config)==S_OK,"real UI accepts trailing empty mask segment like native Open");
                         mask_patterns[2]=original;mask_filters[2].pattern=Text(mask_patterns[2]);
-                        config.access_policy=PULSE_PICKER_UI_V2_ACCESS_LOCAL_SAVE_V1;config.open_options=0;config.default_extension={};
+                        config.access_policy=KEEL_PICKER_UI_V2_ACCESS_LOCAL_SAVE_V1;config.open_options=0;config.default_extension={};
                         Check(api.ValidateConfig(session,&config)==HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED),"real UI retains Save mask rejection");
-                        config.access_policy=PULSE_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
-                        config.open_options=PULSE_PICKER_UI_V2_OPEN_USE_DEFAULT_EXTENSION;config.default_extension=Text(open_extension);
+                        config.access_policy=KEEL_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
+                        config.open_options=KEEL_PICKER_UI_V2_OPEN_USE_DEFAULT_EXTENSION;config.default_extension=Text(open_extension);
                     }
                     if(extension_channel) {
-                        Check((api.implemented_features&PULSE_PICKER_UI_V2_FEATURE_OPEN_DEFAULT_EXTENSION)!=0,"Open extension feature negotiated");
+                        Check((api.implemented_features&KEEL_PICKER_UI_V2_FEATURE_OPEN_DEFAULT_EXTENSION)!=0,"Open extension feature negotiated");
                         config.default_extension=Text(open_extension);
                         Check(api.ValidateConfig(session,&config)==HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED),"Open extension without explicit presence rejected");
-                        config.open_options|=PULSE_PICKER_UI_V2_OPEN_USE_DEFAULT_EXTENSION;
+                        config.open_options|=KEEL_PICKER_UI_V2_OPEN_USE_DEFAULT_EXTENSION;
                         Check(api.ValidateConfig(session,&config)==S_OK,"Open extension explicit presence accepted");
                         config.default_extension={};
                         Check(api.ValidateConfig(session,&config)==S_OK,"Open extension explicit empty remains supported");
                         config.default_extension=Text(open_extension);
                     }
                     std::wstring ok_label(180,L'W'),file_label(180,L'F');
-                    PulsePickerUiV2ControlItem combo_items[]={{sizeof(PulsePickerUiV2ControlItem),0,3,0,Text(group_label)},{sizeof(PulsePickerUiV2ControlItem),77,3,0,Text(button_label)}};
+                    KeelPickerUiV2ControlItem combo_items[]={{sizeof(KeelPickerUiV2ControlItem),0,3,0,Text(group_label)},{sizeof(KeelPickerUiV2ControlItem),77,3,0,Text(button_label)}};
                     if(labels) {
-                        Check((api.implemented_features&PULSE_PICKER_UI_V2_FEATURE_CUSTOM_LABELS)!=0,"labels feature explicitly negotiated");
-                        config.label_flags=PULSE_PICKER_UI_V2_LABEL_TITLE|PULSE_PICKER_UI_V2_LABEL_OK|PULSE_PICKER_UI_V2_LABEL_FILE_NAME;
+                        Check((api.implemented_features&KEEL_PICKER_UI_V2_FEATURE_CUSTOM_LABELS)!=0,"labels feature explicitly negotiated");
+                        config.label_flags=KEEL_PICKER_UI_V2_LABEL_TITLE|KEEL_PICKER_UI_V2_LABEL_OK|KEEL_PICKER_UI_V2_LABEL_FILE_NAME;
                         if(labels_empty) {ok_label.clear();file_label.clear();config.title={};}
                         config.ok_button_label=Text(ok_label);config.file_name_label=Text(file_label);
                         config.label_flags|=8;
                         Check(api.ValidateConfig(session,&config)==E_INVALIDARG,"unknown label presence flag rejected");config.label_flags&=7;
                     }
                     if(combo) {
-                        Check((api.implemented_features&PULSE_PICKER_UI_V2_FEATURE_CUSTOM_COMBOBOX)!=0,"combo feature explicitly negotiated");
-                        controls[1].kind=PULSE_PICKER_UI_V2_CONTROL_COMBO;controls[1].items=combo_items;controls[1].item_count=2;
+                        Check((api.implemented_features&KEEL_PICKER_UI_V2_FEATURE_CUSTOM_COMBOBOX)!=0,"combo feature explicitly negotiated");
+                        controls[1].kind=KEEL_PICKER_UI_V2_CONTROL_COMBO;controls[1].items=combo_items;controls[1].item_count=2;
                         controls[1].has_selected=1;controls[1].selected_item_id=77;config.controls=controls;config.control_count=2;
                         controls[1].selected_item_id=99;Check(api.ValidateConfig(session,&config)==E_INVALIDARG,"unknown selected item rejected");controls[1].selected_item_id=77;
                     }
-                    PulsePickerUiV2Control menu_controls[2]{};
+                    KeelPickerUiV2Control menu_controls[2]{};
                     if(menus) {
-                        menu_controls[0]=controls[1];menu_controls[0].kind=PULSE_PICKER_UI_V2_CONTROL_MENU;menu_controls[0].has_parent=0;menu_controls[0].parent_id=0;
+                        menu_controls[0]=controls[1];menu_controls[0].kind=KEEL_PICKER_UI_V2_CONTROL_MENU;menu_controls[0].has_parent=0;menu_controls[0].parent_id=0;
                         menu_controls[0].items=combo_items;menu_controls[0].item_count=2;
-                        menu_controls[1]=menu_controls[0];menu_controls[1].kind=PULSE_PICKER_UI_V2_CONTROL_OPEN_DROPDOWN;menu_controls[1].id=50;
+                        menu_controls[1]=menu_controls[0];menu_controls[1].kind=KEEL_PICKER_UI_V2_CONTROL_OPEN_DROPDOWN;menu_controls[1].id=50;
                         menu_controls[1].has_selected=1;menu_controls[1].selected_item_id=0;
                         config.controls=menu_controls;config.control_count=2;
                     }
-                    if(multi && !folder_single) {Check((api.implemented_features&PULSE_PICKER_UI_V2_FEATURE_MULTI_SELECT)!=0,"multi feature explicitly negotiated");config.open_options|=PULSE_PICKER_UI_V2_OPEN_ALLOW_MULTI_SELECT;}
+                    if(multi && !folder_single) {Check((api.implemented_features&KEEL_PICKER_UI_V2_FEATURE_MULTI_SELECT)!=0,"multi feature explicitly negotiated");config.open_options|=KEEL_PICKER_UI_V2_OPEN_ALLOW_MULTI_SELECT;}
                     if(folder_links) {
-                        config.access_policy=PULSE_PICKER_UI_V2_ACCESS_FOLDER_V1;
-                        config.open_options|=PULSE_PICKER_UI_V2_OPEN_NO_DEREFERENCE_LINKS;
+                        config.access_policy=KEEL_PICKER_UI_V2_ACCESS_FOLDER_V1;
+                        config.open_options|=KEEL_PICKER_UI_V2_OPEN_NO_DEREFERENCE_LINKS;
                     }
                     if(open_missing) {
-                        Check((api.implemented_features&PULSE_PICKER_UI_V2_FEATURE_OPEN_MISSING)!=0,"missing Open feature explicitly negotiated");
-                        config.open_options|=PULSE_PICKER_UI_V2_OPEN_ALLOW_MISSING|PULSE_PICKER_UI_V2_OPEN_SKIP_ACCESS_VALIDATION;
+                        Check((api.implemented_features&KEEL_PICKER_UI_V2_FEATURE_OPEN_MISSING)!=0,"missing Open feature explicitly negotiated");
+                        config.open_options|=KEEL_PICKER_UI_V2_OPEN_ALLOW_MISSING|KEEL_PICKER_UI_V2_OPEN_SKIP_ACCESS_VALIDATION;
                         Check(GetFileAttributesW(second_file.c_str())==INVALID_FILE_ATTRIBUTES &&
                             GetFileAttributesW(second_file.parent_path().c_str())==INVALID_FILE_ATTRIBUTES,"missing Open starts with absent leaf and parent");
                     }
-                    PulsePickerUiV2Control value_controls[3]{};
-                    PulsePickerUiV2ControlItem radio_items[]={{sizeof(PulsePickerUiV2ControlItem),207,3,0,Text(group_label)},{sizeof(PulsePickerUiV2ControlItem),208,2,0,Text(button_label)}};
+                    KeelPickerUiV2Control value_controls[3]{};
+                    KeelPickerUiV2ControlItem radio_items[]={{sizeof(KeelPickerUiV2ControlItem),207,3,0,Text(group_label)},{sizeof(KeelPickerUiV2ControlItem),208,2,0,Text(button_label)}};
                     const std::wstring initial_value=L"initial";
                     if(values) {
                         for(auto& control:value_controls)control.size=sizeof(control);
@@ -1414,12 +1414,12 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                             state.prominent_parent = &separator_controls[0];
                         }
                         state.query = query; state.custom = custom; state.inspect = inspect; state.initial_empty = initial_empty; state.requested = close_ok ? S_OK : kClose;
-                        PulsePickerUiV2Callbacks callbacks{}; callbacks.size = sizeof(callbacks); callbacks.callback = Callback; callbacks.context = &state;
-                        std::vector<wchar_t> path(PULSE_PICKER_UI_V2_MAX_UNITS + 1, L'X');
-                        PulsePickerUiV2Result result{}; result.size = sizeof(result); result.path = {path.data(), static_cast<uint32_t>(path.size()), 0};
-                        std::vector<wchar_t> packed(multi ? PULSE_PICKER_UI_V2_MAX_PACKED_UNITS+1 : 0);
+                        KeelPickerUiV2Callbacks callbacks{}; callbacks.size = sizeof(callbacks); callbacks.callback = Callback; callbacks.context = &state;
+                        std::vector<wchar_t> path(KEEL_PICKER_UI_V2_MAX_UNITS + 1, L'X');
+                        KeelPickerUiV2Result result{}; result.size = sizeof(result); result.path = {path.data(), static_cast<uint32_t>(path.size()), 0};
+                        std::vector<wchar_t> packed(multi ? KEEL_PICKER_UI_V2_MAX_PACKED_UNITS+1 : 0);
                         if(multi) result.paths={packed.data(),static_cast<uint32_t>(packed.size()),0};
-                        std::vector<wchar_t> nested_path(PULSE_PICKER_UI_V2_MAX_UNITS + 1);
+                        std::vector<wchar_t> nested_path(KEEL_PICKER_UI_V2_MAX_UNITS + 1);
                         reentry.api = &api; reentry.session = session; reentry.config = &config; reentry.callbacks = &callbacks;
                         reentry.nested.size = sizeof(reentry.nested);
                         reentry.nested.path = {nested_path.data(), static_cast<uint32_t>(nested_path.size()), 0};
@@ -1453,24 +1453,24 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                             static_cast<unsigned long>(result.terminal_hr), result.status, result.flags, result.path.units);
                         if (mask_sequence) {
                             Check(state.driver_ok && state.file_ok_events==3 && state.mask_results==3 && shown==S_OK &&
-                                result.status==PULSE_PICKER_UI_V2_ACCEPTED && std::wstring(path.data())==(directory/L"all.txt").wstring(),
-                                "real Pulse filter sequence accepts original-default all.txt after three observed FileOk candidates");
-                            Check(state.mask_type_events==std::vector<unsigned>{0,1,2,3},"real Pulse OnTypeChange confirms literal then wildcard then all selections exactly once");
+                                result.status==KEEL_PICKER_UI_V2_ACCEPTED && std::wstring(path.data())==(directory/L"all.txt").wstring(),
+                                "real Keel filter sequence accepts original-default all.txt after three observed FileOk candidates");
+                            Check(state.mask_type_events==std::vector<unsigned>{0,1,2,3},"real Keel OnTypeChange confirms literal then wildcard then all selections exactly once");
                         } else if (startup_terminal) {
-                            Check(!state.ready && (result.flags & PULSE_PICKER_UI_V2_UI_SHOWN) == 0,
+                            Check(!state.ready && (result.flags & KEEL_PICKER_UI_V2_UI_SHOWN) == 0,
                                 "initial close, cancellation or error never reports READY or UI_SHOWN");
                             if (startup_terminal == 1)
                                 Check(state.startup_changed == 1 && shown == kClose && result.terminal_hr == kClose &&
-                                    result.status == PULSE_PICKER_UI_V2_CLOSED, "initial FolderChanged Close preserves exact HRESULT once");
+                                    result.status == KEEL_PICKER_UI_V2_CLOSED, "initial FolderChanged Close preserves exact HRESULT once");
                             else if (startup_terminal == 2)
-                                Check(shown == HRESULT_FROM_WIN32(ERROR_CANCELLED) && result.status == PULSE_PICKER_UI_V2_CANCELLED,
+                                Check(shown == HRESULT_FROM_WIN32(ERROR_CANCELLED) && result.status == KEEL_PICKER_UI_V2_CANCELLED,
                                     "initial posted cancellation remains cancellation without a visible dialog");
                             else
                                 Check(state.startup_changing == 2 && state.startup_changed == 0 && FAILED(shown) &&
-                                    result.status != PULSE_PICKER_UI_V2_ACCEPTED, "real directory admission failure and rejected fallback produce explicit error");
+                                    result.status != KEEL_PICKER_UI_V2_ACCEPTED, "real directory admission failure and rejected fallback produce explicit error");
                             Check(result.path.units == 0 && path[0] == 0, "failed initialization exposes no selected result");
                         } else if(list_ten) {
-                            Check(state.driver_ok && state.file_ok_events==1 && shown==S_OK && result.status==PULSE_PICKER_UI_V2_ACCEPTED && result.path_count==10,"ten JPG list selections accepted after real worker FileOk");
+                            Check(state.driver_ok && state.file_ok_events==1 && shown==S_OK && result.status==KEEL_PICKER_UI_V2_ACCEPTED && result.path_count==10,"ten JPG list selections accepted after real worker FileOk");
                             size_t at=0;bool exact=true;
                             for(int i=0;i<10;++i) {
                                 const auto expected=(directory/(L"0"+std::to_wstring(i)+L".jpg")).wstring();
@@ -1479,7 +1479,7 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                             }
                             Check(exact && at==result.paths.units && std::wstring(path.data())==file.wstring(),"ten JPG packed results retain exact order and complete paths");
                         } else if(multi && !multi_close) {
-                            Check(state.driver_ok && state.file_ok_events==1 && shown==S_OK && result.status==PULSE_PICKER_UI_V2_ACCEPTED && result.path_count==(folder_single ? 1u : 2u),"multi typed-path request accepted both candidates after real worker FileOk");
+                            Check(state.driver_ok && state.file_ok_events==1 && shown==S_OK && result.status==KEEL_PICKER_UI_V2_ACCEPTED && result.path_count==(folder_single ? 1u : 2u),"multi typed-path request accepted both candidates after real worker FileOk");
                             const std::wstring first=packed.empty() ? L"" : packed.data();
                             const std::wstring second=result.paths.units>first.size()+1 ? packed.data()+first.size()+1 : L"";
                             Check(first==file.wstring() && (folder_single || second==second_file.wstring()) && std::wstring(path.data())==first && result.paths.units==first.size()+(folder_single ? 1 : second.size()+2),"multi packed paths exact order and first item agree");
@@ -1489,15 +1489,15 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                         } else if (cross_cancel || escape_case) {
                             if (escape_case) Check(state.ready && !state.escape_watchdog, "single Escape closes without watchdog WM_CLOSE");
                             Check(state.ready && shown == HRESULT_FROM_WIN32(ERROR_CANCELLED) &&
-                                result.status == PULSE_PICKER_UI_V2_CANCELLED && result.path.units == 0 && path[0] == 0,
+                                result.status == KEEL_PICKER_UI_V2_CANCELLED && result.path.units == 0 && path[0] == 0,
                                 "cross-thread owner window cancellation returns no selection");
                         } else {
                             Check(state.ready && shown == state.requested && result.terminal_hr == state.requested, "Show preserves exact callback Close HRESULT");
-                            Check(result.status == PULSE_PICKER_UI_V2_CLOSED && result.path.units == 0 && path[0] == 0,
+                            Check(result.status == KEEL_PICKER_UI_V2_CLOSED && result.path.units == 0 && path[0] == 0,
                                 "CLOSED has no accepted path even for Close S_OK");
                             if(multi_close) Check(state.driver_ok && state.file_ok_events==1 && result.path_count==0 && result.paths.units==0 && packed[0]==0,"Close discards the complete prior multi candidate array");
                         }
-                        if (!startup_terminal) Check((result.flags & PULSE_PICKER_UI_V2_UI_SHOWN) != 0, "actual UI_SHOWN recorded");
+                        if (!startup_terminal) Check((result.flags & KEEL_PICKER_UI_V2_UI_SHOWN) != 0, "actual UI_SHOWN recorded");
                         Check(IsWindowEnabled(owner) && (!state.window || !IsWindow(state.window)), "owner restored and own UI destroyed");
                         Check(dpi.equal(dpi.get_thread(), state.caller_dpi), "Show restores caller DPI context");
                         Check(FAILED(api.Close(session, state.show, kClose)), "Close after Show rejected");
@@ -1511,7 +1511,7 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                 HWND stale = nullptr;
                 Check(FAILED(api.GetWindow(session, 1, &stale)), "old session rejected after Shutdown");
                 Check(FAILED(api.Shutdown(session)), "second Shutdown rejected");
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
                 if (wcscmp(selected_case, L"ready-close") == 0) {
                     const auto previous_session = session;
                     session = 0;
@@ -1522,21 +1522,21 @@ int Run(const wchar_t* dll, const wchar_t* selected_case, bool interactive) {
                         HWND repeat_owner = CreateWindowW(L"STATIC", L"Remote repeat owner", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                             100, 100, 300, 200, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
                         const auto folder = directory.wstring();
-                        PulsePickerUiV2Config repeat{}; repeat.size = sizeof(repeat); repeat.version = 2;
-                        repeat.owner = repeat_owner; repeat.access_policy = PULSE_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
+                        KeelPickerUiV2Config repeat{}; repeat.size = sizeof(repeat); repeat.version = 2;
+                        repeat.owner = repeat_owner; repeat.access_policy = KEEL_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
                         repeat.initial_folder = Text(folder);
                         State repeat_state; repeat_state.api = &api; repeat_state.session = session;
                         repeat_state.owner = repeat_owner; repeat_state.thread = GetCurrentThreadId();
                         repeat_state.caller_dpi = dpi.get_thread();
-                        PulsePickerUiV2Callbacks repeat_callbacks{}; repeat_callbacks.size = sizeof(repeat_callbacks);
+                        KeelPickerUiV2Callbacks repeat_callbacks{}; repeat_callbacks.size = sizeof(repeat_callbacks);
                         repeat_callbacks.callback = Callback; repeat_callbacks.context = &repeat_state;
-                        std::vector<wchar_t> repeat_path(PULSE_PICKER_UI_V2_MAX_UNITS + 1);
-                        PulsePickerUiV2Result repeat_result{}; repeat_result.size = sizeof(repeat_result);
+                        std::vector<wchar_t> repeat_path(KEEL_PICKER_UI_V2_MAX_UNITS + 1);
+                        KeelPickerUiV2Result repeat_result{}; repeat_result.size = sizeof(repeat_result);
                         repeat_result.path = {repeat_path.data(), static_cast<uint32_t>(repeat_path.size()), 0};
                         Check(api.ValidateConfig(session, &repeat) == S_OK, "repeat configuration accepted");
                         const auto repeat_hr = api.Show(session, &repeat, &repeat_callbacks, &repeat_result);
                         Check(repeat_state.ready && repeat_hr == kClose && repeat_result.terminal_hr == kClose &&
-                            repeat_result.status == PULSE_PICKER_UI_V2_CLOSED, "second actual remote Show closes exactly");
+                            repeat_result.status == KEEL_PICKER_UI_V2_CLOSED, "second actual remote Show closes exactly");
                         Check(IsWindowEnabled(repeat_owner), "repeat owner restored");
                         DestroyWindow(repeat_owner);
                         Check(api.Shutdown(session) == S_OK, "repeat session shuts down");
@@ -1568,32 +1568,32 @@ int wmain(int argc, wchar_t** argv) {
         if (FAILED(apartment)) return 2;
         HMODULE module = LoadLibraryExW(argv[1], nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
         Check(module != nullptr, "load actual production picker provider");
-        const auto get = module ? reinterpret_cast<decltype(&PulsePickerUiGetApiV2)>(GetProcAddress(module, "PulsePickerUiGetApiV2")) : nullptr;
-        PulsePickerUiV2Api api{}; api.size = sizeof(api);
+        const auto get = module ? reinterpret_cast<decltype(&KeelPickerUiGetApiV2)>(GetProcAddress(module, "KeelPickerUiGetApiV2")) : nullptr;
+        KeelPickerUiV2Api api{}; api.size = sizeof(api);
         const bool available = get && get(2, sizeof(api), &api) == S_OK && api.Initialize && api.ValidateConfig && api.Shutdown;
         Check(available, "production provider exports actual v2 validation");
         bool safe = true;
         if (available) {
-            PulsePickerUiV2Initialize init{}; init.size = sizeof(init); init.version = 2;
-            PulsePickerUiV2Session session = 0;
+            KeelPickerUiV2Initialize init{}; init.size = sizeof(init); init.version = 2;
+            KeelPickerUiV2Session session = 0;
             Check(api.Initialize(&init, &session) == S_OK && session, "initialize actual STA provider");
             if (session) {
                 HWND owner = CreateWindowExW(0, L"STATIC", L"folder config fixture", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
                 const std::wstring folder = std::filesystem::absolute(L"bench_data").wstring();
-                PulsePickerUiV2Config config{}; config.size = sizeof(config); config.version = 2;
+                KeelPickerUiV2Config config{}; config.size = sizeof(config); config.version = 2;
                 config.owner = owner; config.initial_folder = Text(folder);
-                config.access_policy = PULSE_PICKER_UI_V2_ACCESS_FOLDER_V1;
+                config.access_policy = KEEL_PICKER_UI_V2_ACCESS_FOLDER_V1;
                 // Match the proof-provider production session; do not claim native parity.
                 config.required_capabilities = 0;
-                for (const uint32_t multiple : {0u, uint32_t(PULSE_PICKER_UI_V2_OPEN_ALLOW_MULTI_SELECT)}) {
-                    config.open_options = PULSE_PICKER_UI_V2_OPEN_NO_DEREFERENCE_LINKS | multiple;
+                for (const uint32_t multiple : {0u, uint32_t(KEEL_PICKER_UI_V2_OPEN_ALLOW_MULTI_SELECT)}) {
+                    config.open_options = KEEL_PICKER_UI_V2_OPEN_NO_DEREFERENCE_LINKS | multiple;
                     const HRESULT accepted = api.ValidateConfig(session, &config);
                     std::printf("FOLDER_CONFIG multi=%u hr=%08lX\n", multiple, static_cast<unsigned long>(accepted));
                     Check(accepted == S_OK, "actual folder provider accepts propagated no-dereference single/multi protocol");
-                    config.required_capabilities = PULSE_PICKER_UI_V2_CAP_FOLDER_V1;
+                    config.required_capabilities = KEEL_PICKER_UI_V2_CAP_FOLDER_V1;
                     Check(FAILED(api.ValidateConfig(session, &config)), "proof provider does not advertise unverified native parity");
                     config.required_capabilities = 0;
-                    for (const uint32_t invalid : {uint32_t(PULSE_PICKER_UI_V2_OPEN_SKIP_ACCESS_VALIDATION), uint32_t(PULSE_PICKER_UI_V2_OPEN_ALLOW_MISSING), uint32_t(PULSE_PICKER_UI_V2_OPEN_USE_DEFAULT_EXTENSION), 0x80000000u}) {
+                    for (const uint32_t invalid : {uint32_t(KEEL_PICKER_UI_V2_OPEN_SKIP_ACCESS_VALIDATION), uint32_t(KEEL_PICKER_UI_V2_OPEN_ALLOW_MISSING), uint32_t(KEEL_PICKER_UI_V2_OPEN_USE_DEFAULT_EXTENSION), 0x80000000u}) {
                         config.open_options |= invalid;
                         Check(FAILED(api.ValidateConfig(session, &config)), "actual folder provider rejects unrelated or unsafe option");
                         config.open_options &= ~invalid;

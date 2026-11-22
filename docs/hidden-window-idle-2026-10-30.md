@@ -1,6 +1,6 @@
 # 闲置与隐藏窗口绘制阶段（2026-10-30）
 
-在用户指定的 `pulse58-integrated-fixes/pulse` 的1.0.58集成版本继续优化，保留上一批可见区文字绘制、logo和其他未提交改动。本批解决的是隐藏/最小化窗口的无效绘制和帧线程唤醒，**没有证明常驻内存大幅下降，也不是启动提速阶段**。
+在用户指定的 `keel58-integrated-fixes/keel` 的1.0.58集成版本继续优化，保留上一批可见区文字绘制、logo和其他未提交改动。本批解决的是隐藏/最小化窗口的无效绘制和帧线程唤醒，**没有证明常驻内存大幅下降，也不是启动提速阶段**。
 
 ## 定位和实现
 
@@ -17,7 +17,7 @@
 
 ## 实测结果和边界
 
-真实主窗口、独立配置、两万文件fixture，完整20000→0→20000目录往返，随后可见静置30秒、最小化30秒、恢复。通过同一个测试exe的 `PULSE_TEST_HIDDEN_RENDER_BASELINE` 开关交替执行旧/新路径；测量期间不构建。搜索服务关闭，因此不是完整服务配置的总CPU/内存。
+真实主窗口、独立配置、两万文件fixture，完整20000→0→20000目录往返，随后可见静置30秒、最小化30秒、恢复。通过同一个测试exe的 `KEEL_TEST_HIDDEN_RENDER_BASELINE` 开关交替执行旧/新路径；测量期间不构建。搜索服务关闭，因此不是完整服务配置的总CPU/内存。
 
 |30秒最小化场景|旧路径|新路径|
 |---|---:|---:|
@@ -39,7 +39,7 @@
 
 ## 验证
 
-- `pulse_frame_pump_test`：59项通过、0失败，日志 `frame_pump_test.log`，覆盖静置/隐藏降频、重新启动帧、停止后不再发消息和动画时钟。
+- `keel_frame_pump_test`：59项通过、0失败，日志 `frame_pump_test.log`，覆盖静置/隐藏降频、重新启动帧、停止后不再发消息和动画时钟。
 - 4个性能对照进程和3个补充回归进程均正常退出。新路径最小化期间presents增量均0。
 - 最小化期间正常NavigateTo空目录，后台模型完成更新，恢复时显示0条的最新目录；没有停掉后台结果处理。
 - 旧/新未完成滚动测试恢复后均显示20000条，新路径隐藏帧消息增量0。
@@ -49,7 +49,7 @@
 测试入口扩展在 `src/app/startup_perf_probe.h` 和 `scripts/measure_startup_idle.py`。例如：
 
 ```powershell
-python scripts/measure_startup_idle.py --exe build-perf-isolated/pulse.exe --output bench_data/idle_delivery_20261030/recheck --initial bench_data/listing_filter_perf_20261030 --target bench_data/startup_idle_20261030/empty --minimize --hidden-scroll
+python scripts/measure_startup_idle.py --exe build-perf-isolated/keel.exe --output bench_data/idle_delivery_20261030/recheck --initial bench_data/listing_filter_perf_20261030 --target bench_data/startup_idle_20261030/empty --minimize --hidden-scroll
 ```
 
 输出目录必须不存在。`--hidden-baseline`启用旧路径；`--hidden-repaint`加入压力请求；`--hidden-navigate`在隐藏期间导航到target；`--hide`改测SW_HIDE/SW_SHOW。不得将人为压力样本与普通静置混为一谈。
@@ -60,7 +60,7 @@ python scripts/measure_startup_idle.py --exe build-perf-isolated/pulse.exe --out
 
 ## 已交付产物
 
-正式pulse目标构建成功（`build/hidden_frames_release_build.log`），发布载荷确认不含selftest dispatcher。独立包`dist/PulseSetup-1.0.58-idle-frames.exe`，10,150,432字节（9.68MiB），完整XZ解压及33个文件与build逐字节/SHA256核对通过。只生成和核对，未安装、未重启真实索引服务。
+正式keel目标构建成功（`build/hidden_frames_release_build.log`），发布载荷确认不含selftest dispatcher。独立包`dist/KeelSetup-1.0.58-idle-frames.exe`，10,150,432字节（9.68MiB），完整XZ解压及33个文件与build逐字节/SHA256核对通过。只生成和核对，未安装、未重启真实索引服务。
 
 - 安装包SHA256：`d0b19bc05ff3abb825c8d83ef60767c77a4e3ff300972ee52a0f66ba2be5e474`。
 - 正式主程序SHA256：`639f2d9fc311a93c19105decc4034f6fb81a0d50a5e53d33de8da300520d29e0`。

@@ -1,4 +1,4 @@
-// host_routing.h - Which messages the hidden host window hands to a Pulse
+// host_routing.h - Which messages the hidden host window hands to a Keel
 // window (multi-window M2; plan §2.3).
 //
 // Services and background threads post process-level notifications to the
@@ -15,7 +15,7 @@
 // broadcasts are not forwarded: every top-level window already receives them.
 // The host handles TaskbarCreated itself because it owns the notification
 // icon, and since M3c the broadcasts in ClassifySystemBroadcast once for all
-// windows; Pulse windows only handle those when there is no host.
+// windows; Keel windows only handle those when there is no host.
 #pragma once
 #include <windows.h>
 #include <dbt.h>
@@ -23,7 +23,7 @@
 #include "app_messages.h"
 #include "tray_controller.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 inline constexpr UINT kHostRoutedMessages[] = {
     WM_WORKER_RESULT,          // PostWorkerResult
@@ -72,7 +72,7 @@ constexpr bool IsHostRoutedMessage(UINT message) noexcept {
     return false;
 }
 
-// System broadcasts with a Pulse handler (M3c). The shared part (theme flag,
+// System broadcasts with a Keel handler (M3c). The shared part (theme flag,
 // drive list, places) runs once; the per-window part (accent, DWM chrome,
 // repaint) runs for every window.
 enum class SystemBroadcast { None, Theme, Volumes, Devices, QueryEndSession, EndSession };
@@ -110,4 +110,4 @@ inline SystemBroadcast ClassifySystemBroadcast(UINT message, WPARAM wparam, LPAR
     }
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

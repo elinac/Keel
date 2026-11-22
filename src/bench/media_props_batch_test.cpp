@@ -4,7 +4,7 @@
 #include <chrono>
 #include <thread>
 
-using namespace pulse::app::media;
+using namespace keel::app::media;
 
 bool WaitIdle() {
     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
@@ -63,7 +63,7 @@ int main() {
     std::vector<Job> jobs;
     for (unsigned i = 0; i < 96; ++i) {
         Job job;
-        job.path = L"\\\\?\\C:\\pulse-media-props-test\\" + std::to_wstring(i);
+        job.path = L"\\\\?\\C:\\keel-media-props-test\\" + std::to_wstring(i);
         job.mtime = 1;
         job.size = i;
         job.attrs = FILE_ATTRIBUTE_OFFLINE;
@@ -90,7 +90,7 @@ int main() {
     check(WaitIdle() && Find(changed.path, 2, changed.size) && !Find(changed.path, 1, changed.size),
           "single-file tail and changed file version published");
     size_t count = 0;
-    ForEachInFolder(L"\\\\?\\C:\\pulse-media-props-test\\", [&](auto, auto, auto, const auto&) { ++count; });
+    ForEachInFolder(L"\\\\?\\C:\\keel-media-props-test\\", [&](auto, auto, auto, const auto&) { ++count; });
     check(count == 96, "folder cache contains every unique file");
     std::printf("publications for 192 requests / 96 unique files: %llu\n",
                 static_cast<unsigned long long>(updates));

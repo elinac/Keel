@@ -1,10 +1,10 @@
-// app_messages.h - Pulse's private window messages (WM_APP range).
+// app_messages.h - Keel's private window messages (WM_APP range).
 // Light on purpose, so routing tables and tests can use the ids without the
 // whole AppState.
 #pragma once
 #include <windows.h>
 
-namespace pulse {
+namespace keel {
 
 constexpr UINT WM_WORKER_RESULT = WM_APP + 1;
 constexpr UINT WM_OPS_NOTIFY = WM_APP + 2;
@@ -40,7 +40,7 @@ constexpr UINT WM_SHELL_SELECT = WM_APP + 68;  // app::ShellSelectRequest* (shel
 constexpr UINT WM_EXPLORER_TAKEOVER = WM_APP + 69;  // app::ExplorerTakeoverRequest* (shell_window_sync.h)
 constexpr UINT WM_NETWORK_LIVE_SEARCH = WM_APP + 71;  // shared_ptr<LiveNetworkSearch>* (#74 live walk progressed)
 constexpr UINT WM_SHELL_VERB_SEED = WM_APP + 70;
-constexpr UINT WM_EXIT_PULSE = WM_APP + 72;  // palette "Exit Pulse" (#57)  // ShellVerbSeed* (machine verb cache read off the UI thread)
+constexpr UINT WM_EXIT_KEEL = WM_APP + 72;  // palette "Exit Keel" (#57)  // ShellVerbSeed* (machine verb cache read off the UI thread)
 constexpr UINT WM_NETWORK_LOCATIONS = WM_APP + 73;
 constexpr UINT WM_ASSOC_CHANGED = WM_APP + 74;  // SHCNE_ASSOCCHANGED: default programs changed
 constexpr UINT WM_BITLOCKER_UNLOCK = WM_APP + 75;  // app::BitLockerUnlockResult* (bitlocker_unlock.h)
@@ -104,7 +104,7 @@ constexpr UINT WM_SOURCE_PROBE_DONE = WM_APP + 127;  // a 测速 probe finished 
 constexpr UINT WM_WINDOW_ARRANGE_UNDO = WM_APP + 128;
 constexpr UINT WM_DIALOG_MANAGEMENT_RESULT = WM_APP + 131;
 
-}  // namespace pulse
+}  // namespace keel
 
 constexpr UINT WM_REOPEN_WORKSPACE_PANE = WM_APP + 132;
 
@@ -118,4 +118,6 @@ constexpr UINT WM_DETAILS_PREVIEW_OPEN = WM_APP + 138;
 constexpr UINT WM_DETAILS_PREVIEW_COMMAND = WM_APP + 139;
 constexpr UINT WM_DRAG_RETURN = WM_APP + 143;
 constexpr UINT WM_HISTORY_REDO = WM_APP + 144;
-constexpr UINT WM_FTP_OPEN_LOCAL = WM_APP + 145;  // lParam: pulse::app::FtpOpenLocalPayload* (heap)
+constexpr UINT WM_FTP_OPEN_LOCAL = WM_APP + 145;  // lParam: keel::app::FtpOpenLocalPayload* (heap)
+constexpr UINT WM_SPACE_BREAKDOWN = WM_APP + 146;  // lParam: keel::SpaceReport* (heap)
+constexpr UINT WM_LOCAL_API = WM_APP + 147;  // lParam: shared_ptr<app::LocalApiCall>* (current user pipe)

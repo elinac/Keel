@@ -16,13 +16,13 @@ void Check(bool condition, const char* name) {
     std::printf("[%s] %s\n", condition ? "PASS" : "FAIL", name);
     if (!condition) ++failures;
 }
-using Coordinator = pulse::app::SingleInstanceCoordinator;
+using Coordinator = keel::app::SingleInstanceCoordinator;
 constexpr UINT queue_wake = WM_APP + 931;
 HWND QueueWindow() { return CreateWindowExW(0, L"STATIC", L"owned queue test", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr); }
 Coordinator::OpenRequest QueueRequest(unsigned id) {
     Coordinator::OpenRequest request;
     request.id[0] = static_cast<unsigned char>(id); request.id[1] = static_cast<unsigned char>(id >> 8);
-    request.path = L"pulse:win-e"; request.deadline = 1000;
+    request.path = L"keel:win-e"; request.deadline = 1000;
     request.delivery = std::make_shared<std::atomic<Coordinator::OpenDeliveryState>>(Coordinator::OpenDeliveryState::Pending);
     return request;
 }
@@ -35,18 +35,18 @@ BOOL WINAPI DestroyBeforePost(HWND window, UINT message, WPARAM wp, LPARAM lp) {
 void QueueTests() {
     {
         const RECT monitor{-1920, 0, 0, 1080};
-        using Kind = pulse::app::WinEForegroundKind;
-        Check(pulse::app::ClassifyWinEForeground(true, monitor, monitor) == Kind::Fullscreen &&
-              pulse::app::ClassifyWinEForeground(true, {-1928, -8, 8, 1088}, monitor) == Kind::Fullscreen,
+        using Kind = keel::app::WinEForegroundKind;
+        Check(keel::app::ClassifyWinEForeground(true, monitor, monitor) == Kind::Fullscreen &&
+              keel::app::ClassifyWinEForeground(true, {-1928, -8, 8, 1088}, monitor) == Kind::Fullscreen,
               "fullscreen and oversized geometry remains available for diagnostics");
-        Check(pulse::app::ClassifyWinEForeground(true, {-1920, 0, 0, 1040}, monitor) == Kind::Windowed &&
-              pulse::app::ClassifyWinEForeground(true, {-1800, 100, -100, 900}, monitor) == Kind::Windowed,
+        Check(keel::app::ClassifyWinEForeground(true, {-1920, 0, 0, 1040}, monitor) == Kind::Windowed &&
+              keel::app::ClassifyWinEForeground(true, {-1800, 100, -100, 900}, monitor) == Kind::Windowed,
               "ordinary and work-area geometry is classified for diagnostics");
-        Check(pulse::app::ClassifyWinEForeground(false, {}, monitor) == Kind::Unknown,
+        Check(keel::app::ClassifyWinEForeground(false, {}, monitor) == Kind::Unknown,
               "missing geometry is recorded as unknown");
         const HWND desktop = GetShellWindow();
-        Check(desktop && pulse::app::WinEIsShellDesktop(desktop) &&
-              pulse::app::ClassifyWinEForeground(desktop) == Kind::Windowed,
+        Check(desktop && keel::app::WinEIsShellDesktop(desktop) &&
+              keel::app::ClassifyWinEForeground(desktop) == Kind::Windowed,
               "actual shell desktop keeps the direct WinE route despite covering the monitor");
         MONITORINFO display{sizeof(display)};
         const bool display_known = GetMonitorInfoW(MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY), &display);
@@ -63,7 +63,7 @@ void QueueTests() {
                 HWND spoof = CreateWindowExW(0, fake_desktop.lpszClassName, L"private desktop class spoof", WS_POPUP,
                     area.left, area.top, area.right - area.left, area.bottom - area.top,
                     nullptr, nullptr, fake_desktop.hInstance, nullptr);
-                Check(spoof && !pulse::app::WinEIsShellDesktop(spoof) && pulse::app::ClassifyWinEForeground(spoof) == Kind::Fullscreen,
+                Check(spoof && !keel::app::WinEIsShellDesktop(spoof) && keel::app::ClassifyWinEForeground(spoof) == Kind::Fullscreen,
                       "fullscreen WorkerW class from another process cannot impersonate shell desktop");
                 if (spoof) DestroyWindow(spoof);
                 UnregisterClassW(fake_desktop.lpszClassName, fake_desktop.hInstance);
@@ -71,37 +71,37 @@ void QueueTests() {
             HWND fullscreen = CreateWindowExW(0, L"STATIC", L"private fullscreen routing fixture", WS_POPUP,
                 area.left, area.top, area.right - area.left, area.bottom - area.top,
                 nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-            Check(fullscreen && pulse::app::ClassifyWinEForeground(fullscreen) == Kind::Fullscreen,
+            Check(fullscreen && keel::app::ClassifyWinEForeground(fullscreen) == Kind::Fullscreen,
                   "native borderless HWND records fullscreen geometry");
             if (fullscreen) {
                 SetWindowPos(fullscreen, nullptr, area.left + 20, area.top + 20, 400, 300, SWP_NOZORDER | SWP_NOACTIVATE);
-                Check(pulse::app::ClassifyWinEForeground(fullscreen) == Kind::Windowed,
+                Check(keel::app::ClassifyWinEForeground(fullscreen) == Kind::Windowed,
                       "same native HWND resized records windowed geometry");
                 DestroyWindow(fullscreen);
             }
         }
-        pulse::app::WinEChord chord;
-        Check(chord.Press(true) == pulse::app::WinEChord::Action::Submit &&
-              chord.Press(true) == pulse::app::WinEChord::Action::Pass && !chord.Release(),
+        keel::app::WinEChord chord;
+        Check(chord.Press(true) == keel::app::WinEChord::Action::Submit &&
+              chord.Press(true) == keel::app::WinEChord::Action::Pass && !chord.Release(),
               "rejected submission keeps repeats and release native");
         HWND source = QueueWindow();
         Check(source != nullptr, "create isolated source lifetime fixture");
         if (source) {
             DWORD pid = 0;
             const DWORD tid = GetWindowThreadProcessId(source, &pid);
-            SetPropW(source, L"Pulse.Test.SourceIdentity", reinterpret_cast<HANDLE>(1));
-            RemovePropW(source, L"Pulse.Test.SourceIdentity");
-            Check(!pulse::app::ExplorerSourceDestroyed(source, pid, tid),
+            SetPropW(source, L"Keel.Test.SourceIdentity", reinterpret_cast<HANDLE>(1));
+            RemovePropW(source, L"Keel.Test.SourceIdentity");
+            Check(!keel::app::ExplorerSourceDestroyed(source, pid, tid),
                   "removed source marker never confirms a still-open native window");
-            Check(pulse::app::ExplorerSourceDestroyed(source, pid + 1, tid),
+            Check(keel::app::ExplorerSourceDestroyed(source, pid + 1, tid),
                   "changed source process confirms original HWND lifetime ended");
             DestroyWindow(source);
-            Check(pulse::app::ExplorerSourceDestroyed(source, pid, tid),
+            Check(keel::app::ExplorerSourceDestroyed(source, pid, tid),
                   "actual native HWND destruction confirms handoff");
         }
     }
     {
-        pulse::app::WinEInputState input;
+        keel::app::WinEInputState input;
         input.ObserveModifier(VK_LWIN, true);
         Check(!input.Eligible(0), "lost Win release cannot turn plain E into a captured shortcut");
         input.ObserveModifier(VK_RWIN, true);
@@ -109,22 +109,22 @@ void QueueTests() {
         Check(input.Eligible(2), "other held Win key remains eligible through the current snapshot");
         for (const auto key : {VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LSHIFT, VK_RSHIFT}) {
             input.ObserveModifier(key, true);
-            Check(!input.Eligible(2 | pulse::app::WinEInputState::Modifier(key)), "current additional modifier never becomes plain WinE");
+            Check(!input.Eligible(2 | keel::app::WinEInputState::Modifier(key)), "current additional modifier never becomes plain WinE");
             Check(input.Eligible(2), "lost extra-modifier release cannot permanently disable WinE");
             input.ObserveModifier(key, false);
         }
         input.ObserveModifier(VK_RWIN, false);
         Check(!input.Eligible(0), "released modifiers do not capture ordinary E");
         Check(input.Eligible(1) && !input.Eligible(1 | 4), "snapshot covers keys held before hook startup");
-        Check(input.chord.Press(input.Eligible(1)) == pulse::app::WinEChord::Action::Submit,
+        Check(input.chord.Press(input.Eligible(1)) == keel::app::WinEChord::Action::Submit,
             "valid WinE enters the same submission state machine");
         input.chord.accepted = true;
-        Check(input.chord.Press(input.Eligible(0)) == pulse::app::WinEChord::Action::Swallow && input.chord.Release(),
+        Check(input.chord.Press(input.Eligible(0)) == keel::app::WinEChord::Action::Swallow && input.chord.Release(),
             "accepted E ownership survives modifier release and hook refresh until E release");
     }
     {
-        pulse::app::WinEChord chord;
-        using Action = pulse::app::WinEChord::Action;
+        keel::app::WinEChord chord;
+        using Action = keel::app::WinEChord::Action;
         Check(chord.Press(false) == Action::Pass && chord.Press(true) == Action::Pass && !chord.Release(),
               "ordinary E or modified chord cannot become WinE on key repeat");
         Check(chord.Press(true) == Action::Submit && chord.Press(true) == Action::Pass && !chord.Release(),
@@ -145,7 +145,7 @@ void QueueTests() {
               !keyboard.TrySubmitKeyboardOpen(next, 101, host, queue_wake),
               "keyboard fixed slot admits once and rejects overlap for native fallback");
         auto received = keyboard.TakeQueuedOpenRequest(102, true);
-        Check(received && received->path == L"pulse:win-e" && received->id[0] == static_cast<unsigned char>(500) &&
+        Check(received && received->path == L"keel:win-e" && received->id[0] == static_cast<unsigned char>(500) &&
               received->deadline == 10100, "keyboard request reaches existing route with fresh deadline and unchanged identity");
         if (received) {
             Coordinator::CompleteDelivery(*received, true);
@@ -155,7 +155,7 @@ void QueueTests() {
         auto failed = QueueRequest(502);
         HWND doomed = QueueWindow();
         Check(!keyboard.TrySubmitKeyboardOpen(failed, 103, doomed, queue_wake, DestroyBeforePost) &&
-              failed.path == L"pulse:win-e" && failed.delivery->load() == Coordinator::OpenDeliveryState::Pending,
+              failed.path == L"keel:win-e" && failed.delivery->load() == Coordinator::OpenDeliveryState::Pending,
               "keyboard failed wake leaves no accepted intent and preserves native fallback");
         const auto cancelled = next.delivery;
         Check(keyboard.TrySubmitKeyboardOpen(next, 104, host, queue_wake), "keyboard slot reusable after failed wake");
@@ -172,7 +172,7 @@ void QueueTests() {
         Check(keyboard.TrySubmitKeyboardOpen(intent, 100, host, queue_wake), "keyboard disable race fixture admitted");
         auto queued = Coordinator::OpenDeliveryState::Queued;
         Check(delivery->compare_exchange_strong(queued, Coordinator::OpenDeliveryState::Cancelled) &&
-              !keyboard.TakeQueuedOpenRequest(101, true), "disable cancels queued keyboard intent before it can open Pulse");
+              !keyboard.TakeQueuedOpenRequest(101, true), "disable cancels queued keyboard intent before it can open Keel");
         MSG wake{};
         while (PeekMessageW(&wake, host, queue_wake, queue_wake, PM_REMOVE)) {}
     }
@@ -180,7 +180,7 @@ void QueueTests() {
         C queue; auto one = QueueRequest(1), two = QueueRequest(2);
         Check(queue.SubmitOpenRequest(one, 100, host, queue_wake) == R::Accepted &&
             queue.SubmitOpenRequest(one, 101, host, queue_wake) == R::Duplicate, "atomic enqueue commits once and acknowledges same-ID retry");
-        auto conflict = one; conflict.path = L"pulse:this-pc";
+        auto conflict = one; conflict.path = L"keel:this-pc";
         Check(queue.SubmitOpenRequest(conflict, 101, host, queue_wake) == R::Invalid, "same-ID changed raw path rejected");
         Check(queue.SubmitOpenRequest(two, 102, host, queue_wake) == R::Accepted, "second request queued");
         MSG message{}; unsigned wakes = 0;
@@ -259,8 +259,8 @@ int main(int argc, char** argv) {
         QueueTests();
         return failures ? 1 : 0;
     }
-    using pulse::app::HandoffDiagnostics;
-    using pulse::app::HandoffPhase;
+    using keel::app::HandoffDiagnostics;
+    using keel::app::HandoffPhase;
     static std::atomic<unsigned> diagnostic_calls{0};
     HandoffDiagnostics::sink.store(+[](uint64_t, HandoffPhase, uint64_t, uint64_t, uint64_t) noexcept {
         ++diagnostic_calls;
@@ -277,7 +277,7 @@ int main(int argc, char** argv) {
     HandoffDiagnostics::sink.store(nullptr);
 
     QueueTests();
-    using namespace pulse::app;
+    using namespace keel::app;
     using S = HandoffState;
     using C = SingleInstanceCoordinator;
     C coordinator;
@@ -438,19 +438,19 @@ int main(int argc, char** argv) {
         Check(!lease.Prepared(lease.path, 0, 7, {}, 13) && !observed->ClaimClose(14),
               "late preparation cannot resurrect cancelled handoff");
     }
-    Check(pulse::app::ExplorerArmOnlyRefresh(true, false) && !pulse::app::ExplorerArmOnlyRefresh(true, true) &&
-          !pulse::app::ExplorerArmOnlyRefresh(false, true), "arm-only excludes mixed real dirty events");
-    Check(pulse::app::CanTransferExplorerInitialArm(true, true, false, false, true, true, true, 10, 100),
+    Check(keel::app::ExplorerArmOnlyRefresh(true, false) && !keel::app::ExplorerArmOnlyRefresh(true, true) &&
+          !keel::app::ExplorerArmOnlyRefresh(false, true), "arm-only excludes mixed real dirty events");
+    Check(keel::app::CanTransferExplorerInitialArm(true, true, false, false, true, true, true, 10, 100),
           "initial arm may transfer unlisted pending matching lease");
     for (int blocked = 0; blocked < 8; ++blocked)
-        Check(!pulse::app::CanTransferExplorerInitialArm(blocked != 0, blocked != 1, blocked == 2, blocked == 3,
+        Check(!keel::app::CanTransferExplorerInitialArm(blocked != 0, blocked != 1, blocked == 2, blocked == 3,
                   blocked != 4, blocked != 5, blocked != 6, blocked == 7 ? 100 : 10, 100),
               "real refresh ready listed repeat path generation selection or deadline rejects transfer");
     {
         auto observed = std::make_shared<ExplorerHandoff>(100);
         ExplorerNavigationLease lease;
         lease.handoff = observed; lease.path = L"C:\\source"; lease.generation = 7; lease.names = {L"selected.txt"};
-        if (pulse::app::CanTransferExplorerInitialArm(true, true, false, false, true, true, true, 10, observed->deadline_tick)) {
+        if (keel::app::CanTransferExplorerInitialArm(true, true, false, false, true, true, true, 10, observed->deadline_tick)) {
             lease.generation = 8; lease.initial_arm_transferred = true;
         }
         Check(!lease.RecordListing(lease.path, 7, true, lease.names, 12) &&
@@ -492,17 +492,17 @@ int main(int argc, char** argv) {
     ignored_close.Ready(20); ignored_close.ClaimClose(30);
     Check(!ignored_close.ConfirmClose(false) && ignored_close.FailClose(S::Expired) &&
           ignored_close.state == S::Expired && !ignored_close.ConfirmClose(true),
-          "source still open at deadline fails without committing Pulse");
+          "source still open at deadline fails without committing Keel");
     ExplorerHandoff failed_close(1000);
     failed_close.Ready(20); failed_close.ClaimClose(30);
     Check(failed_close.FailClose() && failed_close.state == S::Cancelled && !failed_close.ClaimClose(40),
           "failed close cannot be retried or reported closed");
     // 设为默认文件管理器: the desktop Recycle Bin verb passes its parsing name.
     std::wstring launch;
-    Check(C::NormalizeLaunchPath(L"::{645FF040-5081-101B-9F08-00AA002F954E}", launch) && launch == L"pulse:recycle",
-          "Recycle Bin verb argument opens Pulse's recycle view");
-    Check(C::NormalizeLaunchPath(L"\"shell:RecycleBinFolder\"", launch) && launch == L"pulse:recycle" &&
-          C::NormalizeLaunchPath(L"shell:::{645ff040-5081-101b-9f08-00aa002f954e}", launch) && launch == L"pulse:recycle",
+    Check(C::NormalizeLaunchPath(L"::{645FF040-5081-101B-9F08-00AA002F954E}", launch) && launch == L"keel:recycle",
+          "Recycle Bin verb argument opens Keel's recycle view");
+    Check(C::NormalizeLaunchPath(L"\"shell:RecycleBinFolder\"", launch) && launch == L"keel:recycle" &&
+          C::NormalizeLaunchPath(L"shell:::{645ff040-5081-101b-9f08-00aa002f954e}", launch) && launch == L"keel:recycle",
           "shell:RecycleBinFolder and lower-case shell parsing names are accepted");
     Check(C::NormalizeLaunchPath(L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", launch) &&
           launch == L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}", "This PC argument is unchanged");

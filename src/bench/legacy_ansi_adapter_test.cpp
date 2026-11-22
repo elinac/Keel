@@ -7,8 +7,8 @@
 #include <cstring>
 
 namespace {
-using namespace pulse::shell_bridge;
-namespace picker = pulse::ipc::picker;
+using namespace keel::shell_bridge;
+namespace picker = keel::ipc::picker;
 int failures = 0, checks = 0;
 thread_local unsigned native_calls = 0, error_queries = 0;
 thread_local DWORD native_error = 0x1234;
@@ -52,7 +52,7 @@ picker::Message Reply(const picker::Message& request, picker::Status status, std
 }
 int main() {
     std::printf("ACP: %u\n", GetACP());
-#ifdef PULSE_TEST_REQUIRE_UTF8_ACP
+#ifdef KEEL_TEST_REQUIRE_UTF8_ACP
     if (GetACP() != CP_UTF8) {
         std::printf("[UNSUPPORTED] UTF-8 process ACP requires Windows 10 1903+ and an active UTF-8 manifest.\nChecks: 0, failures: 0; NOT PASSED\n");
         return 2;

@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-using pulse::app::AppEntry;
+using keel::app::AppEntry;
 
 namespace {
 
@@ -20,13 +20,13 @@ void Check(bool ok, const char* what) {
 }
 
 AppEntry App(const wchar_t* name, const wchar_t* id) {
-    return {name, std::wstring(pulse::app::kAppsFolderPrefix) + id};
+    return {name, std::wstring(keel::app::kAppsFolderPrefix) + id};
 }
 
 std::vector<std::wstring> Names(const std::vector<AppEntry>& apps, std::wstring_view query,
                                 bool pinyin = true, size_t limit = 8) {
     std::vector<std::wstring> out;
-    for (const size_t i : pulse::app::MatchApps(apps, query, pinyin, limit)) out.push_back(apps[i].name);
+    for (const size_t i : keel::app::MatchApps(apps, query, pinyin, limit)) out.push_back(apps[i].name);
     return out;
 }
 
@@ -85,28 +85,28 @@ int wmain(int argc, wchar_t** argv) {
     }
     Check(!Has(Names(apps, L"team"), L"Notepad"), "unrelated names stay out");
 
-    Check(pulse::app::IsAppNoise(App(L"Uninstall Foo", L"C:\\Fake\\unins000.exe")), "uninstaller is noise");
-    Check(pulse::app::IsAppNoise(App(L"卸载 示例", L"C:\\Fake\\u.exe")), "卸载 is noise");
-    Check(pulse::app::IsAppNoise(App(L"Foo Website", L"https://example.invalid/")), "website is noise");
-    Check(pulse::app::IsAppNoise(App(L"Foo Readme", L"C:\\Fake\\readme.txt")), "readme is noise");
-    Check(pulse::app::IsAppNoise(App(L"Foo Help", L"C:\\Fake\\foo.chm")), "help file is noise");
-    Check(!pulse::app::IsAppNoise(App(L"Calculator", L"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App")),
+    Check(keel::app::IsAppNoise(App(L"Uninstall Foo", L"C:\\Fake\\unins000.exe")), "uninstaller is noise");
+    Check(keel::app::IsAppNoise(App(L"卸载 示例", L"C:\\Fake\\u.exe")), "卸载 is noise");
+    Check(keel::app::IsAppNoise(App(L"Foo Website", L"https://example.invalid/")), "website is noise");
+    Check(keel::app::IsAppNoise(App(L"Foo Readme", L"C:\\Fake\\readme.txt")), "readme is noise");
+    Check(keel::app::IsAppNoise(App(L"Foo Help", L"C:\\Fake\\foo.chm")), "help file is noise");
+    Check(!keel::app::IsAppNoise(App(L"Calculator", L"Microsoft.WindowsCalculator_8wekyb3d8bbwe!App")),
           "packaged app id is not noise");
-    Check(!pulse::app::IsAppNoise(App(L"Foo", L"{6D809377-6AF0-444B-8957-A3773F02200E}\\Foo\\foo.exe")),
+    Check(!keel::app::IsAppNoise(App(L"Foo", L"{6D809377-6AF0-444B-8957-A3773F02200E}\\Foo\\foo.exe")),
           "desktop app is not noise");
 
-    Check(pulse::app::IsAppPath(L"shell:AppsFolder\\Fake.Code"), "AppsFolder path recognized");
-    Check(pulse::app::IsAppPath(L"SHELL:appsfolder\\Fake.Code"), "AppsFolder path ignores case");
-    Check(!pulse::app::IsAppPath(L"shell:AppsFolder\\"), "bare AppsFolder is not an app");
-    Check(!pulse::app::IsAppPath(L"C:\\Fake\\shell:AppsFolder"), "file path is not an app");
+    Check(keel::app::IsAppPath(L"shell:AppsFolder\\Fake.Code"), "AppsFolder path recognized");
+    Check(keel::app::IsAppPath(L"SHELL:appsfolder\\Fake.Code"), "AppsFolder path ignores case");
+    Check(!keel::app::IsAppPath(L"shell:AppsFolder\\"), "bare AppsFolder is not an app");
+    Check(!keel::app::IsAppPath(L"C:\\Fake\\shell:AppsFolder"), "file path is not an app");
 
     bool live = false;
     for (int i = 1; i < argc; ++i) live = live || std::wcscmp(argv[i], L"--live") == 0;
     if (live) {
-        const auto loaded = pulse::app::LoadApps();
+        const auto loaded = keel::app::LoadApps();
         bool shaped = !loaded.empty();
         for (const auto& app : loaded)
-            shaped = shaped && pulse::app::IsAppPath(app.path) && !app.name.empty() && !pulse::app::IsAppNoise(app);
+            shaped = shaped && keel::app::IsAppPath(app.path) && !app.name.empty() && !keel::app::IsAppNoise(app);
         std::printf("live: %zu apps\n", loaded.size());
         Check(shaped, "live Start menu list is non-empty, prefixed and without noise");
     }

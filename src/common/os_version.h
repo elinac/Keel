@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <cstdint>
 
-namespace pulse::os {
+namespace keel::os {
 
 // What RtlGetVersion reports: this process's (possibly shimmed) view. 0 when
 // the call is unavailable.
@@ -52,4 +52,4 @@ inline uint32_t TrueWindowsBuild() noexcept {
     return reported > build ? reported : build;
 }
 
-}  // namespace pulse::os
+}  // namespace keel::os

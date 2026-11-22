@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-namespace pulse::app {
+namespace keel::app {
 // Reconciliation can transfer a pending lease once, never an already rendered
 // listing or a user/real-change refresh. The source deadline remains untouched.
 inline bool CanTransferExplorerInitialArm(bool arm_only, bool pending, bool listed, bool transferred,

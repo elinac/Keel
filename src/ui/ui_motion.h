@@ -11,7 +11,7 @@
 #include <cstdint>
 #include <unordered_map>
 
-namespace pulse::ui::motion {
+namespace keel::ui::motion {
 
 // Settings > Accessibility > Visual effects > Animation effects. Queried only
 // when a transition starts, never per frame.
@@ -552,4 +552,4 @@ private:
     bool visible_ = false;
 };
 
-} // namespace pulse::ui::motion
+} // namespace keel::ui::motion

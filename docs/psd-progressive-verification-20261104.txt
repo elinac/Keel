@@ -31,21 +31,21 @@ It does not record the plaintext file path. The embedded-fallback outcome
 does not distinguish every internal composite decoder failure reason.
 
 Verification
-1. pulse_preview_data_boundaries_test --psd-progressive: 7 PASS.
+1. keel_preview_data_boundaries_test --psd-progressive: 7 PASS.
    Generated 11648x8736 PSD/PSB with a 160x120 embedded JPEG. The composite
    is deliberately a different color to detect accidental JPEG upscaling.
    Verified 512x384 composite, embedded-origin flag, corrupt-composite
    fallback, PSB, and fixture cleanup. Log: bench_data/psd-decode-test.log.
    The recorded run occurred alongside compilation (16 ms first pass,
    1688 ms composite); these are not an isolated throughput benchmark.
-2. pulse_thumbnail_cache_unit_test --psd-progressive
+2. keel_thumbnail_cache_unit_test --psd-progressive
    bench_data/preview-data-21188-632036937/progressive.psd: 20 PASS.
    Includes real preview-host cold and legacy-cache paths, first-image
    visibility, actual composite pixels, persistence, failure preservation,
    stale generation, return-to-view scheduling via the production draw
    path, and refinement concurrency/initial-request scheduling.
    Log: bench_data/psd-cache-test.log.
-3. pulse_open_with_icons_test: 28 PASS (badge worker/caching tests).
+3. keel_open_with_icons_test: 28 PASS (badge worker/caching tests).
 
 Build / delivery status
 The preview host, thumbnail-cache test and picker UI DLL built successfully.
@@ -58,7 +58,7 @@ Log: bench_data/psd-final-retry-build.log. The earlier main link also lacked
 RunIsolatedScript before the concurrently updated CMake configuration added
 that implementation. No extension implementation was changed for this task.
 
-Pulse.ExtensionHost.exe is not currently listed in release_payload.ps1 or
+Keel.ExtensionHost.exe is not currently listed in release_payload.ps1 or
 the installer payload list, although the updated main target depends on it.
 No new installer was produced or installed. Reconcile that separate build
 and packaging work before creating a release of the entire working tree.

@@ -4,7 +4,7 @@
 #include <shlwapi.h>
 #include <string>
 
-namespace pulse::ops {
+namespace keel::ops {
 inline constexpr wchar_t kPhotosAppId[] = L"Microsoft.Windows.Photos_8wekyb3d8bbwe!App";
 using PhotosAssociationQuery = HRESULT (WINAPI*)(ASSOCF, ASSOCSTR, LPCWSTR, LPCWSTR, LPWSTR, DWORD*);
 using PhotosShellExecute = BOOL (WINAPI*)(SHELLEXECUTEINFOW*);

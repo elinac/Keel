@@ -4,7 +4,7 @@
 #include <cwchar>
 #include <mutex>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 std::mutex& LogMutex() {
@@ -140,4 +140,4 @@ void PruneActivity(const std::wstring& directory, int log_days, uint64_t now) {
     FindClose(find);
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

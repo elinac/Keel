@@ -6,7 +6,7 @@
 #include <optional>
 #include <string>
 #include <vector>
-namespace pulse::ui {
+namespace keel::ui {
 struct DataAccessibleRow {
     std::string id;
     std::wstring name;

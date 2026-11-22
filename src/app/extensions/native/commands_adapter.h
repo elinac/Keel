@@ -1,11 +1,11 @@
 #pragma once
-#include "../../../../sdk/native/include/pulse/commands.h"
+#include "../../../../sdk/native/include/keel/commands.h"
 #include <windows.h>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 struct CommandInfo {
     int token = 0;
     std::string identity, title;
@@ -14,9 +14,9 @@ struct CommandInfo {
 };
 class CommandsAdapter {
 public:
-    CommandsAdapter(HWND owner, std::string package, PulseContextV1 context, std::function<bool()> live);
+    CommandsAdapter(HWND owner, std::string package, KeelContextV1 context, std::function<bool()> live);
     ~CommandsAdapter();
-    PulseStatus Query(uint32_t version, void* out, uint32_t size) const noexcept;
+    KeelStatus Query(uint32_t version, void* out, uint32_t size) const noexcept;
     void Close() noexcept;
     bool CallbackActive() const noexcept;
     static std::vector<CommandInfo> Entries(HWND owner);

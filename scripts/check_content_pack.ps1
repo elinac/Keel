@@ -1,5 +1,5 @@
 # Checks an enhancement pack's assets in -PackDir against their
-# <key>-pack-assets.json (written with the catalog by pulse_pack_catalog):
+# <key>-pack-assets.json (written with the catalog by keel_pack_catalog):
 # this version, exactly the pack executables, every LZMS asset with the pinned
 # size and SHA-256. With -BuildDir, the executables there must be the very
 # files the catalog pins - signing after the catalog was generated fails here.
@@ -17,7 +17,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 . "$PSScriptRoot/release_payload.ps1"
 $version = (Get-Content -LiteralPath (Join-Path $repo 'version.txt') -TotalCount 1).Trim()
 $label = if ($Key -eq 'ai') { 'AI pack' } else { 'Content pack' }
-$executables = if ($Key -eq 'ai') { $PulseAiPackExecutables } else { $PulseContentPackExecutables }
+$executables = if ($Key -eq 'ai') { $KeelAiPackExecutables } else { $KeelContentPackExecutables }
 $manifestPath = Join-Path $PackDir "$Key-pack-assets.json"
 if (-not (Test-Path -LiteralPath $manifestPath)) { throw "Missing $label manifest: $manifestPath" }
 $pack = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -44,7 +44,7 @@ foreach ($file in $pack.files) {
         $binary = Join-Path $BuildDir $file.name
         if (-not (Test-Path -LiteralPath $binary)) { throw "Missing $label binary: $binary" }
         if ((Get-Item -LiteralPath $binary).Length -ne [int64]$file.size -or (Get-Sha256 $binary) -ne $file.sha256) {
-            throw "$($file.name) changed after its catalog was generated; rebuild the pulse target"
+            throw "$($file.name) changed after its catalog was generated; rebuild the keel target"
         }
     }
 }

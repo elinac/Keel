@@ -1,5 +1,5 @@
-// ai_pack_test - the AI enhancement pack: the Pulse.AI.exe shell, its asset
-// and catalog from pulse_pack_catalog (--key ai), installed by InstallPack
+// ai_pack_test - the AI enhancement pack: the Keel.AI.exe shell, its asset
+// and catalog from keel_pack_catalog (--key ai), installed by InstallPack
 // from a fake server and verified like the content pack, then the app-side
 // API (bundled host, no catalog, removal) with LOCALAPPDATA redirected to a
 // scratch directory so the real packs folder is never touched.
@@ -13,8 +13,8 @@
 #include <string>
 #include <vector>
 
-using namespace pulse;
-using namespace pulse::app;
+using namespace keel;
+using namespace keel::app;
 
 namespace {
 int g_failed = 0, g_passed = 0;
@@ -66,7 +66,7 @@ DWORD Run(std::wstring command) {
     return code;
 }
 
-// Copied away from the build directory (no Pulse.AI.exe beside it) and run
+// Copied away from the build directory (no Keel.AI.exe beside it) and run
 // with --unbundled: this test build carries no catalog, so the app sees the
 // pack as unavailable and finds no host.
 int RunUnbundled() {
@@ -81,26 +81,26 @@ int wmain(int argc, wchar_t** argv) {
 
     wchar_t tmp[MAX_PATH];
     GetTempPathW(MAX_PATH, tmp);
-    const std::wstring root = std::wstring(tmp) + L"pulse_ai_pack_test_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring root = std::wstring(tmp) + L"keel_ai_pack_test_" + std::to_wstring(GetCurrentProcessId());
     RemovePackTree(root);
     const std::wstring src = root + L"\\src", out = root + L"\\out", local = root + L"\\local";
-    const std::wstring packs_root = local + L"\\Pulse\\packs";
+    const std::wstring packs_root = local + L"\\Keel\\packs";
     packs::CreateDirectoryChain(src);
     packs::CreateDirectoryChain(packs_root);
     // Everything below that reads PacksRoot() lands in the scratch directory.
     SetEnvironmentVariableW(L"LOCALAPPDATA", local.c_str());
     Check(packs::PacksRoot() == packs_root, "LOCALAPPDATA redirect isolates the packs root");
 
-    // --- the Pulse.AI.exe shell built beside this test.
-    const std::wstring host = ModuleDirectory() + L"\\Pulse.AI.exe";
-    Check(Run(L"\"" + host + L"\" --version") == 0, "Pulse.AI.exe --version exits 0");
-    Check(Run(L"\"" + host + L"\" --mcp") == ERROR_INVALID_PARAMETER, "Pulse.AI.exe --mcp needs --server");
-    Check(Run(L"\"" + host + L"\" --agent") == ERROR_CALL_NOT_IMPLEMENTED, "Pulse.AI.exe --agent: not implemented yet");
-    Check(Run(L"\"" + host + L"\"") == ERROR_INVALID_PARAMETER, "Pulse.AI.exe without a mode is refused");
+    // --- the Keel.AI.exe shell built beside this test.
+    const std::wstring host = ModuleDirectory() + L"\\Keel.AI.exe";
+    Check(Run(L"\"" + host + L"\" --version") == 0, "Keel.AI.exe --version exits 0");
+    Check(Run(L"\"" + host + L"\" --mcp") == ERROR_INVALID_PARAMETER, "Keel.AI.exe --mcp needs --server");
+    Check(Run(L"\"" + host + L"\" --agent") == ERROR_CALL_NOT_IMPLEMENTED, "Keel.AI.exe --agent: not implemented yet");
+    Check(Run(L"\"" + host + L"\"") == ERROR_INVALID_PARAMETER, "Keel.AI.exe without a mode is refused");
 
     // --- in the build directory the sibling host counts as bundled.
     Check(QueryAiPackState() == AiPackState::Bundled && AiPackReady(QueryAiPackState()),
-          "sibling Pulse.AI.exe: Bundled");
+          "sibling Keel.AI.exe: Bundled");
     Check(_wcsicmp(LocateAiHost().c_str(), host.c_str()) == 0, "bundled host is located beside the app");
     Check(AiPackRelease().file_count == 0 && !wcscmp(AiPackRelease().key, L"ai"), "test build: key ai, no catalog");
 
@@ -110,21 +110,21 @@ int wmain(int argc, wchar_t** argv) {
     Check(CopyFileW(ModulePath().c_str(), copy.c_str(), FALSE) && Run(L"\"" + copy + L"\" --unbundled") == 0,
           "no sibling host and no catalog: Unavailable, nothing located");
 
-    // --- pulse_pack_catalog on a stand-in host: asset, catalog, manifest.
+    // --- keel_pack_catalog on a stand-in host: asset, catalog, manifest.
     std::vector<uint8_t> plain((900u << 10) + 7);
     uint32_t x = 4242;
     for (size_t i = 0; i < plain.size(); ++i) {
         x = x * 1664525u + 1013904223u;
         plain[i] = (i / 4096) % 2 ? static_cast<uint8_t>(x >> 24) : static_cast<uint8_t>(i / 4096);
     }
-    WriteAll(src + L"\\Pulse.AI.exe", plain);
+    WriteAll(src + L"\\Keel.AI.exe", plain);
     const std::wstring base_url = L"https://packs.example.invalid/v9.8.7/";
     const std::wstring header = out + L"\\ai_pack_catalog.h";
-    Check(Run(L"\"" + ModuleDirectory() + L"\\pulse_pack_catalog.exe\" --key ai --symbol Ai --version 9.8.7 "
+    Check(Run(L"\"" + ModuleDirectory() + L"\\keel_pack_catalog.exe\" --key ai --symbol Ai --version 9.8.7 "
               L"--channel windows --base-url " + base_url + L" --out-dir \"" + out + L"\" --header \"" + header +
-              L"\" \"" + src + L"\\Pulse.AI.exe\"") == 0,
-          "pulse_pack_catalog packs Pulse.AI.exe");
-    const std::wstring asset = L"ai-windows-Pulse.AI.exe.lzms";
+              L"\" \"" + src + L"\\Keel.AI.exe\"") == 0,
+          "keel_pack_catalog packs Keel.AI.exe");
+    const std::wstring asset = L"ai-windows-Keel.AI.exe.lzms";
     const auto packed = ReadAll(out + L"\\" + asset);
     std::string catalog, manifest;
     {
@@ -132,11 +132,11 @@ int wmain(int argc, wchar_t** argv) {
         catalog.assign(h.begin(), h.end());
         manifest.assign(m.begin(), m.end());
     }
-    Check(!packed.empty() && packed.size() < plain.size(), "LZMS asset ai-windows-Pulse.AI.exe.lzms is smaller");
+    Check(!packed.empty() && packed.size() < plain.size(), "LZMS asset ai-windows-Keel.AI.exe.lzms is smaller");
     Check(catalog.find("kAiPackRelease{L\"ai\", L\"9.8.7\"") != std::string::npos &&
           catalog.find("kAiPackFiles[]") != std::string::npos, "catalog defines kAiPackRelease for key ai");
     Check(manifest.find("\"key\": \"ai\"") != std::string::npos &&
-          manifest.find("\"asset\": \"ai-windows-Pulse.AI.exe.lzms\"") != std::string::npos,
+          manifest.find("\"asset\": \"ai-windows-Keel.AI.exe.lzms\"") != std::string::npos,
           "manifest ai-pack-assets.json lists the asset");
 
     // Pin the stand-in like the generated catalog does (hashes read back from it).
@@ -147,12 +147,12 @@ int wmain(int argc, wchar_t** argv) {
         const size_t close = open == std::string::npos ? open : catalog.find('"', open + 2);
         return close == std::string::npos ? std::string{} : catalog.substr(open + 2, close - open - 2);
     };
-    const size_t row = catalog.find("{L\"Pulse.AI.exe\"");
+    const size_t row = catalog.find("{L\"Keel.AI.exe\"");
     const std::string sha = quoted_after("ull, ", row);
     const std::string packed_sha = quoted_after("ull, ", catalog.find("ull, ", row) + 5);
     const std::wstring sha_w(sha.begin(), sha.end()), packed_sha_w(packed_sha.begin(), packed_sha.end());
     Check(sha.size() == 64 && packed_sha.size() == 64, "catalog row carries both SHA-256 values");
-    const PackFile file{L"Pulse.AI.exe", plain.size(), sha_w.c_str(), packed.size(), packed_sha_w.c_str(),
+    const PackFile file{L"Keel.AI.exe", plain.size(), sha_w.c_str(), packed.size(), packed_sha_w.c_str(),
                         asset.c_str()};
     const PackRelease release{L"ai", L"9.8.7", base_url.c_str(), &file, 1};
     Check(ContentPackDownloadBytes(release) == packed.size(), "download size is the asset");
@@ -178,7 +178,7 @@ int wmain(int argc, wchar_t** argv) {
           "installed pack verifies as Ready under packs\\ai\\9.8.7 and is held");
 
     // --- removal: refused while the file is held (as while it runs), then complete.
-    Check(!RemoveAiPack(error) && error == ERROR_SHARING_VIOLATION, "removal fails while Pulse.AI.exe is held");
+    Check(!RemoveAiPack(error) && error == ERROR_SHARING_VIOLATION, "removal fails while Keel.AI.exe is held");
     for (HANDLE h : held) CloseHandle(h);
     held.clear();
     // The failed attempt may have taken installed.json already; reinstall for a clean start.

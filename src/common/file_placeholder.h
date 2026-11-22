@@ -5,7 +5,7 @@
 
 #include <windows.h>
 
-namespace pulse::files {
+namespace keel::files {
 
 constexpr DWORD kAttributeRecallOnOpen = 0x00040000;   // FILE_ATTRIBUTE_RECALL_ON_OPEN
 constexpr DWORD kAttributePinned = 0x00080000;         // FILE_ATTRIBUTE_PINNED
@@ -27,4 +27,4 @@ inline bool IsUnpinnedPlaceholder(DWORD attrs) noexcept {
     return (attrs & (kAttributeRecallOnOpen | kAttributeRecallOnData)) != 0 && (attrs & kAttributePinned) == 0;
 }
 
-} // namespace pulse::files
+} // namespace keel::files

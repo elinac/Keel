@@ -2,8 +2,8 @@
 #include <iostream>
 #include <algorithm>
 
-using namespace pulse::ipc::picker;
-namespace native = pulse::ipc::picker::legacy;
+using namespace keel::ipc::picker;
+namespace native = keel::ipc::picker::legacy;
 namespace {
 int checks = 0, failures = 0;
 void Check(bool ok, const char* name) {

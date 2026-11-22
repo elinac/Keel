@@ -4,7 +4,7 @@
 #include "app_internal.h"
 #include "content_results_ui.h"
 
-namespace pulse {
+namespace keel {
 namespace {
 bool OwnsPane(const app::LayoutTab& tab, const app::Pane* pane) {
     for (const auto& owned : tab.panes)
@@ -165,4 +165,4 @@ bool ReturnTabAsPane(AppState& src, size_t index, AppState& dst, const app::Layo
     InvalidateRect(dst.hwnd, nullptr, FALSE);
     return true;
 }
-}  // namespace pulse
+}  // namespace keel

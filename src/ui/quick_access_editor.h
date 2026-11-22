@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class Compositor;
 
@@ -69,4 +69,4 @@ public:
                                   const std::vector<QuickAccessEditorRow>& rows);
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

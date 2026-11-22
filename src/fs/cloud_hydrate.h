@@ -5,7 +5,7 @@
 #include <functional>
 #include <string>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 enum class HydrateResult : uint8_t { Done, Cancelled, Failed };
 
@@ -19,4 +19,4 @@ HydrateResult HydrateByReading(const std::wstring& path, const std::atomic<bool>
                                const std::function<void(uint64_t)>& progress,
                                DWORD* error = nullptr);
 
-} // namespace pulse::fs
+} // namespace keel::fs

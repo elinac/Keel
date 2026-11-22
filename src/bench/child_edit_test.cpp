@@ -16,19 +16,19 @@ void Check(bool ok, const char* message) {
     if (!ok) ++failures;
 }
 LRESULT CALLBACK EditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR data) {
-    auto& compositor = *reinterpret_cast<pulse::ui::Compositor*>(data);
+    auto& compositor = *reinterpret_cast<keel::ui::Compositor*>(data);
     auto* format = force_present_failure ? nullptr : compositor.TextFormat();
     const auto foreground = D2D1::ColorF(1, 1, 1);
     DWORD flags = 0;
     const bool redirected = GetLayeredWindowAttributes(hwnd, nullptr, nullptr, &flags) && (flags & LWA_ALPHA);
     const auto background = D2D1::ColorF(0, redirected ? 1.0f : 0.0f);
     LRESULT result = 0;
-    if (pulse::ui::HandleChildEditMessage(compositor, format, foreground,
+    if (keel::ui::HandleChildEditMessage(compositor, format, foreground,
         background, reinterpret_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)), hwnd, msg, wp, lp, result)) return result;
-    return pulse::ui::DefPresentedChildEditProc(compositor, format, foreground,
+    return keel::ui::DefPresentedChildEditProc(compositor, format, foreground,
         background, hwnd, msg, wp, lp);
 }
-bool HasRenderedText(pulse::ui::Compositor& compositor, HWND edit) {
+bool HasRenderedText(keel::ui::Compositor& compositor, HWND edit) {
     RECT rect{};
     GetClientRect(edit, &rect);
     BITMAPINFO info{};
@@ -69,12 +69,12 @@ bool HasRenderedText(pulse::ui::Compositor& compositor, HWND edit) {
     return painted && ink > 20;
 }
 
-void CheckEditLayoutCache(HWND parent, pulse::ui::Compositor& compositor) {
+void CheckEditLayoutCache(HWND parent, keel::ui::Compositor& compositor) {
     // Init creates graphics resources; production callers initialize formats
     // separately before presenting editors, as the other fixtures do below.
     compositor.RecreateTextFormats(1.0f);
     Check(compositor.TextFormat() != nullptr, "initialize cache fixture text format");
-    HWND edit = pulse::ui::CreateChildEdit(parent, L"cache 中文");
+    HWND edit = keel::ui::CreateChildEdit(parent, L"cache 中文");
     Check(edit != nullptr, "create isolated edit layout cache fixture");
     if (!edit) return;
     SetWindowPos(edit, nullptr, 20, 30, 320, 30, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
@@ -94,7 +94,7 @@ void CheckEditLayoutCache(HWND parent, pulse::ui::Compositor& compositor) {
     Check(HasRenderedText(compositor, edit) && compositor.GetLumaTextStats()->edit_layout_builds > builds,
         "height change rebuilds editor layout");
     builds = compositor.GetLumaTextStats()->edit_layout_builds;
-    pulse::ui::typography::InvalidateCaches();
+    keel::ui::typography::InvalidateCaches();
     Check(HasRenderedText(compositor, edit) && compositor.GetLumaTextStats()->edit_layout_builds > builds,
         "font generation change rebuilds editor layout with the same format pointer");
     builds = compositor.GetLumaTextStats()->edit_layout_builds;
@@ -128,7 +128,7 @@ void CheckEditLayoutCache(HWND parent, pulse::ui::Compositor& compositor) {
     DestroyWindow(edit);
     ShowWindow(parent, SW_HIDE);
 }
-void CheckSelectionSync(pulse::ui::Compositor& compositor, HWND edit) {
+void CheckSelectionSync(keel::ui::Compositor& compositor, HWND edit) {
     const std::wstring text = L"0123456789abcdef";
     auto set_text = [&](const std::wstring& value) {
         SendMessageW(edit, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(value.c_str()));
@@ -187,10 +187,10 @@ void CheckSelectionSync(pulse::ui::Compositor& compositor, HWND edit) {
     SendMessageW(edit, WM_KEYDOWN, VK_RIGHT, 0);
     click(9, true);
     Check(selection() == std::pair<DWORD, DWORD>{5, 9}, "native arrow updates the subsequent mouse anchor");
-    HWND other = pulse::ui::CreateChildEdit(GetParent(edit), L"other field");
+    HWND other = keel::ui::CreateChildEdit(GetParent(edit), L"other field");
     SetWindowSubclass(other, EditProc, 1, reinterpret_cast<DWORD_PTR>(&compositor));
     SetWindowPos(other, nullptr, 20, 90, 180, 30, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-    pulse::ui::PresentChildEdit(compositor, compositor.TextFormat(),
+    keel::ui::PresentChildEdit(compositor, compositor.TextFormat(),
         D2D1::ColorF(1, 1, 1), D2D1::ColorF(0, 0, 0), other);
     SendMessageW(edit, EM_SETSEL, 8, 3);
     SendMessageW(other, EM_SETSEL, 7, 7);
@@ -217,17 +217,17 @@ int wmain(int argc, wchar_t** argv) {
         HWND host = CreateWindowW(L"STATIC", L"", WS_POPUP, -30000, -30000,
             400, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         for (const bool init_failure : {false, true}) {
-            SetEnvironmentVariableW(L"PULSE_TEST_LUMATEXT_INIT_FAILURE", init_failure ? L"1" : nullptr);
-            pulse::ui::Compositor compositor;
+            SetEnvironmentVariableW(L"KEEL_TEST_LUMATEXT_INIT_FAILURE", init_failure ? L"1" : nullptr);
+            keel::ui::Compositor compositor;
             Check(host && compositor.Init(host), "first-frame host initializes");
             Check(compositor.CustomEditEnabled() == !init_failure,
                 "fault injection selects the intended editor backend");
-            HWND edit = pulse::ui::CreateRedirectedChildEdit(host);
+            HWND edit = keel::ui::CreateRedirectedChildEdit(host);
             Check(edit != nullptr, "first-frame editor initializes");
             SetWindowPos(edit, nullptr, 0, 0, 300, 30, SWP_NOZORDER | SWP_NOACTIVATE);
             SetLayeredWindowAttributes(edit, 0, 0, LWA_ALPHA);
-            if (init_failure) pulse::ui::SynchronizeChildEditBackend(compositor, edit);
-            else Check(!pulse::ui::PresentChildEdit(compositor, nullptr,
+            if (init_failure) keel::ui::SynchronizeChildEditBackend(compositor, edit);
+            else Check(!keel::ui::PresentChildEdit(compositor, nullptr,
                 D2D1::ColorF(0, 0, 0), D2D1::ColorF(1, 1, 1), edit), "null format forces presentation fallback");
             BYTE alpha = 255; DWORD flags = 0;
             Check(GetLayeredWindowAttributes(edit, nullptr, &alpha, &flags) && alpha == 0,
@@ -237,28 +237,28 @@ int wmain(int argc, wchar_t** argv) {
                 "host can reveal the prepared native editor");
             DestroyWindow(edit);
         }
-        SetEnvironmentVariableW(L"PULSE_TEST_LUMATEXT_INIT_FAILURE", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_LUMATEXT_INIT_FAILURE", nullptr);
         DestroyWindow(host); CoUninitialize(); return failures ? 1 : 0;
     }
     const HWND foreground = GetForegroundWindow();
     HWND parent = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE, L"STATIC", L"",
         WS_POPUP, -30000, -30000, 700, 300, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     {
-        SetEnvironmentVariableW(L"PULSE_TEST_LUMATEXT_INIT_FAILURE", L"1");
-        pulse::ui::Compositor compositor;
+        SetEnvironmentVariableW(L"KEEL_TEST_LUMATEXT_INIT_FAILURE", L"1");
+        keel::ui::Compositor compositor;
         Check(parent && compositor.Init(parent), "composition survives a late text engine initialization failure");
         Check(!compositor.LumaTextEnabled(), "partially initialized text engine does not suppress native editing");
-        SetEnvironmentVariableW(L"PULSE_TEST_LUMATEXT_INIT_FAILURE", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_LUMATEXT_INIT_FAILURE", nullptr);
     }
     {
-        pulse::ui::Compositor compositor;
+        keel::ui::Compositor compositor;
         Check(parent && compositor.Init(parent), "create composition host for native child editors");
         Check(compositor.LumaTextEnabled(), "LumaText remains enabled");
         CheckEditLayoutCache(parent, compositor);
         for (const auto [redirected, scale] : {std::pair{false, 1.0f}, std::pair{false, 1.5f},
                 std::pair{true, 1.0f}, std::pair{true, 1.5f}}) {
             compositor.RecreateTextFormats(scale);
-            HWND edit = pulse::ui::CreateChildEdit(parent, L"show 中文");
+            HWND edit = keel::ui::CreateChildEdit(parent, L"show 中文");
             Check(edit && IsChild(parent, edit) && GetAncestor(edit, GA_ROOT) == parent &&
                 !(GetWindowLongPtrW(edit, GWL_STYLE) & WS_POPUP), "editor is a real child, not an owned top-level popup");
             if (!edit) continue;
@@ -296,12 +296,12 @@ int wmain(int argc, wchar_t** argv) {
             SendMessageW(edit, WM_UNDO, 0, 0);
             GetWindowTextW(edit, text, ARRAYSIZE(text));
             Check(std::wstring(text) == L"show 中文", "native undo remains functional");
-            for (const auto mode : {pulse::ui::typography::TextRenderMode::Auto,
-                    pulse::ui::typography::TextRenderMode::Sharp,
-                    pulse::ui::typography::TextRenderMode::Smooth,
-                    pulse::ui::typography::TextRenderMode::Auto}) {
-                pulse::ui::typography::SetTextRenderMode(mode);
-                const bool luma_ui = mode == pulse::ui::typography::TextRenderMode::Auto;
+            for (const auto mode : {keel::ui::typography::TextRenderMode::Auto,
+                    keel::ui::typography::TextRenderMode::Sharp,
+                    keel::ui::typography::TextRenderMode::Smooth,
+                    keel::ui::typography::TextRenderMode::Auto}) {
+                keel::ui::typography::SetTextRenderMode(mode);
+                const bool luma_ui = mode == keel::ui::typography::TextRenderMode::Auto;
                 Check(compositor.LumaTextAvailable() && compositor.LumaTextEnabled() == luma_ui &&
                     compositor.CustomEditEnabled(), "inputs retain DirectWrite presentation across all UI modes");
                 DWORD flags = 0;
@@ -312,7 +312,7 @@ int wmain(int argc, wchar_t** argv) {
                     compositor.GetLumaTextStats()->edit_directwrite_draws > before_draws,
                     "every text mode draws actual DirectWrite input glyph pixels");
                 Check(compositor.GetLumaTextStats()->edit_rendering_mode ==
-                    (mode == pulse::ui::typography::TextRenderMode::Sharp ? DWRITE_RENDERING_MODE_GDI_CLASSIC
+                    (mode == keel::ui::typography::TextRenderMode::Sharp ? DWRITE_RENDERING_MODE_GDI_CLASSIC
                                                                        : DWRITE_RENDERING_MODE_NATURAL_SYMMETRIC),
                     "input uses the list's rendering parameters for the selected mode");
                 IDWriteTextLayout* layout = nullptr;
@@ -340,20 +340,20 @@ int wmain(int argc, wchar_t** argv) {
                 SendMessageW(edit, WM_UNDO, 0, 0);
                 GetWindowTextW(edit, text, ARRAYSIZE(text));
                 Check(std::wstring(text) == L"show 中文", "selection and undo survive backend migration");
-                HWND fresh = pulse::ui::CreateChildEdit(parent, L"new 中文");
+                HWND fresh = keel::ui::CreateChildEdit(parent, L"new 中文");
                 SetWindowSubclass(fresh, EditProc, 1, reinterpret_cast<DWORD_PTR>(&compositor));
                 SetWindowPos(fresh, nullptr, 20, 80, 320, 30, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-                pulse::ui::PresentChildEdit(compositor, compositor.TextFormat(), D2D1::ColorF(1, 1, 1),
+                keel::ui::PresentChildEdit(compositor, compositor.TextFormat(), D2D1::ColorF(1, 1, 1),
                     D2D1::ColorF(0, 0, 0), fresh);
                 flags = 0;
                 const bool fresh_native = GetLayeredWindowAttributes(fresh, nullptr, nullptr, &flags) && (flags & LWA_ALPHA);
-                Check(fresh_native && !GetPropW(fresh, L"Pulse.NativeEditFallback"),
+                Check(fresh_native && !GetPropW(fresh, L"Keel.NativeEditFallback"),
                     "new editor keeps redirected DirectWrite presentation in every mode");
                 force_present_failure = true;
                 SendMessageW(fresh, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(L"fail 中文"));
                 force_present_failure = false;
-                Check(GetPropW(fresh, L"Pulse.NativeEditFallback") &&
-                    !pulse::ui::PresentChildEdit(compositor, compositor.TextFormat(), D2D1::ColorF(1, 1, 1),
+                Check(GetPropW(fresh, L"Keel.NativeEditFallback") &&
+                    !keel::ui::PresentChildEdit(compositor, compositor.TextFormat(), D2D1::ColorF(1, 1, 1),
                         D2D1::ColorF(0, 0, 0), fresh), "each text mode retains sticky native fallback after presentation failure");
                 SendMessageW(fresh, EM_SETSEL, 0, 4);
                 SendMessageW(fresh, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(L"safe"));
@@ -374,23 +374,23 @@ int wmain(int argc, wchar_t** argv) {
             SendMessageW(edit, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(L"fallback"));
             force_present_failure = false;
             LRESULT handled = 0;
-            Check(!pulse::ui::HandleChildEditMessage(compositor, compositor.TextFormat(),
+            Check(!keel::ui::HandleChildEditMessage(compositor, compositor.TextFormat(),
                 D2D1::ColorF(1, 1, 1), D2D1::ColorF(0, 0, 0), nullptr,
                 edit, WM_PAINT, 0, 0, handled), "presentation failure restores native paint handling");
             SendMessageW(edit, EM_SETSEL, 0, -1);
             SendMessageW(edit, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(L"native 中文"));
             GetWindowTextW(edit, text, ARRAYSIZE(text));
             Check(std::wstring(text) == L"native 中文", "editing remains functional after presentation failure");
-            pulse::ui::typography::SetTextRenderMode(pulse::ui::typography::TextRenderMode::Sharp);
-            pulse::ui::typography::SetTextRenderMode(pulse::ui::typography::TextRenderMode::Auto);
-            Check(!pulse::ui::PresentChildEdit(compositor, compositor.TextFormat(), D2D1::ColorF(1, 1, 1),
+            keel::ui::typography::SetTextRenderMode(keel::ui::typography::TextRenderMode::Sharp);
+            keel::ui::typography::SetTextRenderMode(keel::ui::typography::TextRenderMode::Auto);
+            Check(!keel::ui::PresentChildEdit(compositor, compositor.TextFormat(), D2D1::ColorF(1, 1, 1),
                 D2D1::ColorF(0, 0, 0), edit), "backend changes preserve a presentation-failure fallback");
             ShowWindow(parent, SW_HIDE);
             Check(!IsWindowVisible(edit), "parent hide automatically hides the editor");
             DestroyWindow(edit);
         }
         {
-            HWND plain = pulse::ui::CreatePulsePaintedChildEdit(parent, L"filter 中文", 0, true);
+            HWND plain = keel::ui::CreateKeelPaintedChildEdit(parent, L"filter 中文", 0, true);
             Check(plain && !(GetWindowLongPtrW(plain, GWL_EXSTYLE) & WS_EX_LAYERED),
                 "filter input has no independent layered surface");
             if (plain) {
@@ -398,7 +398,7 @@ int wmain(int argc, wchar_t** argv) {
                 SetWindowPos(plain, nullptr, 20, 30, 320, 30, SWP_NOZORDER | SWP_NOACTIVATE);
                 SendMessageW(plain, EM_SETSEL, 2, 5);
                 compositor.Dc()->BeginDraw();
-                const bool drawn = pulse::ui::DrawPulsePaintedChildEdit(compositor, nullptr,
+                const bool drawn = keel::ui::DrawKeelPaintedChildEdit(compositor, nullptr,
                     D2D1::ColorF(1, 1, 1), D2D1::ColorF(0, 0, 0), plain, D2D1::RectF(20, 30, 340, 60));
                 const HRESULT hr = compositor.Dc()->EndDraw();
                 Check(drawn && SUCCEEDED(hr), "filter raster fallback draws into parent frame");
@@ -412,24 +412,24 @@ int wmain(int argc, wchar_t** argv) {
         for (const bool fail : {false, true}) {
             // A dialog field's first bitmap right after it is shown (#41): a
             // failed present must leave a visible, clickable native editor.
-            HWND fresh = pulse::ui::CreateChildEdit(parent, L"typed 中文");
+            HWND fresh = keel::ui::CreateChildEdit(parent, L"typed 中文");
             if (!fresh) continue;
             SetWindowSubclass(fresh, EditProc, 1, reinterpret_cast<DWORD_PTR>(&compositor));
             SetWindowPos(fresh, nullptr, 20, 30, 320, 30, SWP_NOZORDER | SWP_NOACTIVATE | SWP_SHOWWINDOW);
             ShowWindow(parent, SW_SHOWNOACTIVATE);
-            const bool shown = pulse::ui::PresentChildEdit(compositor, fail ? nullptr : compositor.TextFormat(),
+            const bool shown = keel::ui::PresentChildEdit(compositor, fail ? nullptr : compositor.TextFormat(),
                 D2D1::ColorF(1, 1, 1), D2D1::ColorF(0, 0, 0), fresh);
             BYTE alpha = 0;
             DWORD flags = 0;
             const bool opaque_native = GetLayeredWindowAttributes(fresh, nullptr, &alpha, &flags) &&
                 (flags & LWA_ALPHA) && alpha == 255;
             LRESULT handled = 0;
-            const bool native_paint = !pulse::ui::HandleChildEditMessage(compositor, compositor.TextFormat(),
+            const bool native_paint = !keel::ui::HandleChildEditMessage(compositor, compositor.TextFormat(),
                 D2D1::ColorF(1, 1, 1), D2D1::ColorF(0, 0, 0), nullptr, fresh, WM_PAINT, 0, 0, handled);
             if (fail) {
                 Check(!shown && opaque_native, "failed initial present leaves an opaque native editor");
                 Check(native_paint, "failed initial present hands painting to the native editor");
-                Check(!pulse::ui::PresentChildEdit(compositor, compositor.TextFormat(),
+                Check(!keel::ui::PresentChildEdit(compositor, compositor.TextFormat(),
                     D2D1::ColorF(1, 1, 1), D2D1::ColorF(0, 0, 0), fresh),
                     "later presents keep the native fallback instead of painting over it");
             } else {
@@ -438,7 +438,7 @@ int wmain(int argc, wchar_t** argv) {
             ShowWindow(parent, SW_HIDE);
             DestroyWindow(fresh);
         }
-        HWND edit = pulse::ui::CreateChildEdit(parent);
+        HWND edit = keel::ui::CreateChildEdit(parent);
         DestroyWindow(parent);
         Check(!IsWindow(edit), "destroying parent automatically destroys its editor");
     }

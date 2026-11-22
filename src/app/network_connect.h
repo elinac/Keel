@@ -4,7 +4,7 @@
 #include <windows.h>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct NetworkConnectResult {
     std::wstring share;  // "\\server\share"
@@ -32,4 +32,4 @@ std::wstring NetworkConnectErrorText(DWORD error);
 // Whether the error means the server could not be reached at all.
 bool NetworkConnectUnreachable(DWORD error);
 
-} // namespace pulse::app
+} // namespace keel::app

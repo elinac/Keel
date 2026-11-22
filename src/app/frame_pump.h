@@ -13,7 +13,7 @@
 #include <cstdint>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 
 class FramePump {
 public:
@@ -67,4 +67,4 @@ private:
     std::atomic<uint32_t> min_frame_us_{0};
 };
 
-} // namespace pulse::app
+} // namespace keel::app

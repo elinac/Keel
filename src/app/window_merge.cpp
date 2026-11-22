@@ -16,7 +16,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 int IndexOf(const app::WindowTabs& tabs, const app::LayoutTab* tab) {
     for (size_t i = 0; i < tabs.items.size(); ++i)
@@ -199,7 +199,7 @@ HWND UndoOne(AppState& dst, const WindowMergeUndo& undo) {
         init.path = view->current_path;
     init.adopt_from = &dst;
     init.adopt_index = static_cast<size_t>(first);
-    const HWND hwnd = OpenPulseWindow(dst, init);
+    const HWND hwnd = OpenKeelWindow(dst, init);
     if (!hwnd) return nullptr;
     AppState& back = app::FindWindowSharingCore(dst, [hwnd](const AppState& w) { return w.hwnd == hwnd; });
     if (back.hwnd != hwnd) return nullptr;
@@ -245,4 +245,4 @@ void UndoWindowMerge(AppState& dst) {
         if (const HWND hwnd = UndoOne(dst, *it)) front = hwnd;
     if (front) SetForegroundWindow(front);
 }
-}  // namespace pulse
+}  // namespace keel

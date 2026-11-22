@@ -19,7 +19,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct RawListingBatch {
     std::mutex mutex;
@@ -64,7 +64,7 @@ struct WorkResult {
     bool cancelled = false;
     bool error = false;
     bool bitlocker_locked = false; // error: the drive is a locked BitLocker volume
-    uint8_t device_error = 0;      // error: fs::DeviceError of a pulse:device: listing
+    uint8_t device_error = 0;      // error: fs::DeviceError of a keel:device: listing
     double enum_ms = 0.0;
     double sort_ms = 0.0;
     uint64_t listed_at = 0;  // fs::WatchClock when a folder listing began
@@ -118,4 +118,4 @@ private:
     std::unordered_map<std::wstring, uint64_t> current_gen_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -9,7 +9,7 @@
 #include <functional>
 #include <shellapi.h>
 
-namespace pulse {
+namespace keel {
 int RunRecycleSearchLiveTest(AppState& s, const wchar_t* output) {
     namespace files = std::filesystem;
     const files::path report(output);
@@ -35,9 +35,9 @@ int RunRecycleSearchLiveTest(AppState& s, const wchar_t* output) {
         } while (GetTickCount64()<until);
         return ready();
     };
-    const std::wstring token = L"pulse-recycle-probe-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
+    const std::wstring token = L"keel-recycle-probe-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
     const auto original = root/(token+L"-\u4e2d\u6587.txt");
-    { std::ofstream file(original,std::ios::binary); file<<"Pulse isolated recycle search fixture"; }
+    { std::ofstream file(original,std::ios::binary); file<<"Keel isolated recycle search fixture"; }
     check(files::exists(original),"create isolated bench_data file");
     std::wstring source = original.wstring(); source.push_back(L'\0'); source.push_back(L'\0');
     SHFILEOPSTRUCTW deletion{};
@@ -64,7 +64,7 @@ int RunRecycleSearchLiveTest(AppState& s, const wchar_t* output) {
                 if ((*tab->snapshot)[i].recycle_path==recycled.recycle_path) return i;
             return SIZE_MAX;
         };
-        for (const std::wstring origin : {std::wstring{},std::wstring(L"pulse:recycle")}) {
+        for (const std::wstring origin : {std::wstring{},std::wstring(L"keel:recycle")}) {
             NavigateTo(s,origin);
             pump([&] { const auto* tab=ActiveTab(s); return tab && tab->current_path==origin && tab->snapshot!=nullptr; },10000);
             s.searchHistoryOpen=true;
@@ -99,10 +99,10 @@ int RunRecycleSearchLiveTest(AppState& s, const wchar_t* output) {
             check(SUCCEEDED(dc->EndDraw()) && s.compositor.SaveSnapshot((root/L"recycle-search-results.png").c_str()),
                 "real main-window recycled search results screenshot captured");
         }
-        SetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_NAME",original.filename().c_str());
-        SetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_PATH",original.c_str());
-        SetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_REPORT",(root/L"global-search-live.log").c_str());
-        const auto probe=files::path(executable).parent_path()/L"pulse_global_search_window_fixture.exe";
+        SetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_NAME",original.filename().c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_PATH",original.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_REPORT",(root/L"global-search-live.log").c_str());
+        const auto probe=files::path(executable).parent_path()/L"keel_global_search_window_fixture.exe";
         std::wstring command=L"\""+probe.wstring()+L"\"";
         STARTUPINFOW startup{sizeof(startup)}; startup.dwFlags=STARTF_USESHOWWINDOW; startup.wShowWindow=SW_HIDE;
         PROCESS_INFORMATION process{};
@@ -113,12 +113,12 @@ int RunRecycleSearchLiveTest(AppState& s, const wchar_t* output) {
             check(finished && code==0,"real global floating search finds fixture and hands off to recycle scope");
             CloseHandle(process.hProcess);
         } else check(false,"start isolated global floating search probe");
-        SetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_NAME",nullptr);
-        SetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_PATH",nullptr);
-        SetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_REPORT",nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_NAME",nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_PATH",nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_REPORT",nullptr);
         SetForegroundWindow(s.hwnd); SetFocus(s.hwnd);
         GlobalSearchHandoff handoff;
-        handoff.folder=L"pulse:recycle";
+        handoff.folder=L"keel:recycle";
         handoff.query=L"\""+original.filename().wstring()+L"\"";
         ContinueGlobalSearchInMain(s,handoff);
         check(pump([&] { return matching()!=SIZE_MAX; },15000),
@@ -145,4 +145,4 @@ int RunRecycleSearchLiveTest(AppState& s, const wchar_t* output) {
     log<<"Failures: "<<failures<<std::endl;
     return failures ? 1 : 0;
 }
-} // namespace pulse
+} // namespace keel

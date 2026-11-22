@@ -26,7 +26,7 @@
 #include <functional>
 #include <utility>
 
-namespace pulse {
+namespace keel {
 
 namespace ai = app::ai;
 using I = l10n::StringId;
@@ -573,4 +573,4 @@ bool AiHistoryRowPinned(AppState& s, int row) {
     return e && e->pinned;
 }
 
-}  // namespace pulse
+}  // namespace keel

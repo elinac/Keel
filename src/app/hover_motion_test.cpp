@@ -7,10 +7,10 @@
 #include <fstream>
 #include <cstdio>
 
-namespace pulse {
+namespace keel {
 int RunHoverMotionTest(AppState& s, const std::wstring& report) {
     wchar_t directory[32768]{};
-    if (!s.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", directory, ARRAYSIZE(directory))) return 2;
+    if (!s.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", directory, ARRAYSIZE(directory))) return 2;
     FILE* log = nullptr;
     if (_wfopen_s(&log, report.c_str(), L"wb") || !log) return 2;
     const auto fixture = std::filesystem::path(directory) / L"hover-fixture";

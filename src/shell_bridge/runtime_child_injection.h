@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 struct ChildInjectionResult {
     DWORD error = ERROR_SUCCESS;
     bool injected = false;

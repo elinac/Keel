@@ -1,16 +1,16 @@
-# Pulse
+# Keel
 
-<img src="assets/pulse-logo.png" alt="Pulse" width="80">
+<img src="assets/pulse-logo.png" alt="Keel" width="80">
 
 **不只是打开文件夹，而是把文件、素材和日常工作整理到一起。**
 
-为 Windows 打造的文件管理器：多窗格与可恢复工作区、索引与拼音搜索、丰富预览、照片墙、标签与别名、可预览的批量重命名，以及先给方案、由你确认的 Pulse 助手。
+为 Windows 打造的文件管理器：多窗格与可恢复工作区、索引与拼音搜索、丰富预览、照片墙、标签与别名、可预览的批量重命名，以及先给方案、由你确认的 Keel 助手。
 
 [下载最新版](https://github.com/jimmgreen/pulse/releases/latest) · [1.0.59 更新说明](docs/releases/1.0.59.md) · [历史版本](https://github.com/jimmgreen/pulse/releases) · [反馈问题](https://github.com/jimmgreen/pulse/issues) · [English](README.en.md)
 
 > 当前源码版本为 **1.0.59**，可下载版本以 Releases 为准。支持 Windows 10/11 x64，另提供 Windows 8.1 x64 兼容版。界面支持简体中文、繁體中文和 English。
 
-![Pulse 深色主题与照片墙](docs/images/1.0.59/hero.png)
+![Keel 深色主题与照片墙](docs/images/1.0.59/hero.png)
 
 ## 把常用目录变成一张工作台
 
@@ -24,7 +24,7 @@
 
 双栏目录对比会标出仅在一侧、较新、较旧或不同的项目，也可只看差异，适合检查两份交付目录。
 
-![Pulse 双栏目录对比](docs/images/1.0.59/compare.png)
+![Keel 双栏目录对比](docs/images/1.0.59/compare.png)
 
 > 目录对比依据当前两栏条目的名称、时间和大小等元数据，不是递归内容校验，也不会自动同步文件。文本内容比较是另一项独立功能。
 
@@ -34,7 +34,7 @@
 
 横图、竖图和视频按比例铺排，而不是全部裁成同样的方格。可调整显示大小，配合图片尺寸、拍摄时间、音乐或视频信息列查找素材。
 
-![Pulse 浅色主题照片墙，混合横竖比例演示素材](docs/images/1.0.59/photo-wall.png)
+![Keel 浅色主题照片墙，混合横竖比例演示素材](docs/images/1.0.59/photo-wall.png)
 
 ### 空格预览，详情侧栏随选随看
 
@@ -44,13 +44,13 @@
 - 悬停预览卡片、可配置的鼠标长按临时预览，以及主窗口的详情侧栏，适合快速扫读而不打断当前工作。
 - 内置 ZIP 预览；**7z/RAR 预览和解压需要另行安装、启用原生压缩包插件**，并非默认内置。
 
-![Pulse 实际 Markdown 快速预览界面](docs/images/1.0.59/preview.png)
+![Keel 实际 Markdown 快速预览界面](docs/images/1.0.59/preview.png)
 
 具体格式支持取决于增强包和系统组件，可在「设置 → 快速预览」查看。
 
 ## 找到之后，直接继续处理
 
-- **整盘文件名搜索**：通过 PulseIndex 索引搜索，也可限定当前或指定文件夹。
+- **整盘文件名搜索**：通过 KeelIndex 索引搜索，也可限定当前或指定文件夹。
 - **拼音也能找**：全拼、首字母、多音字和命中高亮；在当前文件夹里输入 `sh`，也能筛出「品牌设计」「城市夜景」「山湖晨雾」等名称。
 - **全文搜索**：按需安装内容搜索增强包，搜索文本、代码、PDF、Word、Excel、PowerPoint 等内容，结果流式加载。
 - **全局快速搜索**：启用后按 Alt+Space 或连按两次 Ctrl 呼出，查找文件、常用目录和开始菜单应用；可预览、多选、复制和加入暂存盘。
@@ -82,7 +82,7 @@ Ctrl+Shift+F 打开高级搜索；Ctrl+Shift+K 打开命令面板，记不住某
 
 也可以**用一句话生成规则**，或对支持的文本、PDF、Office 文档**按内容命名**。这需要配置模型服务及相应的文档读取能力；按内容命名会向所配置的模型发送提取的文本片段，请先检查敏感信息，再审阅生成的新名字。
 
-![Pulse 批量重命名规则与结果预览](docs/images/1.0.59/batch-rename.png)
+![Keel 批量重命名规则与结果预览](docs/images/1.0.59/batch-rename.png)
 
 ### 暂存盘与文本差异
 
@@ -90,7 +90,7 @@ Ctrl+Shift+F 打开高级搜索；Ctrl+Shift+K 打开命令面板，记不住某
 
 文件操作提供进度、暂停和冲突处理，以及适用操作的撤销。重复文件查找和文件夹大小统计帮助清理资料，不必把所有操作交给助手。
 
-## Pulse 助手：先给方案，由你确认
+## Keel 助手：先给方案，由你确认
 
 按 **Ctrl+J** 打开助手，自行配置 DeepSeek 等兼容服务或本地模型服务。
 
@@ -99,11 +99,11 @@ Ctrl+Shift+F 打开高级搜索；Ctrl+Shift+K 打开命令面板，记不住某
 - 对话历史支持搜索、重命名、置顶和保留期限；可编辑消息、重新生成回答和切换回答版本。
 - 富文本回答、文字选择、语音输入，以及统一的服务、密钥、模型和思考等级设置；能力取决于具体模型和服务。
 
-![Pulse 助手：演示请求与命名建议，不执行文件改动](docs/images/1.0.59/assistant.png)
+![Keel 助手：演示请求与命名建议，不执行文件改动](docs/images/1.0.59/assistant.png)
 
 *演示对话*
 
-模型服务的费用、可用性和数据处理规则由对应提供方决定。外部 MCP 客户端通过单独的 [AI 增强包](docs/ai-pack.md) 连接 Pulse，与内置助手、原生插件 SDK 是不同能力。
+模型服务的费用、可用性和数据处理规则由对应提供方决定。外部 MCP 客户端通过单独的 [AI 增强包](docs/ai-pack.md) 连接 Keel，与内置助手、原生插件 SDK 是不同能力。
 
 ## 本机、项目仓库、NAS、手机与云盘
 
@@ -126,7 +126,7 @@ Ctrl+Shift+F 打开高级搜索；Ctrl+Shift+K 打开命令面板，记不住某
 
 可设为默认文件管理器，处理文件夹打开、Win+E 和「打开文件所在位置」，也可关闭相关集成。支持托盘启动、会话恢复，以及系统与应用程序右键菜单。
 
-**打开 / 保存对话框接管仍为实验性功能**：在受支持的程序中使用 Pulse 的文件选择界面，不支持的场景保留原生界面，不保证兼容所有程序。
+**打开 / 保存对话框接管仍为实验性功能**：在受支持的程序中使用 Keel 的文件选择界面，不支持的场景保留原生界面，不保证兼容所有程序。
 
 ### Extensions / 原生插件 SDK（开发预览）
 
@@ -134,8 +134,8 @@ Ctrl+Shift+F 打开高级搜索；Ctrl+Shift+K 打开命令面板，记不住某
 
 - **尚非稳定 SDK / ABI 1.0**：接口和预览号仍可能变化，升级后可能需要重新编译插件。
 - 本次提供 SDK 源码、示例与文档，不附带预编译插件包。示例需自行构建、准备依赖并显式安装、启用。
-- **不是安全沙箱**：原生 DLL 与 Pulse 同进程、同系统权限运行。仅使用可信代码，签名或哈希校验不等于代码安全审查。
-- 升级或回退已加载的插件后，需要重启 Pulse；旧 7-Zip 下载增强包不会自动转换为插件。
+- **不是安全沙箱**：原生 DLL 与 Keel 同进程、同系统权限运行。仅使用可信代码，签名或哈希校验不等于代码安全审查。
+- 升级或回退已加载的插件后，需要重启 Keel；旧 7-Zip 下载增强包不会自动转换为插件。
 
 [文档入口](docs/extensions-index.md) · [SDK 接口与限制](sdk/native/README.md) · [快速开始](docs/extensions-sdk-quickstart.md) · [打包与签名](docs/native-packages.md)
 
@@ -143,12 +143,12 @@ Ctrl+Shift+F 打开高级搜索；Ctrl+Shift+K 打开命令面板，记不住某
 
 | 版本 | 适用系统 | 安装包 |
 | --- | --- | --- |
-| Windows 版 | Windows 10 / Windows 11 x64 | `PulseSetup-版本.exe` |
-| Windows 8.1 兼容版 | Windows 8.1 x64 | `PulseSetup-版本-win81.exe` |
+| Windows 版 | Windows 10 / Windows 11 x64 | `KeelSetup-版本.exe` |
+| Windows 8.1 兼容版 | Windows 8.1 x64 | `KeelSetup-版本-win81.exe` |
 
-从 [Releases](https://github.com/jimmgreen/pulse/releases/latest) 下载安装包，按向导完成安装；可启用 PulseIndex 服务以使用全盘索引搜索。从 1.0.58 起不再提供新的便携 ZIP。部分预览、全文搜索和外部 AI 连接能力使用按需增强包。
+从 [Releases](https://github.com/jimmgreen/pulse/releases/latest) 下载安装包，按向导完成安装；可启用 KeelIndex 服务以使用全盘索引搜索。从 1.0.58 起不再提供新的便携 ZIP。部分预览、全文搜索和外部 AI 连接能力使用按需增强包。
 
-Pulse 可在后台检查更新，或在「关于与诊断」中手动检查。**更新并重启**会下载、校验安装包，等待进行中的任务完成，保存会话后安装并恢复窗口；必要的 Windows 管理员确认仍需手动完成。下载与等待可取消，不会替你强行中断文件操作。
+Keel 可在后台检查更新，或在「关于与诊断」中手动检查。**更新并重启**会下载、校验安装包，等待进行中的任务完成，保存会话后安装并恢复窗口；必要的 Windows 管理员确认仍需手动完成。下载与等待可取消，不会替你强行中断文件操作。
 
 普通版与兼容版分别接收适用的更新，第三方加速源不绕过签名与文件校验。1.0.2 及更早版本需先手动安装较新的安装包。详见 [自动更新与发布](docs/automatic-updates.md)。
 
@@ -158,8 +158,8 @@ Pulse 可在后台检查更新，或在「关于与诊断」中手动检查。**
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target pulse
-.\build\pulse.exe
+cmake --build build --target keel
+.\build\keel.exe
 ```
 
 日常开发只构建受影响目标、运行相关测试，不必每次执行完整发行构建或全部历史测试。打包与发行检查另需 PowerShell 7.2+ 和 Python 3：
@@ -177,8 +177,8 @@ pwsh ./scripts/build_release_ci.ps1 -Channel win81 -BuildDir build-ci-win81
 
 [更新说明](docs/releases/1.0.59.md) · [Windows 兼容性](docs/windows-compatibility.md) · [索引存储与迁移](docs/index-migration.md) · [AI 与 MCP](docs/ai-pack.md) · [原生扩展文档](docs/extensions-index.md) · [问题反馈](https://github.com/jimmgreen/pulse/issues)
 
-反馈请附上 Pulse / Windows 版本、复现步骤及必要截图或诊断信息；分享前移除密钥和私人文件内容。
+反馈请附上 Keel / Windows 版本、复现步骤及必要截图或诊断信息；分享前移除密钥和私人文件内容。
 
 ## 许可证
 
-Pulse 源代码以 [Apache License 2.0](LICENSE) 授权。第三方组件遵循各自附带的许可证。
+Keel 源代码以 [Apache License 2.0](LICENSE) 授权。第三方组件遵循各自附带的许可证。

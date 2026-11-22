@@ -1,4 +1,4 @@
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 // search_routing_test.cpp - Multi-window M5a: results of the shared search and
 // change services reach the window whose tab waits for them. The host hands
 // those results to the most recent window, which need not be the one that
@@ -8,7 +8,7 @@
 #include <fstream>
 #include <memory>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 using PendingSearch = decltype(AppCore::pendingIndexSearches)::mapped_type;
 
@@ -35,7 +35,7 @@ bool RunSearchRoutingTest() {
     WNDCLASSW wc{};
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpfnWndProc = DefWindowProcW;
-    wc.lpszClassName = L"PulseSearchRoutingTest";
+    wc.lpszClassName = L"KeelSearchRoutingTest";
     RegisterClassW(&wc);
     const auto make_window = [&] {
         return CreateWindowExW(0, wc.lpszClassName, L"", WS_POPUP, -30000, -30000, 200, 200,
@@ -53,7 +53,7 @@ bool RunSearchRoutingTest() {
         core->windows.Add(recent->hwnd, recent.get());
         core->windows.Touch(recent->hwnd);
         Tab* search = older->window_tabs.Active()->panes.front()->ActiveTab();
-        search->current_path = L"pulse:search:report";
+        search->current_path = L"keel:search:report";
 
         // The M4 path: the host's window takes the result for itself.
         AddPendingSearch(*core, 7);
@@ -107,5 +107,5 @@ bool RunSearchRoutingTest() {
     UnregisterClassW(wc.lpszClassName, wc.hInstance);
     return ok;
 }
-}  // namespace pulse::app
+}  // namespace keel::app
 #endif

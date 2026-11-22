@@ -4,7 +4,7 @@
 #include "../common/localization.h"
 #include <algorithm>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Settings > 快速预览 (page 5). Geometry: LayoutSettingsPacks; texts:
 // pack_text (settings_layout_sections.h); clicks: SettingsPackAction.
@@ -222,7 +222,7 @@ void MainRenderer::DrawSettingsPacks(const WindowViewModel& vm, const D2D1_RECT_
                 painter_.FillRoundedRect(c.icon,10*s,tile_color);
                 painter_.DrawGlyph(item.icon_glyph,c.icon,D2D1::ColorF(1,1,1));
                 if (c.name.bottom>c.name.top) painter_.DrawWrappedSection(item.name,D2D1::Point2F(c.name.left,c.name.top),c.name.right-c.name.left,theme.text);
-                // A verified mark before the publisher: official packages are signed with Pulse's pinned key.
+                // A verified mark before the publisher: official packages are signed with Keel's pinned key.
                 auto publisher=c.publisher;
                 if (item.official) {
                     painter_.DrawGlyph(L"\xE73E",D2D1::RectF(publisher.left,publisher.top,publisher.left+14*s,publisher.bottom),theme.accent);
@@ -623,4 +623,4 @@ void MainRenderer::DrawSettingsPacks(const WindowViewModel& vm, const D2D1_RECT_
                                 lay.pack_note.right - lay.pack_note.left - 8*s, theme.text_secondary);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

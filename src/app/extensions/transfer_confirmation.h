@@ -2,7 +2,7 @@
 #include "transfer_plan.h"
 #include "../../ui/confirm_dialog.h"
 
-namespace pulse::extensions {
+namespace keel::extensions {
 
 enum class TransferConfirmationError { None, InvalidIdentity, InvalidPlan, SizeOverflow };
 struct TransferConfirmation {
@@ -18,4 +18,4 @@ struct TransferConfirmation {
 TransferConfirmation BuildTransferConfirmation(const transfer_plan::Plan& plan,
     const authorization::PackageIdentity& package, std::wstring_view display_name);
 
-} // namespace pulse::extensions
+} // namespace keel::extensions

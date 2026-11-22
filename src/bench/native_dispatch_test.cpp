@@ -18,20 +18,20 @@ struct Counter {
     int calls = 0;
     DWORD thread = 0;
 };
-void PULSE_CALL Count(void *user) {
+void KEEL_CALL Count(void *user) {
     auto &counter = *static_cast<Counter *>(user);
     ++counter.calls;
     counter.thread = GetCurrentThreadId();
 }
-PulseDispatchV1 Table(pulse::extensions::native::DispatchAdapter &adapter) {
-    PulseDispatchV1 result{};
-    if (adapter.Query(PULSE_DISPATCH_VERSION, &result, sizeof(result)) != PULSE_OK)
+KeelDispatchV1 Table(keel::extensions::native::DispatchAdapter &adapter) {
+    KeelDispatchV1 result{};
+    if (adapter.Query(KEEL_DISPATCH_VERSION, &result, sizeof(result)) != KEEL_OK)
         return {};
     return result;
 }
 } // namespace
 int main() {
-    using pulse::extensions::native::DispatchAdapter;
+    using keel::extensions::native::DispatchAdapter;
     int passed = 0, failed = 0;
     auto check = [&](bool ok, const char *label) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);
@@ -52,40 +52,40 @@ int main() {
             return 1;
         Counter counter;
         uint64_t token = 0;
-        PulseStatus status = PULSE_ERROR_STATE;
+        KeelStatus status = KEEL_ERROR_STATE;
         std::thread producer([&] { status = api.post(api.context, Count, &counter, &token); });
         producer.join();
-        check(status == PULSE_OK && token && counter.calls == 0 && alive_checks == 0,
+        check(status == KEEL_OK && token && counter.calls == 0 && alive_checks == 0,
               "worker post only queues work without owner access");
         Pump();
         check(counter.calls == 1 && counter.thread == ui_thread && alive_thread && alive_checks == 1,
               "real message window dispatches once on owner UI thread");
-        check(api.cancel(api.context, token) == PULSE_ERROR_STATE, "completed token is not reported safely cancelled");
+        check(api.cancel(api.context, token) == KEEL_ERROR_STATE, "completed token is not reported safely cancelled");
         auto cancelled = std::make_unique<Counter>();
         uint64_t cancelled_token = 0;
         api.post(api.context, Count, cancelled.get(), &cancelled_token);
         std::thread canceller([&] { status = api.cancel(api.context, cancelled_token); });
         canceller.join();
-        check(status == PULSE_OK, "background cancellation wins before callback begins");
+        check(status == KEEL_OK, "background cancellation wins before callback begins");
         cancelled.reset();
         Pump();
-        check(api.cancel(api.context, cancelled_token) == PULSE_ERROR_STATE,
+        check(api.cancel(api.context, cancelled_token) == KEEL_ERROR_STATE,
               "cancelled userdata can be freed before dispatch; token not reused");
         std::vector<uint64_t> tokens;
-        for (uint32_t i = 0; i < PULSE_DISPATCH_MAX_PENDING; ++i) {
+        for (uint32_t i = 0; i < KEEL_DISPATCH_MAX_PENDING; ++i) {
             uint64_t current = 0;
-            if (api.post(api.context, Count, &counter, &current) == PULSE_OK)
+            if (api.post(api.context, Count, &counter, &current) == KEEL_OK)
                 tokens.push_back(current);
         }
         uint64_t overflow = 99;
-        check(tokens.size() == PULSE_DISPATCH_MAX_PENDING &&
-                  api.post(api.context, Count, &counter, &overflow) == PULSE_ERROR_STATE && !overflow,
+        check(tokens.size() == KEEL_DISPATCH_MAX_PENDING &&
+                  api.post(api.context, Count, &counter, &overflow) == KEEL_ERROR_STATE && !overflow,
               "exact pending limit accepted; overflow rejected without callback");
         bool cancelled_all = true;
         for (uint64_t current : tokens)
-            cancelled_all &= api.cancel(api.context, current) == PULSE_OK;
+            cancelled_all &= api.cancel(api.context, current) == KEEL_OK;
         uint64_t reused_slot = 0;
-        check(cancelled_all && api.post(api.context, Count, &counter, &reused_slot) == PULSE_OK &&
+        check(cancelled_all && api.post(api.context, Count, &counter, &reused_slot) == KEEL_OK &&
                   reused_slot > tokens.back(),
               "cancel frees bounded slots while identities remain monotonic");
         Pump();
@@ -100,7 +100,7 @@ int main() {
             HANDLE finished;
             bool active = false;
             bool worker_finished = false;
-            static void PULSE_CALL Run(void *user) {
+            static void KEEL_CALL Run(void *user) {
                 auto &self = *static_cast<Running *>(user);
                 self.active = self.adapter->CallbackActive();
                 SetEvent(self.started);
@@ -109,7 +109,7 @@ int main() {
         } data{&adapter, CreateEventW(nullptr, TRUE, FALSE, nullptr), CreateEventW(nullptr, TRUE, FALSE, nullptr)};
         uint64_t token = 0;
         api.post(api.context, Running::Run, &data, &token);
-        PulseStatus cancelled = PULSE_OK;
+        KeelStatus cancelled = KEEL_OK;
         std::thread worker([&] {
             if (WaitForSingleObject(data.started, 2000) == WAIT_OBJECT_0)
                 cancelled = api.cancel(api.context, token);
@@ -117,7 +117,7 @@ int main() {
         });
         Pump();
         worker.join();
-        check(data.active && data.worker_finished && cancelled == PULSE_ERROR_STATE && !adapter.CallbackActive(),
+        check(data.active && data.worker_finished && cancelled == KEEL_ERROR_STATE && !adapter.CallbackActive(),
               "cancel racing an active callback returns STATE, never grants userdata release");
         CloseHandle(data.started);
         CloseHandle(data.finished);
@@ -128,11 +128,11 @@ int main() {
         Counter after;
         struct Nested {
             DispatchAdapter *adapter;
-            PulseDispatchV1 *api;
+            KeelDispatchV1 *api;
             Counter *after;
             bool deferred = false;
             bool active = false;
-            static void PULSE_CALL Run(void *user) {
+            static void KEEL_CALL Run(void *user) {
                 auto &self = *static_cast<Nested *>(user);
                 uint64_t token = 0;
                 self.api->post(self.api->context, Count, self.after, &token);
@@ -147,7 +147,7 @@ int main() {
         Pump();
         check(data.deferred && data.active && !adapter.CallbackActive() && !after.calls,
               "callbacks are non-nested and reentrant Close suppresses pending result");
-        check(api.post(api.context, Count, &after, &token) == PULSE_ERROR_STATE,
+        check(api.post(api.context, Count, &after, &token) == KEEL_ERROR_STATE,
               "retained context rejects post after Close");
     }
     {
@@ -159,7 +159,7 @@ int main() {
         api.post(api.context, Count, &counter, &token);
         alive = false;
         Pump();
-        check(counter.calls == 0 && api.post(api.context, Count, &counter, &token) == PULSE_ERROR_STATE,
+        check(counter.calls == 0 && api.post(api.context, Count, &counter, &token) == KEEL_ERROR_STATE,
               "UI owner revocation discards queued work and stops later producers");
     }
     {
@@ -174,12 +174,12 @@ int main() {
             first.store(true);
             for (int i = 0; i < 10000; ++i) {
                 const bool observed_close = closed.load();
-                if (api.post(api.context, Count, &counter, &token) == PULSE_OK && observed_close)
+                if (api.post(api.context, Count, &counter, &token) == KEEL_OK && observed_close)
                     ++accepted_after_close;
             }
             while (!closed.load())
                 std::this_thread::yield();
-            if (api.post(api.context, Count, &counter, &token) == PULSE_OK)
+            if (api.post(api.context, Count, &counter, &token) == KEEL_OK)
                 ++accepted_after_close;
         });
         while (!first.load())

@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 struct WinETraceRecord {
     enum Kind { Input, Submission, Hook } kind = Input;
     HWND foreground = nullptr;

@@ -1,4 +1,4 @@
-// window_factory.h - Opens further Pulse windows on the shared core
+// window_factory.h - Opens further Keel windows on the shared core
 // (multi-window M4a; plan §2, §8).
 //
 // The first window is created by WinMain and owns the AppCore (its AppState
@@ -14,11 +14,11 @@
 #include <optional>
 #include <string>
 
-namespace pulse {
+namespace keel {
 
 struct AppState;
 
-// Style of every Pulse main window (see WinMain for why WS_CAPTION without
+// Style of every Keel main window (see WinMain for why WS_CAPTION without
 // WS_SYSMENU).
 constexpr DWORD kMainWindowStyle = WS_POPUP | WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_CLIPCHILDREN;
 
@@ -33,7 +33,7 @@ struct WindowInit {
     size_t adopt_index = 0;
     // A tab dragged off the strip (M6a): the window opens here, unmaximized.
     std::optional<RECT> rect;
-    // A folder opened from outside Pulse (M7a, plan §6 rule 6): the monitor
+    // A folder opened from outside Keel (M7a, plan §6 rule 6): the monitor
     // the request came from (its foreground window's). On another monitor
     // than `from`'s the window keeps its spot relative to the work area there.
     HMONITOR monitor = nullptr;
@@ -43,7 +43,7 @@ struct WindowInit {
 // and with its per-window layout (sidebar, details pane; a restored window's
 // own when it has one). Returns the new window, or nullptr when it could not
 // be created.
-HWND OpenPulseWindow(AppState& from, const WindowInit& init);
+HWND OpenKeelWindow(AppState& from, const WindowInit& init);
 // A window's sidebar and details pane, for the session and closed windows (M4d).
 app::WindowLayoutSnapshot CaptureWindowLayout(const AppState& s);
 void ApplyWindowLayout(AppState& s, const app::WindowLayoutSnapshot& layout);
@@ -54,7 +54,7 @@ void ApplyWindowLayout(AppState& s, const app::WindowLayoutSnapshot& layout);
 // cascaded (PlaceSessionWindow).
 void OpenSessionWindows(AppState& first);
 
-// WM_NCDESTROY: hands the state of a window opened by OpenPulseWindow over for
+// WM_NCDESTROY: hands the state of a window opened by OpenKeelWindow over for
 // release. False for the first window, whose state WinMain owns.
 bool RetireWindowState(AppState& s);
 // Frees retired states (the host's WM_RELEASE_WINDOW_STATES, and WinMain
@@ -64,4 +64,4 @@ void ReleaseRetiredWindowStates();
 // quit) and frees every state before the core goes away.
 void ReleaseWindowStatesAtExit();
 
-}  // namespace pulse
+}  // namespace keel

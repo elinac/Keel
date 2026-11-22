@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 #include "../ui/file_operation_dialog.h"
-namespace pulse {
+namespace keel {
 struct DeletePreflight {
     std::atomic<bool> cancel{false};
     std::atomic<bool> done{false};

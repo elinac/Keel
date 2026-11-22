@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -395,8 +395,8 @@ void ContextMenuController::WaitUntilReady(
 }
 
 namespace {
-// Pulse's own 新建 flyout (the toolbar New menu's rows) is in the base menu.
-bool HasPulseNewMenu(const std::vector<ui::FluentMenuItem>& base_items) {
+// Keel's own 新建 flyout (the toolbar New menu's rows) is in the base menu.
+bool HasKeelNewMenu(const std::vector<ui::FluentMenuItem>& base_items) {
     for (const auto& row : base_items) {
         for (const auto& child : row.children) {
             if (child.command == CmdNewMarkdownFile ||
@@ -421,15 +421,15 @@ std::vector<ui::FluentMenuItem> ContextMenuController::BuildDisplay(
     diagnostic.Row(com_predicted_ ? L"cache-predicted" : L"live-layout");
     std::vector<ui::FluentMenuItem> display = base_items;
     auto entries = ComposeEntries(prefs, prefs_changed);
-    // The same entries already sit in Pulse's 新建 flyout; one 新建 is enough.
-    if (HasPulseNewMenu(base_items)) {
+    // The same entries already sit in Keel's 新建 flyout; one 新建 is enough.
+    if (HasKeelNewMenu(base_items)) {
         for (const auto& entry : entries) if (IsNativeNewEntry(entry)) diagnostic.Row(L"drop-native-new-duplicate", entry.text);
         std::erase_if(entries, IsNativeNewEntry);
     }
     AppendShellSection(display, ApplyExplorerPrefs(prefs, std::move(entries)));
     ui::FluentMenuItem manage;
     manage.command = CmdSettingsContextMenu;
-    manage.text = pulse::l10n::Get(pulse::l10n::StringId::ManageContext);
+    manage.text = keel::l10n::Get(keel::l10n::StringId::ManageContext);
     manage.glyph = L"\xE713";
     if (!display.empty()) display.back().separator_after = true;
     display.push_back(std::move(manage));
@@ -1042,4 +1042,4 @@ int ContextMenuController::ConsumeDueRefreshes(uint64_t now) noexcept {
     return due;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

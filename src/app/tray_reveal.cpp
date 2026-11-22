@@ -4,7 +4,7 @@
 #include "startup_location.h"
 #include "window_identity_ui.h"
 
-namespace pulse {
+namespace keel {
 
 void HideMainWindowToTray(AppState& s) {
     s.hidden_to_tray = true;
@@ -57,4 +57,4 @@ void InstallTrayRevealHook(AppState& s) {
     });
 }
 
-} // namespace pulse
+} // namespace keel

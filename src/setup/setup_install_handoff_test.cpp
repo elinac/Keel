@@ -8,21 +8,21 @@ int main() {
         std::printf("[%s] %s\n", passed ? "PASS" : "FAIL", name);
         if (!passed) ++failures;
     };
-    using pulse::setup::NestedInstallDirectories;
-    check(!NestedInstallDirectories(L"C:\\Pulse", L"C:\\Pulse"), "same directory retains in-place upgrade");
-    check(!NestedInstallDirectories(L"C:\\Pulse", L"D:\\Pulse"), "separate installation directories allowed");
-    check(NestedInstallDirectories(L"C:\\Pulse", L"C:\\Pulse\\New") &&
-        NestedInstallDirectories(L"C:\\Pulse\\Old", L"C:\\Pulse"), "both nesting directions rejected");
-    check(!NestedInstallDirectories(L"C:\\Pulse", L"C:\\Pulse2"), "shared name prefix is not nesting");
-    check(NestedInstallDirectories(L"c:/PULSE/", L"C:\\pulse\\new") &&
-        !NestedInstallDirectories(L"c:/PULSE/", L"C:\\pulse"), "case and slash normalization preserve path boundaries");
+    using keel::setup::NestedInstallDirectories;
+    check(!NestedInstallDirectories(L"C:\\Keel", L"C:\\Keel"), "same directory retains in-place upgrade");
+    check(!NestedInstallDirectories(L"C:\\Keel", L"D:\\Keel"), "separate installation directories allowed");
+    check(NestedInstallDirectories(L"C:\\Keel", L"C:\\Keel\\New") &&
+        NestedInstallDirectories(L"C:\\Keel\\Old", L"C:\\Keel"), "both nesting directions rejected");
+    check(!NestedInstallDirectories(L"C:\\Keel", L"C:\\Keel2"), "shared name prefix is not nesting");
+    check(NestedInstallDirectories(L"c:/KEEL/", L"C:\\keel\\new") &&
+        !NestedInstallDirectories(L"c:/KEEL/", L"C:\\keel"), "case and slash normalization preserve path boundaries");
     for (int fail_at = 0; fail_at < 4; ++fail_at) {
         bool old_exists = true;
         const bool new_exists = true; // committed before handing over associations
         bool directory_at_new = false, drive_at_new = false;
         std::string calls;
         std::wstring error;
-        const bool ok = pulse::setup::CompleteDirectoryMove(
+        const bool ok = keel::setup::CompleteDirectoryMove(
             [&](std::wstring& failure) {
                 calls += 'M';
                 directory_at_new = true;

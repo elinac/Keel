@@ -11,7 +11,7 @@
 #include <mutex>
 #include <vector>
 
-namespace pulse::extension_host {
+namespace keel::extension_host {
 struct LoopbackEvidence::Impl {
     HMODULE module = nullptr;
     HANDLE engine = nullptr, subscription = nullptr, signal = nullptr;
@@ -167,4 +167,4 @@ LoopbackEvidenceResult LoopbackEvidence::Finish(DWORD grace_ms) {
     std::lock_guard lock(self.mutex);
     return self.result;
 }
-} // namespace pulse::extension_host
+} // namespace keel::extension_host

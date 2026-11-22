@@ -7,7 +7,7 @@
 #include <cmath>
 #include "command_icons.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // drag_undo_mockup.html: .gbadge, .gbadge small, and updateFileDrag.
 // The tab separates the label and optional <small>; it is never displayed.
@@ -93,4 +93,4 @@ inline void DrawDragFeedback(ID2D1RenderTarget* target, ID2D1SolidColorBrush* br
     }
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

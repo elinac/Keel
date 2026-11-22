@@ -4,7 +4,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-namespace pulse::app {
+namespace keel::app {
 bool DialogAutoPathMismatch(bool enabled, const std::wstring& registered, const std::wstring& bundle_root);
 enum class DialogManagementOperation { Refresh, SelectBundle, SelectApplication, Launch, Disable, EnableAuto, DisableAuto, ExportDiagnostics };
 struct DialogManagementConfiguration {
@@ -33,7 +33,7 @@ struct DialogManagementResult {
 };
 // UI owner thread API. All filesystem/process work runs on an owned worker.
 // The wake carries no pointer. Drain only returns the current generation.
-// An empty data root is resolved on the worker via GetPulseDataDir()/DialogManagement.
+// An empty data root is resolved on the worker via GetKeelDataDir()/DialogManagement.
 // Closing/cancelling never terminates an application or joins a blocked worker.
 class DialogManagementController {
 public:

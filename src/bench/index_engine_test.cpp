@@ -14,7 +14,7 @@
 #include <string_view>
 #include <chrono>
 
-namespace pulse::index {
+namespace keel::index {
 struct UsnStreamTestAccess {
     static std::unique_ptr<UsnStream> Make(HANDLE signal) {
         return std::unique_ptr<UsnStream>(new UsnStream(signal));
@@ -149,7 +149,7 @@ struct EngineTestAccess {
     static bool ExclusionConcurrencyFixture() {
         SetMachineIndexScope(false);
         Engine engine;
-        engine.fixture_root_ = L"C:\\Pulse-exclusion-test-not-enumerated";
+        engine.fixture_root_ = L"C:\\Keel-exclusion-test-not-enumerated";
         engine.running_ = false;
         const std::vector<std::wstring> snapshot(2048, L"C:\\excluded-fixture");
         engine.excluded_paths_ = snapshot;
@@ -348,7 +348,7 @@ struct EngineTestAccess {
             {"readme", L"readme", ResultSort::Index, false, L""},
             {"x", L"x", ResultSort::Index, false, L""},
             {"dll_size_desc", L".dll", ResultSort::Size, true, L""},
-            {"pulse_name", L"pulse", ResultSort::Name, false, L""},
+            {"keel_name", L"keel", ResultSort::Name, false, L""},
             {"cjk_weixin", L"\u5fae\u4fe1", ResultSort::Index, false, L""},
             {"ext_png_mtime_desc", L"ext:png", ResultSort::Mtime, true, L""},
             {"folder_src", L"folder: src", ResultSort::Index, false, L""},
@@ -386,10 +386,10 @@ struct EngineTestAccess {
     }
     static bool MergePeakProbe(const std::wstring& source) {
         namespace fs = std::filesystem;
-        if (!SetEnvironmentVariableW(L"PULSE_INDEX_DIAGNOSTICS", L"1")) return false;
+        if (!SetEnvironmentVariableW(L"KEEL_INDEX_DIAGNOSTICS", L"1")) return false;
         if (!fs::is_directory(source)) return false;
         const fs::path dir = fs::temp_directory_path() /
-            (L"pulse-merge-peak-" + std::to_wstring(GetCurrentProcessId()));
+            (L"keel-merge-peak-" + std::to_wstring(GetCurrentProcessId()));
         std::error_code ec;
         fs::remove_all(dir, ec);
         ec.clear();
@@ -439,7 +439,7 @@ struct EngineTestAccess {
         }
         SetActiveIndexDirectory(L"");
         wchar_t keep[MAX_PATH]{};
-        const DWORD keep_length = GetEnvironmentVariableW(L"PULSE_PROBE_KEEP_BASE", keep, MAX_PATH);
+        const DWORD keep_length = GetEnvironmentVariableW(L"KEEL_PROBE_KEEP_BASE", keep, MAX_PATH);
         if (keep_length > 0 && keep_length < MAX_PATH) {
             fs::path newest;
             fs::file_time_type newest_time{};
@@ -454,7 +454,7 @@ struct EngineTestAccess {
         }
         std::cout << "legacy_shards_present=" << fs::exists(dir / L"v9" / L"volumes", ec) << "\n";
         {
-            std::ifstream timing(dir / L"pulse-index-timing.jsonl");
+            std::ifstream timing(dir / L"keel-index-timing.jsonl");
             for (std::string line; std::getline(timing, line);) std::cout << "timing=" << line << "\n";
         }
         for (const auto& entry : fs::recursive_directory_iterator(dir, ec)) {
@@ -475,7 +475,7 @@ struct EngineTestAccess {
         namespace fs = std::filesystem;
         if (!fs::is_directory(source) || records == 0) return false;
         const fs::path dir = fs::temp_directory_path() /
-            (L"pulse-replay-probe-" + std::to_wstring(GetCurrentProcessId()));
+            (L"keel-replay-probe-" + std::to_wstring(GetCurrentProcessId()));
         std::error_code ec;
         fs::remove_all(dir, ec);
         ec.clear();
@@ -647,7 +647,7 @@ struct EngineTestAccess {
                              std::vector<uint64_t>& states) {
         namespace fs = std::filesystem;
         const fs::path dir = fs::temp_directory_path() /
-            (L"pulse-usn-probe-" + std::to_wstring(GetCurrentProcessId()));
+            (L"keel-usn-probe-" + std::to_wstring(GetCurrentProcessId()));
         std::error_code ec;
         fs::remove_all(dir, ec);
         ec.clear();
@@ -852,7 +852,7 @@ struct EngineTestAccess {
         };
         phase("start");
         const fs::path dir = fs::temp_directory_path() /
-            (L"pulse-steady-memory-" + std::to_wstring(GetCurrentProcessId()));
+            (L"keel-steady-memory-" + std::to_wstring(GetCurrentProcessId()));
         std::error_code ec;
         fs::remove_all(dir, ec);
         ec.clear();
@@ -1106,7 +1106,7 @@ struct EngineTestAccess {
         nodes[0].parent = 2; nodes[2].flags = 5; check(!valid(), "alive child cannot have deleted parent");
         nodes[2].flags = 1; check(valid(), "repaired hierarchy is accepted");
         Engine engine; check(Build(engine), "build valid mapped hierarchy fixture");
-        const auto file = std::filesystem::temp_directory_path() / (L"pulse-hierarchy-" + std::to_wstring(GetCurrentProcessId()) + L".bin");
+        const auto file = std::filesystem::temp_directory_path() / (L"keel-hierarchy-" + std::to_wstring(GetCurrentProcessId()) + L".bin");
         check(Save(engine, file.wstring()), "save valid hierarchy");
         check(ValidateCache(file.wstring()), "production loader accepts valid hierarchy");
         {
@@ -1719,7 +1719,7 @@ struct EngineTestAccess {
                 memory.retained.aggregate_mapped_file_bytes > 0,
                 "memory diagnostics distinguish feed capacity from mapped file size");
             engine.filename_timing_.Flush(true);
-            std::ifstream timing(dir / L"pulse-index-timing.jsonl");
+            std::ifstream timing(dir / L"keel-index-timing.jsonl");
             const std::string line((std::istreambuf_iterator<char>(timing)), std::istreambuf_iterator<char>());
             timing.close();
             check(line.find("\"stages\":") != std::string::npos && line.find("\"memory\":") != std::string::npos &&
@@ -1748,8 +1748,8 @@ struct EngineTestAccess {
         check(MergeRetryDelayMs(0) == 0 && MergeRetryDelayMs(1) == 5000 && MergeRetryDelayMs(2) == 10000 &&
             MergeRetryDelayMs(7) == 320000 && MergeRetryDelayMs(8) == 600000 && MergeRetryDelayMs(1000) == 600000,
             "merge retry delay doubles from five seconds and caps at ten minutes");
-        const bool own_runtime = !pulse::diagnostics::runtime::Enabled() &&
-            pulse::diagnostics::runtime::Initialize((dir / L"runtime").wstring(), "test");
+        const bool own_runtime = !keel::diagnostics::runtime::Enabled() &&
+            keel::diagnostics::runtime::Initialize((dir / L"runtime").wstring(), "test");
         {
             Engine engine;
             check(Build(engine), "build isolated maintenance fixture");
@@ -1795,7 +1795,7 @@ struct EngineTestAccess {
                 check(engine.merge_failures_ == 0 && engine.merge_retry_after_tick_ == 0,
                     "successful merge resets the failure backoff");
                 if (own_runtime) {
-                    check(pulse::diagnostics::runtime::Flush(5000), "flush merge runtime events");
+                    check(keel::diagnostics::runtime::Flush(5000), "flush merge runtime events");
                     std::string main_log, critical_log;
                     for (const auto& entry : std::filesystem::directory_iterator(dir / L"runtime" / L"Diagnostics" / L"Runtime")) {
                         std::ifstream file(entry.path(), std::ios::binary);
@@ -1859,10 +1859,10 @@ struct EngineTestAccess {
             Engine engine;
             check(Build(engine), "build self-log exclusion fixture");
             const auto before = engine.LiveCount();
-            Usn(engine, 9990, 20, L"pulse-index-timing.jsonl", USN_REASON_FILE_CREATE);
+            Usn(engine, 9990, 20, L"keel-index-timing.jsonl", USN_REASON_FILE_CREATE);
             check(engine.LiveCount() == before, "USN excludes the default filename timing log");
             engine.index_directory_ = L"C:\\Users\\TestUser\\index-data";
-            for (const auto* name : {L"pulse-index-timing.jsonl", L"pulse-index-timing.jsonl.1", L"index-data", L"index-data\\internal.tmp"}) {
+            for (const auto* name : {L"keel-index-timing.jsonl", L"keel-index-timing.jsonl.1", L"index-data", L"index-data\\internal.tmp"}) {
                 const size_t chars = wcslen(name);
                 std::vector<BYTE> packet(sizeof(FILE_NOTIFY_INFORMATION) + chars * sizeof(wchar_t));
                 auto* notification = reinterpret_cast<FILE_NOTIFY_INFORMATION*>(packet.data());
@@ -1875,7 +1875,7 @@ struct EngineTestAccess {
             }
         }
         SetActiveIndexDirectory(L"");
-        if (own_runtime) pulse::diagnostics::runtime::Shutdown();
+        if (own_runtime) keel::diagnostics::runtime::Shutdown();
         std::filesystem::remove_all(dir);
         return ok;
     }
@@ -1928,7 +1928,7 @@ struct EngineTestAccess {
         std::cout << "[INFO] elapsed_ms=" << elapsed << " single_core_cpu_percent=" << percent
             << " ready=" << ready << " revision_stable=" << stable << " create=" << created
             << " rename=" << renamed << " delete=" << deleted << " prompt_stop=" << stopped << '\n';
-        std::wcout << L"[INFO] retained isolated timing log: " << (data / L"pulse-index-timing.jsonl").wstring() << L'\n';
+        std::wcout << L"[INFO] retained isolated timing log: " << (data / L"keel-index-timing.jsonl").wstring() << L'\n';
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << "filename idle CPU and post-idle live updates\n";
         return ok;
     }
@@ -2370,9 +2370,9 @@ struct EngineTestAccess {
     }
 };
 
-} // namespace pulse::index
+} // namespace keel::index
 
-using namespace pulse::index;
+using namespace keel::index;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* label) {
@@ -2426,9 +2426,9 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 2 && std::wstring_view(argv[1]) == L"--audit-query-only") return EngineTestAccess::AuditQueryFixture() ? 0 : 1;
     if (argc == 3 && std::wstring_view(argv[1]) == L"--validate-cache") return EngineTestAccess::ValidateCache(argv[2]) ? 0 : 1;
     if (argc == 4 && std::wstring_view(argv[1]) == L"--diagnostic-cache") {
-        if (!pulse::diagnostics::runtime::Initialize(argv[3], "test")) return 2;
+        if (!keel::diagnostics::runtime::Initialize(argv[3], "test")) return 2;
         const bool valid = EngineTestAccess::ValidateCache(argv[2]);
-        pulse::diagnostics::runtime::Shutdown();
+        keel::diagnostics::runtime::Shutdown();
         return valid ? 0 : 1;
     }
     if (argc == 4 && std::wstring_view(argv[1]) == L"--recover-cache") return EngineTestAccess::RecoverCache(argv[2], argv[3]) ? 0 : 1;
@@ -2447,7 +2447,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 2 && std::wstring_view(argv[1]) == L"--overlay-only") return EngineTestAccess::OverlayContainersFixture() ? 0 : 1;
     if (argc == 2 && std::wstring_view(argv[1]) == L"--usn-coalesce-only") return EngineTestAccess::UsnCoalesceFixture() ? 0 : 1;
     const bool quiet = argc > 1 && std::wstring_view(argv[1]) == L"--quiet-maintenance-only";
-    if (!SetEnvironmentVariableW(L"PULSE_INDEX_DIAGNOSTICS", quiet ? nullptr : L"1")) return 2;
+    if (!SetEnvironmentVariableW(L"KEEL_INDEX_DIAGNOSTICS", quiet ? nullptr : L"1")) return 2;
     if (quiet) return EngineTestAccess::QuietDiagnosticsFixture() ? 0 : 1;
     if (argc > 1 && std::wstring_view(argv[1]) == L"--visibility-cache-only") return EngineTestAccess::VisibilityCacheFixture() ? 0 : 1;
     if (argc > 1 && std::wstring_view(argv[1]) == L"--name-pool-only") return EngineTestAccess::NamePoolFixture() ? 0 : 1;
@@ -2511,7 +2511,7 @@ int wmain(int argc, wchar_t** argv) {
         SetMachineIndexScope(true);
         SetActiveIndexDirectory(selected.wstring());
         Check(DataDir() == selected.wstring(), "running host reports actual index directory");
-        Check(CacheFilePath() == selected.wstring() + L"\\pulse-index.bin",
+        Check(CacheFilePath() == selected.wstring() + L"\\keel-index.bin",
               "base cache follows active directory");
         const auto delta_path = DeltaFilePath(L'C');
         {
@@ -2529,7 +2529,7 @@ int wmain(int argc, wchar_t** argv) {
             Check(delta.Flush(), "replacement directory receives index updates");
         }
         Check(std::filesystem::file_size(delta_path) == old_size &&
-              std::filesystem::exists(next / L"pulse-index-C.dlt"),
+              std::filesystem::exists(next / L"keel-index-C.dlt"),
               "closed old directory receives no replacement writes");
         Check(DeltaFilePathForVolume(L"test-volume").find(next.wstring() + L"\\") == 0,
               "volume shard delta follows active directory");

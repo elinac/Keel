@@ -73,14 +73,14 @@ LRESULT CALLBACK Proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     if (FAILED(OleInitialize(nullptr))) return 2;
     wchar_t log_path[32768]{};
-    if (GetEnvironmentVariableW(L"PULSE_TEST_BACKGROUND_DROP_LOG", log_path, ARRAYSIZE(log_path)))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_BACKGROUND_DROP_LOG", log_path, ARRAYSIZE(log_path)))
         _wfopen_s(&log_file, log_path, L"w");
     WNDCLASSW wc{};
     wc.lpfnWndProc = Proc; wc.hInstance = instance;
-    wc.lpszClassName = L"PulseBackgroundDropProbe";
+    wc.lpszClassName = L"KeelBackgroundDropProbe";
     wc.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
     RegisterClassW(&wc);
-    HWND hwnd = CreateWindowW(wc.lpszClassName, L"Pulse isolated drop receiver (no files written)",
+    HWND hwnd = CreateWindowW(wc.lpszClassName, L"Keel isolated drop receiver (no files written)",
         WS_OVERLAPPEDWINDOW, 600, 200, 400, 400, nullptr, nullptr, instance, nullptr);
     if (!hwnd) { OleUninitialize(); return 3; }
     auto* target = new Target(hwnd);

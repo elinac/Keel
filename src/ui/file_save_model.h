@@ -2,7 +2,7 @@
 
 #include "folder_picker_model.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 enum class SaveTargetState {
     Resolved, Ready, ConfirmOverwrite, InvalidName, InvalidDirectory, InvalidFilter,
@@ -39,5 +39,5 @@ SaveTargetResult ResolveSaveTarget(const SaveTargetRequest& request);
 // Ready is not a guarantee of write access. Confirmation cannot prevent later races.
 SaveTargetResult ValidateSaveTarget(const SaveTargetRequest& request);
 
-} // namespace pulse::ui
+} // namespace keel::ui
 

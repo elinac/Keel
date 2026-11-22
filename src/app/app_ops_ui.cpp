@@ -57,13 +57,13 @@
 #include <thread>
 #include <unordered_set>
 
-using namespace pulse;
+using namespace keel;
 
-namespace pulse {
+namespace keel {
 namespace {
 // Ops and Shell host errors are Simplified protocol text; zh-TW shows the
 // converted form, so classification accepts both.
-// Errors come from OpsManager (localized with Pick) or pulse_shell (Simplified),
+// Errors come from OpsManager (localized with Pick) or keel_shell (Simplified),
 // so accept the Simplified, Traditional and English forms.
 bool ErrorIs(const std::wstring& error, const wchar_t* simplified, const wchar_t* english) {
     return error == simplified || error == l10n::Cn(simplified) || error == english;
@@ -353,8 +353,8 @@ void HandleTrayMessage(AppState& s, UINT message) {
 void PasteIntoCurrent(AppState& s) {
     app::Tab* tab = ActiveTab(s);
     if (IsDeviceTab(tab)) {
-        // A phone folder: files or another phone's items go in as a Pulse
-        // task (Explorer's engine, Pulse's progress and conflict dialog).
+        // A phone folder: files or another phone's items go in as a Keel
+        // task (Explorer's engine, Keel's progress and conflict dialog).
         auto& devices = app::DeviceRegistry::Instance();
         if (!devices.FolderWritable(tab->current_path) || !ops::ClipboardHasPasteableFiles()) return;
         ops::ClipboardData files;
@@ -362,7 +362,7 @@ void PasteIntoCurrent(AppState& s) {
         bool shell_cut = false;
         if (ops::ReadClipboard(files)) {
             const bool submitted = SubmitDeviceTransfer(s, files.paths, tab->current_path, files.cut);
-            pulse::diagnostics::runtime::Event("device_paste", {{"route", 1}, {"submitted", submitted},
+            keel::diagnostics::runtime::Event("device_paste", {{"route", 1}, {"submitted", submitted},
                 {"items", files.paths.size()}});
             if (submitted) {
                 if (files.cut) TrackCutClipboard(s, files);  // as a local paste: the cut ends with the move
@@ -371,11 +371,11 @@ void PasteIntoCurrent(AppState& s) {
         } else if (ops::ReadClipboardShellItems(shell_ids, shell_cut)) {
             const size_t count = shell_ids.size();
             const bool submitted = SubmitDeviceTransfer(s, std::move(shell_ids), tab->current_path, shell_cut);
-            pulse::diagnostics::runtime::Event("device_paste", {{"route", 2}, {"submitted", submitted},
+            keel::diagnostics::runtime::Event("device_paste", {{"route", 2}, {"submitted", submitted},
                 {"items", count}});
             if (submitted) return;
         }
-        pulse::diagnostics::runtime::Event("device_paste", {{"route", 3}});
+        keel::diagnostics::runtime::Event("device_paste", {{"route", 3}});
         // Anything else (a zip's files, an attachment): the shell's own paste.
         const std::wstring folder_id = devices.FolderShellId(tab->current_path);
         if (!folder_id.empty()) RunDeviceVerb(s, {folder_id}, L"paste", true);
@@ -392,7 +392,7 @@ void PasteIntoCurrent(AppState& s) {
     std::vector<std::wstring> shell_ids;
     bool shell_cut = false;
     if (shell_files && ops::ReadClipboardShellItems(shell_ids, shell_cut)) {
-        // A phone's items: a Pulse task like any paste, selected on arrival.
+        // A phone's items: a Keel task like any paste, selected on arrival.
         uint64_t task = 0;
         if (SubmitDeviceTransfer(s, std::move(shell_ids), tab->current_path, shell_cut, &task)) {
             ArmArrivalSelection(s, nullptr, task, 0);
@@ -483,7 +483,7 @@ void DeleteSelected(AppState& s, bool permanent) {
     if (!caps.del) {
         // A phone's rows the shell grants neither delete nor rename.
         if (caps.kind == app::SelectionKind::Device)
-            pulse::diagnostics::runtime::Event("device_delete_blocked", {{"read_only", 1},
+            keel::diagnostics::runtime::Event("device_delete_blocked", {{"read_only", 1},
                 {"selected", static_cast<uint64_t>(tab->SelectedCount())}});
         return;
     }
@@ -520,13 +520,13 @@ ui::PermanentDeleteChoice ConfirmPermanentDelete(AppState& s, const std::vector<
 
 }
 
-// A phone has no Recycle Bin: Pulse asks as Explorer does ("permanently
+// A phone has no Recycle Bin: Keel asks as Explorer does ("permanently
 // delete?", this location has no Recycle Bin), then Explorer's engine deletes.
 static void DeleteDeviceSelection(AppState& s, const app::Tab& tab) {
     std::vector<std::wstring> ids = SelectedShellIds(tab);
     if (ids.empty()) {
         // A selected row without its shell id (not listed by the shell).
-        pulse::diagnostics::runtime::Event("device_delete_blocked", {{"missing_id", 1},
+        keel::diagnostics::runtime::Event("device_delete_blocked", {{"missing_id", 1},
             {"selected", static_cast<uint64_t>(tab.SelectedCount())}});
         return;
     }
@@ -536,7 +536,7 @@ static void DeleteDeviceSelection(AppState& s, const app::Tab& tab) {
     for (const auto& path : rows) shown.push_back(DeviceFriendlyPath(path));
     const ui::PermanentDeleteChoice choice =
         ConfirmPermanentDelete(s, shown, true, false, ui::PermanentDeleteInfo::NoBinReason::Location);
-    pulse::diagnostics::runtime::Event("device_delete_confirm", {{"choice", static_cast<uint64_t>(choice)},
+    keel::diagnostics::runtime::Event("device_delete_confirm", {{"choice", static_cast<uint64_t>(choice)},
         {"selected", ids.size()}});
     if (choice != ui::PermanentDeleteChoice::Delete) return;
     ops::OpRequest req;
@@ -619,9 +619,9 @@ std::shared_ptr<DeletePreflight> DeletePaths(AppState& s, std::vector<std::wstri
     request->permanent = permanent;
     request->recycle_only = recycle_only;
     request->force_confirmation = force_confirmation;
-    if (s.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) {
+    if (s.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) {
         wchar_t delay_text[32]{};
-        const DWORD length = GetEnvironmentVariableW(L"PULSE_TEST_DELETE_PREFLIGHT_DELAY_MS", delay_text, 32);
+        const DWORD length = GetEnvironmentVariableW(L"KEEL_TEST_DELETE_PREFLIGHT_DELAY_MS", delay_text, 32);
         const int delay_ms = length > 0 && length < 32 ? std::clamp(_wtoi(delay_text), 0, 30000) : 0;
         if (delay_ms) {
             const std::weak_ptr<DeletePreflight> weak = request;
@@ -854,8 +854,8 @@ void CollectToTray(AppState& s, bool move_intent) {
     const app::SelectionCaps caps = SelectionCapsOf(s);
     if (!(move_intent ? caps.cut : caps.copy)) return;
     if (caps.kind == app::SelectionKind::Device) {
-        // Phone items: the shell's own data object for them, owned by Pulse
-        // (it outlives the shell host), so Pulse, Explorer and the desktop
+        // Phone items: the shell's own data object for them, owned by Keel
+        // (it outlives the shell host), so Keel, Explorer and the desktop
         // can all paste them. The host's copy verb only if that fails.
         const std::vector<std::wstring> ids = SelectedShellIds(*tab);
         if (ids.empty()) return;
@@ -945,7 +945,7 @@ void StageSelection(AppState& s) {
     app::Tab* tab = ActiveTab(s);
     std::vector<std::wstring> paths;
     // Same reach as Ctrl+C: drives and shares are not staged as a whole.
-    // Phone items are not staged: the tray releases through Pulse's own copy.
+    // Phone items are not staged: the tray releases through Keel's own copy.
     if (tab && tab->snapshot && !IsRecycleTab(tab) && !IsDeviceTab(tab) && SelectionCapsOf(s).copy)
         paths = SelectedFullPaths(*tab);
     if (paths.empty()) {
@@ -1651,7 +1651,7 @@ void UpdateOperationWindow(AppState& s, bool allow_conflict_dialog) {
             } else if (ErrorIs(err, L"名称无效", L"Invalid name")) {
                 message = l10n::Get(l10n::StringId::InvalidName);
             } else if (!err.empty()) {
-                // pulse_shell reports Simplified text; known messages are localized,
+                // keel_shell reports Simplified text; known messages are localized,
                 // file names and unknown messages are shown as reported.
                 message = l10n::ServiceErrorText(err);
             } else {
@@ -1664,4 +1664,4 @@ void UpdateOperationWindow(AppState& s, bool allow_conflict_dialog) {
     }
 }
 
-} // namespace pulse
+} // namespace keel

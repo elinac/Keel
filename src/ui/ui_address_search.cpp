@@ -2,7 +2,7 @@
 #include "ui_renderer_internal.h"
 #include "address_search_control.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 D2D1_RECT_F MainRenderer::AddressSearchButtonRect(float w) const {
     const auto field = SearchBarRect(w);
@@ -86,4 +86,4 @@ void MainRenderer::DrawAddressSearchChrome(const WindowViewModel& vm, float w, c
     }
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

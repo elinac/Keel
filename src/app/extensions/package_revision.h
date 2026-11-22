@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 #pragma comment(lib, "bcrypt.lib")
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace revision_detail {
 struct Hash {
     BCRYPT_ALG_HANDLE algorithm = nullptr;

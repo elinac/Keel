@@ -1,7 +1,7 @@
 // Included once by index_engine.cpp: resource mutations stay on its worker.
 #pragma once
 #include "../common/volume_path.h"
-namespace pulse::index {
+namespace keel::index {
 std::shared_ptr<VolumePause> Engine::PauseVolumes(std::vector<std::wstring> ids, std::vector<std::wstring> roots) {
     auto lease = std::make_shared<VolumePause>();
     lease->ids = std::move(ids); lease->roots = std::move(roots);
@@ -21,7 +21,7 @@ bool Engine::VolumePaused(const std::wstring& id) const {
 }
 bool Engine::PathPaused(const std::wstring& path) const {
     for (const auto& lease : volume_pauses_)
-        if (pulse::path::OnAnyVolume(path, lease->roots)) return true;
+        if (keel::path::OnAnyVolume(path, lease->roots)) return true;
     return false;
 }
 void Engine::ApplyVolumePauses() {

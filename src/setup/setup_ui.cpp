@@ -22,7 +22,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 
 constexpr float kW = 720.f, kH = 468.f, kTitle = 40.f;
@@ -73,9 +73,9 @@ Theme MakeTheme(bool dark) {
 }
 
 bool SystemUsesDarkTheme() {
-    // Screenshot tests of the other theme (only honoured with /PULSETEST, see Run()).
+    // Screenshot tests of the other theme (only honoured with /KEELTEST, see Run()).
     wchar_t forced[8]{};
-    if (GetEnvironmentVariableW(L"PULSE_SETUP_TEST_THEME", forced, 8)) return !lstrcmpiW(forced, L"dark");
+    if (GetEnvironmentVariableW(L"KEEL_SETUP_TEST_THEME", forced, 8)) return !lstrcmpiW(forced, L"dark");
     DWORD value = 1, size = sizeof(value);
     if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
                      L"AppsUseLightTheme", RRF_RT_REG_DWORD, nullptr, &value, &size) != ERROR_SUCCESS)
@@ -128,10 +128,10 @@ public:
         : payload_(payload), self_(self), req_(std::move(request)), lang_(lang),
           theme_(MakeTheme(SystemUsesDarkTheme())) {
         if (!req_.options.test) {
-            SetEnvironmentVariableW(L"PULSE_SETUP_TEST_THEME", nullptr);
+            SetEnvironmentVariableW(L"KEEL_SETUP_TEST_THEME", nullptr);
             theme_ = MakeTheme(SystemUsesDarkTheme());
         } else {
-            slow_ = GetEnvironmentVariableW(L"PULSE_SETUP_TEST_SLOW", nullptr, 0) != 0;
+            slow_ = GetEnvironmentVariableW(L"KEEL_SETUP_TEST_SLOW", nullptr, 0) != 0;
         }
         if (payload_) for (const auto& f : payload_->Info().files) total_bytes_ += f.size;
         if (un) {
@@ -163,7 +163,7 @@ private:
     bool CreateFactories();
     bool EnsureDevice();
     void ReleaseDevice() { SafeRelease(brush_); SafeRelease(logo_); SafeRelease(logo_small_); SafeRelease(rt_); SafeRelease(window_rt_); }
-#ifdef PULSE_SETUP_UI_CAPTURE
+#ifdef KEEL_SETUP_UI_CAPTURE
     bool CaptureProbe(const wchar_t* path);
 #endif
     void LoadLogo();
@@ -230,7 +230,7 @@ private:
     bool GlowAnimating() const;
     void Invalidate() { InvalidateRect(hwnd_, nullptr, FALSE); }
     void CloseWith(int code) { outcome_.exit_code = code; DestroyWindow(hwnd_); }
-    const wchar_t* T(Str s) const { return pulse::setup::Text(lang_, s); }
+    const wchar_t* T(Str s) const { return keel::setup::Text(lang_, s); }
 
     Payload* payload_;
     // uninstall mode
@@ -708,7 +708,7 @@ void Wizard::PaintTitleBar() {
     if (can_close) Hit(kCloseX, close_r, false);
 }
 
-#ifdef PULSE_SETUP_UI_CAPTURE
+#ifdef KEEL_SETUP_UI_CAPTURE
 // Test executable only: exercise the same painter without requiring an unlocked
 // desktop. The shipping installer has no capture entry point.
 bool Wizard::CaptureProbe(const wchar_t* path) {
@@ -727,7 +727,7 @@ bool Wizard::CaptureProbe(const wchar_t* path) {
         LoadLogo();
         Paint();
         wchar_t scroll[16]{};
-        if (GetEnvironmentVariableW(L"PULSE_SETUP_TEST_LOCK_SCROLL", scroll, 16)) {
+        if (GetEnvironmentVariableW(L"KEEL_SETUP_TEST_LOCK_SCROLL", scroll, 16)) {
             lock_scroll_ = static_cast<float>(_wtoi(scroll));
             Paint();
         }
@@ -812,10 +812,10 @@ void Wizard::PaintWelcome() {
     if (logo_) rt_->DrawBitmap(logo_, {kW / 2 - 48, 54 + kWelcomeDy, kW / 2 + 48, 150 + kWelcomeDy}, 1, D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
 
     const std::wstring version(payload_->Info().version.begin(), payload_->Info().version.end());
-    const float name_w = TextWidth(L"Pulse", 28, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    const float name_w = TextWidth(L"Keel", 28, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     const float badge_w = TextWidth(version, 12, DWRITE_FONT_WEIGHT_MEDIUM) + 14;
     const float x0 = (kW - name_w - 8 - badge_w) / 2;
-    Text(L"Pulse", {x0, 164 + kWelcomeDy, x0 + name_w + 2, 200 + kWelcomeDy}, 28, theme_.text, DWRITE_FONT_WEIGHT_SEMI_BOLD);
+    Text(L"Keel", {x0, 164 + kWelcomeDy, x0 + name_w + 2, 200 + kWelcomeDy}, 28, theme_.text, DWRITE_FONT_WEIGHT_SEMI_BOLD);
     const D2D1_RECT_F badge{x0 + name_w + 8, 173 + kWelcomeDy, x0 + name_w + 8 + badge_w, 193 + kWelcomeDy};
     Fill(badge, theme_.card_strong, 10);
     Stroke(badge, theme_.stroke, 10);
@@ -1731,11 +1731,11 @@ void Wizard::Browse(bool app) {
         PWSTR path = nullptr;
         if (SUCCEEDED(dlg->GetResult(&item)) && SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path))) {
             std::wstring p = NormalizeDir(path);
-            // Like Inno's AppendDefaultDirName: picking "D:\Apps" installs to "D:\Apps\Pulse".
+            // Like Inno's AppendDefaultDirName: picking "D:\Apps" installs to "D:\Apps\Keel".
             if (app) {
                 const auto slash = p.find_last_of(L'\\');
                 const std::wstring last = slash == std::wstring::npos ? p : p.substr(slash + 1);
-                if (!EqualsNoCase(last, L"Pulse")) p += (p.back() == L'\\' ? L"" : L"\\") + std::wstring(L"Pulse");
+                if (!EqualsNoCase(last, L"Keel")) p += (p.back() == L'\\' ? L"" : L"\\") + std::wstring(L"Keel");
             }
             SetWindowTextW(app ? app_edit_ : index_edit_, p.c_str());
             SyncFromEdits();
@@ -2030,7 +2030,7 @@ LRESULT Wizard::Proc(UINT msg, WPARAM wp, LPARAM lp) {
 
 WizardOutcome Wizard::Run() {
     wchar_t probe_value[16]{};
-    probe_ = req_.options.test && GetEnvironmentVariableW(L"PULSE_SETUP_UI_PROBE", probe_value, 16) != 0;
+    probe_ = req_.options.test && GetEnvironmentVariableW(L"KEEL_SETUP_UI_PROBE", probe_value, 16) != 0;
     if (!CreateFactories()) {
         Log(L"Direct2D is not available");
         outcome_.exit_code = kExitPrepareFailed;
@@ -2041,7 +2041,7 @@ WizardOutcome Wizard::Run() {
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.hIcon = LoadIconW(wc.hInstance, MAKEINTRESOURCEW(1));
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
-    wc.lpszClassName = L"PulseSetupWindow";
+    wc.lpszClassName = L"KeelSetupWindow";
     RegisterClassExW(&wc);
 
     // Size for the monitor under the cursor.
@@ -2057,7 +2057,7 @@ WizardOutcome Wizard::Run() {
     }
     if (probe_) {
         wchar_t value[16]{};
-        if (GetEnvironmentVariableW(L"PULSE_SETUP_TEST_DPI", value, 16)) {
+        if (GetEnvironmentVariableW(L"KEEL_SETUP_TEST_DPI", value, 16)) {
             const int requested = _wtoi(value);
             if (requested == 96 || requested == 144 || requested == 192) dx = static_cast<UINT>(requested);
         }
@@ -2086,13 +2086,13 @@ WizardOutcome Wizard::Run() {
     page_time_ = GetTickCount64() - 1000;
     if (probe_) {
         wchar_t value[16]{};
-        if (GetEnvironmentVariableW(L"PULSE_SETUP_TEST_PAGE", value, 16)) {
+        if (GetEnvironmentVariableW(L"KEEL_SETUP_TEST_PAGE", value, 16)) {
             const int page = _wtoi(value);
             if (page >= 0 && page <= 4) page_ = static_cast<Page>(page);
         }
-        if (GetEnvironmentVariableW(L"PULSE_SETUP_TEST_SLIDE", value, 16)) slide_ = std::clamp(_wtoi(value), 0, 5);
-        if (GetEnvironmentVariableW(L"PULSE_SETUP_TEST_SCROLL", value, 16)) scroll_ = static_cast<float>(std::max(0, _wtoi(value)));
-        if (GetEnvironmentVariableW(L"PULSE_SETUP_TEST_LOCKS", value, 16)) {
+        if (GetEnvironmentVariableW(L"KEEL_SETUP_TEST_SLIDE", value, 16)) slide_ = std::clamp(_wtoi(value), 0, 5);
+        if (GetEnvironmentVariableW(L"KEEL_SETUP_TEST_SCROLL", value, 16)) scroll_ = static_cast<float>(std::max(0, _wtoi(value)));
+        if (GetEnvironmentVariableW(L"KEEL_SETUP_TEST_LOCKS", value, 16)) {
             page_ = prev_page_ = Page::Install;
             dialog_ = _wtoi(value) == 2 ? Dialog::Locked : Dialog::Cleanup;
             displayed_cleanup_versions_ = 4;
@@ -2101,7 +2101,7 @@ WizardOutcome Wizard::Run() {
             for (auto& program : displayed_locks_.programs) program.started.dwLowDateTime = 1;
             if (_wtoi(value) == 3) {
                 displayed_locks_.programs.clear();
-                displayed_locks_.files = {L"C:\\Program Files\\Pulse\\DialogBridge\\9b3c1fcadc5b7e985b8a859cba86d8069e3163dfb447265f93bfe1392fc2a893\\PulseDialogAuto64.dll"};
+                displayed_locks_.files = {L"C:\\Program Files\\Keel\\DialogBridge\\9b3c1fcadc5b7e985b8a859cba86d8069e3163dfb447265f93bfe1392fc2a893\\KeelDialogAuto64.dll"};
             }
             dialog_time_ = GetTickCount64() - 1000;
             focus_ = kDlgPrimary;
@@ -2116,10 +2116,10 @@ WizardOutcome Wizard::Run() {
         done_bytes_ = 42 * 1048576;
         slide_time_ = GetTickCount64() - 1000;
     }
-#ifdef PULSE_SETUP_UI_CAPTURE
+#ifdef KEEL_SETUP_UI_CAPTURE
     if (probe_) {
         wchar_t output[32768]{};
-        if (GetEnvironmentVariableW(L"PULSE_SETUP_TEST_CAPTURE", output, 32768)) {
+        if (GetEnvironmentVariableW(L"KEEL_SETUP_TEST_CAPTURE", output, 32768)) {
             const bool captured = CaptureProbe(output);
             DestroyWindow(hwnd_);
             outcome_.exit_code = captured ? 0 : 1;
@@ -2169,4 +2169,4 @@ WizardOutcome RunUninstallWizard(const std::wstring& self_path, const UninstallR
     return wizard.Run();
 }
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

@@ -12,7 +12,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace pulse::ui::typography {
+namespace keel::ui::typography {
 namespace {
 
 std::mutex g_fallback_mutex;
@@ -21,7 +21,7 @@ IDWriteFontFallback* g_fallback = nullptr;
 bool g_fallback_traditional = false;
 
 bool TraditionalChinese() noexcept {
-    return pulse::l10n::effective_language() == pulse::l10n::Language::ZhTW;
+    return keel::l10n::effective_language() == keel::l10n::Language::ZhTW;
 }
 std::atomic_uint64_t g_generation{1};
 std::atomic_int g_text_render_mode{0};
@@ -89,7 +89,7 @@ bool BuildFallback(IDWriteFactory2* factory, bool traditional, IDWriteFontFallba
         {0x2E80, 0x303F}, {0x3400, 0x4DBF}, {0x4E00, 0x9FFF},
         {0xF900, 0xFAFF}, {0xFF00, 0xFFEF}, {0x20000, 0x2FA1F},
     };
-    // PingFang SC only when the user installed it (Pulse never ships it).
+    // PingFang SC only when the user installed it (Keel never ships it).
     const bool pingfang = FamilyExists(factory, L"PingFang SC");
     const wchar_t* simplified_pingfang[] = {L"PingFang SC", L"Microsoft YaHei UI", L"Microsoft YaHei"};
     const wchar_t** simplified = pingfang ? simplified_pingfang : simplified_pingfang + 1;
@@ -135,7 +135,7 @@ void ApplyFallbackInternal(IDWriteFactory2* factory, IDWriteTextFormat* format) 
 } // namespace
 
 const wchar_t* LocaleName() noexcept {
-    return pulse::l10n::LocaleName();
+    return keel::l10n::LocaleName();
 }
 
 bool HasIconFont(IDWriteFactory2* factory) {
@@ -145,9 +145,9 @@ bool HasIconFont(IDWriteFactory2* factory) {
 }
 
 const wchar_t* PreferredTextFamily() noexcept {
-    switch (pulse::l10n::effective_language()) {
-    case pulse::l10n::Language::ZhCN: return L"Microsoft YaHei UI";
-    case pulse::l10n::Language::ZhTW: return L"Microsoft JhengHei UI";
+    switch (keel::l10n::effective_language()) {
+    case keel::l10n::Language::ZhCN: return L"Microsoft YaHei UI";
+    case keel::l10n::Language::ZhTW: return L"Microsoft JhengHei UI";
     default: return L"Segoe UI Variable Text";
     }
 }
@@ -233,7 +233,7 @@ void SetTextRenderMode(TextRenderMode mode) noexcept {
 }
 
 UINT TextBackendChangedMessage() noexcept {
-    static const UINT message = RegisterWindowMessageW(L"Pulse.TextBackendChanged");
+    static const UINT message = RegisterWindowMessageW(L"Keel.TextBackendChanged");
     return message;
 }
 
@@ -451,4 +451,4 @@ float MeasureWrapped(IDWriteFactory2* factory, IDWriteTextFormat* format,
     return std::ceil(metrics.height);
 }
 
-} // namespace pulse::ui::typography
+} // namespace keel::ui::typography

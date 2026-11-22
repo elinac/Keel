@@ -1,7 +1,7 @@
 #pragma once
 #include <filesystem>
 #include <memory>
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ui { struct ExtensionStoreView; }
 namespace app {

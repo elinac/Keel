@@ -1,7 +1,7 @@
 #include "ai_question_specs.h"
 #include "../common/localization.h"
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 std::wstring Fill(std::wstring text, std::wstring_view key, const std::wstring& value) {
@@ -50,4 +50,4 @@ ui::ConfirmDialogSpec CreateZipQuestionSpec(const std::wstring& client, const st
     return spec;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

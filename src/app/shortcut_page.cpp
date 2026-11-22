@@ -6,7 +6,7 @@
 #include "keymap.h"
 #include "shortcut_settings.h"
 
-namespace pulse {
+namespace keel {
 
 void ApplyKeymapPrefs(AppState& s) {
     app::Keymap keymap = app::Keymap::FromPrefs(s.appPrefs.shortcuts);
@@ -98,4 +98,4 @@ bool ShortcutsPageHotkey(AppState& s, LPARAM lparam) {
     return true;
 }
 
-} // namespace pulse
+} // namespace keel

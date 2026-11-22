@@ -11,7 +11,7 @@
 #include "../common/current_user_security.h"
 #include "default_file_manager.h"
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 void TraceOpenRequest(const SingleInstanceCoordinator::OpenRequest& request, uint64_t phase, uint64_t code) noexcept {
@@ -24,9 +24,9 @@ void TraceOpenRequest(const SingleInstanceCoordinator::OpenRequest& request, uin
         {"handoff_id", request.explorer && request.explorer->handoff ? request.explorer->handoff->diagnostics.id : 0}});
 }
 
-constexpr wchar_t kMutexName[] = L"Local\\Pulse.Singleton";
-constexpr wchar_t kWindowClass[] = L"PulseMainWindow";
-constexpr wchar_t kPrimaryProperty[] = L"Pulse.Singleton.PrimaryPid";
+constexpr wchar_t kMutexName[] = L"Local\\Keel.Singleton";
+constexpr wchar_t kWindowClass[] = L"KeelMainWindow";
+constexpr wchar_t kPrimaryProperty[] = L"Keel.Singleton.PrimaryPid";
 constexpr ULONG_PTR kOpenPathMessage = 0x50554C53; // 'PULS'
 constexpr ULONG_PTR kOpenRequestMessage = 0x50554C32; // 'PUL2'
 constexpr size_t kMaxForwardedPathChars = 32768;
@@ -203,11 +203,11 @@ void SingleInstanceCoordinator::Release() {
 bool SingleInstanceCoordinator::NormalizeLaunchPath(const std::wstring& input, std::wstring& output) {
     output.clear();
     if (input.find(L'\0') != std::wstring::npos || input.size() >= 32768) return false;
-    if (input.empty() || input.starts_with(L"pulse:") || IsThisPcArgument(input)) {
+    if (input.empty() || input.starts_with(L"keel:") || IsThisPcArgument(input)) {
         output = input; return true;
     }
-    // The Recycle Bin verb (设为默认文件管理器) opens Pulse's own view.
-    if (IsRecycleBinArgument(input)) { output = L"pulse:recycle"; return true; }
+    // The Recycle Bin verb (设为默认文件管理器) opens Keel's own view.
+    if (IsRecycleBinArgument(input)) { output = L"keel:recycle"; return true; }
     auto path = input;
     // The Drive verb passes "%1" = "C:\", and the C runtime reads its \" as
     // an escaped quote: the argument arrives as C:". Kept, GetFullPathName
@@ -542,7 +542,7 @@ bool SingleInstanceCoordinator::TrySubmitKeyboardOpen(OpenRequest& request, uint
     std::unique_lock lock(requests_mutex_, std::try_to_lock);
     if (!lock.owns_lock() || !accepting_requests_ || keyboard_open_ ||
         open_queue_.size() + (open_claim_ ? 1u : 0u) >= OpenQueueCapacity ||
-        request.path != L"pulse:win-e" || request.explorer || !request.delivery ||
+        request.path != L"keel:win-e" || request.explorer || !request.delivery ||
         request.delivery->load() != OpenDeliveryState::Pending || !host || !wake || !post) return false;
     DWORD pid = 0;
     if (!GetWindowThreadProcessId(host, &pid) || pid != GetCurrentProcessId()) return false;
@@ -626,4 +626,4 @@ ULONG_PTR SingleInstanceCoordinator::OpenPathMessageId() noexcept {
     return kOpenPathMessage;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

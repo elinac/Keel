@@ -8,7 +8,7 @@
 #include <string>
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct GroupSessionSnapshot {
     int id = 0;
@@ -110,7 +110,7 @@ struct SessionSnapshot {
     std::vector<ClosedWindowSessionSnapshot> closed_windows;
 };
 
-std::wstring GetPulseDataDir();
+std::wstring GetKeelDataDir();
 bool SaveSession(const SessionSnapshot& snap);
 // Autosave compares the serialized form with the last write and skips unchanged state.
 std::wstring SessionToJson(const SessionSnapshot& snap);
@@ -136,4 +136,4 @@ void RestoreWindowTabs(WindowTabs& tabs,
                        int active_index,
                        const SessionTabLoader& load_tab);
 
-} // namespace pulse::app
+} // namespace keel::app

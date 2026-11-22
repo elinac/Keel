@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum class HandoffState { Pending, Ready, Cancelled, Expired, Closed, Closing };
 
@@ -140,4 +140,4 @@ struct ExplorerNavigationLease {
     ~ExplorerNavigationLease() { if (handoff) handoff->Cancel(); }
 };
 
-} // namespace pulse::app
+} // namespace keel::app

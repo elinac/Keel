@@ -1,5 +1,5 @@
 #pragma once
-namespace pulse {
+namespace keel {
 struct AppState;
 void DispatchQueuedExternalOpen(AppState& state);
 void TickExternalOpen(AppState& state);

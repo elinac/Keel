@@ -14,8 +14,8 @@
 #include <windows.h>
 #endif
 
-namespace pulse::app::rename {
-#ifdef PULSE_TEST_RENAME_REUSE
+namespace keel::app::rename {
+#ifdef KEEL_TEST_RENAME_REUSE
 size_t regex_compile_attempts = 0;
 #endif
 namespace {
@@ -402,7 +402,7 @@ Plan Resolve(const std::vector<Source>& sources, const std::vector<Step>& steps,
         try {
             auto flags = std::regex_constants::ECMAScript;
             if (!st.match_case) flags |= std::regex_constants::icase;
-#ifdef PULSE_TEST_RENAME_REUSE
+#ifdef KEEL_TEST_RENAME_REUSE
             ++regex_compile_attempts;
 #endif
             c.expression.assign(st.regex ? st.find : EscapeRegex(st.find), flags);
@@ -680,4 +680,4 @@ void Diff(const std::wstring& a, const std::wstring& b, std::vector<Seg>& A, std
     }
 }
 
-} // namespace pulse::app::rename
+} // namespace keel::app::rename

@@ -4,7 +4,7 @@
 
 ## 结论
 
-昨天任务“看看现在的 批量重命名是不是只能替换？能否直接输入要改成的文件名直接改呢”（01a17ff8-664b-7990-a3e6-073537ab8492）中，下面列出的实际修复均位于 `C:/Users/SS/Desktop/pulse/build/ai_pack_wt`，其 version.txt 为 1.0.58。不能因为聊天默认 cwd 是根目录，就判断实际操作都在 1.0.56；已对照每轮命令的 cwd、最终交付路径和当前代码。
+昨天任务“看看现在的 批量重命名是不是只能替换？能否直接输入要改成的文件名直接改呢”（01a17ff8-664b-7990-a3e6-073537ab8492）中，下面列出的实际修复均位于 `C:/Users/SS/Desktop/keel/build/ai_pack_wt`，其 version.txt 为 1.0.58。不能因为聊天默认 cwd 是根目录，就判断实际操作都在 1.0.56；已对照每轮命令的 cwd、最终交付路径和当前代码。
 
 目录树动画改动仍在 `src/ui/ui_pane_list.cpp`：list_context 包含 tree revision，row_key 优先使用完整路径。顶部固定父目录折叠改动仍在 `src/app/app_details_tree.cpp` 与 `src/ui/ui_pane_list.cpp`。主程序编译时间为 10 月 28 日 23:09，晚于这两项源文件修改时间 18:51。
 
@@ -38,13 +38,13 @@
 
 ## 安装包与当前安装核验
 
-`C:/Users/SS/Desktop/pulse/dist/PulseSetup-1.0.58-start-pin-fix.exe` 中以下五个文件均与 58 工作目录 build 中的文件逐字节一致，且本次读取的 `C:/Program Files/Pulse` 已安装文件也全部一致：
+`C:/Users/SS/Desktop/keel/dist/KeelSetup-1.0.58-start-pin-fix.exe` 中以下五个文件均与 58 工作目录 build 中的文件逐字节一致，且本次读取的 `C:/Program Files/Keel` 已安装文件也全部一致：
 
-- pulse.exe
-- Pulse.Preview.exe
-- pulse_elevated.exe
-- pulse_shell.exe
-- pulse_start_pin.dll
+- keel.exe
+- Keel.Preview.exe
+- keel_elevated.exe
+- keel_shell.exe
+- keel_start_pin.dll
 
 因此没有发现上述目录树等修复因打包取错旧目录而遗漏。若当前仍出现相关现象，应作为已合入代码的剩余功能问题继续复现，不能再用“旧版本未合入”解释。
 

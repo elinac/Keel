@@ -1,4 +1,4 @@
-"""Install the public directory-workbench DLL and exercise it in Pulse."""
+"""Install the public directory-workbench DLL and exercise it in Keel."""
 import argparse
 import hashlib
 import json
@@ -15,11 +15,11 @@ def sha(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--plugin', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    args.pulse, args.plugin, args.output = (p.resolve() for p in (args.pulse, args.plugin, args.output))
+    args.keel, args.plugin, args.output = (p.resolve() for p in (args.keel, args.plugin, args.output))
     if args.output.exists():
         parser.error('output must be a new isolated directory')
     root = Path(__file__).resolve().parents[2]
@@ -47,12 +47,12 @@ def main():
     shutil.copyfile(args.plugin, copied)
     store = profile/'extensions'
     manifest, package = author/'manifest.json', author/'directory-workbench.pulse-ext'
-    cli = [sys.executable, str(root/'tools/extensions/pulse_ext.py'), '--pulse', str(args.pulse), '--json']
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PULSE_')}
-    env.update(PULSE_TEST_DATA_DIR=str(profile), PULSE_TEST_EXTENSION_CAPTURE=str(profile/'capture'),
-        PULSE_TEST_NATIVE_PACKAGES='1', PULSE_TEST_NATIVE_CASE='directory-workbench',
+    cli = [sys.executable, str(root/'tools/extensions/keel_ext.py'), '--keel', str(args.keel), '--json']
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('KEEL_')}
+    env.update(KEEL_TEST_DATA_DIR=str(profile), KEEL_TEST_EXTENSION_CAPTURE=str(profile/'capture'),
+        KEEL_TEST_NATIVE_PACKAGES='1', KEEL_TEST_NATIVE_CASE='directory-workbench',
         LOCALAPPDATA=str(args.output/'local-app-data'))
-    result = dict(hostSha256=sha(args.pulse), pluginSha256=sha(args.plugin), commands=[])
+    result = dict(hostSha256=sha(args.keel), pluginSha256=sha(args.plugin), commands=[])
     try:
         commands = [
             cli+['native-manifest', str(root/'examples/native/directory-workbench/manifest.json'), '--library', str(copied), '--output', str(manifest)],
@@ -60,7 +60,7 @@ def main():
             cli+['verify', str(package)],
             cli+['install', str(package), '--store', str(store), '--allow-native', '--accept-capabilities'],
             cli+['enable', 'sample.native-directory-workbench', '--store', str(store), '--allow-native'],
-            [str(args.pulse), '--test-instance', str(fixture)],
+            [str(args.keel), '--test-instance', str(fixture)],
         ]
         for command in commands:
             completed = subprocess.run(command, env=env, capture_output=True, timeout=120)

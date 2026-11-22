@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 constexpr float kCardW = 208.0f;   // DIP
@@ -15,7 +15,7 @@ constexpr float kPad = 16.0f;
 constexpr float kHintH = 30.0f;
 constexpr int kTabLines = 3;
 
-// Motion tokens (pulse_motion_v2).
+// Motion tokens (keel_motion_v2).
 constexpr motion::SpringSpec kRingSpring{700.0f, 40.0f};  // a little overshoot as it lands
 constexpr float kPanelFrom = 0.94f;
 constexpr float kFadeInMs = 120.0f;
@@ -71,7 +71,7 @@ float MeasureTextWidth(IDWriteFactory* dwrite, IDWriteTextFormat* f, const std::
     return w;
 }
 
-// A long folder path keeps its end, where the folder is: "...\Work\Pulse\src".
+// A long folder path keeps its end, where the folder is: "...\Work\Keel\src".
 std::wstring FitPathTail(IDWriteFactory* dwrite, IDWriteTextFormat* f, const std::wstring& path, float width) {
     if (MeasureTextWidth(dwrite, f, path) <= width) return path;
     std::wstring tail;
@@ -365,4 +365,4 @@ void WindowSwitcherView::Draw(ID2D1DeviceContext* dc, IDWriteFactory* dwrite, ID
     brush->Release();
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

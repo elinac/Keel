@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 // Target of a relationship owned by `owner` ("xl/workbook.xml"; "" for the
 // package relationships) as a part name: absolute targets drop the leading
@@ -158,4 +158,4 @@ private:
     std::map<unsigned, Anchor> anchors_;
 };
 
-} // namespace pulse::preview
+} // namespace keel::preview

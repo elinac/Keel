@@ -12,7 +12,7 @@
 | --- | --- |
 | `tools/pack_dialog_experiment/pack.py::package_installed`（约 236 行） | 根目录已仅放稳定启动器，完整运行文件位于一个版本闭包；目录名仍为 `DialogBridge/<digest>`。 |
 | 同文件 `package_addressed`、`verify_installed`；`src/common/dialog_bundle.cpp::ResolveInstalledBundle`（约 270 行） | 发布和解析均严格匹配 `DialogBridge/<digest>`，目录迁移必须同步发布器、解析器、安装器及测试。 |
-| `src/shell_bridge/file_dialog_auto_server.cpp::Services`（约 218–225 行）与 `Provider`（约 148–159 行） | 从 COM 模块自身目录定位 `pulse.exe`，加载并缓存 in-process UI provider。模块自身还在约 105 行 PIN。 |
+| `src/shell_bridge/file_dialog_auto_server.cpp::Services`（约 218–225 行）与 `Provider`（约 148–159 行） | 从 COM 模块自身目录定位 `keel.exe`，加载并缓存 in-process UI provider。模块自身还在约 105 行 PIN。 |
 | `src/shell_bridge/file_dialog_inprocess_session.cpp::Prepare`（约 179–183 行）；`src/picker_inprocess/picker_ui_bootstrap.cpp`（约 60 行） | provider 实现模块被 PIN；释放引用不等于解除版本目录占用。 |
 | `src/ipc/picker_protocol.h` | v1 只有 `Request / Response / Cancel`，只携带基础文件选择参数和结果。 |
 | `src/app/picker_host_mode.cpp`（约 79、93 行） | 活动期间只接收取消命令，独立显示 `ShowFilePickerDetailed(nullptr, ...)`。 |
@@ -25,7 +25,7 @@
 ## 目标架构
 
 - QQ、微信、PS 等调用进程仅驻留固定轻量 COM 代理；native backing object、COM sinks 及 wrapper 身份仍由调用 STA 管理。
-- UI 与相关依赖仅加载到 Pulse 自管 host。代理每次 Show 解析当前完整运行包，不缓存版本 UI DLL。
+- UI 与相关依赖仅加载到 Keel 自管 host。代理每次 Show 解析当前完整运行包，不缓存版本 UI DLL。
 - 应用与对话框共用 `Runtime/<digest>` 完整运行包，通常保留 current + previous；正在使用的包作为暂时保留项显式报告，释放后再清理。
 - 固定代理独立于版本运行包；代理自身升级时仍可能被第三方进程占用，需要单独的更新与协议兼容策略。
 

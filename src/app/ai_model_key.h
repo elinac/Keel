@@ -1,13 +1,13 @@
-// ai_model_key.h - The model services' API keys (Pulse 助手) and the voice
+// ai_model_key.h - The model services' API keys (Keel 助手) and the voice
 // recognition service's key, kept only on this machine: encrypted with DPAPI
-// for the current user in %LOCALAPPDATA%\Pulse\ai\model_key*.bin and
+// for the current user in %LOCALAPPDATA%\Keel\ai\model_key*.bin and
 // voice_key.bin. Never written to ai.json, the activity log or the runtime log.
 #pragma once
 
 #include <string>
 #include <string_view>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 // Small file, local disk: fine on the UI thread.
 // The key of one model service (ai_providers.h id): DeepSeek's in
@@ -29,4 +29,4 @@ bool ClearVoiceKey();
 // "sk-…a1b2" for the settings page; empty for an empty key.
 std::wstring MaskModelKey(std::wstring_view key);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

@@ -1,7 +1,7 @@
-// ai_panel_peek.cpp — the bubble above the status bar chip once Pulse 助手
+// ai_panel_peek.cpp — the bubble above the status bar chip once Keel 助手
 // is closed (scene 7):
 //
-//   ✦ Pulse 助手 · 完成                         ×
+//   ✦ Keel 助手 · 完成                         ×
 //     已把 12 个文件整理到 5 个新文件夹：…
 //     [↶ 撤销] [打开对话]
 //
@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 using namespace ai_draw;
 namespace {
 
@@ -211,4 +211,4 @@ AiPanelHit AiPanelView::PeekHitTest(float x, float y) const {
     return {};
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

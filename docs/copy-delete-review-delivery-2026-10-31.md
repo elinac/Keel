@@ -1,6 +1,6 @@
 # 复制与删除审查方案：本轮交付（2026-10-31）
 
-工作目录：`C:\Users\SS\.codex\worktrees\pulse58-integrated-fixes\pulse`。保留分支既有改动，包括小批量 SSD→HDD 复制策略和完成图表填满修复。
+工作目录：`C:\Users\SS\.codex\worktrees\keel58-integrated-fixes\keel`。保留分支既有改动，包括小批量 SSD→HDD 复制策略和完成图表填满修复。
 
 ## 本轮落地
 
@@ -30,12 +30,12 @@
 
 ### 删除与界面
 
-- `pulse_native_delete_stream_test`：嵌套/空目录、宽目录取消、晚枚举失败、初始访问拒绝、目录改名保护、每根能力探测、4 路批次成功/取消/锁定失败、junction 不跟随、清理通过。符号链接创建因权限 1314 明确 SKIP；junction 用例实际通过，未把 SKIP 算作通过。
-- `pulse_delete_delivery_test`：公开 OpsManager 接口执行真实隔离文件的成功、重叠根、部分修改 refresh-only、禁止部分根自动重试、取消。日志 `build/review-delete-delivery-final.log`；最后的重叠根状态复核另见 `build/review-overlap-final.log`。
-- `pulse_delete_preflight_test`：后台已启动后的取消、请求隔离、取消/替换/销毁/异常提交防护通过。
-- `pulse_recycle_policy_test`：7 项通过，覆盖提前取消、容量拒绝、后台预检不递归、策略一致性、普通和扩展 UNC 拒绝、源内容保留。测试不操作真实回收站。
-- `pulse_ops_dialog_shots ... --graph-completion-only`：16 项通过，原 100% 图表填满、首次/重新打开完成卡片均保留。
-- 真实独立 Pulse 窗口：准备文字与布局检查、准备阶段点击取消、取消永久删除确认、准备中关闭主窗口、取消后重新打开并居中均验证，合成文件保持原内容。测试延迟只在隔离实例并指定测试数据目录时启用，正常运行没有人为延迟。没有点击实际永久删除按钮。
+- `keel_native_delete_stream_test`：嵌套/空目录、宽目录取消、晚枚举失败、初始访问拒绝、目录改名保护、每根能力探测、4 路批次成功/取消/锁定失败、junction 不跟随、清理通过。符号链接创建因权限 1314 明确 SKIP；junction 用例实际通过，未把 SKIP 算作通过。
+- `keel_delete_delivery_test`：公开 OpsManager 接口执行真实隔离文件的成功、重叠根、部分修改 refresh-only、禁止部分根自动重试、取消。日志 `build/review-delete-delivery-final.log`；最后的重叠根状态复核另见 `build/review-overlap-final.log`。
+- `keel_delete_preflight_test`：后台已启动后的取消、请求隔离、取消/替换/销毁/异常提交防护通过。
+- `keel_recycle_policy_test`：7 项通过，覆盖提前取消、容量拒绝、后台预检不递归、策略一致性、普通和扩展 UNC 拒绝、源内容保留。测试不操作真实回收站。
+- `keel_ops_dialog_shots ... --graph-completion-only`：16 项通过，原 100% 图表填满、首次/重新打开完成卡片均保留。
+- 真实独立 Keel 窗口：准备文字与布局检查、准备阶段点击取消、取消永久删除确认、准备中关闭主窗口、取消后重新打开并居中均验证，合成文件保持原内容。测试延迟只在隔离实例并指定测试数据目录时启用，正常运行没有人为延迟。没有点击实际永久删除按钮。
 
 界面证据：`build/review-delete-preparation-final.jpg`、`build/review-delete-preparation-reopened.jpg`。
 
@@ -56,7 +56,7 @@
 
 ## 默认与边界
 
-- `PULSE_STREAMING_ENUMERATION` 仍默认关闭，仅明确设为 `1` 启用已有单根新目录受控路径。目录前缀与重配正确性已验证，但没有足够无干扰跨设备性能证据把它默认打开。
+- `KEEL_STREAMING_ENUMERATION` 仍默认关闭，仅明确设为 `1` 启用已有单根新目录受控路径。目录前缀与重配正确性已验证，但没有足够无干扰跨设备性能证据把它默认打开。
 - 本轮未推进文档后续的覆盖暂存并行、每作业设备权重重构、提权常驻 STA/逐项协议、元数据快照复用与 journal 压缩；它们不能被这次结果视为完成。
 - 未做完整历史套件、真实网络/可移动介质矩阵、Win8.1 实机或提权断线验收。构建与测试按本次影响范围进行。
 - Release 构建与原有功能依赖保留；准确产物 SHA 和最终结果见 `build/review-optimization-delivery.json`。

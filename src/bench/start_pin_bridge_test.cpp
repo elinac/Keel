@@ -9,21 +9,21 @@ int wmain(int argc, wchar_t** argv) {
     if (argc != 3 || wcscmp(argv[1], L"--live") != 0) return 2;
     std::mutex mutex;
     std::condition_variable changed;
-    std::map<uint32_t, std::vector<pulse::ipc::CtxMenuItem>> menus;
+    std::map<uint32_t, std::vector<keel::ipc::CtxMenuItem>> menus;
     std::map<uint32_t, uint32_t> results;
-    pulse::ipc::ShellClient::Callbacks callbacks;
-    callbacks.ctx_items = [&](uint32_t id, std::vector<pulse::ipc::CtxMenuItem> items, bool partial,
-                              pulse::ipc::CtxItemsExtra) {
+    keel::ipc::ShellClient::Callbacks callbacks;
+    callbacks.ctx_items = [&](uint32_t id, std::vector<keel::ipc::CtxMenuItem> items, bool partial,
+                              keel::ipc::CtxItemsExtra) {
         if (partial) return;
         std::lock_guard lock(mutex); menus[id] = std::move(items); changed.notify_all();
     };
     callbacks.done = [&](uint32_t id, uint32_t hr, bool, std::wstring) {
         std::lock_guard lock(mutex); results[id] = hr; changed.notify_all();
     };
-    auto& client = pulse::ipc::ShellClient::Instance(); client.Start(std::move(callbacks));
+    auto& client = keel::ipc::ShellClient::Instance(); client.Start(std::move(callbacks));
     auto query = [&](const wchar_t* verb, bool invoke) {
         const auto session = client.QueryContextMenu({argv[2]}, 0, false, false);
-        pulse::ipc::CtxMenuItem found;
+        keel::ipc::CtxMenuItem found;
         {
             std::unique_lock lock(mutex);
             if (!session || !changed.wait_for(lock, std::chrono::seconds(20), [&] { return menus.count(session) != 0; })) return false;

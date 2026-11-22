@@ -1,6 +1,6 @@
 # Resource API v1：宿主持有的资源服务
 
-本页描述宿主内部 `ResourceService::Call` 的 JSON 协议，不是 C++ 插件直接包含的接口。请求与 TypeScript 类型来自 `schemas/extensions/resource-request.schema.json`；请求中的未知字段一律拒绝。C++ 作者使用公开的 `pulse.files` / `pulse.resources` 函数表，支持范围见 [原生 SDK](../../sdk/native/README.md)。MCP 可发现契约，但不能提交 packageId、owner、principal 或 ticket 来取得增强包身份。JavaScript 执行桥已移除；声明式 resource-client 面板仅声明权限，不自行执行请求。
+本页描述宿主内部 `ResourceService::Call` 的 JSON 协议，不是 C++ 插件直接包含的接口。请求与 TypeScript 类型来自 `schemas/extensions/resource-request.schema.json`；请求中的未知字段一律拒绝。C++ 作者使用公开的 `keel.files` / `keel.resources` 函数表，支持范围见 [原生 SDK](../../sdk/native/README.md)。MCP 可发现契约，但不能提交 packageId、owner、principal 或 ticket 来取得增强包身份。JavaScript 执行桥已移除；声明式 resource-client 面板仅声明权限，不自行执行请求。
 
 ## 调用与生命周期
 
@@ -26,7 +26,7 @@ files.list 默认64条，上限256；每条比 stat 多一个不透明 entry。�
 
 operations.get 只查询本包当前启用代次和窗口的受控传输。未知任务与他包任务均返回 not_found。items 中 state 的 v1 映射为 0=notStarted、1=copied、2=moved、3=failed、4=cancelled、5=destinationCommittedSourceRetained；error/cleanupError 为 Win32 数值错误码。最后一种状态意味着目标已提交但源仍保留，不能算移动成功。terminal 只表示任务已经结束，completed 才是整体成功；取消可能晚于某项提交，不保证回滚。任务历史有界，查不到不能推断成功。
 
-settings.set 必须先读取 version，再原样提交 expectedVersion。冲突返回 version_conflict 后重新读取，不能盲目重试覆盖。key 为1–64个 ASCII 字母、数字、下划线、横线或点；value 为最多1024 UTF-8字节字符串，null 删除。最多64键，序列化数据最多16KiB。存储使用跨进程锁、原子替换和提交前授权检查，拒绝链接逃逸，不修改 Pulse 偏好。
+settings.set 必须先读取 version，再原样提交 expectedVersion。冲突返回 version_conflict 后重新读取，不能盲目重试覆盖。key 为1–64个 ASCII 字母、数字、下划线、横线或点；value 为最多1024 UTF-8字节字符串，null 删除。最多64键，序列化数据最多16KiB。存储使用跨进程锁、原子替换和提交前授权检查，拒绝链接逃逸，不修改 Keel 偏好。
 
 审计是内存会话环，不是持久合规日志：全局最多1024项、单次返回自身最多128项。只记录操作及结果码，不记录请求内容、路径或设置值；其他包的事件不可读取。
 
@@ -60,7 +60,7 @@ UI 的只读绑定 `context.viewMode` 仍是本地化展示标签；不要用该
 
 生产 `ResourceReferenceStore` 共用于 entry 与 cursor：固定 300000 ms 有效期、不因读取续期、全局最多4096条；引用同时绑定真实授权主体（包revision/generation和owner incarnation）、不可变snapshot、目录与引用种类。过期、刷新、同包重载、跨包或跨owner后返回 stale_reference；旧 CallerLease 本身失效时先返回 invalid_caller。关闭owner时清除其引用，不影响其他owner。
 
-内部纯模型允许测试代码注入单调时钟，生产仍使用 GetTickCount64；该接口不进入清单、SDK、MCP或任何第三方请求。`pulse_extension_resource_reference_test` 使用同一生产实现与真实授权Registry，在299999/300000 ms边界验证entry/cursor到期、重载/owner换代、snapshot替换、类型混用、容量及快照释放，无须等待五分钟，也不缩短生产TTL。
+内部纯模型允许测试代码注入单调时钟，生产仍使用 GetTickCount64；该接口不进入清单、SDK、MCP或任何第三方请求。`keel_extension_resource_reference_test` 使用同一生产实现与真实授权Registry，在299999/300000 ms边界验证entry/cursor到期、重载/owner换代、snapshot替换、类型混用、容量及快照释放，无须等待五分钟，也不缩短生产TTL。
 
 `live_reference_check.py --page resource-client` 的真实验收分两阶段：双包store在同一owner验证双向引用、任务和设置隔离，保留原六张主题/DPI截图；独立 `--extension-dev` 阶段由worker改动隔离清单并等待真实开发watcher提交新generation，验证旧lease/ref拒绝、新引用可用、同包持久设置保留，以及关闭/撤权后的异步回调抑制。第二阶段不额外截图，结果单列在checks.json的lifecycle与lifecycle/capture/report.txt。
 

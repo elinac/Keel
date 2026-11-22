@@ -13,7 +13,7 @@
 #include "../ui/confirm_dialog.h"
 #include "../ui/ui_renderer.h"
 
-namespace pulse {
+namespace keel {
 namespace {
 
 using l10n::StringId;
@@ -185,4 +185,4 @@ void HandlePackFailureMessage(AppState& s, UINT message) {
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
 
-} // namespace pulse
+} // namespace keel

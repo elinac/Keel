@@ -3,8 +3,8 @@
 #include <optional>
 #include <string>
 
-namespace pulse::shell_bridge {
-// Pulse-owned directory memory; Windows private dialog history is untouched.
+namespace keel::shell_bridge {
+// Keel-owned directory memory; Windows private dialog history is untouched.
 class FileDialogClientState {
 public:
     FileDialogClientState();

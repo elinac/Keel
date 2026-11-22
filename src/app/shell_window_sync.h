@@ -1,4 +1,4 @@
-// shell_window_sync.h — Keeps ShellWindowRegistry in step with Pulse's panes
+// shell_window_sync.h — Keeps ShellWindowRegistry in step with Keel's panes
 // and carries out the shell's "select this item" requests (B站 #1 phase 2a).
 #pragma once
 #include "explorer_window_takeover.h"
@@ -8,7 +8,7 @@
 #include <vector>
 #include <cstdint>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace app { struct Tab; }
 namespace ui { struct WindowViewModel; }
@@ -16,7 +16,7 @@ struct ExplorerFrameTab { app::Tab* tab = nullptr; uint64_t generation = 0, sele
 using ExplorerFrame = std::vector<ExplorerFrameTab>;
 
 // After each frame: publishes the panes' folders when they changed (while
-// Pulse opens folders) and starts/stops the experimental Explorer window
+// Keel opens folders) and starts/stops the experimental Explorer window
 // takeover with its setting. Never in shot or test runs.
 void SyncShellWindows(AppState& s);
 // WM_DESTROY: revokes every registration, stops the takeover.
@@ -33,4 +33,4 @@ void TickExplorerPresentation(AppState& s);
 // lands (a program selecting several files; AI reveal, ai_tools_ui.h).
 void AddNameToSelection(AppState& s, app::Tab& tab, const std::wstring& name);
 
-} // namespace pulse
+} // namespace keel

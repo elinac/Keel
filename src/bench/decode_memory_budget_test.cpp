@@ -10,11 +10,11 @@
 #include <thread>
 #include <vector>
 
-using pulse::preview::DecodeMemoryBudget;
+using keel::preview::DecodeMemoryBudget;
 int main() {
     int failures = 0;
     auto check = [&](bool value, const char* label) { std::printf("[%s] %s\n", value ? "PASS" : "FAIL", label); failures += !value; };
-    check(pulse::preview::DecodeEstimate(UINT64_MAX, 20, 1024) == UINT64_MAX,
+    check(keel::preview::DecodeEstimate(UINT64_MAX, 20, 1024) == UINT64_MAX,
         "source pixel estimate saturates instead of wrapping at extreme dimensions");
     DecodeMemoryBudget budget(128);
     std::atomic<unsigned> completed = 0;
@@ -57,24 +57,24 @@ int main() {
         (L"decode-budget-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     if (!std::filesystem::create_directory(folder)) return 2;
     const auto file = folder / L"first.gif";
-    pulse_test::gif_fixture::Bytes gif{'G','I','F','8','9','a'};
-    pulse_test::gif_fixture::Word(gif, 4); pulse_test::gif_fixture::Word(gif, 2);
+    keel_test::gif_fixture::Bytes gif{'G','I','F','8','9','a'};
+    keel_test::gif_fixture::Word(gif, 4); keel_test::gif_fixture::Word(gif, 2);
     gif.insert(gif.end(), {0x81,0,0,255,0,0,0,255,0,0,0,255,255,255,255});
-    pulse_test::gif_fixture::Frame(gif, 0, 4, 2, 0, 1); gif.push_back(0x3b);
+    keel_test::gif_fixture::Frame(gif, 0, 4, 2, 0, 1); gif.push_back(0x3b);
     { std::ofstream out(file, std::ios::binary); out.write(reinterpret_cast<const char*>(gif.data()), static_cast<std::streamsize>(gif.size())); }
-    pulse_test::Result legacy, denied, resumed;
-    { pulse_test::Host host; check(host.Start() && host.Request(file, legacy), "legacy client remains compatible with new host"); }
-    auto& shared = pulse::preview::SharedDecodeMemoryBudget();
-    { pulse_test::Host host; host.SetBudgeted(true);
+    keel_test::Result legacy, denied, resumed;
+    { keel_test::Host host; check(host.Start() && host.Request(file, legacy), "legacy client remains compatible with new host"); }
+    auto& shared = keel::preview::SharedDecodeMemoryBudget();
+    { keel_test::Host host; host.SetBudgeted(true);
       check(host.Start(), "budget protocol host starts");
       { DecodeMemoryBudget::Lease blocker; shared.Reserve(blocker, shared.Limit(), false);
         check(host.Request(file, denied) && denied.error == L"decode-memory-budget" && denied.pixels.empty(),
             "host denies before decoding and returns recoverable resource status"); }
       check(host.Request(file, resumed) && resumed.pixels == legacy.pixels && !resumed.pixels.empty() && shared.Used() == 0,
           "same host recovers after capacity returns and retains pixels through mapping ACK"); }
-    { pulse_test::Host host; host.SetBudgeted(true);
+    { keel_test::Host host; host.SetBudgeted(true);
       host.SetBudgetGrantHook([](HANDLE process) { TerminateProcess(process, 91); WaitForSingleObject(process, 2000); });
-      pulse_test::Result crash;
+      keel_test::Result crash;
       check(host.Start() && !host.Request(file, crash) && shared.Used() == 0,
           "host death after grant releases parent lease on broken pipe"); }
     std::filesystem::remove_all(folder);

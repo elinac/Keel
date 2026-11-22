@@ -1,8 +1,8 @@
 #pragma once
 #include "runtime.h"
 #include <functional>
-namespace pulse { struct AppState; }
-namespace pulse::extensions {
+namespace keel { struct AppState; }
+namespace keel::extensions {
 std::optional<size_t> ResolveResourceEntry(const CallerBinding& caller, const std::string& entry, AppState& owner);
 class ResourceService {
 public:

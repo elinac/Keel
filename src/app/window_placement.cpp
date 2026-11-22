@@ -3,7 +3,7 @@
 
 #include <algorithm>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 bool MonitorRects(HMONITOR monitor, RECT& bounds, RECT& work) {
@@ -111,4 +111,4 @@ RECT PlaceSessionWindow(const RECT& saved, bool on_monitor, const RECT& work,
     return r;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

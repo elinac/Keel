@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 constexpr int kVoiceRate = 16000;   // what is uploaded: 16 kHz mono 16-bit PCM
 
@@ -75,4 +75,4 @@ std::string EncodeVoiceWav(const std::vector<int16_t>& pcm);
 // 0.6 s of a soft hum: the connection card's test recognition.
 std::vector<int16_t> VoiceTestClip();
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

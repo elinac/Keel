@@ -6,7 +6,7 @@
 #include <optional>
 #include <unordered_map>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum class NotifyPatch { Applied, NeedFullEnum };
 
@@ -37,4 +37,4 @@ NotifyPatch ApplyDirNotifyBatch(std::vector<fs::DirEntry>& entries, const std::w
                                 const std::vector<fs::DirNotifyEvent>& events,
                                 ui::SortColumn col, ui::SortDirection sort_dir);
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -1,12 +1,12 @@
-// index_host.cpp — Pulse.Index.exe: index + query server (helper or service).
+// index_host.cpp — Keel.Index.exe: index + query server (helper or service).
 //
 // UI (asInvoker) never hosts Engine::Start. This process owns MFT/USN or the
-// user-folder walk, serves named-pipe PulseIndex, and writes pulse-index.bin.
+// user-folder walk, serves named-pipe KeelIndex, and writes keel-index.bin.
 //
-//   Pulse.Index.exe              session helper (asInvoker, profile walk)
-//   Pulse.Index.exe --service    SCM (SYSTEM → MFT+USN full disk)
-//   Pulse.Index.exe --install    UAC once; creates AUTO_START service
-//   Pulse.Index.exe --uninstall  removes the service
+//   Keel.Index.exe              session helper (asInvoker, profile walk)
+//   Keel.Index.exe --service    SCM (SYSTEM → MFT+USN full disk)
+//   Keel.Index.exe --install    UAC once; creates AUTO_START service
+//   Keel.Index.exe --uninstall  removes the service
 #include "index_protocol.h"
 #include "../ipc/deadline_pipe.h"
 #include "index_directory_security.h"
@@ -42,12 +42,12 @@
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "shlwapi.lib")
 
-using namespace pulse::index;
-using pulse::ipc::MsgHeader;
-using pulse::ipc::PayloadReader;
-using pulse::ipc::PayloadWriter;
-using pulse::ipc::PipeRead;
-using pulse::ipc::PipeWrite;
+using namespace keel::index;
+using keel::ipc::MsgHeader;
+using keel::ipc::PayloadReader;
+using keel::ipc::PayloadWriter;
+using keel::ipc::PipeRead;
+using keel::ipc::PipeWrite;
 
 namespace {
 
@@ -146,7 +146,7 @@ struct Host {
     ULONGLONG idle_since = 0;
     bool ever_client = false;
     bool test_mode = false;
-    bool caller_filter_test = false;  // PULSE_INDEX_TEST_CALLER_FILTER=1 with --test-host
+    bool caller_filter_test = false;  // KEEL_INDEX_TEST_CALLER_FILTER=1 with --test-host
     std::wstring pipe_name = kPipeName;
     std::wstring mutex_name = kMutexName;
 } g;
@@ -200,7 +200,7 @@ void SetSvc(DWORD state, DWORD win32 = NO_ERROR) {
 SECURITY_ATTRIBUTES* PipeSa() {
     // The caller-filter test uses the service DACL so other callers can connect.
     if(!g.as_service && !g.caller_filter_test) {
-        static pulse::CurrentUserSecurityAttributes owner;
+        static keel::CurrentUserSecurityAttributes owner;
         return owner.get();
     }
     static SECURITY_ATTRIBUTES sa{ sizeof(SECURITY_ATTRIBUTES) };
@@ -217,7 +217,7 @@ SECURITY_ATTRIBUTES* PipeSa() {
 }
 
 bool ClientIo(Client& client, HANDLE pipe, uint8_t* bytes, DWORD size, bool write, ULONGLONG deadline = 0) {
-    return pulse::ipc::DeadlinePipeIo(pipe, bytes, size, write, deadline, [&] {
+    return keel::ipc::DeadlinePipeIo(pipe, bytes, size, write, deadline, [&] {
         return !g.running || !client.alive || (g.stop && WaitForSingleObject(g.stop, 0) == WAIT_OBJECT_0);
     });
 }
@@ -969,7 +969,7 @@ HWND CreateMsgWindow() {
     WNDCLASSEXW wc{ sizeof(wc) };
     wc.lpfnWndProc = HostWndProc;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"PulseIndexHost";
+    wc.lpszClassName = L"KeelIndexHost";
     RegisterClassExW(&wc);
     return CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0,
                            HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
@@ -1025,7 +1025,7 @@ int RunHost(bool as_service, bool test_mode = false,
     g.test_mode = test_mode;
     wchar_t caller_filter[4]{};
     g.caller_filter_test = test_mode &&
-        GetEnvironmentVariableW(L"PULSE_INDEX_TEST_CALLER_FILTER", caller_filter, 4) == 1 &&
+        GetEnvironmentVariableW(L"KEEL_INDEX_TEST_CALLER_FILTER", caller_filter, 4) == 1 &&
         caller_filter[0] == L'1';
     g.pipe_name = std::move(pipe_name);
     g.mutex_name = std::move(mutex_name);
@@ -1084,7 +1084,7 @@ int RunHost(bool as_service, bool test_mode = false,
         }
         SetActiveIndexDirectory(config.index_path);
         validated_index_path = config.index_path;
-        const std::wstring probe = config.index_path + L"\\.pulse-write-check-" +
+        const std::wstring probe = config.index_path + L"\\.keel-write-check-" +
             std::to_wstring(GetCurrentProcessId());
         HANDLE check = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
             FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
@@ -1122,10 +1122,10 @@ int RunHost(bool as_service, bool test_mode = false,
     if (!fixture_root.empty()) {
         g.engine.StartFixture(g.hwnd, WM_ENGINE_NOTIFY, std::move(fixture_root));
     } else if (g.test_mode) {
-        g.engine.AddForTest(L"C:\\PulseIndexStress\\.codex", L".codex", true);
+        g.engine.AddForTest(L"C:\\KeelIndexStress\\.codex", L".codex", true);
         for (uint32_t i = 0; i < 50000; ++i) {
             const std::wstring name = L"stress-item-" + std::to_wstring(i) + L".txt";
-            g.engine.AddForTest(L"C:\\PulseIndexStress\\" + name, name, false,
+            g.engine.AddForTest(L"C:\\KeelIndexStress\\" + name, name, false,
                                 i * 17ull, i);
         }
     } else {
@@ -1235,7 +1235,7 @@ std::wstring SelfPath() {
 //  - SCM restarts it. The first delay is long on purpose: setup ends a host
 //    that does not stop and then replaces the files; an early restart would
 //    run the old binary, and --install would find it running and keep it.
-//  - Interactive users may start it, so Pulse can bring back a stopped host
+//  - Interactive users may start it, so Keel can bring back a stopped host
 //    (IndexClient). Everything else matches the default service DACL.
 void ConfigureServiceRecovery(SC_HANDLE svc) {
     SC_ACTION actions[3] = {{SC_ACTION_RESTART, 60000}, {SC_ACTION_RESTART, 120000}, {SC_ACTION_RESTART, 300000}};
@@ -1263,7 +1263,7 @@ int EnsureInstalledServiceState() {
     SetMachineIndexScope(true);
     IndexConfig config;
     if (!LoadMachineConfig(config, nullptr)) return ERROR_INVALID_DATA;
-    pulse::diagnostics::runtime::Event("index_service_configuration", {{"install", 0},
+    keel::diagnostics::runtime::Event("index_service_configuration", {{"install", 0},
         {"search_enabled", config.search_enabled}});
     SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
     if (!scm) return static_cast<int>(GetLastError());
@@ -1282,7 +1282,7 @@ int InstallService() {
     (void)MachineIndexRoot();
     IndexConfig config;
     if (!LoadMachineConfig(config, nullptr)) return ERROR_INVALID_DATA;
-    pulse::diagnostics::runtime::Event("index_service_configuration", {{"install", 1},
+    keel::diagnostics::runtime::Event("index_service_configuration", {{"install", 1},
         {"search_enabled", config.search_enabled}});
     if (!SaveMachineConfig(config, nullptr)) return ERROR_WRITE_FAULT;
     const std::wstring bin = L"\"" + SelfPath() + L"\" --service";
@@ -1296,7 +1296,7 @@ int InstallService() {
                                      SERVICE_START | SERVICE_STOP | SERVICE_QUERY_STATUS |
                                          SERVICE_CHANGE_CONFIG | READ_CONTROL | WRITE_DAC);
         if (!svc && GetLastError() == ERROR_SERVICE_DOES_NOT_EXIST) {
-            svc = CreateServiceW(scm, kServiceName, L"Pulse Index",
+            svc = CreateServiceW(scm, kServiceName, L"Keel Index",
                                  SERVICE_ALL_ACCESS, SERVICE_WIN32_OWN_PROCESS,
                                  SERVICE_AUTO_START, SERVICE_ERROR_NORMAL,
                                  bin.c_str(), nullptr, nullptr, nullptr, nullptr, nullptr);
@@ -1311,11 +1311,11 @@ int InstallService() {
 
         if (!ChangeServiceConfigW(svc, SERVICE_WIN32_OWN_PROCESS, SERVICE_AUTO_START,
                                   SERVICE_ERROR_NORMAL, bin.c_str(), nullptr, nullptr,
-                                  nullptr, nullptr, nullptr, L"Pulse Index")) {
+                                  nullptr, nullptr, nullptr, L"Keel Index")) {
             last_err = GetLastError();
         } else {
             SERVICE_DESCRIPTIONW desc{};
-            wchar_t text[] = L"Pulse file-name index (MFT + USN). UI talks to this over a named pipe.";
+            wchar_t text[] = L"Keel file-name index (MFT + USN). UI talks to this over a named pipe.";
             desc.lpDescription = text;
             ChangeServiceConfig2W(svc, SERVICE_CONFIG_DESCRIPTION, &desc);
             ConfigureServiceRecovery(svc);
@@ -1359,7 +1359,7 @@ bool ReloadService() {
 int ConfigureCommand(const std::vector<std::wstring>& args) {
     if (!IsElevated()) return ERROR_ELEVATION_REQUIRED;
     struct ConfigurationLock {
-        HANDLE handle = CreateMutexW(nullptr, FALSE, L"Global\\PulseIndexConfiguration");
+        HANDLE handle = CreateMutexW(nullptr, FALSE, L"Global\\KeelIndexConfiguration");
         bool locked = false;
         ~ConfigurationLock() {
             if (locked) ReleaseMutex(handle);
@@ -1401,7 +1401,7 @@ int ConfigureCommand(const std::vector<std::wstring>& args) {
 int ExportDiagnosticsCommand(const std::vector<std::wstring>& args) {
     if (args.size() != 3 && !(args.size() == 4 && args[3] == L"--include-dumps")) return ERROR_INVALID_PARAMETER;
     if (!IsElevated()) return ERROR_ELEVATION_REQUIRED;
-    pulse::diagnostics::ExportOptions options;
+    keel::diagnostics::ExportOptions options;
     options.source_root = MachineDataRoot();
     options.destination = args[2];
     options.include_dumps = args.size() == 4;
@@ -1409,7 +1409,7 @@ int ExportDiagnosticsCommand(const std::vector<std::wstring>& args) {
     options.configuration_file = MachineConfigPath();
     options.require_empty_destination = true;
     std::wstring error;
-    return pulse::diagnostics::Export(options, &error) ? 0 : ERROR_WRITE_FAULT;
+    return keel::diagnostics::Export(options, &error) ? 0 : ERROR_WRITE_FAULT;
 }
 
 int UninstallService() {
@@ -1461,18 +1461,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (argv) LocalFree(argv);
 
     const bool service_mode = a1 == L"--service";
-    const auto role = service_mode ? pulse::crash::ProcessRole::IndexService
-        : a1 == L"--network-agent" ? pulse::crash::ProcessRole::NetworkAgent
-        : pulse::crash::ProcessRole::IndexHelper;
-    pulse::crash::Initialize({role, service_mode, {}});
+    const auto role = service_mode ? keel::crash::ProcessRole::IndexService
+        : a1 == L"--network-agent" ? keel::crash::ProcessRole::NetworkAgent
+        : keel::crash::ProcessRole::IndexHelper;
+    keel::crash::Initialize({role, service_mode, {}});
 
     if (a1 == L"--install" || a1 == L"--ensure-service-state") {
         const bool install = a1 == L"--install";
         const int result = install ? InstallService() : EnsureInstalledServiceState();
-        pulse::diagnostics::runtime::Event("index_service_configuration_result", {{"install", install},
-            {"error", static_cast<DWORD>(result)}}, result ? pulse::diagnostics::runtime::Level::Error
-                                                         : pulse::diagnostics::runtime::Level::Info);
-        pulse::diagnostics::runtime::Flush();
+        keel::diagnostics::runtime::Event("index_service_configuration_result", {{"install", install},
+            {"error", static_cast<DWORD>(result)}}, result ? keel::diagnostics::runtime::Level::Error
+                                                         : keel::diagnostics::runtime::Level::Info);
+        keel::diagnostics::runtime::Flush();
         return result;
     }
     if (a1 == L"--uninstall") return UninstallService();
@@ -1490,7 +1490,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     }
     if (a1 == L"--network-agent") return RunNetworkAgent();
     if (a1 == L"--test-network-agent" && args.size() == 3) return RunNetworkAgentTest(args[2]);
-    // Content search moved to Pulse.Content.exe (the content enhancement
+    // Content search moved to Keel.Content.exe (the content enhancement
     // pack). Refuse its roles here rather than starting a helper host.
     if (a1.rfind(L"--content-", 0) == 0) return ERROR_NOT_SUPPORTED;
     if (a1 == L"--test-host" && args.size() >= 3) {
@@ -1503,8 +1503,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         if (!valid) return ERROR_INVALID_PARAMETER;
         if (args.size() >= 5) SetActiveIndexDirectory(args[4]);
         return RunHost(false, true,
-            L"\\\\.\\pipe\\PulseIndex.Test." + token,
-            L"Local\\Pulse.Index.Test." + token, args.size() >= 5 ? args[3] : std::wstring{});
+            L"\\\\.\\pipe\\KeelIndex.Test." + token,
+            L"Local\\Keel.Index.Test." + token, args.size() >= 5 ? args[3] : std::wstring{});
     }
     return RunHost(false);
 }

@@ -1,17 +1,17 @@
-// ftp_path.h - pulse:ftp: locations (FTP / FTPS sessions).
+// ftp_path.h - keel:ftp: locations (FTP / FTPS sessions).
 //
-//   pulse:ftp:<id>\photos\2026\a.jpg
+//   keel:ftp:<id>\photos\2026\a.jpg
 //
 // <id> is the connection record's 12-digit hex key. Segments are remote
-// names; empty, "." and ".." are rejected. The root is pulse:ftp:<id>.
+// names; empty, "." and ".." are rejected. The root is keel:ftp:<id>.
 #pragma once
 #include <optional>
 #include <string>
 #include <vector>
 
-namespace pulse::fs {
+namespace keel::fs {
 
-inline constexpr wchar_t kFtpPathPrefix[] = L"pulse:ftp:";
+inline constexpr wchar_t kFtpPathPrefix[] = L"keel:ftp:";
 
 struct FtpPath {
     std::wstring id;
@@ -28,4 +28,4 @@ FtpPath FtpChild(const FtpPath& folder, const std::wstring& name);
 std::wstring FtpRemoteAbsolute(const FtpPath& path);
 bool IsValidFtpConnectionId(const std::wstring& id);
 
-} // namespace pulse::fs
+} // namespace keel::fs

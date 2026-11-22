@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <limits>
 
-using namespace pulse::extensions;
+using namespace keel::extensions;
 namespace {
 int passed = 0, failed = 0;
 void Check(bool value, const char* label) {
@@ -12,7 +12,7 @@ void Check(bool value, const char* label) {
 }
 }
 int main() {
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     authorization::PackageIdentity package{0, "example.files", "host-revision", 1};
     transfer_plan::Plan plan;
     plan.transfer.target.path = L"D:\\Target";
@@ -22,7 +22,7 @@ int main() {
     if (!copy) return 1;
     const auto& spec = *copy.spec;
     Check(spec.title.find(L"Copy") != std::wstring::npos && spec.confirm_text == L"Copy", "copy action is explicit");
-    Check(spec.default_choice == pulse::ui::ConfirmChoice::Cancel && !spec.single_button, "Cancel is initial action");
+    Check(spec.default_choice == keel::ui::ConfirmChoice::Cancel && !spec.single_button, "Cancel is initial action");
     Check(spec.message.starts_with(L"Package ID: example.files\n"), "host canonical identity occupies independent first line");
     Check(spec.message.find(L"1; total: 42 bytes") != std::wstring::npos, "count and exact bytes are shown");
     Check(spec.items.size() == 2 && spec.items[0] == L"Target directory: D:\\Target", "target is labeled first row");

@@ -2,7 +2,7 @@
 // Drives that behave like network storage although Windows reports them as
 // local: cloud drives mounted through a user-mode file system (WinFsp, Dokan,
 // CBFS: Baidu's virtual disk, CloudDrive, rclone, Google Drive, ...). Their
-// "disk" is a remote service, so Pulse treats them like mapped network
+// "disk" is a remote service, so Keel treats them like mapped network
 // drives: no index, no folder sizes, no recycle-bin scan, the remote copy
 // strategy, and "Network drive" as the This PC type.
 //
@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <string_view>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 // QueryDosDevice target of a drive letter. User-mode file systems create
 // \Device\Volume{GUID} disk devices; real partitions, VHDs and BitLocker
@@ -54,12 +54,12 @@ inline wchar_t DriveLetterOf(std::wstring_view path) {
 }
 
 namespace detail {
-// --test-instance only: PULSE_TEST_REMOTE_LIKE_DRIVES=XY marks letters as
+// --test-instance only: KEEL_TEST_REMOTE_LIKE_DRIVES=XY marks letters as
 // user-mode mounts, so shots and tests need no real WinFsp drive.
 inline bool TestMarksRemoteLike(wchar_t letter) {
-    if (!GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) return false;
+    if (!GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) return false;
     wchar_t letters[32]{};
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", letters, ARRAYSIZE(letters));
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", letters, ARRAYSIZE(letters));
     if (!n || n >= ARRAYSIZE(letters)) return false;
     for (DWORD i = 0; i < n; ++i) {
         wchar_t c = letters[i];
@@ -87,4 +87,4 @@ inline bool IsRemoteLikeDrive(std::wstring_view path) {
     return IsUserModeVolumeDevice(target);  // first string = current mapping
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

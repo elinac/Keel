@@ -21,9 +21,9 @@ void Arm(unsigned stage) {
 }
 void Release() { SetEvent(released); }
 }
-namespace pulse::app {
+namespace keel::app {
 std::wstring fixture;
-std::wstring GetPulseDataDir() { return fixture; }
+std::wstring GetKeelDataDir() { return fixture; }
 void PlacesSaveTestStage(unsigned stage) {
     if (stage == 3 && watch_dirty) SetEvent(dirty_entered);
     unsigned expected = stage;
@@ -45,13 +45,39 @@ struct PlacesSaveTestAccess {
 };
 }
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse::app;
+    using namespace keel::app;
     namespace fs = std::filesystem;
     const auto parent = fs::absolute(L"bench_data").lexically_normal();
     const auto base = parent / (L"places-save-order-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     fs::create_directories(parent);
     if (!fs::create_directory(base)) return 1;
     const auto old = (base / L"old.txt").wstring(), added = (base / L"added.txt").wstring();
+    fixture = (base / L"label").wstring();
+    fs::create_directory(fixture);
+    {
+        Check(NormalizeStarredLabel(L"  资料  ", L"old.txt") == L"资料", "favorite label keeps trimmed text");
+        Check(NormalizeStarredLabel(L"  old.txt ", L"old.txt").empty(), "favorite label equal to the current name clears");
+        Check(NormalizeStarredLabel(L"Old.txt", L"old.txt") == L"Old.txt", "favorite label compare is case sensitive");
+        Check(NormalizeStarredLabel(L" \t ", L"old.txt").empty(), "blank favorite label clears");
+        Check(NormalizeStarredLabel(L"a\\b:c", L"old.txt") == L"a\\b:c", "favorite label keeps path characters");
+        PlacesCatalog catalog;
+        catalog.persist = false;
+        Check(catalog.ToggleStarred(old, PlaceItemKind::File), "favorite label target can be starred");
+        Check(catalog.SetStarredLabel(old, NormalizeStarredLabel(L"  资料  ", L"old.txt")) &&
+              catalog.FindStarred(old)->label == L"资料", "favorite label is stored on the item");
+        Check(!catalog.SetStarredLabel(old, L"资料"), "same favorite label does not write again");
+        catalog.RemapPaths(old, added);
+        Check(catalog.FindStarred(added) && catalog.FindStarred(added)->label == L"资料" &&
+              !catalog.IsStarred(old), "renaming the file keeps the favorite label");
+        catalog.persist = true;
+        Check(catalog.Save(), "favorite label save");
+        PlacesCatalog loaded;
+        loaded.persist = false;
+        Check(loaded.Load() && loaded.FindStarred(added) && loaded.FindStarred(added)->label == L"资料",
+              "favorite label reloads");
+        Check(loaded.SetStarredLabel(added, {}) && loaded.FindStarred(added)->label.empty() &&
+              loaded.IsStarred(added), "clearing the favorite label leaves the item starred");
+    }
     if (argc == 2 && std::wstring_view(argv[1]) == L"--rename") {
         fixture = base.wstring();
         const auto final = (base / L"final.txt").wstring();
@@ -104,7 +130,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (argc == 2 && std::wstring_view(argv[1]) == L"--picker") {
         {
-            using Action = pulse::picker_places::ManagePlacesAction;
+            using Action = keel::picker_places::ManagePlacesAction;
             PlacesCatalog catalog; catalog.persist = false;
             catalog.ToggleStarred(L"C:\\folder", PlaceItemKind::Folder);
             catalog.ToggleStarred(L"C:\\file.txt", PlaceItemKind::File);

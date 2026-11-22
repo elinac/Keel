@@ -1,11 +1,11 @@
 # Native UI model v1
 
-Query `pulse.ui.model` version 1 for `PulseUiModelV1`. Keep the existing `pulse.ui`
+Query `keel.ui.model` version 1 for `KeelUiModelV1`. Keep the existing `keel.ui`
 version 1 table for typed state reads/writes, subscription removal and closing.
 Both tables address the same owner-bound panel and use the same panel IDs.
 This is a trusted, in-process native interface, not an untrusted-code sandbox.
 
-`PulseUiModelNode` maps all 41 existing `UiNodeType` values. It adds no replacement
+`KeelUiModelNode` maps all 41 existing `UiNodeType` values. It adds no replacement
 widgets or independent visual design. Its named optional fields retain the
 existing model's semantics: `kind`, `role` and `status` are validated for the
 specific node type. `columns` is the Grid integer, while `data_columns` describes
@@ -38,11 +38,11 @@ future callbacks. A callback may update or close its own panel; module unloading
 must still wait until the callback returns (`UiAdapter::InCallback()` on the host).
 
 Not connected in this version: `data_source`, `data_operation`, and `context.*`
-binding resolution. They explicitly return `PULSE_ERROR_UNAVAILABLE`. Static
+binding resolution. They explicitly return `KEEL_ERROR_UNAVAILABLE`. Static
 virtualList/tree/dataTable rows and local `state.*` bindings are supported. This
 boundary prevents displaying fake provider results or silently ignoring requests.
 
-Dynamic data is available separately through the additive `pulse.ui.data` V1
+Dynamic data is available separately through the additive `keel.ui.data` V1
 table: bind a registered native provider to an existing empty virtualList, tree
 or dataTable node. It reuses those same controls without changing this model's
 ABI or enabling its reserved fields. See `docs/extensions-native-data.md` for
@@ -50,7 +50,7 @@ typed pages, revisions, filtering/sorting requests, cancellation and lifetime.
 
 The model test covers conversion and rejection cases across 41 node types. That
 coverage does not certify every control's interactive behavior, theme, DPI,
-accessibility or screenshot layout. The initial `pulse.ui` seven-type real-window
+accessibility or screenshot layout. The initial `keel.ui` seven-type real-window
 test remains separate; broader native model UI acceptance must be recorded from
 actual host interactions and captures.
 

@@ -1,9 +1,9 @@
-// index_executable.h — Which Pulse.Index.exe the UI launches for index commands.
+// index_executable.h — Which Keel.Index.exe the UI launches for index commands.
 //
-// The sibling of the running pulse.exe is preferred (installed copies and dev
-// builds keep both side by side). A pulse.exe started from somewhere else, such
+// The sibling of the running keel.exe is preferred (installed copies and dev
+// builds keep both side by side). A keel.exe started from somewhere else, such
 // as a test build in Downloads, has no sibling; it then manages the installed
-// PulseIndex service through that service's own executable instead of asking
+// KeelIndex service through that service's own executable instead of asking
 // Windows to run a file that does not exist.
 #pragma once
 #include <cwctype>
@@ -14,13 +14,13 @@
 #include <windows.h>
 #include <winsvc.h>
 
-namespace pulse::index {
+namespace keel::index {
 
-inline constexpr std::wstring_view kIndexExecutableName = L"Pulse.Index.exe";
+inline constexpr std::wstring_view kIndexExecutableName = L"Keel.Index.exe";
 
 // Executable path from a service BINARY_PATH_NAME, e.g.
-// "\"C:\\Program Files\\Pulse\\Pulse.Index.exe\" --service". Unquoted paths with
-// spaces are accepted. Empty unless the image is named Pulse.Index.exe.
+// "\"C:\\Program Files\\Keel\\Keel.Index.exe\" --service". Unquoted paths with
+// spaces are accepted. Empty unless the image is named Keel.Index.exe.
 inline std::wstring IndexExecutableFromServiceCommand(std::wstring_view command) {
     while (!command.empty() && iswspace(command.front())) command.remove_prefix(1);
     const bool quoted = !command.empty() && command.front() == L'"';
@@ -63,7 +63,7 @@ inline std::wstring InstalledServiceCommand(const wchar_t* service_name) {
     return command;
 }
 
-// sibling: Pulse.Index.exe next to the running pulse.exe. service_command: the
+// sibling: Keel.Index.exe next to the running keel.exe. service_command: the
 // installed service's BINARY_PATH_NAME (empty when not installed).
 inline std::wstring ResolveIndexExecutable(const std::wstring& sibling, std::wstring_view service_command,
                                            const std::function<bool(const std::wstring&)>& exists) {
@@ -73,4 +73,4 @@ inline std::wstring ResolveIndexExecutable(const std::wstring& sibling, std::wst
     return sibling;
 }
 
-} // namespace pulse::index
+} // namespace keel::index

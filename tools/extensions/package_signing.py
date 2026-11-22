@@ -9,7 +9,7 @@ import struct
 import tempfile
 import time
 
-PREFIX = b'Pulse.Extension.Manifest.Signature\0v1\0'
+PREFIX = b'Keel.Extension.Manifest.Signature\0v1\0'
 ALGORITHM = 'RSA-PKCS1-SHA256'
 
 

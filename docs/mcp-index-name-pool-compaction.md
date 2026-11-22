@@ -39,7 +39,7 @@
 
 ### 诊断
 
-新增 src/index/index_maintenance_probe.h，通过已有每分钟、轮转限额的 pulse-index-timing.jsonl 输出 maintenance 对象，不记录逐个文件名。
+新增 src/index/index_maintenance_probe.h，通过已有每分钟、轮转限额的 keel-index-timing.jsonl 输出 maintenance 对象，不记录逐个文件名。
 
 记录全量合并的分类累计次数、最近一次开始时间、距前次成功合并的间隔、耗时、提交结果、节点数、删除数、结构变化量、基表/增量池/垃圾字符量及磁盘 delta 字节数。name_pool 记录尝试、成功、失败、最近一次整理前后长度和 capacity 字节数，以及累计回收字符量。新增 name_pool_compact 阶段提供累计耗时、CPU 时间及错误信息。
 
@@ -47,7 +47,7 @@
 
 ## 验证结果
 
-仅构建 pulse_index_engine_test 与 pulse_index，最终命令退出 0。索引程序产物为 build/Pulse.Index.exe，未运行或部署该产物。
+仅构建 keel_index_engine_test 与 keel_index，最终命令退出 0。索引程序产物为 build/Keel.Index.exe，未运行或部署该产物。
 
 | 检查 | 结果 |
 |---|---|

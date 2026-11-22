@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <chrono>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 
 enum class Storage { Solid, Spinning, Remote, Removable, Unknown };
@@ -35,7 +35,7 @@ Storage StorageOf(const std::wstring& path, uint64_t endpoint = 0) {
     };
     const std::wstring root = VolumeRoot(path);
     if (root.empty()) return finish(Storage::Unknown, GetLastError());
-    if (::pulse::fs::IsRemoteLikeDrive(root)) return finish(Storage::Remote);  // includes cloud mounts
+    if (::keel::fs::IsRemoteLikeDrive(root)) return finish(Storage::Remote);  // includes cloud mounts
     drive_type = GetDriveTypeW(root.c_str());
     switch (drive_type) {
     case DRIVE_REMOTE: return finish(Storage::Remote);
@@ -520,4 +520,4 @@ SmallCopyResult SmallCopyPool::Run(const SmallCopyJob& job, std::unique_ptr<SHA2
     return result;
 }
 
-}  // namespace pulse::ops
+}  // namespace keel::ops

@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 enum class ViewMode : unsigned char {
     ExtraLargeIcons,
@@ -235,4 +235,4 @@ private:
     const WallRows* wall_ = nullptr; // photo wall rows (icon grids), not owned
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -1,10 +1,10 @@
 // external_open_test.cpp - plan §6 rules for folders opened from outside
-// Pulse (multi-window M7a, app/external_open.h). [PASS]/[FAIL] per check.
+// Keel (multi-window M7a, app/external_open.h). [PASS]/[FAIL] per check.
 #include "../app/external_open.h"
 
 #include <cstdio>
 
-using namespace pulse::app;
+using namespace keel::app;
 
 namespace {
 int g_pass = 0;

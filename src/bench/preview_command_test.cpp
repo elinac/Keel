@@ -4,8 +4,8 @@
 #include <cstdio>
 
 int main() {
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");  // notices come from the string table
-    using namespace pulse::ui;
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");  // notices come from the string table
+    using namespace keel::ui;
     int failed = 0;
     const auto check = [&](bool pass, const char* text) {
         std::printf("[%s] %s\n", pass ? "PASS" : "FAIL", text);
@@ -48,7 +48,7 @@ int main() {
     check(!PreviewNotice(L"svg-unsupported:text").empty(), "SVG source fallback has a visible explanation");
     check(PreviewNotice(L"image-preview-incomplete:frame-limit") !=
           PreviewNotice(L"image-preview-incomplete:canvas-limit"), "truncated animation and static fallback have distinct notices");
-    check(PreviewNotice(L"image-preview-incomplete:frame-count-mismatch", L"PULSEIMAGE\t1\nT\tanimation\nF\t2\t3\t0\n").find(L"2 / 3") != std::wstring::npos,
+    check(PreviewNotice(L"image-preview-incomplete:frame-count-mismatch", L"KEELIMAGE\t1\nT\tanimation\nF\t2\t3\t0\n").find(L"2 / 3") != std::wstring::npos,
           "partial playable animation reports loaded and declared frame counts");
     check(PreviewNotice(L"offline-placeholder").empty(), "cloud placeholders show the download card, not a failure notice");
     check(!PreviewNotice(L"docx-reading").empty(), "DOCX reading limitations stay outside document text");

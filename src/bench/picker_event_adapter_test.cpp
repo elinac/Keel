@@ -1,8 +1,8 @@
 #include "../app/picker_event_adapter.h"
 #include <iostream>
-using namespace pulse::ipc::picker;
-using namespace pulse::app;
-using pulse::ui::PickerDialogEvent;
+using namespace keel::ipc::picker;
+using namespace keel::app;
+using keel::ui::PickerDialogEvent;
 namespace {
 int checks = 0, failures = 0;
 void Check(bool ok, const char* name) { ++checks; if (!ok) ++failures; std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << '\n'; }
@@ -10,7 +10,7 @@ void Check(bool ok, const char* name) { ++checks; if (!ok) ++failures; std::cout
 int main() {
     RequestId id{}; id[0] = 1;
     PickerEventAdapter adapter(id);
-    pulse::ui::PickerDialogSnapshot snapshot;
+    keel::ui::PickerDialogSnapshot snapshot;
     snapshot.generation = 1;
     HWND window = reinterpret_cast<HWND>(uintptr_t{123});
     Message output{id, Cancel{}};

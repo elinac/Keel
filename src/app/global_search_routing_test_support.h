@@ -6,7 +6,7 @@
 #include <map>
 #include <set>
 
-namespace pulse {
+namespace keel {
 
 // Read-only observations: never activate, navigate, or close a user's Shell window.
 struct ExplorerRoutingSnapshot {

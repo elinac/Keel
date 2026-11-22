@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::context_diagnostics {
+namespace keel::context_diagnostics {
 // Opt-in is sampled once per process; restarting makes capture reproducible.
 inline bool Enabled() {
     static const bool enabled = [] {
@@ -15,7 +15,7 @@ inline bool Enabled() {
         const auto slash = path.find_last_of(L"\\/");
         if (slash == std::wstring::npos) return false;
         path.resize(slash + 1);
-        path += L"pulse-context-diagnostics.flag";
+        path += L"keel-context-diagnostics.flag";
         const DWORD attr = GetFileAttributesW(path.c_str());
         return attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY);
         } catch (...) { return false; }
@@ -54,9 +54,9 @@ public:
         wchar_t local[32768]{};
         const DWORD n = GetEnvironmentVariableW(L"LOCALAPPDATA", local, 32768);
         if (!n || n >= 32768) return;
-        std::wstring path = std::wstring(local) + L"\\Pulse";
+        std::wstring path = std::wstring(local) + L"\\Keel";
         CreateDirectoryW(path.c_str(), nullptr);
-        path += L"\\pulse_context_ui.log";
+        path += L"\\keel_context_ui.log";
         WIN32_FILE_ATTRIBUTE_DATA attr{};
         if (GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &attr) &&
             (attr.nFileSizeHigh || attr.nFileSizeLow >= 1024 * 1024))

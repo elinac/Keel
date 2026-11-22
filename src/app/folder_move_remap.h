@@ -6,12 +6,12 @@
 #include <stack>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 
 class FolderMove {
 public:
     // Either folder may end in a separator. A drive or share root never
-    // moves, and virtual (pulse:) paths are not folders: such a move is
+    // moves, and virtual (keel:) paths are not folders: such a move is
     // invalid and remaps nothing.
     FolderMove(const std::wstring& from, const std::wstring& to);
 
@@ -32,4 +32,4 @@ private:
     bool valid_ = false;
 };
 
-}  // namespace pulse::app
+}  // namespace keel::app

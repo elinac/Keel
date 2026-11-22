@@ -9,7 +9,7 @@
 #include "../ui/ui_view_model.h"
 #include <windows.h>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 // Arms the gesture for a ColumnHeader hit. False: not reorderable, the
@@ -24,4 +24,4 @@ void EndColumnHeaderPress(AppState& s);
 // Esc / lost capture. Returns whether a gesture was cancelled.
 bool CancelColumnHeaderPress(AppState& s);
 
-} // namespace pulse
+} // namespace keel

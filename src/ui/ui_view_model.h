@@ -36,11 +36,11 @@
 #include <vector>
 #include <memory>
 
-namespace pulse::app { class PlacesCatalog; }
+namespace keel::app { class PlacesCatalog; }
 
-namespace pulse::ui {
+namespace keel::ui {
 
-// SettingsToggle indexes of the Pulse menu preview (右键菜单 page): rows
+// SettingsToggle indexes of the Keel menu preview (右键菜单 page): rows
 // are kSettingsMenuRowHit + BuiltinMenuItem, the fixed rows
 // kSettingsMenuFixedHit + BuiltinFixedRow; 68 restores the tab's order.
 inline constexpr int kSettingsMenuFixedHit = 99990;
@@ -50,7 +50,7 @@ enum class PaneHeaderIcon;
 
 inline constexpr unsigned kSettingsContextExpandedMask = 0x1f00u;
 // Third-party context-menu groups (kSettingsContextExpandedMask) start
-// collapsed under 其他软件添加的项; the Pulse menu card is always open.
+// collapsed under 其他软件添加的项; the Keel menu card is always open.
 inline constexpr unsigned kSettingsDefaultExpandedMask = 0x7u;
 
 class BloomAccentPicker;
@@ -74,7 +74,7 @@ struct TabView {
     int group = -1;         // index into WindowViewModel::tab_groups
     bool hidden = false;    // member of a collapsed group: zero width, not drawn
     bool pinned = false;    // narrow icon-only slot, left cluster, no close
-    float flash = 0.0f;     // 0..1 attention pulse: reopened folder already had this tab
+    float flash = 0.0f;     // 0..1 attention keel: reopened folder already had this tab
     uintptr_t id = 0;       // stable identity (app::LayoutTab*): tab motion only
 };
 
@@ -98,7 +98,7 @@ struct ListEntryView {
     std::wstring type_text;
     std::wstring path;
     // A phone's file: its shell id, which its thumbnail is read from (the
-    // pulse:device: path names no file). Empty = path.
+    // keel:device: path names no file). Empty = path.
     std::wstring thumb_path;
     std::wstring created_text;   // empty when the source has no creation time
     std::wstring accessed_text;
@@ -130,7 +130,7 @@ struct ListEntryView {
     uint32_t drive_space_bold_length = 0;
     bool drive_mounted = false;  // This PC: mapped / user-mode mount (网络盘 chip in tiles)
     uint32_t launcher_rgb = 0;   // This PC program icon (网盘程序入口): brand tint, 0 = not one
-    uint8_t net_kind = 0;        // pulse:networks device row: 1 PC, 2 NAS, 3 Mac (own icon), 0 = not one
+    uint8_t net_kind = 0;        // keel:networks device row: 1 PC, 2 NAS, 3 Mac (own icon), 0 = not one
     // This PC phone: fs::kPcDevice* bits (0 = not a phone) and one capacity
     // row per storage (used -1 = unknown).
     uint8_t device = 0;
@@ -320,7 +320,7 @@ struct PaneViewModel {
     // Rows being deleted: they slide out and fade from leaving_since (NowMs).
     std::unordered_set<std::wstring> leaving_names;
     uint64_t leaving_since = 0;
-    // Pulse 助手 working on this folder: read walk, destination tags, the
+    // Keel 助手 working on this folder: read walk, destination tags, the
     // sort's motion (ai_list_overlay.h).
     std::shared_ptr<const AiListOverlay> ai_list;
     // Rows a drag just dropped here: hidden while the drag's cards fly to
@@ -372,7 +372,7 @@ struct PaneViewModel {
     bool cloud_status_column = false;
     bool is_query_search = false;
     bool is_content_search = false;
-    // Tag views (pulse:tag: / pulse:tags:): the condition bar and 细分 row.
+    // Tag views (keel:tag: / keel:tags:): the condition bar and 细分 row.
     bool is_tag_query = false;
     std::vector<TagQueryChipView> tag_query_chips;
     std::vector<TagQueryChipView> tag_query_refine;
@@ -386,7 +386,7 @@ struct PaneViewModel {
     int recent_filter = 0;
     size_t recent_total = 0;
     std::wstring date_column_label;
-    std::wstring type_column_label;   // empty: 类型 (pulse:ai-list: 原因)
+    std::wstring type_column_label;   // empty: 类型 (keel:ai-list: 原因)
     int selected_index = -1;
     int selected_count = 0;
     bool all_selected = false;
@@ -515,6 +515,7 @@ struct SidebarItem {
     std::vector<ViewMode> workspace_views;
 
     std::wstring label;
+    std::wstring tip;              // hover text when it differs from label; empty uses label
     std::wstring detail;
     std::wstring icon_glyph;       // Segoe Fluent Icons codepoint string.
     std::wstring icon_path;        // shell icon drawn instead, once resolved (网盘: "::{CLSID}")
@@ -544,13 +545,13 @@ struct SidebarItem {
     bool tab_row = false;          // vertical tabs: row stands for a window tab
     int tab_number = 0;            // 1-based position, badged on the icon rail
     bool tab_active = false;
-    float flash = 0.0f;            // tab rows: attention pulse, see TabView::flash
+    float flash = 0.0f;            // tab rows: attention keel, see TabView::flash
 };
 
 enum class SidebarAddAction { None, CreateTag, AddNetwork, AddQuickAccess, NewTab, SaveWorkspace };
 
 struct SidebarGroup {
-    // Logical section id (pulse::app::SidebarSectionId). Collapse/hide masks and
+    // Logical section id (keel::app::SidebarSectionId). Collapse/hide masks and
     // the section menus key off this, not off the display position, because the
     // user can reorder the groups by dragging their headers.
     int id = -1;
@@ -657,7 +658,7 @@ struct TrayDeckView {
     bool hidden = false;             // host has no staging tray (file picker)
     int hovered = -1;                // live display index under the cursor (0 = top)
     std::vector<TrayDestView> dests; // recent drop folders, newest first (max 3)
-    int stale_count = 0;             // staged items moved/deleted outside Pulse
+    int stale_count = 0;             // staged items moved/deleted outside Keel
     bool can_compare = false;        // exactly two existing files staged
     bool comparing = false;          // compare table replaces the card stack
     TrayCompareView compare;
@@ -820,7 +821,7 @@ struct DetailsHitRects {
     float content_height_dip = 0.0f; // unclipped content height for wheel clamp
 };
 
-// The AI chip at the left end of the status bar (app ai_status.h, Pulse 助手).
+// The AI chip at the left end of the status bar (app ai_status.h, Keel 助手).
 enum class StatusAiState : uint8_t { Hidden, Idle, Busy, Waiting, Done, Error, Warn };
 
 struct UndoHistoryRowView {
@@ -863,7 +864,7 @@ struct StatusBarView {
     StatusAiState ai_state = StatusAiState::Hidden;
     std::wstring ai_text;          // the chip's words (Idle: the client, may be empty)
     std::wstring ai_label;         // "AI"
-    bool ai_open = false;          // Pulse 助手 is open (accent-soft chip)
+    bool ai_open = false;          // Keel 助手 is open (accent-soft chip)
     bool ai_unread = false;        // finished while closed: green dot
     bool ai_pressed = false;       // mouse down on the chip
     float ai_progress = -1.0f;     // 0..1 while a plan runs; negative hides the bar
@@ -1015,8 +1016,8 @@ enum class PackAction : int {
     UseCustom,          // use an FFmpeg already on this PC
     Browse,             // choose that ffmpeg.exe
     UseDetected,        // take the ffmpeg.exe found on PATH
-    OpenFolder,         // %LOCALAPPDATA%\Pulse\packs
-    RemoveOnUninstall,  // delete the packs with Pulse
+    OpenFolder,         // %LOCALAPPDATA%\Keel\packs
+    RemoveOnUninstall,  // delete the packs with Keel
     ImagesInstall,      // image pack: download and install (or cancel)
     ImagesRemove,       // image pack: uninstall
     ImagesEnable,       // image pack: on / off
@@ -1097,7 +1098,7 @@ struct PaneLayoutControls {
 
 struct WindowViewModel {
     PaneLayoutControls layout_controls;
-    AiPanelViewModel ai_panel;   // Pulse 助手 (ai_panel_view.h)
+    AiPanelViewModel ai_panel;   // Keel 助手 (ai_panel_view.h)
     std::wstring window_title;
     // Multi-window M7c: with two or more windows the title bar shows this
     // window's color dot and name in place of the product name.
@@ -1118,7 +1119,7 @@ struct WindowViewModel {
     bool selection_copy = false;
     bool selection_rename = false;
     bool selection_delete = false;
-    // Toolbar selection chip: leading commands of the Pulse item menu.
+    // Toolbar selection chip: leading commands of the Keel item menu.
     std::vector<SelectionChipAction> selection_actions;
     // Pinned toolbar commands (自定义工具栏), enabled per the current state.
     std::vector<SelectionChipAction> toolbar_pins;
@@ -1140,7 +1141,7 @@ struct WindowViewModel {
     std::wstring toolbar_drop_label;      // "拖到软件上打开" / "固定到工具栏" (layout.pin_label)
     // 收藏栏 (favorites_bar_layout.h): the starred list under the command row.
     struct FavoritesBarItem {
-        std::wstring label, path;
+        std::wstring label, path, tip;
         bool folder = true;
         bool current = false;   // the active tab shows it
         bool offline = false;   // not reachable (cached): dimmed, takes no drop
@@ -1302,7 +1303,7 @@ struct WindowViewModel {
     std::wstring settings_pack_version;         // installed FFmpeg pack version
     std::wstring settings_pack_custom_path;     // chosen ffmpeg.exe
     std::wstring settings_pack_detected_path;   // ffmpeg.exe found on PATH
-    std::wstring settings_pack_root;            // %LOCALAPPDATA%\Pulse\packs
+    std::wstring settings_pack_root;            // %LOCALAPPDATA%\Keel\packs
     std::wstring settings_pack_notice;          // last action's message, empty when none
     bool settings_pack_installing = false;      // the FFmpeg pack is downloading
     float settings_pack_progress = 0.0f;        // 0..1 while downloading
@@ -1399,7 +1400,7 @@ struct WindowViewModel {
     int settings_startup_open = 0; // 0 last tabs, 1 default location
     int settings_notify_icon = 0;  // 0 always, 1 in the background, 2 never (#57)
     int settings_new_tab_open = 0; // 0 current folder, 1 default location
-    int settings_open_pulse_icon = 0;
+    int settings_open_keel_icon = 0;
     int settings_new_window_shows = 0;
     bool settings_arrange_include_minimized = false;
     int settings_arrange_gap = 0;
@@ -1441,12 +1442,12 @@ struct WindowViewModel {
     std::wstring settings_integration_summary;
     bool settings_integration_can_retry = false;
     bool settings_integration_can_restore = false;
-    // Read back from the registry: what actually opens in Pulse right now.
+    // Read back from the registry: what actually opens in Keel right now.
     bool settings_integration_folders_active = false;
     bool settings_integration_this_pc_active = false;
     bool settings_integration_win_e_active = false;
     bool settings_integration_just_enabled = false; // confirmation line after turning it on
-    std::wstring settings_integration_other_exe;     // another Pulse copy owns the associations
+    std::wstring settings_integration_other_exe;     // another Keel copy owns the associations
     bool settings_shell_tags = false;
     bool settings_alias_mark = false;   // 别名旁显示小图标 (AliasStore)
     std::vector<std::wstring> settings_ai_marks;   // row titles marked 「助手刚改的」
@@ -1467,13 +1468,13 @@ struct WindowViewModel {
     int settings_language = 0;    // 0 system, 1 zh-CN, 2 zh-TW, 3 en-US
     BloomAccentPicker* settings_bloom = nullptr;
     bool settings_group_on[5] = { true, true, false, false, true };
-    // 本地右键菜单 › Pulse 菜单 card: selected tab (0 on a file, 1 blank area,
+    // 本地右键菜单 › Keel 菜单 card: selected tab (0 on a file, 1 blank area,
     // 2 row buttons), the hidden-item mask, and where BuiltinMenuItem 0 sits
     // in settings_items.
     int settings_context_tab = 0;
     uint64_t settings_builtin_hidden = 0;
     size_t settings_builtin_first = 0;
-    // Pulse menu order per BuiltinMenuSurface (normalized), and the preview
+    // Keel menu order per BuiltinMenuSurface (normalized), and the preview
     // row being dragged: BuiltinMenuItem or -1, pointer position in px (y,
     // or x on the row-buttons tab) and where inside the row it was grabbed.
     app::BuiltinMenuOrder settings_builtin_order[static_cast<size_t>(app::BuiltinMenuSurface::Count)];
@@ -1672,7 +1673,7 @@ struct HitTestResult {
         SettingsNotifyIcon,
         SettingsTabLayout, SettingsTabRows,
         SettingsNewTabOpen,
-        SettingsOpenPulseIcon,
+        SettingsOpenKeelIcon,
         SettingsNewWindowShows,
         SettingsArrangeGap,
         SettingsExternalOpen,
@@ -1780,4 +1781,4 @@ struct MainRendererDeleter {
 using MainRendererPtr = std::unique_ptr<MainRenderer, MainRendererDeleter>;
 MainRendererPtr MakeMainRenderer(RenderCaches& caches);
 
-} // namespace pulse::ui
+} // namespace keel::ui

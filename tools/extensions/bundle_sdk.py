@@ -1,4 +1,4 @@
-"""Bundle bounded declarative metadata references and preview tools; never include a script engine or Pulse host."""
+"""Bundle bounded declarative metadata references and preview tools; never include a script engine or Keel host."""
 import argparse
 import hashlib
 import io
@@ -15,7 +15,7 @@ import unicodedata
 import zipfile
 
 import generate_sdk
-import pulse_ext
+import keel_ext
 import template_catalog
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,7 +33,7 @@ FIXED_FILES = (
     'sdk/native/samples/archive/plugin.cpp',
     'sdk/native/ui-model.schema.json',
     'tools/extensions/package_signing.py',
-    'tools/extensions/pulse_ext.py',
+    'tools/extensions/keel_ext.py',
     'tools/extensions/package_store.py',
     'tools/extensions/contract_compat.py',
     'tools/extensions/native_archive.py',
@@ -47,7 +47,7 @@ FIXED_FILES = (
     'sdk/typescript/api.generated.d.ts',
     'examples/native/catalog.json',
 )
-LAUNCHER = b'@echo off\r\npython "%~dp0tools\\extensions\\pulse_ext.py" --preview-host "%~dp0bin\\Pulse.ExtensionPreview.exe" %*\r\nexit /b %errorlevel%\r\n'
+LAUNCHER = b'@echo off\r\npython "%~dp0tools\\extensions\\keel_ext.py" --preview-host "%~dp0bin\\Keel.ExtensionPreview.exe" %*\r\nexit /b %errorlevel%\r\n'
 
 
 def regular_bytes(path, limit=MAX_FILE):
@@ -134,7 +134,7 @@ def verify_archive(path):
             raise ValueError('SDK decompression budget exceeded')
         if 'sdk-release.json' not in archive.namelist() or archive.getinfo('sdk-release.json').file_size > 65536:
             raise ValueError('Missing or oversized SDK release manifest')
-        release = json.loads(archive.read('sdk-release.json').decode('utf-8'), object_pairs_hook=pulse_ext.strict_object)
+        release = json.loads(archive.read('sdk-release.json').decode('utf-8'), object_pairs_hook=keel_ext.strict_object)
         if (not isinstance(release, dict) or type(release.get('formatVersion')) is not int or
                 release['formatVersion'] != 1 or not isinstance(release.get('files'), list) or
                 len(release['files']) != len(entries) - 1):
@@ -183,7 +183,7 @@ def root_readme(quickstart):
         path, separator, fragment = destination.partition('#')
         target = posixpath.normpath(posixpath.join('docs', path))
         return '[' + label + '](' + target + separator + fragment + ')'
-    introduction = ('# Pulse declarative metadata reference\n\n'
+    introduction = ('# Keel declarative metadata reference\n\n'
                     'This bundle contains host JSON/TypeScript contract references and static preview tools. '
                     'Executable plugins use the C++ native SDK. No script runtime is included.\n\n'
                     'See the [metadata reference](sdk/native/README.md) and '
@@ -196,13 +196,13 @@ def collect(root, preview):
     for name in template_catalog.names(root / 'examples/native'):
         relative = 'examples/native/' + name + '/manifest.json'
         files[relative] = regular_bytes(root / relative, 65536)
-    files['pulse-ext.cmd'] = LAUNCHER
+    files['keel-ext.cmd'] = LAUNCHER
     files['README.md'] = root_readme(files['docs/extensions-sdk-quickstart.md'])
-    files['bin/Pulse.ExtensionPreview.exe'] = regular_bytes(preview)
+    files['bin/Keel.ExtensionPreview.exe'] = regular_bytes(preview)
     # This build's renderer uses a delayed native dependency; include its actual
     # binary and all notices, rather than relying on a developer's PATH.
     files['bin/lumatext.dll'] = regular_bytes(preview.parent / 'lumatext.dll')
-    for name in ('bin/Pulse.ExtensionPreview.exe', 'bin/lumatext.dll'):
+    for name in ('bin/Keel.ExtensionPreview.exe', 'bin/lumatext.dll'):
         image = files[name]
         if len(image) < 64 or image[:2] != b'MZ':
             raise ValueError('SDK binary is not a PE image')
@@ -239,36 +239,36 @@ def collect(root, preview):
     return files
 
 
-def build(pulse, preview, output):
-    pulse, preview, output = pulse.absolute(), preview.absolute(), output.absolute()
+def build(keel, preview, output):
+    keel, preview, output = keel.absolute(), preview.absolute(), output.absolute()
     if output.exists():
         raise ValueError('Output directory must not exist')
     expected = generate_sdk.generate(generate_sdk.read_json(generate_sdk.SCHEMA))
     for path, content in expected.items():
         if regular_bytes(path).decode('utf-8').replace('\r\n', '\n') != content:
             raise ValueError('Generated contract is stale: ' + str(path))
-    host_hash = hashlib.sha256(regular_bytes(pulse)).hexdigest()
+    host_hash = hashlib.sha256(regular_bytes(keel)).hexdigest()
     files = collect(ROOT, preview)
     for path, content in expected.items():
         name = path.relative_to(ROOT).as_posix()
         if name in files and files[name].decode("utf-8").replace("\r\n", "\n") != content:
             raise ValueError("SDK snapshot contains stale generated types")
     schema = json.loads(files['schemas/extensions/manifest.schema.json'].decode('utf-8'))
-    api = pulse_ext.host_call(pulse, '--extension-api')
+    api = keel_ext.host_call(keel, '--extension-api')
     if api != generate_sdk.describe(schema):
         raise ValueError('Selected host contract differs from this SDK')
     names = json.loads(files['examples/native/catalog.json'].decode('utf-8'))['templates']
     if api.get('templates') != names:
         raise ValueError('Host template catalog differs from this SDK')
-    with tempfile.TemporaryDirectory(prefix='pulse-sdk-validate-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='keel-sdk-validate-') as temporary:
         for name in names:
             path = Path(temporary) / (name + '.json')
             path.write_bytes(files['examples/native/' + name + '/manifest.json'])
-            result = pulse_ext.host_call(pulse, '--extension-validate-json', path)
+            result = keel_ext.host_call(keel, '--extension-validate-json', path)
             if not result['valid']:
                 raise ValueError('Host rejected template ' + name + ': ' + result['error'])
     files['schemas/extensions/host-api.json'] = (json.dumps(api, ensure_ascii=False, sort_keys=True, indent=2) + '\n').encode('utf-8')
-    if hashlib.sha256(regular_bytes(pulse)).hexdigest() != host_hash:
+    if hashlib.sha256(regular_bytes(keel)).hexdigest() != host_hash:
         raise ValueError("Host changed during SDK validation")
     data, release = archive_bytes(files, {
         'formatVersion': 1, 'maturity': 'development-preview', 'apiVersion': api['apiVersion'],
@@ -280,7 +280,7 @@ def build(pulse, preview, output):
     # The output is new and owned by this invocation. Publish only a completed
     # ZIP, with a no-replacement hard link, matching the package CLI's policy.
     output.mkdir()
-    archive_path = output / 'Pulse-Extension-SDK-v1-preview.zip'
+    archive_path = output / 'Keel-Extension-SDK-v1-preview.zip'
     with tempfile.NamedTemporaryFile(dir=output, prefix='.sdk-', delete=False) as stream:
         temporary_archive = Path(stream.name)
         try:
@@ -306,13 +306,13 @@ def build(pulse, preview, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--preview-host', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     try:
-        print(json.dumps(build(args.pulse, args.preview_host, args.output), ensure_ascii=False))
-    except (OSError, ValueError, pulse_ext.Failure) as error:
+        print(json.dumps(build(args.keel, args.preview_host, args.output), ensure_ascii=False))
+    except (OSError, ValueError, keel_ext.Failure) as error:
         parser.exit(1, str(error) + '\n')
 
 

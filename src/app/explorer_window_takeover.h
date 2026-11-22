@@ -1,6 +1,6 @@
 // explorer_window_takeover.h — Experimental (B站 #1 phase 2b): File Explorer
 // windows that programs open directly (explorer.exe /select,<file>, which
-// bypasses the folder verbs and IShellWindows lookups) are opened in Pulse.
+// bypasses the folder verbs and IShellWindows lookups) are opened in Keel.
 // A source is closed only after navigation/selection acknowledgement, another
 // source identity check, and proof that the source holds no other tab.
 //
@@ -8,7 +8,7 @@
 // committed. Failed, cancelled or changed requests leave it untouched.
 //
 // Only windows that appear while this runs are touched; windows already open
-// are left alone, as are virtual locations Pulse cannot show and any window
+// are left alone, as are virtual locations Keel cannot show and any window
 // opened with Shift held. Every call into Explorer runs on this object's own
 // STA thread.
 #pragma once
@@ -18,7 +18,7 @@
 #include <vector>
 #include "explorer_handoff.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 struct ExplorerSourceScope;
 class ExplorerSubmissionPort;
@@ -41,7 +41,7 @@ public:
 
     // Ends the thread, waiting at most `timeout_ms`.
     void Stop(DWORD timeout_ms = 2000);
-    // Whether This PC windows are taken too (「此电脑」 is handed to Pulse).
+    // Whether This PC windows are taken too (「此电脑」 is handed to Keel).
     void SetTakeThisPc(bool on);
 
     struct Shared;
@@ -51,4 +51,4 @@ private:
     HANDLE thread_ = nullptr;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

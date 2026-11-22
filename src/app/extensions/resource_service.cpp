@@ -16,7 +16,7 @@
 #include <mutex>
 #include <unordered_map>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 ResourceReferenceStore& References() {
     static ResourceReferenceStore store(HostAuthorizationRegistry());
@@ -164,13 +164,13 @@ ResourceService::Cancel ResourceService::Call(AppState& owner,const CallerLease&
     std::wstring isolated_root;
     if(owner.isolatedTest) {
         wchar_t buffer[32768]{};
-        const auto length=GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR",buffer,32768);
+        const auto length=GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR",buffer,32768);
         if(!length||length>=32768||!std::filesystem::path(buffer).is_absolute()) {finish(ResourceFailure("invalid_test_profile"));return {};}
         isolated_root.assign(buffer,length);
     }
     if(pending.size()>=64){finish(ResourceFailure("request_budget"));return {};}
     auto job=std::make_shared<Pending>(*binding);job->owner=owner.hwnd;job->deadline=GetTickCount64()+30000;
-    WNDCLASSW cls{};cls.lpfnWndProc=PendingProcedure;cls.hInstance=GetModuleHandleW(nullptr);cls.lpszClassName=L"PulseExtensionResourceRequest";
+    WNDCLASSW cls{};cls.lpfnWndProc=PendingProcedure;cls.hInstance=GetModuleHandleW(nullptr);cls.lpszClassName=L"KeelExtensionResourceRequest";
     if(!RegisterClassW(&cls)&&GetLastError()!=ERROR_CLASS_ALREADY_EXISTS){finish(ResourceFailure("unavailable"));return {};}
     job->window=CreateWindowExW(0,cls.lpszClassName,L"",0,0,0,0,0,HWND_MESSAGE,nullptr,cls.hInstance,nullptr);
     if(!job->window){finish(ResourceFailure("unavailable"));return {};}
@@ -182,7 +182,7 @@ ResourceService::Cancel ResourceService::Call(AppState& owner,const CallerLease&
         json::Value result;
         try {
             if(!authorized())return;
-            const auto root=isolated_root.empty()?app::GetPulseDataDir():isolated_root;
+            const auto root=isolated_root.empty()?app::GetKeelDataDir():isolated_root;
             result=request.operation==ResourceOperation::SettingsGet
                 ? ReadOwnSettings(root,job->caller.Package().id)
                 : WriteOwnSetting(root,job->caller.Package().id,request.key,request.value,request.version,authorized);

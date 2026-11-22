@@ -1,4 +1,4 @@
-// drive_verbs.h — File Explorer's drive verbs that Pulse runs itself:
+// drive_verbs.h — File Explorer's drive verbs that Keel runs itself:
 // 弹出 (eject), 断开连接 (disconnect a mapped drive), 映射网络驱动器.
 // They come from the This PC folder's own menu, not the registry, so the
 // merged Explorer verbs never carry them.
@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Invalidate immediately on device change; queries in flight cannot repopulate old data.
 void InvalidateDriveEjectableCache();
@@ -46,4 +46,4 @@ bool StartDriveDisconnect(HWND notify, UINT msg, const std::wstring& root, bool 
 // Modal on `owner`. NO_ERROR when a drive was mapped.
 DWORD MapNetworkDrive(HWND owner, const std::wstring& share);
 
-} // namespace pulse::app
+} // namespace keel::app

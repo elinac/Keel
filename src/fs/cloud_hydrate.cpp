@@ -2,7 +2,7 @@
 
 #include <vector>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 HydrateResult HydrateByReading(const std::wstring& path, const std::atomic<bool>& cancel,
                                const std::function<void(uint64_t)>& progress, DWORD* error) {
@@ -40,4 +40,4 @@ HydrateResult HydrateByReading(const std::wstring& path, const std::atomic<bool>
     return result;
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

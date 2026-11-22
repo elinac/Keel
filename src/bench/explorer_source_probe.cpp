@@ -15,7 +15,7 @@
 #include "../app/explorer_source_scope.h"
 #include "../app/explorer_source_observation.h"
 
-// Standalone source feasibility probe. No Pulse observer, injection, association
+// Standalone source feasibility probe. No Keel observer, injection, association
 // changes, Explorer termination, or automatic fallback to another desktop.
 namespace {
 using Microsoft::WRL::ComPtr;
@@ -32,8 +32,8 @@ struct SourceOwner {
     HWND window = nullptr;
     uint64_t value = 0;
     ~SourceOwner() {
-        if (value && reinterpret_cast<uint64_t>(GetPropW(window, pulse::app::kExplorerScopeOwner)) == value)
-            RemovePropW(window, pulse::app::kExplorerScopeOwner);
+        if (value && reinterpret_cast<uint64_t>(GetPropW(window, keel::app::kExplorerScopeOwner)) == value)
+            RemovePropW(window, keel::app::kExplorerScopeOwner);
     }
 };
 std::wstring Canonical(const std::wstring& path) {
@@ -255,27 +255,27 @@ std::vector<wchar_t> ChildEnvironment(const std::wstring& fixture) {
     std::vector<std::wstring> values;
     if (auto inherited = GetEnvironmentStringsW()) {
         for (const wchar_t* entry = inherited; *entry; entry += wcslen(entry) + 1)
-            if (_wcsnicmp(entry, L"PULSE_TEST_", 11) != 0) values.emplace_back(entry);
+            if (_wcsnicmp(entry, L"KEEL_TEST_", 11) != 0) values.emplace_back(entry);
         FreeEnvironmentStringsW(inherited);
     }
-    values.push_back(L"PULSE_TEST_SCOPED_TAKEOVER=1");
-    values.push_back(L"PULSE_TEST_DATA_DIR=" + fixture);
+    values.push_back(L"KEEL_TEST_SCOPED_TAKEOVER=1");
+    values.push_back(L"KEEL_TEST_DATA_DIR=" + fixture);
     std::sort(values.begin(), values.end(), [](const auto& a, const auto& b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
     std::vector<wchar_t> block;
     for (const auto& value : values) { block.insert(block.end(), value.begin(), value.end()); block.push_back(0); }
     block.push_back(0); return block;
 }
-bool RunHandoff(const Source& source, const std::filesystem::path& control_root, const std::wstring& pulse,
+bool RunHandoff(const Source& source, const std::filesystem::path& control_root, const std::wstring& keel,
         bool busy, bool crash, bool resume, bool external, uint64_t owner, std::string& report, bool& stopped) {
-    if (crash) report += "CASE\tcontrolled-owned-Pulse-crash\n";
-    const auto before = pulse::app::ObserveExplorerSource(source.window);
-    if (!pulse::app::UnchangedAvailableSource(before, before)) return false;
-    pulse::app::ExplorerScopeToken token;
+    if (crash) report += "CASE\tcontrolled-owned-Keel-crash\n";
+    const auto before = keel::app::ObserveExplorerSource(source.window);
+    if (!keel::app::UnchangedAvailableSource(before, before)) return false;
+    keel::app::ExplorerScopeToken token;
     token.hwnd = reinterpret_cast<uint64_t>(source.window); token.pid = source.pid; token.tid = source.tid;
     token.created = source.created; token.busy = crash ? 2u : resume ? 3u : busy ? 1u : 0u;
     token.owner = owner;
-    token.reserved = external ? pulse::app::kExplorerScopeExternalEmptySelection : 0;
-    Handle close_authorized{CreateEventW(nullptr, TRUE, FALSE, pulse::app::ExplorerScopeCloseEventName(token).c_str())};
+    token.reserved = external ? keel::app::kExplorerScopeExternalEmptySelection : 0;
+    Handle close_authorized{CreateEventW(nullptr, TRUE, FALSE, keel::app::ExplorerScopeCloseEventName(token).c_str())};
     const DWORD close_event_error = GetLastError();
     if (!close_authorized.value || close_event_error == ERROR_ALREADY_EXISTS) {
         report += "FAIL\tclose authorization event creation/collision\terror=" + std::to_string(close_event_error) + "\n";
@@ -298,12 +298,12 @@ bool RunHandoff(const Source& source, const std::filesystem::path& control_root,
     report += "PROCESS\tconfigure-job=" + std::to_string(configured != FALSE) + "\terror=" + std::to_string(configure_error) + "\n";
     if (!configured) return false;
     auto environment = ChildEnvironment(control_root.wstring());
-    std::wstring command = L"\"" + pulse + L"\" --test-instance \"" + start.wstring() + L"\"";
+    std::wstring command = L"\"" + keel + L"\" --test-instance \"" + start.wstring() + L"\"";
     wchar_t desktop[] = L"Default";
     STARTUPINFOW startup{}; startup.cb = sizeof(startup); startup.lpDesktop = desktop;
     startup.dwFlags = STARTF_USESHOWWINDOW; startup.wShowWindow = SW_SHOWNOACTIVATE;
     PROCESS_INFORMATION child{};
-    const BOOL created = CreateProcessW(pulse.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT,
+    const BOOL created = CreateProcessW(keel.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT,
         environment.data(), control_root.c_str(), &startup, &child);
     const DWORD create_error = created ? ERROR_SUCCESS : GetLastError();
     report += "PROCESS\tcreated=" + std::to_string(created != FALSE) + "\terror=" + std::to_string(create_error) +
@@ -336,7 +336,7 @@ bool RunHandoff(const Source& source, const std::filesystem::path& control_root,
     const DWORD assign_error = assigned ? ERROR_SUCCESS : GetLastError();
     report += "PROCESS\tassigned-job=" + std::to_string(assigned != FALSE) + "\terror=" + std::to_string(assign_error) + "\n";
     if (!assigned) {
-        const BOOL killed = TerminateProcess(process.value, 1); // own suspended Pulse only
+        const BOOL killed = TerminateProcess(process.value, 1); // own suspended Keel only
         const DWORD error = killed ? ERROR_SUCCESS : GetLastError();
         report += "PROCESS_KILL_SUSPENDED\tresult=" + std::to_string(killed != FALSE) + "\terror=" + std::to_string(error) + "\n";
         wait_owned("assignment-failure", 5000);
@@ -356,19 +356,19 @@ bool RunHandoff(const Source& source, const std::filesystem::path& control_root,
     }
     const auto deadline = GetTickCount64() + 45000;
     bool crash_performed = false;
-    pulse::app::ExplorerSourceSamples observations;
+    keel::app::ExplorerSourceSamples observations;
     const auto& sampled_unchanged = observations.unchanged;
     const auto& samples = observations.before_close;
     while (wait_owned("running-poll", 0) == WAIT_TIMEOUT && GetTickCount64() < deadline) {
         const bool authorized_before = WaitForSingleObject(close_authorized.value, 0) == WAIT_OBJECT_0;
-        const auto observed = pulse::app::ObserveExplorerSource(source.window);
+        const auto observed = keel::app::ObserveExplorerSource(source.window);
         const bool authorized_after = WaitForSingleObject(close_authorized.value, 0) == WAIT_OBJECT_0;
-        observations.Record(authorized_before, authorized_after, pulse::app::UnchangedAvailableSource(before, observed));
+        observations.Record(authorized_before, authorized_after, keel::app::UnchangedAvailableSource(before, observed));
         if (crash) {
             std::ifstream ready(control_root / L"takeover-ready.tsv", std::ios::binary);
             const std::string ready_text((std::istreambuf_iterator<char>(ready)), std::istreambuf_iterator<char>());
             if (ready_text == "READY\tWatcher request received by UI handoff\n") {
-                report += "CRASH_TRIGGER\towned request ready; terminating only owned Pulse job\n";
+                report += "CRASH_TRIGGER\towned request ready; terminating only owned Keel job\n";
                 crash_performed = terminate_job("controlled-crash", 77);
                 if (crash_performed) { wait_owned("controlled-crash", 5000); break; }
             }
@@ -385,7 +385,7 @@ bool RunHandoff(const Source& source, const std::filesystem::path& control_root,
         if (wait_owned("before-watchdog-kill", 0) == WAIT_TIMEOUT) {
             terminate_job("watchdog", 1); wait_owned("after-watchdog-kill", 5000);
         }
-        report += "FAIL\towned Pulse watchdog expired; no Explorer process terminated\n";
+        report += "FAIL\towned Keel watchdog expired; no Explorer process terminated\n";
     }
     DWORD exit_code = 1; exit_status("final", exit_code);
     std::ifstream input(control_root / L"takeover-report.tsv", std::ios::binary);
@@ -393,8 +393,8 @@ bool RunHandoff(const Source& source, const std::filesystem::path& control_root,
     report += text;
     const bool clean_stop = text.find("STOPPED\t1\n") != std::string::npos;
     stopped = wait_owned("final-stop-confirmation", 0) == WAIT_OBJECT_0;
-    const auto after = pulse::app::ObserveExplorerSource(source.window);
-    const bool source_unchanged = pulse::app::UnchangedAvailableSource(before, after);
+    const auto after = keel::app::ObserveExplorerSource(source.window);
+    const bool source_unchanged = keel::app::UnchangedAvailableSource(before, after);
     const bool close_signal = WaitForSingleObject(close_authorized.value, 0) == WAIT_OBJECT_0;
     report += "OBSERVATION\tsamples=" + std::to_string(samples) + "\tsampled_unchanged=" + std::to_string(sampled_unchanged) +
         "\tclose_authorized=" + std::to_string(close_signal) + "\ttransition_samples=" + std::to_string(observations.transition) +
@@ -405,7 +405,7 @@ bool RunHandoff(const Source& source, const std::filesystem::path& control_root,
         "\tafter_enabled=" + std::to_string(after.enabled) + "\nLIMIT\tEndpoint and periodic samples do not observe every millisecond; cross-signal samples have uncertain ordering within the authorized close interval.\n";
     if (crash) {
         const bool pass = crash_performed && stopped && samples && sampled_unchanged && source_unchanged && !close_signal;
-        report += pass ? "PASS\tcontrolled owned Pulse crash preserves available source\n" : "FAIL\tcontrolled crash source preservation\n";
+        report += pass ? "PASS\tcontrolled owned Keel crash preserves available source\n" : "FAIL\tcontrolled crash source preservation\n";
         return pass;
     }
     if (!clean_stop) report += "FAIL\tno graceful Watcher stop report; no source style mutation attempted\n";
@@ -414,7 +414,7 @@ bool RunHandoff(const Source& source, const std::filesystem::path& control_root,
 
 }
 int Probe(const std::filesystem::path& control_root, HDESK desktop, HDESK original,
-          const std::wstring& desktop_name, std::string& report, const std::wstring& pulse, bool busy, bool crash, bool resume,
+          const std::wstring& desktop_name, std::string& report, const std::wstring& keel, bool busy, bool crash, bool resume,
           const std::wstring& external_folder) {
     wchar_t system[32768]{};
     if (!GetWindowsDirectoryW(system, ARRAYSIZE(system))) return 1;
@@ -513,7 +513,7 @@ int Probe(const std::filesystem::path& control_root, HDESK desktop, HDESK origin
                 GetTickCount64() - discovery_started >= 1000 && selection_prepared.insert(source.window).second) {
                 // /select can be ignored while Explorer restores its view. Set
                 // up only this verified new fixture; the next scan must read
-                // the real selection back before Pulse is even launched.
+                // the real selection back before Keel is even launched.
                 const HRESULT selected = PrepareFixtureSelection(source);
                 report += "FIXTURE_PREPARE_SELECTION\thresult=" + HResultText(selected) + "\n";
                 continue;
@@ -530,16 +530,16 @@ int Probe(const std::filesystem::path& control_root, HDESK desktop, HDESK origin
             report += selection ? "PASS\treal COM fixture selection read\n" : "FAIL\tfixture selection differs\n";
             bool handoff_pass = true;
             SourceOwner owner;
-            if (!pulse.empty()) {
+            if (!keel.empty()) {
                 if (!selection) { report += "FAIL\thandoff precondition selection\n"; return 1; }
                 const auto owner_value = static_cast<uintptr_t>((static_cast<uint64_t>(GetCurrentProcessId()) << 16) ^ GetTickCount64());
-                if (!owner_value || GetPropW(source.window, pulse::app::kExplorerScopeOwner) ||
-                    !SetPropW(source.window, pulse::app::kExplorerScopeOwner, reinterpret_cast<HANDLE>(owner_value))) {
+                if (!owner_value || GetPropW(source.window, keel::app::kExplorerScopeOwner) ||
+                    !SetPropW(source.window, keel::app::kExplorerScopeOwner, reinterpret_cast<HANDLE>(owner_value))) {
                     report += "FAIL\tsource ownership marker unavailable\n"; return 1;
                 }
                 owner.window = source.window; owner.value = owner_value;
                 bool stopped = false;
-                handoff_pass = RunHandoff(source, control_root, pulse, busy, crash, resume, !external_folder.empty(), owner.value, report, stopped);
+                handoff_pass = RunHandoff(source, control_root, keel, busy, crash, resume, !external_folder.empty(), owner.value, report, stopped);
                 if (!stopped) {
                     report += "FAIL\tWatcher stop not confirmed; no driver Quit issued\n"; return 1;
                 }
@@ -556,7 +556,7 @@ int Probe(const std::filesystem::path& control_root, HDESK desktop, HDESK origin
             // Recheck immediately before the only mutation, including PID age,
             // COM identity, desktop membership, canonical folder and tab count.
             if (!ExactSource(source, windows.Get(), desktop, baseline, image, fixture) ||
-                (owner.value && reinterpret_cast<uint64_t>(GetPropW(source.window, pulse::app::kExplorerScopeOwner)) != owner.value)) {
+                (owner.value && reinterpret_cast<uint64_t>(GetPropW(source.window, keel::app::kExplorerScopeOwner)) != owner.value)) {
                 report += "INCONCLUSIVE\tidentity changed before cleanup; source retained\n"; return 2;
             }
             const HRESULT quit = source.browser->Quit();
@@ -581,19 +581,19 @@ int Probe(const std::filesystem::path& control_root, HDESK desktop, HDESK origin
 
 int wmain(int argc, wchar_t** argv) {
     bool current_desktop = false, busy = false, crash = false, resume = false;
-    std::wstring pulse, external_folder;
+    std::wstring keel, external_folder;
     for (int index = 1; index < argc; ++index) {
         if (wcscmp(argv[index], L"--current-desktop") == 0) current_desktop = true;
         else if (wcscmp(argv[index], L"--busy") == 0) busy = true;
         else if (wcscmp(argv[index], L"--busy-resume") == 0) resume = true;
         else if (wcscmp(argv[index], L"--crash") == 0) crash = true;
-        else if (wcscmp(argv[index], L"--handoff") == 0 && index + 1 < argc) pulse = argv[++index];
+        else if (wcscmp(argv[index], L"--handoff") == 0 && index + 1 < argc) keel = argv[++index];
         else if (wcscmp(argv[index], L"--external-folder") == 0 && index + 1 < argc) external_folder = argv[++index];
-        else { std::cerr << "Usage: pulse_explorer_source_probe [--current-desktop [--handoff <absolute pulse.exe> [--busy|--busy-resume|--crash] [--external-folder <absolute fixture>]]]\n"; return 1; }
+        else { std::cerr << "Usage: keel_explorer_source_probe [--current-desktop [--handoff <absolute keel.exe> [--busy|--busy-resume|--crash] [--external-folder <absolute fixture>]]]\n"; return 1; }
     }
-    if ((!pulse.empty() && (!current_desktop || !std::filesystem::path(pulse).is_absolute() || Canonical(pulse).empty())) ||
-        ((busy || crash || resume) && pulse.empty()) || (static_cast<unsigned>(busy) + static_cast<unsigned>(crash) + static_cast<unsigned>(resume) > 1)) {
-        std::cerr << "FAIL: handoff requires explicit current desktop and an existing absolute Pulse executable\n"; return 1;
+    if ((!keel.empty() && (!current_desktop || !std::filesystem::path(keel).is_absolute() || Canonical(keel).empty())) ||
+        ((busy || crash || resume) && keel.empty()) || (static_cast<unsigned>(busy) + static_cast<unsigned>(crash) + static_cast<unsigned>(resume) > 1)) {
+        std::cerr << "FAIL: handoff requires explicit current desktop and an existing absolute Keel executable\n"; return 1;
     }
     const auto observer_desktop = DesktopName(GetCurrentThreadId());
     if (current_desktop && observer_desktop != L"Default") {
@@ -601,7 +601,7 @@ int wmain(int argc, wchar_t** argv) {
             << "; Explorer not launched\n";
         return 1;
     }
-    std::string report = pulse.empty() ? "LIMIT\tSource discovery, COM selection read and guarded cleanup only; not production handoff validation.\n" :
+    std::string report = keel.empty() ? "LIMIT\tSource discovery, COM selection read and guarded cleanup only; not production handoff validation.\n" :
         "MODE\tproduction Watcher to owned queue to UI handoff to successful presented/close; cleanup only after Watcher stop\n";
     report += current_desktop ? "MODE\tcurrent-desktop-explicit\n" : "MODE\tprivate-desktop-default\n";
     wchar_t executable[32768]{};
@@ -610,7 +610,7 @@ int wmain(int argc, wchar_t** argv) {
     if (!external_folder.empty()) {
         const auto canonical = Canonical(external_folder);
         const DWORD attributes = GetFileAttributesW(external_folder.c_str());
-        if (!current_desktop || pulse.empty() || !std::filesystem::path(external_folder).is_absolute() ||
+        if (!current_desktop || keel.empty() || !std::filesystem::path(external_folder).is_absolute() ||
             canonical.empty() || !Same(Canonical(std::filesystem::path(canonical).parent_path().wstring()), Canonical(bench.wstring())) ||
             attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY) || (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
             std::cerr << "FAIL: external folder requires current-desktop handoff and an existing direct bench_data directory without reparse points\n";
@@ -634,7 +634,7 @@ int wmain(int argc, wchar_t** argv) {
         if (path_file.value == INVALID_HANDLE_VALUE || !WriteFile(path_file.value, external_folder.data(), bytes, &written, nullptr) || written != bytes) return 1;
     }
     const auto original = GetThreadDesktop(GetCurrentThreadId());
-    const auto desktop_name = current_desktop ? observer_desktop : L"PulseExplorerSourceProbe." + suffix;
+    const auto desktop_name = current_desktop ? observer_desktop : L"KeelExplorerSourceProbe." + suffix;
     const auto desktop = current_desktop ? original :
         CreateDesktopW(desktop_name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     const DWORD desktop_error = desktop ? ERROR_SUCCESS : GetLastError();
@@ -647,7 +647,7 @@ int wmain(int argc, wchar_t** argv) {
     if (desktop) {
         const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         if (SUCCEEDED(initialized)) {
-            result = Probe(fixture, desktop, original, desktop_name, report, pulse, busy, crash, resume, external_folder);
+            result = Probe(fixture, desktop, original, desktop_name, report, keel, busy, crash, resume, external_folder);
             CoUninitialize();
         } else report += "FAIL\tCOM initialization failed\thresult=" + HResultText(initialized) + "\n";
     } else report += "FAIL\trequired desktop unavailable\terror=" + std::to_string(desktop_error) + "\n";

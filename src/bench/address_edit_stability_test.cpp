@@ -3,7 +3,7 @@
 #include <functional>
 #include <iostream>
 
-void Render(pulse::AppState&);
+void Render(keel::AppState&);
 namespace {
 struct Messages { int margins=0,positions=0,redraw=0,hidden=0,text=0,size=0,selection=0; bool trace=false; };
 LRESULT CALLBACK Observe(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_PTR data) {
@@ -32,17 +32,17 @@ void CALLBACK MenuStep(HWND hwnd,UINT,UINT_PTR id,DWORD) {
 // The fixture parent is a STATIC window; route the edit's notifications the way
 // the main window does so live search is queued by the edit itself.
 LRESULT CALLBACK ForwardEditNotifications(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_PTR data) {
-    auto& s=*reinterpret_cast<pulse::AppState*>(data);
+    auto& s=*reinterpret_cast<keel::AppState*>(data);
     if(msg==WM_COMMAND && reinterpret_cast<HWND>(lp)==s.hwndAddressEdit && HIWORD(wp)==EN_CHANGE) {
-        pulse::QueueAddressSearch(s);
-        pulse::UpdateAddressSuggestions(s);
+        keel::QueueAddressSearch(s);
+        keel::UpdateAddressSuggestions(s);
         return 0;
     }
     return DefSubclassProc(hwnd,msg,wp,lp);
 }
 }
 int main() {
-    using namespace pulse;
+    using namespace keel;
     OleInitialize(nullptr); l10n::Initialize(GetModuleHandleW(nullptr),L"zh-CN");
     auto owned=std::make_unique<AppState>(); auto& s=*owned;
     s.isolatedTest=true; s.appPrefs.persist=false; s.searchHistory.persist=false;

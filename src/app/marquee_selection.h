@@ -4,7 +4,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 struct MarqueeContext {
     const void* pane = nullptr;
     const void* tab = nullptr;
@@ -89,4 +89,4 @@ private:
     std::unordered_set<int> expanded_;
     bool initialized_ = false;
 };
-} // namespace pulse::app
+} // namespace keel::app

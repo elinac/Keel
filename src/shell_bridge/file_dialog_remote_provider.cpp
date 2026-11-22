@@ -8,7 +8,7 @@
 #include <cstring>
 #include <functional>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 namespace wire = ipc::picker::remote;
 using ipc::picker::PipeHandle;
@@ -94,13 +94,13 @@ struct Binding {
     std::shared_ptr<Context> current;
 };
 HRESULT Start(const std::wstring&,const std::shared_ptr<Context>&,wire::Message&);
-HRESULT Get(PulsePickerUiV2Session token,std::shared_ptr<Context>& c){
+HRESULT Get(KeelPickerUiV2Session token,std::shared_ptr<Context>& c){
     c=active;if(!c)return RPC_E_WRONG_THREAD;if(c->token!=token)return E_INVALIDARG;
     if(c->thread!=GetCurrentThreadId() || !Sta())return RPC_E_WRONG_THREAD;
     if(c->io)return RPC_E_CALL_REJECTED;return S_OK;
 }
 template<class F> HRESULT Boundary(F&& f) noexcept {try{return f();}catch(...){return E_UNEXPECTED;}}
-HRESULT WINAPI Initialize(const PulsePickerUiV2Initialize* init,PulsePickerUiV2Session* out){return Boundary([&]()->HRESULT{
+HRESULT WINAPI Initialize(const KeelPickerUiV2Initialize* init,KeelPickerUiV2Session* out){return Boundary([&]()->HRESULT{
     if(!Sta())return RPC_E_WRONG_THREAD;
     if(!init || !out || init->size!=sizeof(*init)||init->version!=2||init->reserved[0]||init->reserved[1])return E_INVALIDARG;
     if(active)return HRESULT_FROM_WIN32(ERROR_BUSY);
@@ -117,12 +117,12 @@ HRESULT WINAPI Initialize(const PulsePickerUiV2Initialize* init,PulsePickerUiV2S
         binding->current=c;reset.committed=true;
     }
     c->initialized=true;active=c;*out=c->token;return S_OK;});}
-HRESULT WINAPI Shutdown(PulsePickerUiV2Session token){return Boundary([&]()->HRESULT{std::shared_ptr<Context> c;HRESULT hr=Get(token,c);if(FAILED(hr))return hr;if(c->showing)return HRESULT_FROM_WIN32(ERROR_BUSY);c->dead=true;c->job.Reset();active.reset();return S_OK;});}
-HRESULT WINAPI Validate(PulsePickerUiV2Session token,const PulsePickerUiV2Config* config){return Boundary([&]()->HRESULT{std::shared_ptr<Context> c;HRESULT hr=Get(token,c);if(FAILED(hr))return hr;if(!config||c->showing)return E_INVALIDARG;wire::Message m,r;m.kind=wire::Kind::ValidateConfig;if(!wire::FromAbi(*config,m.config))return E_INVALIDARG;return c->Call(m,r);});}
-HRESULT Command(PulsePickerUiV2Session token,wire::Message& m,wire::Message& r){std::shared_ptr<Context> c;HRESULT hr=Get(token,c);if(FAILED(hr))return hr;if(!c->showing||!c->callback)return HRESULT_FROM_WIN32(ERROR_INVALID_STATE);return c->Call(m,r);}
-HRESULT WINAPI Query(PulsePickerUiV2Session token,uint64_t show,uint64_t generation,PulsePickerUiV2Snapshot* out){return Boundary([&]()->HRESULT{if(!out)return E_POINTER;wire::Message m,r;m.kind=wire::Kind::Query;m.show_id=show;m.expected_generation=generation;HRESULT hr=Command(token,m,r);if(FAILED(hr))return hr;if(r.snapshot.show_id!=show || (generation && r.snapshot.generation!=generation) || !active->Window(r.snapshot.window) || (active->window && active->window!=r.snapshot.window))return E_ACCESSDENIED;return wire::CopyToAbi(r.snapshot,*out);});}
-HRESULT WINAPI GetWindow(PulsePickerUiV2Session token,uint64_t show,HWND* out){return Boundary([&]()->HRESULT{if(!out)return E_POINTER;wire::Message m,r;m.kind=wire::Kind::GetWindow;m.show_id=show;HRESULT hr=Command(token,m,r);if(FAILED(hr))return hr;if(show!=active->show_id || !active->Window(r.window) || (active->window && active->window!=r.window))return E_ACCESSDENIED;*out=reinterpret_cast<HWND>(static_cast<uintptr_t>(r.window));return S_OK;});}
-HRESULT WINAPI Close(PulsePickerUiV2Session token,uint64_t show,HRESULT reason){return Boundary([&]()->HRESULT{
+HRESULT WINAPI Shutdown(KeelPickerUiV2Session token){return Boundary([&]()->HRESULT{std::shared_ptr<Context> c;HRESULT hr=Get(token,c);if(FAILED(hr))return hr;if(c->showing)return HRESULT_FROM_WIN32(ERROR_BUSY);c->dead=true;c->job.Reset();active.reset();return S_OK;});}
+HRESULT WINAPI Validate(KeelPickerUiV2Session token,const KeelPickerUiV2Config* config){return Boundary([&]()->HRESULT{std::shared_ptr<Context> c;HRESULT hr=Get(token,c);if(FAILED(hr))return hr;if(!config||c->showing)return E_INVALIDARG;wire::Message m,r;m.kind=wire::Kind::ValidateConfig;if(!wire::FromAbi(*config,m.config))return E_INVALIDARG;return c->Call(m,r);});}
+HRESULT Command(KeelPickerUiV2Session token,wire::Message& m,wire::Message& r){std::shared_ptr<Context> c;HRESULT hr=Get(token,c);if(FAILED(hr))return hr;if(!c->showing||!c->callback)return HRESULT_FROM_WIN32(ERROR_INVALID_STATE);return c->Call(m,r);}
+HRESULT WINAPI Query(KeelPickerUiV2Session token,uint64_t show,uint64_t generation,KeelPickerUiV2Snapshot* out){return Boundary([&]()->HRESULT{if(!out)return E_POINTER;wire::Message m,r;m.kind=wire::Kind::Query;m.show_id=show;m.expected_generation=generation;HRESULT hr=Command(token,m,r);if(FAILED(hr))return hr;if(r.snapshot.show_id!=show || (generation && r.snapshot.generation!=generation) || !active->Window(r.snapshot.window) || (active->window && active->window!=r.snapshot.window))return E_ACCESSDENIED;return wire::CopyToAbi(r.snapshot,*out);});}
+HRESULT WINAPI GetWindow(KeelPickerUiV2Session token,uint64_t show,HWND* out){return Boundary([&]()->HRESULT{if(!out)return E_POINTER;wire::Message m,r;m.kind=wire::Kind::GetWindow;m.show_id=show;HRESULT hr=Command(token,m,r);if(FAILED(hr))return hr;if(show!=active->show_id || !active->Window(r.window) || (active->window && active->window!=r.window))return E_ACCESSDENIED;*out=reinterpret_cast<HWND>(static_cast<uintptr_t>(r.window));return S_OK;});}
+HRESULT WINAPI Close(KeelPickerUiV2Session token,uint64_t show,HRESULT reason){return Boundary([&]()->HRESULT{
     // As the in-process API, Close works at any time during Show, not only
     // inside a callback. While Show waits for the host (its read is pending),
     // the frame is written beside that read and the host's reply is taken by
@@ -141,13 +141,13 @@ HRESULT WINAPI Close(PulsePickerUiV2Session token,uint64_t show,HRESULT reason){
         return S_OK;
     }
     wire::Message m,r;m.kind=wire::Kind::Close;m.show_id=show;m.hresult=static_cast<uint32_t>(reason);HRESULT hr=Command(token,m,r);if(SUCCEEDED(hr)&&!active->close_requested){active->close_requested=true;active->close_result=reason;active->accepted={};}return hr;});}
-HRESULT WINAPI Update(PulsePickerUiV2Session token,uint64_t show,const PulsePickerUiV2Control* control){return Boundary([&]()->HRESULT{wire::Message m,r;m.kind=wire::Kind::UpdateControl;m.show_id=show;if(!control||!wire::FromAbi(*control,m.control))return E_INVALIDARG;return Command(token,m,r);});}
-HRESULT WINAPI Navigate(PulsePickerUiV2Session token,uint64_t show,PulsePickerUiV2Text folder){return Boundary([&]()->HRESULT{if(!folder.data&&folder.units)return E_INVALIDARG;wire::Message m,r;m.kind=wire::Kind::Navigate;m.show_id=show;if(folder.units)m.folder.assign(folder.data,folder.units);return Command(token,m,r);});}
-HRESULT WINAPI Show(PulsePickerUiV2Session token,const PulsePickerUiV2Config* config,const PulsePickerUiV2Callbacks* callbacks,PulsePickerUiV2Result* output){ bool terminal=false; HRESULT returned=Boundary([&]()->HRESULT{
+HRESULT WINAPI Update(KeelPickerUiV2Session token,uint64_t show,const KeelPickerUiV2Control* control){return Boundary([&]()->HRESULT{wire::Message m,r;m.kind=wire::Kind::UpdateControl;m.show_id=show;if(!control||!wire::FromAbi(*control,m.control))return E_INVALIDARG;return Command(token,m,r);});}
+HRESULT WINAPI Navigate(KeelPickerUiV2Session token,uint64_t show,KeelPickerUiV2Text folder){return Boundary([&]()->HRESULT{if(!folder.data&&folder.units)return E_INVALIDARG;wire::Message m,r;m.kind=wire::Kind::Navigate;m.show_id=show;if(folder.units)m.folder.assign(folder.data,folder.units);return Command(token,m,r);});}
+HRESULT WINAPI Show(KeelPickerUiV2Session token,const KeelPickerUiV2Config* config,const KeelPickerUiV2Callbacks* callbacks,KeelPickerUiV2Result* output){ bool terminal=false; HRESULT returned=Boundary([&]()->HRESULT{
     std::shared_ptr<Context> c;HRESULT hr=Get(token,c);if(FAILED(hr))return hr;
     if(!config||!callbacks||!output||callbacks->size!=sizeof(*callbacks)||callbacks->reserved||output->size!=sizeof(*output))return E_INVALIDARG;
     if(c->showing)return HRESULT_FROM_WIN32(ERROR_BUSY);
-    output->status=PULSE_PICKER_UI_V2_FAILED;output->flags=0;output->win32_error=0;output->terminal_hr=E_FAIL;
+    output->status=KEEL_PICKER_UI_V2_FAILED;output->flags=0;output->win32_error=0;output->terminal_hr=E_FAIL;
     output->filter_index=0;output->show_id=0;output->generation=0;output->path.units=0;output->paths.units=0;output->path_count=0;
     if(output->path.data&&output->path.capacity)output->path.data[0]=0;
     if(output->paths.data&&output->paths.capacity)output->paths.data[0]=0;
@@ -174,9 +174,9 @@ HRESULT WINAPI Show(PulsePickerUiV2Session token,const PulsePickerUiV2Config* co
         if(incoming.kind==wire::Kind::Terminal){
             if(incoming.sequence!=request.sequence || incoming.hresult!=incoming.result.terminal_hr ||
                 (c->show_id && incoming.result.show_id!=c->show_id))return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
-            if(c->close_requested && (incoming.result.status!=PULSE_PICKER_UI_V2_CLOSED ||
+            if(c->close_requested && (incoming.result.status!=KEEL_PICKER_UI_V2_CLOSED ||
                 incoming.hresult!=static_cast<uint32_t>(c->close_result)))return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
-            if(incoming.result.status==PULSE_PICKER_UI_V2_ACCEPTED &&
+            if(incoming.result.status==KEEL_PICKER_UI_V2_ACCEPTED &&
                 (c->accepted.candidate_paths.empty() || incoming.result.generation!=c->accepted.generation ||
                  incoming.result.paths!=c->accepted.candidate_paths || incoming.result.filter_index!=c->accepted.filter_index))
                 return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
@@ -189,7 +189,7 @@ HRESULT WINAPI Show(PulsePickerUiV2Session token,const PulsePickerUiV2Config* co
         if(!incoming.event.show_id || (c->show_id && incoming.event.show_id!=c->show_id) ||
             (c->window && incoming.event.window!=c->window))return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
         c->show_id=incoming.event.show_id;c->window=incoming.event.window;
-        output->flags|=PULSE_PICKER_UI_V2_UI_SHOWN;
+        output->flags|=KEEL_PICKER_UI_V2_UI_SHOWN;
         output->show_id=c->show_id;output->generation=incoming.event.generation;
         c->event_sequence=incoming.sequence;c->callback=true;HRESULT answer=S_OK;uint32_t response=0;
         try{
@@ -197,7 +197,7 @@ HRESULT WINAPI Show(PulsePickerUiV2Session token,const PulsePickerUiV2Config* co
             else{wire::OwnedOverwriteEvent event(incoming.event);auto function=incoming.kind==wire::Kind::Overwrite?callbacks->overwrite:callbacks->share_violation;answer=function?function(callbacks->context,&event.Get(),&response):E_NOTIMPL;}
         }catch(...){answer=E_UNEXPECTED;}
         c->accepted={};
-        if(incoming.kind==wire::Kind::Event && incoming.event.kind==PULSE_PICKER_UI_V2_EVENT_FILE_OK && answer==S_OK && !c->close_requested){
+        if(incoming.kind==wire::Kind::Event && incoming.event.kind==KEEL_PICKER_UI_V2_EVENT_FILE_OK && answer==S_OK && !c->close_requested){
             wire::Message query,queried;query.kind=wire::Kind::Query;query.show_id=c->show_id;query.expected_generation=incoming.event.generation;
             hr=c->Call(query,queried);
             if(FAILED(hr))answer=hr;
@@ -210,7 +210,7 @@ HRESULT WINAPI Show(PulsePickerUiV2Session token,const PulsePickerUiV2Config* co
     }
 });
     if(output && output->size==sizeof(*output) && !terminal){
-        output->status=returned==HRESULT_FROM_WIN32(ERROR_CANCELLED)?PULSE_PICKER_UI_V2_CANCELLED:PULSE_PICKER_UI_V2_FAILED;
+        output->status=returned==HRESULT_FROM_WIN32(ERROR_CANCELLED)?KEEL_PICKER_UI_V2_CANCELLED:KEEL_PICKER_UI_V2_FAILED;
         output->terminal_hr=returned;output->win32_error=HRESULT_FACILITY(returned)==FACILITY_WIN32?HRESULT_CODE(returned):0;
         output->filter_index=0;output->path.units=0;output->paths.units=0;output->path_count=0;
         if(output->path.data&&output->path.capacity)output->path.data[0]=0;
@@ -245,7 +245,7 @@ HRESULT Start(const std::wstring& executable,const std::shared_ptr<Context>& c,w
         auto provider=std::make_shared<FileDialogInprocessProvider>();provider->module_lifetime=binding;provider->allow_unverified_proof=allow_unverified;
         auto& api=provider->api;api.size=sizeof(api);api.version=2;api.capabilities=reply.capabilities;api.implemented_features=reply.features;
         api.Initialize=Initialize;api.ValidateConfig=Validate;api.Show=Show;api.GetWindow=GetWindow;api.Query=Query;api.Close=Close;api.Shutdown=Shutdown;api.UpdateControl=Update;api.Navigate=Navigate;
-        provider->validate_remote_window=[weak=std::weak_ptr<Binding>(binding)](PulsePickerUiV2Session session,HWND window){auto bound=weak.lock();auto current=bound?bound->current:nullptr;return current&&current==active&&!current->dead&&current->thread==GetCurrentThreadId()&&current->token==session&&current->Window(reinterpret_cast<uintptr_t>(window));};
+        provider->validate_remote_window=[weak=std::weak_ptr<Binding>(binding)](KeelPickerUiV2Session session,HWND window){auto bound=weak.lock();auto current=bound?bound->current:nullptr;return current&&current==active&&!current->dead&&current->thread==GetCurrentThreadId()&&current->token==session&&current->Window(reinterpret_cast<uintptr_t>(window));};
         pending=binding;output=std::move(provider);return S_OK;
     });
 }

@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <span>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 // Status belongs to this request; flags snapshot the adapter's global state,
 // including on rejected requests and exceptions. installed records slot
 // ownership last observed under the installation lock, not the requested module.

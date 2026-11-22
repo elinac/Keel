@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <thread>
 int main() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     WallLayoutJob job;
     for (int i = 0; i < 50; ++i) job.RequestRows(std::vector<float>(100000, 1.5f), 600.0f + i, 100, 1);
     job.RequestRows({1, 2, 3}, 700, 100, 1);

@@ -4,7 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 using CreateProcessWFunction = decltype(&::CreateProcessW);
 extern CreateProcessWFunction original_create_process;
 using ChildRoutingEnabled = bool (*)() noexcept;
@@ -65,7 +65,7 @@ using ChildEligibility = ChildEligibilityDiagnostic (*)(void*, HANDLE) noexcept;
 BOOL RouteChildCreation(ChildCallEntry entry, void* context, ChildNativeCall native,
     ChildEligibility eligibility, DWORD flags, LPVOID environment,
     LPSTARTUPINFOW startup, LPPROCESS_INFORMATION information) noexcept;
-#if defined(PULSE_RUNTIME_CHILD_ROUTING_TEST)
+#if defined(KEEL_RUNTIME_CHILD_ROUTING_TEST)
 extern decltype(&::ResumeThread) test_resume_child_thread;
 #endif
 BOOL WINAPI HookCreateProcessW(LPCWSTR application, LPWSTR command, LPSECURITY_ATTRIBUTES process_attributes,

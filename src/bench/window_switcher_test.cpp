@@ -15,7 +15,7 @@ void Check(bool ok, const char* label) {
 
 HWND H(int n) { return reinterpret_cast<HWND>(static_cast<INT_PTR>(0x1000 + n)); }
 
-using namespace pulse::app;
+using namespace keel::app;
 
 void Opening() {
     WindowSwitcherState st;

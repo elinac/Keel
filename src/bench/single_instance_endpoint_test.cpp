@@ -8,7 +8,7 @@
 #include <string>
 
 namespace {
-using Coordinator = pulse::app::SingleInstanceCoordinator;
+using Coordinator = keel::app::SingleInstanceCoordinator;
 Coordinator* primary = nullptr;
 std::wstring received;
 int opens = 0, tags = 0, copydata_calls = 0;
@@ -30,10 +30,10 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
             if (accepted == Coordinator::OpenAcceptance::New) { ++opens; received = request.path; }
             return TRUE;
         }
-        pulse::app::ShellTagRequest tag;
-        if (pulse::app::DecodeShellTagRequest(data, tag)) {
+        keel::app::ShellTagRequest tag;
+        if (keel::app::DecodeShellTagRequest(data, tag)) {
             ++tags; received = tag.path;
-            return tag.action == pulse::app::ShellTagAction::Remove && !tag.operation_id.empty();
+            return tag.action == keel::app::ShellTagAction::Remove && !tag.operation_id.empty();
         }
         return FALSE;
     }
@@ -96,8 +96,8 @@ int wmain(int argc, wchar_t** argv) {
         if (std::wstring_view(argv[3]) == L"tag") {
             wchar_t* command[]{argv[0], const_cast<wchar_t*>(L"--tag-remove"),
                 const_cast<wchar_t*>(L"private-tag"), argv[4]};
-            auto request = pulse::app::ParseShellTagArgs(4, command);
-            return request && pulse::app::ForwardShellTagRequest(*request, argv[2]) ? 0 : 3;
+            auto request = keel::app::ParseShellTagArgs(4, command);
+            return request && keel::app::ForwardShellTagRequest(*request, argv[2]) ? 0 : 3;
         }
         return sender.ForwardOpenPath(argv[4], 5000) ? 0 : 4;
     }
@@ -110,7 +110,7 @@ int wmain(int argc, wchar_t** argv) {
     const auto root = parent / (L"singleton-" + std::to_wstring(GetCurrentProcessId()) +
         L"-" + std::to_wstring(GetTickCount64()));
     fs::create_directories(root / L"A"); fs::create_directories(root / L"B");
-    const auto name = L"Local\\Pulse.PrivateEndpointTest-" + root.filename().wstring();
+    const auto name = L"Local\\Keel.PrivateEndpointTest-" + root.filename().wstring();
     HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, (name + L".Ready").c_str());
     HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, (name + L".Stop").c_str());
     Coordinator coordinator;
@@ -134,7 +134,7 @@ int wmain(int argc, wchar_t** argv) {
     check(!isolated.PublishEndpoint(window), "unowned coordinator cannot publish");
     check(Coordinator::FindPrimaryWindow(name) == window, "discovery verifies published process and nonce");
     fs::current_path(root / L"A");
-    for (const auto& path : {L".", L"..\\B\\file with spaces.txt", L"", L"pulse:starred", L"MyComputerFolder"}) {
+    for (const auto& path : {L".", L"..\\B\\file with spaces.txt", L"", L"keel:starred", L"MyComputerFolder"}) {
         received = L"not received";
         const int before = opens;
         HANDLE sender = Spawn(L"--sender \"" + name + L"\" open \"" + path + L"\"", (root / L"B").wstring());
@@ -159,18 +159,18 @@ int wmain(int argc, wchar_t** argv) {
         normalized == L"\\\\server\\share\\folder", "UNC normalization is lexical without network access");
     check(!Coordinator::NormalizeLaunchPath(std::wstring(L"a\0b", 3), normalized),
         "invalid embedded NUL is rejected rather than converted to empty wakeup");
-    pulse::app::ShellTagRequest tag{L"tag", L"C:\\file", pulse::app::ShellTagAction::Remove, L"operation"};
-    const auto encoded = pulse::app::EncodeShellTagRequest(tag);
-    COPYDATASTRUCT tag_data{pulse::app::ShellTagMessageId(),
+    keel::app::ShellTagRequest tag{L"tag", L"C:\\file", keel::app::ShellTagAction::Remove, L"operation"};
+    const auto encoded = keel::app::EncodeShellTagRequest(tag);
+    COPYDATASTRUCT tag_data{keel::app::ShellTagMessageId(),
         static_cast<DWORD>((encoded.size() + 1) * sizeof(wchar_t)), const_cast<wchar_t*>(encoded.c_str())};
-    pulse::app::ShellTagRequest decoded;
-    check(pulse::app::DecodeShellTagRequest(&tag_data, decoded) &&
+    keel::app::ShellTagRequest decoded;
+    check(keel::app::DecodeShellTagRequest(&tag_data, decoded) &&
         decoded.action == tag.action && decoded.operation_id == tag.operation_id,
         "tag wire roundtrip retains explicit action and retry ID");
     std::wstring legacy = L"tag\nC:\\file";
     tag_data.cbData = static_cast<DWORD>((legacy.size() + 1) * sizeof(wchar_t)); tag_data.lpData = legacy.data();
-    check(pulse::app::DecodeShellTagRequest(&tag_data, decoded) &&
-        decoded.action == pulse::app::ShellTagAction::Add && decoded.operation_id.empty(),
+    check(keel::app::DecodeShellTagRequest(&tag_data, decoded) &&
+        decoded.action == keel::app::ShellTagAction::Add && decoded.operation_id.empty(),
         "legacy tag request defaults to add without synthesizing retry identity");
     coordinator.Release();
     check(!Coordinator::FindPrimaryWindow(name), "released endpoint is not replaced by same-class decoy");
@@ -179,21 +179,21 @@ int wmain(int argc, wchar_t** argv) {
     coordinator.Release();
     check(coordinator.Acquire(name) == Coordinator::AcquireResult::Primary, "RawV2 primary reacquires private namespace");
     const int raw_before = opens, copy_before = copydata_calls;
-    HANDLE raw_sender = Spawn(L"--sender \"" + name + L"\" open \"pulse:win-e\"", root.wstring());
+    HANDLE raw_sender = Spawn(L"--sender \"" + name + L"\" open \"keel:win-e\"", root.wstring());
     check(coordinator.PublishEndpoint(window, kQueueWake), "RawV2 publication starts receiver before advertising capability");
     const bool accepted_without_pump = raw_sender && WaitForSingleObject(raw_sender, 6000) == WAIT_OBJECT_0;
     check(accepted_without_pump && opens == raw_before, "cold requester is accepted while primary UI does not pump");
     check(WaitChild(raw_sender), "RawV2 requester exits with acknowledged acceptance");
     auto pump = [] { MSG message{}; while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) DispatchMessageW(&message); };
     pump();
-    check(opens == raw_before + 1 && received == L"pulse:win-e" && copydata_calls == copy_before,
+    check(opens == raw_before + 1 && received == L"keel:win-e" && copydata_calls == copy_before,
         "resumed UI dispatches unchanged WinE marker exactly once without COPYDATA");
     const auto endpoint = Coordinator::FindPrimaryEndpoint(name);
     check(endpoint && !endpoint->pipe_name.empty(), "RawV2 sidecar yields verified pipe identity");
     if (endpoint) {
-        using Pipe = pulse::app::OpenRequestPipe;
+        using Pipe = keel::app::OpenRequestPipe;
         Coordinator::OpenRequest queued;
-        queued.id[0] = 73; queued.deadline = GetTickCount64() + 5000; queued.path = L"pulse:new-tab";
+        queued.id[0] = 73; queued.deadline = GetTickCount64() + 5000; queued.path = L"keel:new-tab";
         auto bytes = Coordinator::EncodeOpenRequest(queued);
         const Pipe::ServerIdentity identity{endpoint->pid, endpoint->created};
         // Exchange deliberately performs one connection attempt. A previous
@@ -233,7 +233,7 @@ int wmain(int argc, wchar_t** argv) {
             DWORD magic = 0; std::memcpy(&magic, sidecar_bytes + 4, sizeof(magic));
             const DWORD bad_magic = 0; std::memcpy(sidecar_bytes + 4, &bad_magic, sizeof(bad_magic));
             const int before_invalid = copydata_calls;
-            check(!Coordinator::FindPrimaryEndpoint(name) && !legacy_secondary.ForwardOpenPath(L"pulse:win-e", 80) && copydata_calls == before_invalid,
+            check(!Coordinator::FindPrimaryEndpoint(name) && !legacy_secondary.ForwardOpenPath(L"keel:win-e", 80) && copydata_calls == before_invalid,
                 "present malformed capability fails closed without legacy COPYDATA fallback");
             std::memcpy(sidecar_bytes + 4, &magic, sizeof(magic));
             UnmapViewOfFile(sidecar_bytes);

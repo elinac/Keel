@@ -3,7 +3,7 @@
 #include <iostream>
 #include <thread>
 
-using namespace pulse::ipc::picker;
+using namespace keel::ipc::picker;
 namespace {
 int checks = 0, failures = 0;
 void Check(bool ok, const char* name) {
@@ -168,10 +168,10 @@ int Caller() {
     BufferedAfterExit(L"exit-response"); BufferedAfterExit(L"truncated-response");
     RawCase(L"fragment"); RawCase(L"raw", true); RawCase(L"raw"); RawCase(L"cancel"); RawCase(L"truncated"); RawCase(L"oversize"); RawCase(L"disconnect");
     Channel channel;
-    Check(Connect(L"\\\\remote\\pipe\\Pulse.Picker.1.0123456789abcdef0123456789abcdef", GetCurrentProcess(), channel).error == ERROR_INVALID_NAME,
+    Check(Connect(L"\\\\remote\\pipe\\Keel.Picker.1.0123456789abcdef0123456789abcdef", GetCurrentProcess(), channel).error == ERROR_INVALID_NAME,
           "remote pipe name rejected");
-    Check(!IsValidPipeName(L"\\\\.\\pipe\\Pulse.Picker.01.0123456789abcdef0123456789abcdef"), "noncanonical PID rejected");
-    Check(!IsValidPipeName(L"\\\\.\\pipe\\Pulse.Picker.4294967296.0123456789abcdef0123456789abcdef"), "overflow PID rejected");
+    Check(!IsValidPipeName(L"\\\\.\\pipe\\Keel.Picker.01.0123456789abcdef0123456789abcdef"), "noncanonical PID rejected");
+    Check(!IsValidPipeName(L"\\\\.\\pipe\\Keel.Picker.4294967296.0123456789abcdef0123456789abcdef"), "overflow PID rejected");
     Server server;
     Server::Create(server);
     PipeHandle cancel(CreateEventW(nullptr, TRUE, TRUE, nullptr));
@@ -195,9 +195,9 @@ int Caller() {
         const auto absent_start = GetTickCount64();
         const auto absent = ConnectStandby(own_image, {}, standby_client, server_pid);
         Check(absent.error == ERROR_FILE_NOT_FOUND && GetTickCount64() - absent_start < 150, "no standby fails fast for the cold path");
-        Check(StandbyPipeName().rfind(L"\\\\.\\pipe\\Pulse.PickerStandby.", 0) == 0, "standby pipe name is local and per user/session");
-        Check(StandbyIdleMutexName(L"C:\\A\\pulse.exe") == StandbyIdleMutexName(L"c:\\a\\PULSE.EXE") &&
-            StandbyIdleMutexName(L"C:\\A\\pulse.exe") != StandbyIdleMutexName(L"C:\\B\\pulse.exe"), "idle mutex is per bundle, case-insensitive");
+        Check(StandbyPipeName().rfind(L"\\\\.\\pipe\\Keel.PickerStandby.", 0) == 0, "standby pipe name is local and per user/session");
+        Check(StandbyIdleMutexName(L"C:\\A\\keel.exe") == StandbyIdleMutexName(L"c:\\a\\KEEL.EXE") &&
+            StandbyIdleMutexName(L"C:\\A\\keel.exe") != StandbyIdleMutexName(L"C:\\B\\keel.exe"), "idle mutex is per bundle, case-insensitive");
         // Verified server: the client sees its own image, so the request flows.
         StandbyServer standby;
         Check(static_cast<bool>(StandbyServer::Create(standby)), "create standby listener");
@@ -216,13 +216,13 @@ int Caller() {
             Check(standby_client.Send(request, {nullptr, 2000}) && host_side.Receive(received, {nullptr, 2000}) && received == request,
                 "request crosses the standby pipe");
         }
-        // A listener whose image is not the expected pulse.exe is refused.
+        // A listener whose image is not the expected keel.exe is refused.
         StandbyServer impostor;
         Check(static_cast<bool>(StandbyServer::Create(impostor)), "second standby instance can listen");
         Channel impostor_side, refused_client;
         TransportResult impostor_accept;
         std::thread other([&] { impostor_accept = impostor.Accept(impostor_side, client_pid, {nullptr, 3000}); });
-        const auto refused = ConnectStandby(L"C:\\Elsewhere\\pulse.exe", {}, refused_client, server_pid, {nullptr, 2000});
+        const auto refused = ConnectStandby(L"C:\\Elsewhere\\keel.exe", {}, refused_client, server_pid, {nullptr, 2000});
         other.join();
         Check(refused.error == ERROR_ACCESS_DENIED && !refused_client, "standby with another image is refused");
     }

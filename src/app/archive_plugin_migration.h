@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse {
+namespace keel {
 // Performs filesystem I/O: call once during startup on a worker, then show the
 // notice on the UI thread only when true. Old package contents remain untouched.
 bool TakeArchivePluginMigrationNotice();

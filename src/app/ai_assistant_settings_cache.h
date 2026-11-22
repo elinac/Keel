@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 // Stores only display fields; the source Settings and credentials stay local to refresh.
 struct AssistantSettingsFields {
     uint64_t at = 0;
@@ -29,4 +29,4 @@ struct AssistantSettingsFields {
         return {};
     }
 };
-} // namespace pulse::app
+} // namespace keel::app

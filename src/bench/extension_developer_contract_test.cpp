@@ -10,8 +10,8 @@ void Check(bool ok, const char* name) {
 }
 }
 int main() {
-    using namespace pulse;
-    using namespace pulse::extensions;
+    using namespace keel;
+    using namespace keel::extensions;
     const auto api = DescribeExtensionApi();
     Check(api.is_object() && api.find("apiVersion"), "native discovery is a valid versioned object");
     const auto* schema = api.find("manifestSchema");

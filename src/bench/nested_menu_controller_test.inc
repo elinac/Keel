@@ -3,7 +3,7 @@ template<class T> void SetTreeDepth(T& row, uint8_t depth) {
     if constexpr (requires { row.depth; }) row.depth = depth;
 }
 int NestedMenuControllerTests() {
-    using namespace pulse;
+    using namespace keel;
     app::ShellMenuEntry leaf;
     leaf.command = 8123; leaf.text = L"Run"; leaf.mnemonic = L'R';
     app::ShellMenuEntry third; third.text = L"Third"; third.children = {leaf};

@@ -16,7 +16,7 @@
 #include <map>
 #include "search_trace.h"
 
-namespace pulse::index {
+namespace keel::index {
 namespace {
 std::wstring NativePath(const std::wstring &path) {
     if (path.starts_with(L"\\\\?\\"))
@@ -342,7 +342,7 @@ bool RunContentTaskSupplement(const ContentIndexConfig &config, const ContentSea
                                 bool read = GetFileAttributesExW(native.c_str(), GetFileExInfoStandard, &data) != FALSE;
                                 if (!read) read_error = GetLastError();
                                 constexpr DWORD unsafe = FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT |
-                                    FILE_ATTRIBUTE_DEVICE | ::pulse::fs::kCloudPlaceholderAttrs;
+                                    FILE_ATTRIBUTE_DEVICE | ::keel::fs::kCloudPlaceholderAttrs;
                                 read = read && !(data.dwFileAttributes & unsafe);
                                 job.size = (uint64_t(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
                                 job.modified = Time(data.ftLastWriteTime);
@@ -712,4 +712,4 @@ bool RunContentTaskSupplement(const ContentIndexConfig &config, const ContentSea
     callback(progress, {});
     return !cancelled && (enumeration_complete || progress.truncated);
 }
-} // namespace pulse::index
+} // namespace keel::index

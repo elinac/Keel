@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 
 inline constexpr size_t kMaxManifestBytes = 64 * 1024;
 inline constexpr size_t kMaxIdBytes = 64;
@@ -43,4 +43,4 @@ struct ManifestResult {
 // Labels are UTF-8; limits apply to bytes. IDs use ASCII letters, digits, ._-.
 ManifestResult ParseManifest(std::string_view utf8);
 
-} // namespace pulse::extensions
+} // namespace keel::extensions

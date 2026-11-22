@@ -2,7 +2,7 @@
 #include <propkey.h>
 #include <propvarutil.h>
 #include <cstdio>
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 using Microsoft::WRL::ComPtr;
 int wmain() {
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);

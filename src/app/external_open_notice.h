@@ -3,7 +3,7 @@
 #include <limits>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 struct ExternalOpenNoticeCounts {
     uint32_t timed_out = 0;
     uint32_t failed = 0;

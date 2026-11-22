@@ -6,7 +6,7 @@
 #include <utility>
 #include <objbase.h>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 namespace picker = ipc::picker;
 namespace legacy = picker::legacy;

@@ -1,4 +1,4 @@
-/** Public types for the Pulse development-preview contract. */
+/** Public types for the Keel development-preview contract. */
 export * from "./manifest.generated";
 export * from "./api.generated";
 

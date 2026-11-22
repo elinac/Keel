@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cwctype>
 #include <unordered_set>
-namespace pulse::app::sysctx {
+namespace keel::app::sysctx {
 inline bool SystemItemToggleable(const Item& item) {
     return item.source == Source::Registry &&
         (item.kind == Kind::Verb || item.kind == Kind::ShellEx || item.kind == Kind::DragDrop) &&

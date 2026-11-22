@@ -11,11 +11,11 @@
 #include "../ui/confirm_dialog.h"
 #include <algorithm>
 
-namespace pulse {
+namespace keel {
 namespace {
 
-// pulse.exe finds a verified pack's agent through this; tests that link the
-// client without the app keep finding only a sibling Pulse.Content.exe.
+// keel.exe finds a verified pack's agent through this; tests that link the
+// client without the app keep finding only a sibling Keel.Content.exe.
 const bool kContentAgentLocatorRegistered =
     (index::SetContentAgentLocator(&app::LocateContentAgent), true);
 
@@ -70,8 +70,8 @@ bool AskInstall(AppState& s, app::ContentPackState state) {
     const std::wstring size = DownloadSize();
     if (state == app::ContentPackState::Outdated) {
         spec.title = Zh(L"更新内容搜索增强包", L"Update the content search pack");
-        spec.message = Fill(Zh(L"Pulse 已更新，内容搜索增强包需要更新到相同版本才能使用（约 %s）。",
-                               L"Pulse was updated; the content search pack has to be updated to the same "
+        spec.message = Fill(Zh(L"Keel 已更新，内容搜索增强包需要更新到相同版本才能使用（约 %s）。",
+                               L"Keel was updated; the content search pack has to be updated to the same "
                                L"version before it can be used (about %s)."), size);
     } else if (state == app::ContentPackState::Damaged) {
         spec.title = Zh(L"修复内容搜索增强包", L"Repair the content search pack");
@@ -85,12 +85,12 @@ bool AskInstall(AppState& s, app::ContentPackState state) {
                                L"Searching file contents and finding duplicates come in an enhancement pack "
                                L"that is downloaded the first time you need it. The download is about %s."), size);
     }
-    spec.items = {Zh(L"Pulse.Content.exe — 内容搜索与重复文件查找", L"Pulse.Content.exe — content search and duplicates"),
-                  Zh(L"Pulse.Document.exe — 读取 PDF 与 Office 文档的文字", L"Pulse.Document.exe — text of PDF and Office documents")};
+    spec.items = {Zh(L"Keel.Content.exe — 内容搜索与重复文件查找", L"Keel.Content.exe — content search and duplicates"),
+                  Zh(L"Keel.Document.exe — 读取 PDF 与 Office 文档的文字", L"Keel.Document.exe — text of PDF and Office documents")};
     spec.item_glyph = L"\xE7C3";  // Page
-    spec.note = Zh(L"从 Pulse 在 GitHub 的同一发布页下载，每个文件都校验 SHA-256；"
+    spec.note = Zh(L"从 Keel 在 GitHub 的同一发布页下载，每个文件都校验 SHA-256；"
                    L"装在当前用户目录下，不需要管理员权限。",
-                   L"Downloaded from the same GitHub release as Pulse, every file checked against its SHA-256; "
+                   L"Downloaded from the same GitHub release as Keel, every file checked against its SHA-256; "
                    L"installed for the current user, no administrator rights needed.");
     spec.confirm_text = Zh(L"下载并安装", L"Download and install");
     spec.cancel_text = Zh(L"暂不", L"Not now");
@@ -100,7 +100,7 @@ bool AskInstall(AppState& s, app::ContentPackState state) {
     return ui::ShowConfirmDialogEx(s.hwnd, spec, s.darkMode, s.accentColor) == ui::ConfirmChoice::Confirm;
 }
 
-// After Pulse was updated: replace an installed pack quietly when the user
+// After Keel was updated: replace an installed pack quietly when the user
 // lets packs update themselves. Only installed.json is read here, never the
 // files, so this costs nothing at startup.
 void MaybeUpdateInBackground(AppState& s) {
@@ -204,4 +204,4 @@ bool ContentPackBanner(DWORD error, std::wstring& title, std::wstring& message) 
     return true;
 }
 
-} // namespace pulse
+} // namespace keel

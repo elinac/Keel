@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <cwctype>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 // Quotes, surrounding spaces, a trailing separator and a "shell:" prefix are ignored.
 std::wstring_view ShellArgumentName(std::wstring_view raw) {

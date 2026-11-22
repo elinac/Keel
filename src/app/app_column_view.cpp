@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cwchar>
 
-namespace pulse {
+namespace keel {
 
 namespace {
 
@@ -493,4 +493,4 @@ void ToggleColumnLayout(AppState& s, int pane_index) {
     if (s.hwnd) InvalidateRect(s.hwnd, nullptr, FALSE);
 }
 
-} // namespace pulse
+} // namespace keel

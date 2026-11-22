@@ -9,7 +9,7 @@
 #include <thread>
 #include <system_error>
 
-namespace pulse::ops {
+namespace keel::ops {
 // Numeric snapshots only: never copy filenames, and never wait on the operation lock.
 struct TransferDiagnosticSnapshot {
     uint64_t bytes = 0, total = 0, items = 0, phase = 0;

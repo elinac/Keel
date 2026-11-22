@@ -5,19 +5,19 @@
 #include <cstdio>
 
 namespace { std::wstring fixture; }
-namespace pulse::app { std::wstring GetPulseDataDir() { return fixture; } }
+namespace keel::app { std::wstring GetKeelDataDir() { return fixture; } }
 
 int wmain() {
-    using namespace pulse;
-    namespace fs = std::filesystem;
-    const auto parent = fs::absolute(L"bench_data").lexically_normal();
+    using namespace keel;
+    namespace stdfs = std::filesystem;
+    const auto parent = stdfs::absolute(L"bench_data").lexically_normal();
     const auto base = parent / (L"context-menu-identity-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
-    fs::create_directories(parent);
-    if (!fs::create_directory(base)) return 1;
+    stdfs::create_directories(parent);
+    if (!stdfs::create_directory(base)) return 1;
     fixture = base.wstring();
     int failures = 0;
     auto check = [&](bool ok, const char* label) { printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); failures += !ok; };
-    const std::wstring stable = L"pulse:quick-access";
+    const std::wstring stable = L"keel:quick-access";
     const auto category = ipc::CtxMenuCategory::Software;
     for (const auto label : {L"Pin to Quick access", L"固定到快速访问", L"固定到快速存取"}) {
         app::ContextMenuPrefs original;
@@ -54,28 +54,28 @@ int wmain() {
         }
     }
     app::ContextMenuPrefs other;
-    other.RecordSeen(L"pulse:future-command", L"Future translated label", false, category);
+    other.RecordSeen(L"keel:future-command", L"Future translated label", false, category);
     const auto handler = ipc::HandlerCatalogKey(L"{00000000-0000-0000-0000-000000000001}");
     other.RecordSeen(handler, L"Handler", false, category, true);
     other.RecordSeen(L"v:New (N)", L"New (N)", false, category);
     other.RecordSeen(L"f: Open with ", L"Open with", true, category);
     other.SetItemEnabled(L"v:New (N)", false);
     other.MigrateSeenKeys();
-    check(other.seen.size() == 4 && other.seen[0].key == L"pulse:future-command" && other.seen[1].key == handler,
+    check(other.seen.size() == 4 && other.seen[0].key == L"keel:future-command" && other.seen[1].key == handler,
         "other command and handler identities stay unchanged");
     check(other.seen[2].key == L"v:new" && other.seen[3].key == L"f:openwith" &&
         !other.ItemEnabled(L"v:new", category, false), "legacy display verbs and flyouts still normalize with their choices");
     app::ContextMenuPrefs com;
     com.RecordSeen(L"v:pintoquickaccess", L"Pin to Quick access", false, category, true);
     com.MigrateSeenKeys();
-    check(com.seen[0].key == L"v:pintoquickaccess", "COM command with similar text is not reassigned to Pulse");
+    check(com.seen[0].key == L"v:pintoquickaccess", "COM command with similar text is not reassigned to Keel");
     {
-        // Pulse menu card: new switchable rows, presets and preview rows.
+        // Keel menu card: new switchable rows, presets and preview rows.
         using app::BuiltinMenuItem;
         using app::BuiltinMenuPreset;
         app::ContextMenuPrefs fresh;
         check(fresh.builtin_hidden == 0 && app::BuiltinMenuPresetFor(fresh.builtin_hidden) == BuiltinMenuPreset::Full,
-            "CMI-B01 defaults keep every Pulse row (preset 完整)");
+            "CMI-B01 defaults keep every Keel row (preset 完整)");
         app::ContextMenuPrefs hide;
         hide.SetBuiltinVisible(BuiltinMenuItem::Paste, false);
         hide.SetBuiltinVisible(BuiltinMenuItem::View, false);
@@ -120,7 +120,7 @@ int wmain() {
         bool labels = true;
         for (int i = 0; i < app::kBuiltinMenuItemCount; ++i)
             labels &= !app::BuiltinMenuKey(static_cast<BuiltinMenuItem>(i)).empty();
-        check(labels, "CMI-B08 every Pulse row has a stable key");
+        check(labels, "CMI-B08 every Keel row has a stable key");
 
 
         app::ContextMenuPrefs expanded;
@@ -149,7 +149,7 @@ int wmain() {
         for (int i = 0; i < 22; ++i)
             legacy_compatible &= app::BuiltinMenuKey(static_cast<BuiltinMenuItem>(i)) == legacy_keys[i];
         app::ContextMenuPrefs legacy;
-        legacy_compatible &= legacy.FromJson(LR"({"pulse_items":{"copy_path":false,"row_star":false}})") &&
+        legacy_compatible &= legacy.FromJson(LR"({"keel_items":{"copy_path":false,"row_star":false}})") &&
             legacy.builtin_hidden == (app::BuiltinMenuBit(BuiltinMenuItem::CopyPath) | app::BuiltinMenuBit(BuiltinMenuItem::RowStar));
         check(legacy_compatible, "CMI-B11 original 22 numeric positions and JSON keys stay compatible");
         int coverage[app::kBuiltinMenuItemCount]{};
@@ -245,7 +245,7 @@ int wmain() {
             "CMI-O08 restore defaults also restores the order");
     }
     if (base.parent_path() != parent || !base.filename().wstring().starts_with(L"context-menu-identity-")) return 1;
-    std::error_code error; fs::remove_all(base, error);
-    check(!error && !fs::exists(base), "private preferences fixture removed");
+    std::error_code error; stdfs::remove_all(base, error);
+    check(!error && !stdfs::exists(base), "private preferences fixture removed");
     return failures ? 1 : 0;
 }

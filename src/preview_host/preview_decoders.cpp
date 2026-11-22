@@ -64,7 +64,7 @@
 // Media Foundation's GUIDs only; its DLLs are loaded on first use (see Mf()).
 #pragma comment(lib, "mfuuid.lib")
 
-using namespace pulse;
+using namespace keel;
 using Microsoft::WRL::ComPtr;
 using preview::ExtensionOf;
 using preview::IsOfflinePlaceholder;
@@ -78,11 +78,11 @@ bool IsOneOf(std::wstring_view extension,
 }
 
 bool IsKnownText(std::wstring_view extension) {
-    return pulse::preview::IsTextExtension(extension);
+    return keel::preview::IsTextExtension(extension);
 }
 
 bool IsDirectImage(std::wstring_view extension) {
-    return pulse::preview::IsImageExtension(extension);
+    return keel::preview::IsImageExtension(extension);
 }
 
 bool IsKnownShellPreview(std::wstring_view extension) {
@@ -447,13 +447,13 @@ static bool DecodeImage(const std::wstring& path, DWORD attrs, UINT pixels,
     // every scan at full size (about 4 s for 100 MP). When the 1/8 picture is
     // still at least as large as asked for, the DC scan alone is enough.
     ComPtr<IWICBitmap> dc_bitmap;
-    pulse::preview::JpegDcPicture dc;
+    keel::preview::JpegDcPicture dc;
     const bool jpeg = IsEqualGUID(container, GUID_ContainerFormatJpeg);
     if (jpeg && frame_index == 0 && (std::max)(sourceWidth, sourceHeight) / 8 >= pixels) {
         const bool made = embedded
-            ? pulse::preview::DecodeProgressiveJpegDc(embedded->data(), embedded->size(), pixels, dc) ==
-                  pulse::preview::JpegDcStatus::Made
-            : pulse::preview::DecodeProgressiveJpegDcFile(path, pixels, dc);
+            ? keel::preview::DecodeProgressiveJpegDc(embedded->data(), embedded->size(), pixels, dc) ==
+                  keel::preview::JpegDcStatus::Made
+            : keel::preview::DecodeProgressiveJpegDcFile(path, pixels, dc);
         if (made && dc.source_width == sourceWidth && dc.source_height == sourceHeight &&
             dc.pixels.size() <= MAXUINT &&
             SUCCEEDED(factory->CreateBitmapFromMemory(dc.width, dc.height,
@@ -467,10 +467,10 @@ static bool DecodeImage(const std::wstring& path, DWORD attrs, UINT pixels,
     // 100 MP). Strips and tiles decode in parallel straight into a picture
     // shrunk by an integer factor; the scaler below makes the exact size.
     ComPtr<IWICBitmap> reduced_bitmap;
-    pulse::preview::TiffReduced reduced;
+    keel::preview::TiffReduced reduced;
     if (!embedded && frame_index == 0 && IsEqualGUID(container, GUID_ContainerFormatTiff) &&
         (std::max)(sourceWidth, sourceHeight) / 2 >= pixels &&
-        pulse::preview::ReduceTiffFile(path, pixels, reduced) &&
+        keel::preview::ReduceTiffFile(path, pixels, reduced) &&
         reduced.source_width == sourceWidth && reduced.source_height == sourceHeight &&
         reduced.pixels.size() <= MAXUINT) {
         const GUID& format = reduced.channels == 1 ? GUID_WICPixelFormat8bppGray
@@ -1258,10 +1258,10 @@ static DecodeStep RunImage(const DecodeRequest& q, DecodeResult& r) {
             // Camera JPEGs: the preview stored inside the file, when it is
             // big enough (a few hundred KB read instead of the whole file).
             preview::JpegEmbeddedPreview embedded;
-            // PULSE_THUMBNAIL_EMBEDDED=0 turns it off for measurements.
+            // KEEL_THUMBNAIL_EMBEDDED=0 turns it off for measurements.
             static const bool embedded_off = [] {
                 wchar_t value[4]{};
-                return GetEnvironmentVariableW(L"PULSE_THUMBNAIL_EMBEDDED", value, 4) > 0 && value[0] == L'0';
+                return GetEnvironmentVariableW(L"KEEL_THUMBNAIL_EMBEDDED", value, 4) > 0 && value[0] == L'0';
             }();
             if (!embedded_off && IsOneOf(q.extension, {L".jpg", L".jpeg", L".jpe", L".jfif"}) &&
                 preview::ReadJpegEmbeddedPreview(q.path, cap, embedded)) {
@@ -2407,7 +2407,7 @@ static DecodeStep RunDeviceItem(const DecodeRequest& q, DecodeResult& r) {
     r.error = L"device-no-thumbnail";
     if (q.is_directory) return DecodeStep::Failed;
     ComPtr<IShellItem> item;
-    if (FAILED(pulse::shell_id::CreateItem(q.path, IID_PPV_ARGS(&item)))) return DecodeStep::Failed;
+    if (FAILED(keel::shell_id::CreateItem(q.path, IID_PPV_ARGS(&item)))) return DecodeStep::Failed;
     ComPtr<IShellItemImageFactory> factory;
     if (FAILED(item.As(&factory))) return DecodeStep::Failed;
     const SIZE size{static_cast<LONG>(q.cap), static_cast<LONG>(q.cap)};
@@ -2450,7 +2450,7 @@ static const preview::DecoderEntry kDecoders[] = {
     { "text-or-hex",     AcceptsAny,          RunTextOrHex },
 };
 
-bool pulse::preview::DecodeContent(const DecodeRequest& request, DecodeResult& result) {
+bool keel::preview::DecodeContent(const DecodeRequest& request, DecodeResult& result) {
     if (request.grid && !request.offline && !request.is_directory) RequireDecodeMemory(DecodeEstimate(0, 1, request.cap));
     for (const auto& entry : kDecoders) {
         if (!entry.accepts(request)) continue;

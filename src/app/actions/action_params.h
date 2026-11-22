@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 // The spec of `id`, or "" when it takes no arguments.
 std::string_view ArgSpec(std::string_view id) noexcept;
@@ -31,4 +31,4 @@ std::vector<const ActionView*> FindActions(const std::vector<ActionView>& views,
 // value, enabled / why, risk, shortcut.
 json::Value ActionJson(const ActionView& view);
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

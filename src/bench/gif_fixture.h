@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace pulse_test::gif_fixture {
+namespace keel_test::gif_fixture {
 using Bytes = std::vector<uint8_t>;
 inline void Word(Bytes& out, uint32_t n) { out.push_back(static_cast<uint8_t>(n)); out.push_back(static_cast<uint8_t>(n >> 8)); }
 inline void Frame(Bytes& out, uint32_t x, uint32_t width, uint32_t height, uint8_t color, uint8_t disposal, bool transparent = false, uint32_t y = 0) {

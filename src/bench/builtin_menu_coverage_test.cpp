@@ -9,28 +9,28 @@
 
 // No preference IO or keyboard customization is needed to build these menus.
 // Production builders, command ownership, ordering and filtering remain linked.
-namespace pulse::app {
-std::wstring GetPulseDataDir() { return {}; }
+namespace keel::app {
+std::wstring GetKeelDataDir() { return {}; }
 std::wstring ShownShortcut(std::wstring_view chord) { return std::wstring(chord); }
 }
 // These dependencies belong only to palette/search and recent-change builders
 // in the same production translation unit. Fail loudly if this suite calls them.
-namespace pulse::fs {
+namespace keel::fs {
 bool IsVirtualPath(const std::wstring&) { std::abort(); }
 std::wstring NormalizePath(std::wstring) { std::abort(); }
 }
-namespace pulse::index {
+namespace keel::index {
 CompiledQuery ParseQuery(std::wstring_view) { std::abort(); }
 bool QueryHasContent(const CompiledQuery&) { std::abort(); }
 size_t ContentResultStore::Count() const { std::abort(); }
 }
-namespace pulse::app {
+namespace keel::app {
 fs::DirEntry Tab::EntryAt(size_t) const { std::abort(); }
 std::vector<int> Tab::SelectedIndices() const { std::abort(); }
 }
 namespace {
-using namespace pulse;
-using namespace pulse::app;
+using namespace keel;
+using namespace keel::app;
 using Menu = std::vector<ui::FluentMenuItem>;
 ui::FluentMenuItem Row(int command) {
     ui::FluentMenuItem row; row.command = command; row.text = L"fixture"; return row;

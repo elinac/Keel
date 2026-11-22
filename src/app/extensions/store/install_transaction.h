@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <functional>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 struct InstallReview {
     std::wstring root;
     std::string id, revision, active_revision, publisher_id;
@@ -38,7 +38,7 @@ bool ReviewInstall(const std::filesystem::path& root, const VerifiedPackage& pac
 bool CommitInstall(const std::filesystem::path& root, const VerifiedPackage& package,
     const InstallReview& review, const InstallConsent& consent,
     const std::atomic<bool>& cancelled, InstallResult& out, std::string& error);
-#ifdef PULSE_EXTENSION_INSTALL_TRANSACTION_TESTING
+#ifdef KEEL_EXTENSION_INSTALL_TRANSACTION_TESTING
 namespace testing {
 using BeforeCommit = std::function<void()>;
 struct InstallHooks {

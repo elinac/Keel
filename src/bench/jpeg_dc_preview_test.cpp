@@ -17,10 +17,10 @@
 #pragma comment(lib, "ole32.lib")
 
 using Microsoft::WRL::ComPtr;
-using pulse::preview::DecodeProgressiveJpegDc;
-using pulse::preview::DecodeProgressiveJpegDcFile;
-using pulse::preview::JpegDcPicture;
-using pulse::preview::JpegDcStatus;
+using keel::preview::DecodeProgressiveJpegDc;
+using keel::preview::DecodeProgressiveJpegDcFile;
+using keel::preview::JpegDcPicture;
+using keel::preview::JpegDcStatus;
 
 namespace {
 

@@ -9,20 +9,20 @@
 #include <cstdio>
 #include <string_view>
 #include <deque>
-namespace pulse::app { static std::wstring fixture; std::wstring GetPulseDataDir() { return fixture; } }
+namespace keel::app { static std::wstring fixture; std::wstring GetKeelDataDir() { return fixture; } }
 static int failures;
 static void Check(bool ok, const char* label) { printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); failures += !ok; }
 static int TagAdsOnly() {
-    using namespace pulse::app;
+    using namespace keel::app;
     const auto dir = std::filesystem::absolute(L"bench_data/tag-ads-diagnostic-" +
         std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     if (!std::filesystem::create_directory(dir)) return 2;
     fixture = dir.wstring();
     const auto file = fixture + L"\\private.txt";
-    Check(pulse::WriteUtf8FileAtomic(file, L"private"), "create exclusive private fixture");
+    Check(keel::WriteUtf8FileAtomic(file, L"private"), "create exclusive private fixture");
     Check(WriteTagAdsV2(file, {}), "deleting absent ADS is idempotent");
     Check(WriteTagAdsV2(file, {{L"t", L"label", 0x123456}}), "create private ADS");
-    HANDLE held = CreateFileW((file + L":Pulse.Tag").c_str(), GENERIC_READ, FILE_SHARE_READ,
+    HANDLE held = CreateFileW((file + L":Keel.Tag").c_str(), GENERIC_READ, FILE_SHARE_READ,
         nullptr, OPEN_EXISTING, 0, nullptr);
     Check(held != INVALID_HANDLE_VALUE, "hold private ADS against deletion");
     TagAdsUpdate removal; removal.path = file;
@@ -49,11 +49,11 @@ static int TagAdsOnly() {
     const auto old_folder = dir / L"old-folder";
     std::filesystem::create_directory(old_folder);
     const auto old_file = (old_folder / L"moved.txt").wstring();
-    Check(pulse::WriteUtf8FileAtomic(old_file, L"original content"), "create moved-file fixture");
+    Check(keel::WriteUtf8FileAtomic(old_file, L"original content"), "create moved-file fixture");
     TagAdsUpdate stale; stale.path = old_file;
     stale.tags = {{L"t", L"label", 0x123456}};
     Check(WriteTagAdsV2(old_file, stale.tags), "prepare moved-file tag stream");
-    held = CreateFileW((old_file + L":Pulse.Tag").c_str(), GENERIC_READ, FILE_SHARE_READ,
+    held = CreateFileW((old_file + L":Keel.Tag").c_str(), GENERIC_READ, FILE_SHARE_READ,
         nullptr, OPEN_EXISTING, 0, nullptr);
     Check(held != INVALID_HANDLE_VALUE && !SyncTagAdsUpdates({stale}, &diagnostics).empty(),
         "locked stream retains pending tag update before move");
@@ -75,7 +75,7 @@ static int TagAdsOnly() {
     while (unused >= L'D' && (drives & (1u << (unused - L'A')))) --unused;
     Check(unused >= L'D', "find unused drive for offline retry fixture");
     if (unused >= L'D') {
-        stale.path = std::wstring(1, unused) + L":\\Pulse-offline-fixture\\tagged.txt";
+        stale.path = std::wstring(1, unused) + L":\\Keel-offline-fixture\\tagged.txt";
         Check(!SyncTagAdsUpdates({stale}, &diagnostics).empty() && HasPendingTagAds(stale.path),
             "unavailable drive retains pending intent instead of treating it as deleted");
     }
@@ -85,7 +85,7 @@ static int TagAdsOnly() {
     for (int i = 0; i < 65; ++i) {
         wchar_t name[32]{}; swprintf_s(name, L"\\batch-%03d.txt", i);
         TagAdsUpdate update; update.path = fixture + name;
-        created = pulse::WriteUtf8FileAtomic(update.path, L"private batch") && created;
+        created = keel::WriteUtf8FileAtomic(update.path, L"private batch") && created;
         batch.push_back(std::move(update));
     }
     Check(created, "create 65 exclusive private batch files");
@@ -114,7 +114,7 @@ static int TagAdsOnly() {
     ApplyTagAdsNotice(batch_notice, diagnostics, batch_title, batch_message, false);
     Check(batch_title.empty() && batch_message.empty(), "only fully completed batch clears banner");
     std::wstring journal_text;
-    Check(pulse::ReadUtf8File(journal, journal_text) && journal_text == L"PULSE_ADS_PENDING_1\n",
+    Check(keel::ReadUtf8File(journal, journal_text) && journal_text == L"KEEL_ADS_PENDING_1\n",
         "final persisted journal contains no pending items");
     std::deque<std::function<void()>> jobs;
     std::vector<TagAdsFailure> last_result;
@@ -132,14 +132,14 @@ static int TagAdsOnly() {
     for (int i = 65; i < 130; ++i) {
         wchar_t name[32]{}; swprintf_s(name, L"\\batch-%03d.txt", i);
         TagAdsUpdate update; update.path = fixture + name;
-        created = pulse::WriteUtf8FileAtomic(update.path, L"private batch") && created;
+        created = keel::WriteUtf8FileAtomic(update.path, L"private batch") && created;
         batch.push_back(std::move(update));
     }
     Check(created, "create additional exclusive batch files");
     QueueTagAdsDrain(batch, enqueue, publish);
     Check(pump() == 3 && jobs.empty() && last_result.empty(), "130 items automatically drain across three jobs");
     Check(WriteTagAdsV2(batch.front().path, {{L"t", L"locked", 0}}), "prepare failed head ADS");
-    held = CreateFileW((batch.front().path + L":Pulse.Tag").c_str(), GENERIC_READ, FILE_SHARE_READ,
+    held = CreateFileW((batch.front().path + L":Keel.Tag").c_str(), GENERIC_READ, FILE_SHARE_READ,
         nullptr, OPEN_EXISTING, 0, nullptr);
     Check(held != INVALID_HANDLE_VALUE, "lock failed head ADS");
     QueueTagAdsDrain(batch, enqueue, publish);
@@ -156,10 +156,10 @@ static int TagAdsOnly() {
     jobs.clear(); // WorkerPool shutdown rejects/destroys queued serial continuations.
     Check(HasPendingTagAds(batch.back().path), "cancelled continuation preserves pending journal");
     QueueTagAdsDrain({}, enqueue, publish);
-    Check(pump() == 2 && last_result.empty() && pulse::ReadUtf8File(journal, journal_text) &&
-        journal_text == L"PULSE_ADS_PENDING_1\n", "startup trigger resumes cancelled drain to durable completion");
+    Check(pump() == 2 && last_result.empty() && keel::ReadUtf8File(journal, journal_text) &&
+        journal_text == L"KEEL_ADS_PENDING_1\n", "startup trigger resumes cancelled drain to durable completion");
     fixture = (dir / L"bad-profile").wstring(); std::filesystem::create_directory(fixture);
-    Check(pulse::WriteUtf8FileAtomic(fixture + L"\\tag_ads_pending.dat", L"invalid"), "create malformed private journal");
+    Check(keel::WriteUtf8FileAtomic(fixture + L"\\tag_ads_pending.dat", L"invalid"), "create malformed private journal");
     Check(!SyncTagAdsUpdates({removal}, &diagnostics).empty() && diagnostics.size() == 1 &&
         diagnostics[0].stage == TagAdsFailureStage::JournalRead && !diagnostics[0].unsupported,
         "malformed journal reports read stage without unsupported claim");
@@ -206,7 +206,7 @@ static int TagAdsOnly() {
 }
 int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--folder-bottom") {
-        pulse::app::AppPrefs prefs, reloaded;
+        keel::app::AppPrefs prefs, reloaded;
         Check(prefs.FromJson(LR"({"folder_sort_mode":1,"sort_folders_follow":["C:\\Legacy"],"sort_folders_top":["C:\\Top"],"sort_folders_mixed":["C:\\Mixed"]})") &&
             prefs.folder_sort_mode == 1 && prefs.folder_sorts.FindFolderMode(L"C:\\Legacy") == 1 &&
             prefs.folder_sorts.FindFolderMode(L"C:\\Top") == 0 && prefs.folder_sorts.FindFolderMode(L"C:\\Mixed") == 2,
@@ -221,7 +221,7 @@ int main(int argc, char** argv) {
     }
 
     if (argc == 2 && std::string_view(argv[1]) == "--native-command-pins") {
-        using namespace pulse::app;
+        using namespace keel::app;
         const std::wstring native = L"native:sample.archive:extract";
         AppPrefs prefs, reloaded;
         prefs.persist = reloaded.persist = false;
@@ -240,7 +240,7 @@ int main(int argc, char** argv) {
         return failures ? 1 : 0;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--toolbar-view-order") {
-        using pulse::app::AppPrefs;
+        using keel::app::AppPrefs;
         const std::vector<std::wstring> expected{L"group", L"sort", L"filter"};
         AppPrefs prefs, reloaded;
         prefs.toolbar_view_order = expected;
@@ -254,7 +254,7 @@ int main(int argc, char** argv) {
         return failures ? 1 : 0;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--tag-ads") return TagAdsOnly();
-    using namespace pulse; using namespace pulse::app;
+    using namespace keel; using namespace keel::app;
     auto dir = std::filesystem::absolute(L"bench_data/persistence-regression-" + std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(dir); fixture = dir.wstring();
     const auto config = fixture + L"\\app.json";
@@ -300,7 +300,7 @@ int main(int argc, char** argv) {
     Check(order==L"otheraddremove", "PERSIST-04 serial FIFO keeps unrelated IO available");
     const auto file=fixture+L"\\tagged.txt";WriteUtf8FileAtomic(file,L"fixture");
     Check(WriteTagAdsV2(file,{{L"t",L"label",0xABCDEF}}), "PERSIST-04 create ADS");
-    locked=CreateFileW((file+L":Pulse.Tag").c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
+    locked=CreateFileW((file+L":Keel.Tag").c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,0,nullptr);
     Check(!WriteTagAdsV2(file,{}), "PERSIST-04 deletion failure reported");
     TagAdsUpdate removal; removal.path=file;
     Check(!SyncTagAdsUpdates({removal}).empty() && HasPendingTagAds(file), "PERSIST-04 failed delete retains authoritative pending intent");
@@ -350,10 +350,10 @@ int main(int argc, char** argv) {
         const std::wstring saved_json=legacy.ToJson();
         AppPrefs again; again.persist=false;
         Check(again.FromJson(saved_json) && again.toolbar_tools==Tools{L"hidden",L"copy_path",L"theme"}, "TOOLBAR-02 tool list round trips; unknown and repeated ids dropped");
-        Check(saved_json.find(L"\"toolbar_pins\":2")!=std::wstring::npos, "TOOLBAR-03 an older Pulse still reads its pins");
+        Check(saved_json.find(L"\"toolbar_pins\":2")!=std::wstring::npos, "TOOLBAR-03 an older Keel still reads its pins");
         AppPrefs cleared; cleared.persist=false;
         Check(cleared.FromJson(LR"({"toolbar_tools":[],"toolbar_tools_v":2,"toolbar_pins":31})") && cleared.toolbar_tools.empty(), "TOOLBAR-04 an emptied list is not refilled from the old mask");
-        Check(cleared.toolbar_selection==pulse::app::DefaultToolbarSelection(), "TOOLBAR-05 prefs without toolbar_selection show every chip action");
+        Check(cleared.toolbar_selection==keel::app::DefaultToolbarSelection(), "TOOLBAR-05 prefs without toolbar_selection show every chip action");
         AppPrefs chip; chip.persist=false;
         chip.toolbar_selection={L"tags",L"bogus",L"compare",L"tags"};
         AppPrefs chip_again; chip_again.persist=false;
@@ -367,15 +367,15 @@ int main(int argc, char** argv) {
         AppPrefs v1_again; v1_again.persist=false;
         Check(v1_again.FromJson(v1.ToJson()) && v1_again.toolbar_tools==v1.toolbar_tools, "TOOLBAR-09 the upgraded list round trips unchanged");
         AppPrefs fresh; fresh.persist=false;
-        Check(fresh.toolbar_tools==pulse::app::DefaultToolbarTools() && fresh.toolbar_tools.size()==10 &&
-              pulse::app::ToolbarToolsOnly(fresh.toolbar_tools).size()==9 && fresh.toolbar_tools[5]==L"|",
+        Check(fresh.toolbar_tools==keel::app::DefaultToolbarTools() && fresh.toolbar_tools.size()==10 &&
+              keel::app::ToolbarToolsOnly(fresh.toolbar_tools).size()==9 && fresh.toolbar_tools[5]==L"|",
               "TOOLBAR-10 a fresh install gets the prototype's default tools, in two groups");
         AppPrefs sep; sep.persist=false;
         sep.toolbar_tools={L"|",L"cut",L"|",L"|",L"copy",L"bogus",L"|",L"|"};
         AppPrefs sep_again; sep_again.persist=false;
         Check(sep_again.FromJson(sep.ToJson()) && sep_again.toolbar_tools==Tools{L"cut",L"|",L"copy"},
               "TOOLBAR-11 separators round trip; none first, last or twice in a row");
-        using namespace pulse::app;
+        using namespace keel::app;
         const Tools grouped{L"cut",L"copy",L"|",L"paste",L"rename"};
         Check(ToolbarSeparatorMask(grouped)==4u && MoveToolbarTool(grouped,0,3)==Tools{L"copy",L"paste",L"|",L"rename",L"cut"},
               "TOOLBAR-12 dragging a tool keeps the separator between the same slots");
@@ -391,7 +391,7 @@ int main(int argc, char** argv) {
     }
     {
         // #58-9: each folder-picker entry point remembers its own folder.
-        using pulse::app::AppPrefs;
+        using keel::app::AppPrefs;
         AppPrefs picker; picker.persist = false;
         Check(picker.PickerFolder(L"tray_send").empty(), "PICKER-01 no history: empty, so the picker uses its own last folder");
         const bool stored = picker.RememberPickerFolder(L"tray_send", L"D:\\Out") &&
@@ -416,13 +416,13 @@ int main(int argc, char** argv) {
               bad.picker_folders == std::vector<std::wstring>{L"ok|C:\\y"}, "PICKER-08 malformed lines are dropped on load");
         AppPrefs many; many.persist = false;
         for (int i = 0; i < 40; ++i) many.RememberPickerFolder(L"k" + std::to_wstring(i), L"C:\\f");
-        Check(many.picker_folders.size() == pulse::app::kPickerFolderLimit && many.PickerFolder(L"k39") == L"C:\\f" &&
+        Check(many.picker_folders.size() == keel::app::kPickerFolderLimit && many.PickerFolder(L"k39") == L"C:\\f" &&
               many.PickerFolder(L"k0").empty(), "PICKER-09 capped; the oldest entry point is dropped");
     }
     {
         // Folders-first is remembered per folder, like the sort column; folders
         // without a choice follow Settings > Folders first (folder_sort_mode).
-        using pulse::app::AppPrefs;
+        using keel::app::AppPrefs;
         AppPrefs modes; modes.persist = false;
         modes.folder_sort_mode = 0;
         auto& sorts = modes.folder_sorts;
@@ -431,15 +431,15 @@ int main(int argc, char** argv) {
         Check(sorts.FindFolderMode(L"c:\\work") == 2 && sorts.FindFolderMode(L"D:\\Media") == 1 &&
               !sorts.FindFolderMode(L"C:\\Other") && !sorts.FindFolderMode(L"C:\\Work\\Sub"),
               "FOLDERS-02 only that folder (any case, trailing slash); others use the settings default");
-        Check(!sorts.SetFolderMode(L"pulse:recent", 2) && !sorts.SetFolderMode(L"", 1) &&
+        Check(!sorts.SetFolderMode(L"keel:recent", 2) && !sorts.SetFolderMode(L"", 1) &&
               !sorts.SetFolderMode(L"C:\\Work", 3) && !sorts.SetFolderMode(L"C:\\Work", -1) &&
               sorts.FindFolderMode(L"C:\\Work") == 2, "FOLDERS-03 virtual views and bad modes are not stored");
-        sorts.Set(L"C:\\Work", { pulse::ui::SortColumn::Mtime, pulse::ui::SortDirection::Desc });
+        sorts.Set(L"C:\\Work", { keel::ui::SortColumn::Mtime, keel::ui::SortDirection::Desc });
         AppPrefs reread; reread.persist = false;
         Check(reread.FromJson(modes.ToJson()) && reread.folder_sorts.FindFolderMode(L"C:\\Work") == 2 &&
               reread.folder_sorts.FindFolderMode(L"D:\\Media") == 1 && !reread.folder_sorts.FindFolderMode(L"C:\\Other") &&
               reread.folder_sort_mode == 0 && reread.folder_sorts.Find(L"C:\\Work") ==
-                  pulse::app::FolderSort{ pulse::ui::SortColumn::Mtime, pulse::ui::SortDirection::Desc },
+                  keel::app::FolderSort{ keel::ui::SortColumn::Mtime, keel::ui::SortDirection::Desc },
               "FOLDERS-04 per-folder modes round trip with the sort column and the settings default");
         reread.folder_sorts.ApplyToAll({});
         Check(!reread.folder_sorts.FindFolderMode(L"C:\\Work") && !reread.folder_sorts.FindFolderMode(L"D:\\Media") &&
@@ -451,8 +451,8 @@ int main(int argc, char** argv) {
     }
     {
         // #58-7b: picture folders without a saved view open in Large icons.
-        using pulse::app::IsPictureName;
-        using pulse::app::MostlyPictures;
+        using keel::app::IsPictureName;
+        using keel::app::MostlyPictures;
         Check(IsPictureName(L"IMG_0001.JPG") && IsPictureName(L"a.webp") && IsPictureName(L"shot.HEIC") &&
               IsPictureName(L"raw.CR3") && IsPictureName(L"x.dng"), "PICTURE-01 photo and camera raw extensions, any case");
         Check(!IsPictureName(L"notes.txt") && !IsPictureName(L"jpg") && !IsPictureName(L".png") &&

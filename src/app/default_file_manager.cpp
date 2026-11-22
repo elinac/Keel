@@ -11,7 +11,7 @@
 #include <shlwapi.h>
 #include <cwctype>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring ModulePath() {
@@ -21,7 +21,7 @@ std::wstring ModulePath() {
 } // namespace
 
 DefaultManagerState DefaultFileManagerState(const AppPrefs& prefs) {
-    const int on = (prefs.open_folders_in_pulse ? 1 : 0) + (prefs.take_over_win_e ? 1 : 0) +
+    const int on = (prefs.open_folders_in_keel ? 1 : 0) + (prefs.take_over_win_e ? 1 : 0) +
                    (prefs.take_over_this_pc ? 1 : 0) + (prefs.take_over_recycle_bin ? 1 : 0);
     if (on == 0) return DefaultManagerState::Off;
     return on == 4 ? DefaultManagerState::Full : DefaultManagerState::Partial;
@@ -36,7 +36,7 @@ std::wstring DefaultFileManagerSummary(const AppPrefs& prefs) {
         if (!missing.empty()) missing += l10n::Get(l10n::StringId::Text2776).c_str();
         missing += part;
     };
-    if (!prefs.open_folders_in_pulse) add(l10n::Get(I::SettingsTakeoverFolders));
+    if (!prefs.open_folders_in_keel) add(l10n::Get(I::SettingsTakeoverFolders));
     if (!prefs.take_over_this_pc) add(l10n::Get(I::ThisPc));
     if (!prefs.take_over_recycle_bin) add(l10n::Get(I::SettingsRecycleBin));
     if (!prefs.take_over_win_e) add(L"Win+E");
@@ -85,4 +85,4 @@ bool ApplyRecycleBinOpen(AppPrefs& prefs, bool on) {
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
     return ok && prefs.take_over_recycle_bin == on;
 }
-} // namespace pulse::app
+} // namespace keel::app

@@ -4,7 +4,7 @@
 #include <sddl.h>
 #include <vector>
 
-namespace pulse::dialog_admin {
+namespace keel::dialog_admin {
 namespace {
 struct Handle {
     HANDLE h = INVALID_HANDLE_VALUE;
@@ -186,4 +186,4 @@ bool IsElevated() noexcept {
     CloseHandle(token);
     return ok && elevation.TokenIsElevated;
 }
-} // namespace pulse::dialog_admin
+} // namespace keel::dialog_admin

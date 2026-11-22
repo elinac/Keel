@@ -311,14 +311,14 @@ int wmain(int argc, wchar_t** argv) {
         Check(file != INVALID_HANDLE_VALUE, "exclusive fixture file created");
         if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
         HDESK previous = GetThreadDesktop(GetCurrentThreadId());
-        HDESK desktop = CreateDesktopW((L"PulseNativeMultisink-" + suffix).c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
+        HDESK desktop = CreateDesktopW((L"KeelNativeMultisink-" + suffix).c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
         const bool switched = desktop && SetThreadDesktop(desktop);
         Check(switched, "private non-active desktop selected");
         if (switched) {
             const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
             Check(SUCCEEDED(com), "native STA initialized");
             if (SUCCEEDED(com)) {
-                HWND owner = CreateWindowW(L"STATIC", L"Pulse multisink owned owner", WS_OVERLAPPED,
+                HWND owner = CreateWindowW(L"STATIC", L"Keel multisink owned owner", WS_OVERLAPPED,
                     0, 0, 200, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
                 Check(owner != nullptr, "private owner created");
                 if (owner && file != INVALID_HANDLE_VALUE) Run(owner, root, mode);

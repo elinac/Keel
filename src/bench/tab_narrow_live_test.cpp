@@ -7,7 +7,7 @@
 #include <cmath>
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int);
-namespace pulse::ui {
+namespace keel::ui {
 struct TitleLayoutTestAccess {
     static auto Geometry(MainRenderer& renderer, const WindowViewModel& vm, float width) {
         return renderer.ComputeTabStrip(vm, width);
@@ -15,7 +15,7 @@ struct TitleLayoutTestAccess {
 };
 }
 namespace {
-bool CapturePresentedFrame(pulse::ui::Compositor& compositor, const std::wstring& path) {
+bool CapturePresentedFrame(keel::ui::Compositor& compositor, const std::wstring& path) {
     auto* source = compositor.HeldFrame();
     if (!source) return false;
     const auto size = source->GetPixelSize();
@@ -46,10 +46,10 @@ bool CapturePresentedFrame(pulse::ui::Compositor& compositor, const std::wstring
     readback->Unmap();
     return SUCCEEDED(result);
 }
-int RunTabProbe(pulse::AppState& s, FILE* report) {
-    using namespace pulse;
+int RunTabProbe(keel::AppState& s, FILE* report) {
+    using namespace keel;
     wchar_t output[32768]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_TAB_OUTPUT", output, ARRAYSIZE(output));
+    GetEnvironmentVariableW(L"KEEL_TEST_TAB_OUTPUT", output, ARRAYSIZE(output));
     std::filesystem::create_directories(output);
     auto vm = BuildVm(s, false);
     vm.tabs.clear();
@@ -183,14 +183,14 @@ HHOOK hook = nullptr;
 int result = 2;
 ULONGLONG started = 0;
 void CALLBACK Probe(HWND, UINT, UINT_PTR timer, DWORD) {
-    auto* state = target ? pulse::GetAppState(target) : nullptr;
+    auto* state = target ? keel::GetAppState(target) : nullptr;
     if (!state || !state->startupComplete || !IsWindowVisible(target)) {
         if (GetTickCount64() - started > 30000) { KillTimer(nullptr, timer); PostQuitMessage(2); }
         return;
     }
     KillTimer(nullptr, timer);
     wchar_t report[32768]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_TAB_REPORT", report, ARRAYSIZE(report));
+    GetEnvironmentVariableW(L"KEEL_TEST_TAB_REPORT", report, ARRAYSIZE(report));
     FILE* file = nullptr;
     if (_wfopen_s(&file, report, L"w") == 0 && file) {
         result = RunTabProbe(*state, file);
@@ -203,7 +203,7 @@ LRESULT CALLBACK Observe(int code, WPARAM wp, LPARAM lp) {
     if (code >= 0 && !target) {
         const auto* message = reinterpret_cast<CWPSTRUCT*>(lp);
         wchar_t name[128]{}; GetClassNameW(message->hwnd, name, ARRAYSIZE(name));
-        if (wcscmp(name, L"PulseMainWindow") == 0) target = message->hwnd;
+        if (wcscmp(name, L"KeelMainWindow") == 0) target = message->hwnd;
     }
     return CallNextHookEx(hook, code, wp, lp);
 }
@@ -211,8 +211,8 @@ LRESULT CALLBACK Observe(int code, WPARAM wp, LPARAM lp) {
 int wmain(int argc, wchar_t** argv) {
     if (argc != 2 || wcscmp(argv[1], L"--test-instance") != 0) return 2;
     wchar_t profile[32768]{}, report[32768]{};
-    if (!GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", profile, ARRAYSIZE(profile)) ||
-        !GetEnvironmentVariableW(L"PULSE_TEST_TAB_REPORT", report, ARRAYSIZE(report))) return 2;
+    if (!GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", profile, ARRAYSIZE(profile)) ||
+        !GetEnvironmentVariableW(L"KEEL_TEST_TAB_REPORT", report, ARRAYSIZE(report))) return 2;
     std::filesystem::create_directories(profile);
     hook = SetWindowsHookExW(WH_CALLWNDPROC, Observe, nullptr, GetCurrentThreadId());
     if (!hook) return 2;

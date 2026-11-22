@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 struct JpegDcPicture {
     uint32_t width = 0, height = 0;                // ceil(source / 8)
@@ -36,4 +36,4 @@ JpegDcStatus DecodeProgressiveJpegDc(const uint8_t* data, size_t size, uint32_t 
 // need it. False whenever the full WIC decode should be used instead.
 bool DecodeProgressiveJpegDcFile(const std::wstring& path, uint32_t min_edge, JpegDcPicture& out);
 
-} // namespace pulse::preview
+} // namespace keel::preview

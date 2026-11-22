@@ -4,7 +4,7 @@
 #include <memory>
 #include <unordered_map>
 
-namespace pulse::ops {
+namespace keel::ops {
 // Advisory conflict-count hints only. Execution must still probe identities
 // and use exclusive creation; another writer can invalidate any snapshot.
 class BoundedTargetListing {

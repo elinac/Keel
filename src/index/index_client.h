@@ -1,4 +1,4 @@
-// index_client.h — UI-side connection to Pulse.Index.exe (never blocks the UI
+// index_client.h — UI-side connection to Keel.Index.exe (never blocks the UI
 // thread on a search: SearchAsync + WM callback).
 #pragma once
 #include "index_config.h"
@@ -12,7 +12,7 @@
 #include <map>
 #include <windows.h>
 
-namespace pulse::index {
+namespace keel::index {
 
 class IndexClient {
 public:
@@ -124,4 +124,4 @@ private:
     std::condition_variable pending_cv_;
 };
 
-} // namespace pulse::index
+} // namespace keel::index

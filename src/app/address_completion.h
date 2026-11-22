@@ -11,7 +11,7 @@
 #include <vector>
 #include "../fs/fs_enum.h"
 
-namespace pulse {
+namespace keel {
 struct AddressCompletionQuery {
     std::wstring parent, prefix;
 };

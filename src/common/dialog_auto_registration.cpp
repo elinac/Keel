@@ -1,17 +1,17 @@
 #include "dialog_auto_registration.h"
 #include "runtime_log.h"
 #include <vector>
-namespace pulse::dialog_auto {
+namespace keel::dialog_auto {
 namespace {
 constexpr auto config = ConfigKey;
-constexpr auto owner = L"PulseDialogAutoOwner";
-constexpr auto token = L"Pulse.DialogAuto.v1";
+constexpr auto owner = L"KeelDialogAutoOwner";
+constexpr auto token = L"Keel.DialogAuto.v1";
 constexpr const wchar_t* roots[] = {
     L"Software\\Classes\\CLSID\\{DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}",
     L"Software\\Classes\\CLSID\\{C0B4E2F3-BA21-4773-8DBA-335EC946EB8B}"};
 // Win32 mutexes are recursive: Enable may invoke Disable during journal recovery.
 struct MutationLock {
-    HANDLE handle = CreateMutexW(nullptr, FALSE, L"Global\\Pulse.DialogAuto.Registration.v1");
+    HANDLE handle = CreateMutexW(nullptr, FALSE, L"Global\\Keel.DialogAuto.Registration.v1");
     DWORD error = ERROR_SUCCESS;
     bool acquired = false;
     MutationLock() {

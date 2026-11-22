@@ -3,7 +3,7 @@
 #include <functional>
 #include <string>
 
-namespace pulse::setup {
+namespace keel::setup {
 inline bool NestedInstallDirectories(const std::wstring& first, const std::wstring& second) {
     const auto a = NormalizeDir(first), b = NormalizeDir(second);
     return !SameDirectory(a, b) && (PathInDirectories(a, {b}) || PathInDirectories(b, {a}));

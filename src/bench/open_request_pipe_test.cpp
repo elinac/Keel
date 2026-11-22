@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace {
-using Pipe = pulse::app::OpenRequestPipe;
+using Pipe = keel::app::OpenRequestPipe;
 unsigned checks = 0, failures = 0;
 void Check(bool ok, const char* label) { ++checks; if (!ok) ++failures; std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); }
 struct Handle {
@@ -48,7 +48,7 @@ HANDLE Connect(const std::wstring& name) {
 std::vector<unsigned char> RawV2(bool maximum) {
     // Synthetic bytes in the current 32-byte v2 header layout, not a new route
     // enum. The transport must not inspect these fields or normalize the path.
-    const std::wstring path = maximum ? std::wstring(32767, L'\x4e2d') : L"pulse:win-e";
+    const std::wstring path = maximum ? std::wstring(32767, L'\x4e2d') : L"keel:win-e";
     std::vector<unsigned char> bytes(32 + (path.size() + 1) * sizeof(wchar_t));
     const uint32_t version = 2, chars = static_cast<uint32_t>(path.size() + 1);
     const uint64_t deadline = GetTickCount64() + 10000;
@@ -103,7 +103,7 @@ void Malformed(unsigned field, uint32_t value) {
     server.Stop(); Check(calls == 0, "malformed frame never reaches handler");
 }
 void StalledPeer(bool drain_payload, const Pipe::ServerIdentity& identity) {
-    const auto name = Name(); pulse::CurrentUserSecurityAttributes security;
+    const auto name = Name(); keel::CurrentUserSecurityAttributes security;
     Handle ready(CreateEventW(nullptr, TRUE, FALSE, nullptr)), stop(CreateEventW(nullptr, TRUE, FALSE, nullptr));
     Check(security && ready.value && stop.value, "owned stalled peer resources");
     if (!security || !ready.value || !stop.value) return;
@@ -167,7 +167,7 @@ int main() {
         }
         answer = Pipe::Reply::Accepted;
         Check(Exchange(name, identity, maximum).reply == Pipe::Reply::Accepted && worker_only && exact,
-            "maximum Unicode raw v2 bytes and pulse win-e marker preserved on background worker");
+            "maximum Unicode raw v2 bytes and keel win-e marker preserved on background worker");
         auto oversized = maximum; oversized.push_back(0);
         Check(Pipe::Exchange(name, identity, oversized, GetTickCount64() + 1000).error == ERROR_INVALID_PARAMETER, "oversized frame rejected before sending");
         auto wrong = identity; ++wrong.created.dwLowDateTime;

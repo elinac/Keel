@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 struct Handle {
     HANDLE value = INVALID_HANDLE_VALUE;
@@ -17,7 +17,7 @@ struct Handle {
 struct CoMemory { PWSTR value = nullptr; ~CoMemory() { CoTaskMemFree(value); } };
 int FontScale(int percent) noexcept { return percent == 90 || percent == 112 || percent == 125 ? percent : 100; }
 int Integer(const std::wstring& json, const std::wstring& key, int fallback) {
-    size_t pos = pulse::json::ValuePosition(json, key);
+    size_t pos = keel::json::ValuePosition(json, key);
     if (pos == std::wstring::npos || pos == json.size()) return fallback;
     const bool negative = json[pos] == L'-';
     if (negative) ++pos;
@@ -88,23 +88,23 @@ PickerAppearanceSnapshot PickerAppearanceFromPrefs(const AppPrefs& prefs) {
     return value;
 }
 bool ParsePickerAppearanceJson(const std::wstring& json, PickerAppearanceSnapshot& output) {
-    if (!pulse::json::ValidConfigObject(json)) return false;
+    if (!keel::json::ValidConfigObject(json)) return false;
     PickerAppearanceSnapshot value;
     value.theme_mode = Integer(json, L"theme_mode", -1);
-    value.accent_rgb = Accent(pulse::json::ExtractString(json, L"accent_rgb"));
+    value.accent_rgb = Accent(keel::json::ExtractString(json, L"accent_rgb"));
     value.accent_follow_system = Integer(json, L"accent_follow_system", 0) != 0;
-    value.language = pulse::json::ExtractString(json, L"language", L"system");
+    value.language = keel::json::ExtractString(json, L"language", L"system");
     value.ui_font_scale = Integer(json, L"ui_font_scale", 100);
     value.text_render = Integer(json, L"text_render", 0);
     value.row_height = Integer(json, L"row_height", 34);
-    value.selection_outline = pulse::json::ExtractBool(json, L"list_selection_outline", false);
-    value.smart_date = pulse::json::ExtractBool(json, L"list_smart_date", true);
-    value.zebra_rows = pulse::json::ExtractBool(json, L"list_zebra_rows", true);
-    value.size_bar = pulse::json::ExtractBool(json, L"list_size_bar", false);
-    value.thumbnail_badges = pulse::json::ExtractBool(json, L"list_thumbnail_badges", true);
+    value.selection_outline = keel::json::ExtractBool(json, L"list_selection_outline", false);
+    value.smart_date = keel::json::ExtractBool(json, L"list_smart_date", true);
+    value.zebra_rows = keel::json::ExtractBool(json, L"list_zebra_rows", true);
+    value.size_bar = keel::json::ExtractBool(json, L"list_size_bar", false);
+    value.thumbnail_badges = keel::json::ExtractBool(json, L"list_thumbnail_badges", true);
     value.details_columns = static_cast<uint32_t>(Integer(json, L"details_columns", static_cast<int>(ui::kDetailsColumnsDefault)));
     value.blank_click_action = Integer(json, L"blank_click_action",
-        pulse::json::ExtractBool(json, L"blank_click_go_back", false) ? kBlankClickBack : kBlankClickOff);
+        keel::json::ExtractBool(json, L"blank_click_go_back", false) ? kBlankClickBack : kBlankClickOff);
     value.preview_trigger = Integer(json, L"preview_trigger", kPreviewTriggerHover);
     value.hover_preview_delay_ms = Integer(json, L"hover_preview_delay_ms", 500);
     value.hover_card_size = Integer(json, L"hover_card_size", kHoverCardMedium);
@@ -120,7 +120,7 @@ PickerAppearanceReadResult ReadPickerAppearanceFileReadOnly(const std::wstring& 
         if (file.value == INVALID_HANDLE_VALUE) return Failure(GetLastError());
         LARGE_INTEGER size{};
         if (!GetFileSizeEx(file.value, &size)) return Failure(GetLastError());
-        if (size.QuadPart < 0 || static_cast<uint64_t>(size.QuadPart) > pulse::kMaxUtf8FileBytes) return Failure(ERROR_FILE_TOO_LARGE);
+        if (size.QuadPart < 0 || static_cast<uint64_t>(size.QuadPart) > keel::kMaxUtf8FileBytes) return Failure(ERROR_FILE_TOO_LARGE);
         std::vector<uint8_t> bytes(static_cast<size_t>(size.QuadPart));
         size_t offset = 0;
         while (offset < bytes.size()) {
@@ -131,7 +131,7 @@ PickerAppearanceReadResult ReadPickerAppearanceFileReadOnly(const std::wstring& 
             offset += read;
         }
         std::wstring json;
-        if (!pulse::DecodeUtf8Bytes(bytes, json)) return Failure(ERROR_NO_UNICODE_TRANSLATION);
+        if (!keel::DecodeUtf8Bytes(bytes, json)) return Failure(ERROR_NO_UNICODE_TRANSLATION);
         PickerAppearanceReadResult result;
         if (!ParsePickerAppearanceJson(json, result.snapshot)) return Failure(ERROR_INVALID_DATA);
         result.status = PickerAppearanceReadStatus::Loaded;
@@ -145,7 +145,7 @@ PickerAppearanceReadResult ReadUserPickerAppearanceReadOnly() noexcept {
         const HRESULT hr = SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DONT_VERIFY, nullptr, &directory.value);
         if (FAILED(hr)) return Failure(HRESULT_FACILITY(hr) == FACILITY_WIN32 ? HRESULT_CODE(hr) : ERROR_GEN_FAILURE);
         if (!directory.value || !*directory.value) return Failure(ERROR_PATH_NOT_FOUND);
-        return ReadPickerAppearanceFileReadOnly(std::wstring(directory.value) + L"\\Pulse\\app.json");
+        return ReadPickerAppearanceFileReadOnly(std::wstring(directory.value) + L"\\Keel\\app.json");
     } catch (const std::bad_alloc&) { return Failure(ERROR_NOT_ENOUGH_MEMORY); }
     catch (...) { return Failure(ERROR_INVALID_DATA); }
 }

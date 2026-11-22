@@ -6,7 +6,7 @@
 
 - 主工作区：`codex/archive-main-20261007-162031`，`bb8bd488f8e07d3f2b4b6299d780eca9d7e60dd1`。
 - Quick Look 工作区：`codex/archive-quicklook-20261007-162031`，`9c94eaef27692172f38448213e9dff71f2bbd365`。
-- 集成目录：`%USERPROFILE%\.codex\worktrees\pulse-unified-20261007\pulse`。
+- 集成目录：`%USERPROFILE%\.codex\worktrees\keel-unified-20261007\keel`。
 - 主工作区原始 1,217 个文件与归档逐文件核对一致后，才允许同步统一源码；忽略的 build、子工作树和用户文件不清理。
 - 其余工作树/分支的生产差异已核对为上述两套来源的祖先、相同或被后续版本覆盖。明确标为 do not merge 的 caption 动画实验保留原分支，不纳入产品。
 

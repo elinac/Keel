@@ -2,7 +2,7 @@
 #pragma once
 #include "app_runtime.h"
 
-namespace pulse {
+namespace keel {
 // Opens the 管理标签 panel at screen_pt (所有标签 ›, the 标签 section menu).
 void ShowTagManager(AppState& s, POINT screen_pt);
 // --tagmanagershot: the panel with sample tags, rendered to a PNG.

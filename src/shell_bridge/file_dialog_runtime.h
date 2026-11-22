@@ -4,8 +4,8 @@
 
 // Read-only diagnostics. No unload or process-termination API is exposed.
 // installed_entries uses runtime_config.h coverage bits, not dialog acceptance.
-struct PulseFileDialogRuntimeStatus {
-    uint32_t size = sizeof(PulseFileDialogRuntimeStatus);
+struct KeelFileDialogRuntimeStatus {
+    uint32_t size = sizeof(KeelFileDialogRuntimeStatus);
     uint32_t version = 1;
     uint32_t process_id = 0;
     uint32_t installed_entries = 0;
@@ -15,10 +15,10 @@ struct PulseFileDialogRuntimeStatus {
     uint64_t admitted = 0;
     uint64_t rejected = 0;
 };
-extern "C" HRESULT WINAPI PulseFileDialogRuntimeQuery(PulseFileDialogRuntimeStatus* output, uint32_t size) noexcept;
+extern "C" HRESULT WINAPI KeelFileDialogRuntimeQuery(KeelFileDialogRuntimeStatus* output, uint32_t size) noexcept;
 
 #include "file_dialog_contract.h"
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 // Separate opt-in for the in-process proof. The ordinary runtime never calls this.
 inline bool RuntimeLocalSaveContractCertified(const ContractDecision& decision) noexcept {
     if (decision.disposition != Disposition::Prepared || !decision.request || !decision.effective_options ||

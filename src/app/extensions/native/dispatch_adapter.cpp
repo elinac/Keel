@@ -6,10 +6,10 @@
 #include <utility>
 #include <windows.h>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 constexpr UINT kDispatch = WM_APP + 173;
-constexpr wchar_t kClass[] = L"Pulse.NativeDispatchV1";
+constexpr wchar_t kClass[] = L"Keel.NativeDispatchV1";
 std::atomic<uint64_t> next_token{0};
 uint64_t AllocateToken() {
     uint64_t previous = next_token.load();
@@ -21,7 +21,7 @@ uint64_t AllocateToken() {
 } // namespace
 struct DispatchAdapter::State : std::enable_shared_from_this<State> {
     struct Work {
-        PulseDispatchCallback callback;
+        KeelDispatchCallback callback;
         void *user;
     };
     const DWORD thread = GetCurrentThreadId();
@@ -122,39 +122,39 @@ struct DispatchAdapter::State : std::enable_shared_from_this<State> {
         if (!window)
             closed = true;
     }
-    static PulseStatus PULSE_CALL Post(void *context, PulseDispatchCallback callback, void *user,
+    static KeelStatus KEEL_CALL Post(void *context, KeelDispatchCallback callback, void *user,
                                        uint64_t *token) noexcept {
         if (!context || !callback || !token)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         *token = 0;
         try {
             auto lifetime = static_cast<State *>(context)->shared_from_this();
             std::lock_guard lock(lifetime->mutex);
-            if (lifetime->closed || lifetime->pending.size() >= PULSE_DISPATCH_MAX_PENDING)
-                return PULSE_ERROR_STATE;
+            if (lifetime->closed || lifetime->pending.size() >= KEEL_DISPATCH_MAX_PENDING)
+                return KEEL_ERROR_STATE;
             const uint64_t id = AllocateToken();
             if (!id)
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             lifetime->pending.emplace(id, Work{callback, user});
             *token = id;
             if (!lifetime->WakeLocked()) {
                 *token = 0;
-                return PULSE_ERROR_UNAVAILABLE;
+                return KEEL_ERROR_UNAVAILABLE;
             }
-            return PULSE_OK;
+            return KEEL_OK;
         } catch (...) {
-            return PULSE_ERROR_INITIALIZATION;
+            return KEEL_ERROR_INITIALIZATION;
         }
     }
-    static PulseStatus PULSE_CALL Cancel(void *context, uint64_t token) noexcept {
+    static KeelStatus KEEL_CALL Cancel(void *context, uint64_t token) noexcept {
         if (!context || !token)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         try {
             auto lifetime = static_cast<State *>(context)->shared_from_this();
             std::lock_guard lock(lifetime->mutex);
-            return lifetime->pending.erase(token) ? PULSE_OK : PULSE_ERROR_STATE;
+            return lifetime->pending.erase(token) ? KEEL_OK : KEEL_ERROR_STATE;
         } catch (...) {
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         }
     }
 };
@@ -163,19 +163,19 @@ DispatchAdapter::DispatchAdapter(std::function<bool()> alive) : state_(std::make
     state_->Create();
 }
 DispatchAdapter::~DispatchAdapter() { Close(); }
-PulseStatus DispatchAdapter::Query(uint32_t version, void *output, uint32_t size) {
-    if (version != PULSE_DISPATCH_VERSION || !output || size != sizeof(PulseDispatchV1))
-        return PULSE_ERROR_ABI;
+KeelStatus DispatchAdapter::Query(uint32_t version, void *output, uint32_t size) {
+    if (version != KEEL_DISPATCH_VERSION || !output || size != sizeof(KeelDispatchV1))
+        return KEEL_ERROR_ABI;
     if (GetCurrentThreadId() != state_->thread)
-        return PULSE_ERROR_STATE;
+        return KEEL_ERROR_STATE;
     std::lock_guard lock(state_->mutex);
     if (state_->closed)
-        return PULSE_ERROR_STATE;
-    const PulseDispatchV1 table{sizeof(PulseDispatchV1), PULSE_DISPATCH_VERSION, state_.get(), State::Post,
+        return KEEL_ERROR_STATE;
+    const KeelDispatchV1 table{sizeof(KeelDispatchV1), KEEL_DISPATCH_VERSION, state_.get(), State::Post,
                                 State::Cancel};
     std::memcpy(output, &table, sizeof(table));
-    return PULSE_OK;
+    return KEEL_OK;
 }
 void DispatchAdapter::Close() { state_->Close(); }
 bool DispatchAdapter::CallbackActive() const { return state_->active.load(); }
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

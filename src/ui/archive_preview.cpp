@@ -11,10 +11,10 @@
 #include <cmath>
 #include <cwctype>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
-using pulse::l10n::StringId;
+using keel::l10n::StringId;
 
 constexpr uint32_t kArchiveAmber = 0xCA8A04;
 constexpr uint32_t kFolderGold = 0xE0A526;
@@ -48,13 +48,13 @@ StringId FamilyLabel(uint32_t family_rgb) {
 
 std::wstring Fmt(StringId id, int a) {
     wchar_t buf[160]{};
-    swprintf_s(buf, pulse::l10n::Get(id).c_str(), a);
+    swprintf_s(buf, keel::l10n::Get(id).c_str(), a);
     return buf;
 }
 
 std::wstring Fmt2(StringId id, int a, int b) {
     wchar_t buf[160]{};
-    swprintf_s(buf, pulse::l10n::Get(id).c_str(), a, b);
+    swprintf_s(buf, keel::l10n::Get(id).c_str(), a, b);
     return buf;
 }
 
@@ -114,7 +114,7 @@ bool ArchivePreview::SetPayloadImpl(const std::wstring& payload, const std::wstr
         return true;
     }
     Clear();
-    if (payload.rfind(L"PULSEARC\t1\t", 0) != 0) return false;
+    if (payload.rfind(L"KEELARC\t1\t", 0) != 0) return false;
     StorePayload(payload, std::move(owner));
     file_name_ = file_name;
     file_size_ = file_size;
@@ -153,7 +153,7 @@ bool ArchivePreview::SetPayloadImpl(const std::wstring& payload, const std::wstr
         if (line.empty()) continue;
         split(line);
         if (header) {
-            // PULSEARC 1 fmt packed incomplete
+            // KEELARC 1 fmt packed incomplete
             header = false;
             if (fields.size() < 5) return false;
             format_.assign(fields[2]);
@@ -277,18 +277,18 @@ std::wstring ArchivePreview::SelectedPath() const {
 std::wstring ArchivePreview::StateNote() const {
     if (!filter_.empty()) {
         if (format_ == L"ISO/UDF")
-            return pulse::l10n::Get(pulse::l10n::StringId::SearchLoadedISOEntriesOnlyUDFMayBeMissing).c_str();
+            return keel::l10n::Get(keel::l10n::StringId::SearchLoadedISOEntriesOnlyUDFMayBeMissing).c_str();
         if (incomplete_ || counting_)
-            return pulse::l10n::Get(pulse::l10n::StringId::PartialListingSearchCoversLoadedEntriesOnly).c_str();
-        return pulse::l10n::Get(pulse::l10n::StringId::SearchCoversLoadedEntriesOnly).c_str();
+            return keel::l10n::Get(keel::l10n::StringId::PartialListingSearchCoversLoadedEntriesOnly).c_str();
+        return keel::l10n::Get(keel::l10n::StringId::SearchCoversLoadedEntriesOnly).c_str();
     }
     if (format_ == L"ISO/UDF")
-        return pulse::l10n::Get(pulse::l10n::StringId::ISOCompatibilityDirectoryOnlyUDFMayBeMissing).c_str();
-    if (counting_) return pulse::l10n::Get(pulse::l10n::StringId::Counting).c_str();
+        return keel::l10n::Get(keel::l10n::StringId::ISOCompatibilityDirectoryOnlyUDFMayBeMissing).c_str();
+    if (counting_) return keel::l10n::Get(keel::l10n::StringId::Counting).c_str();
     if (!incomplete_) return {};
     if (folder_)
-        return pulse::l10n::Get(pulse::l10n::StringId::ScanLimitReachedTotalsAreMinimums).c_str();
-    return pulse::l10n::Get(StringId::ArcIncomplete);
+        return keel::l10n::Get(keel::l10n::StringId::ScanLimitReachedTotalsAreMinimums).c_str();
+    return keel::l10n::Get(StringId::ArcIncomplete);
 }
 
 void ArchivePreview::AppendVisible(int index) {
@@ -566,26 +566,26 @@ float ArchivePreview::DrawHeader(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect
         Fill(dc, R(cx - 12.0f * u, cy - 7.0f * u, cx + 12.0f * u, cy + 9.0f * u), 3.0f * u, HexColor(kFolderGold));
         Fill(dc, R(cx - 12.0f * u, cy - 3.5f * u, cx + 12.0f * u, cy + 9.0f * u), 3.0f * u, HexColor(0xF5C542));
         title = file_name_;
-        sub = std::to_wstring(dir_count_) + L" " + pulse::l10n::Get(StringId::ArcFolders) + L" · " +
-              std::to_wstring(file_count_) + L" " + pulse::l10n::Get(StringId::ArcFiles) + L" · " +
-              (incomplete_ || counting_ ? L"\x2265 " : L"") + pulse::format::ByteSize(unpacked_);
-        if (counting_) sub += pulse::l10n::Get(pulse::l10n::StringId::Counting_2).c_str();
+        sub = std::to_wstring(dir_count_) + L" " + keel::l10n::Get(StringId::ArcFolders) + L" · " +
+              std::to_wstring(file_count_) + L" " + keel::l10n::Get(StringId::ArcFiles) + L" · " +
+              (incomplete_ || counting_ ? L"\x2265 " : L"") + keel::format::ByteSize(unpacked_);
+        if (counting_) sub += keel::l10n::Get(keel::l10n::StringId::Counting_2).c_str();
     } else {
     Fill(dc, t, 9.0f * s, HexColor(kArchiveAmber, 0.15f));
     DrawText(dc, chip_.Get(), format_, t, HexColor(kArchiveAmber), DWRITE_TEXT_ALIGNMENT_CENTER);
     const bool image = format_ == L"ISO" || format_ == L"ISO/UDF" || format_ == L"UDF";
-    const std::wstring kind = image ? pulse::l10n::Get(pulse::l10n::StringId::Image).c_str() : pulse::l10n::Get(StringId::ArcArchive);
+    const std::wstring kind = image ? keel::l10n::Get(keel::l10n::StringId::Image).c_str() : keel::l10n::Get(StringId::ArcArchive);
     if (large) {
         title = file_name_;
         sub = format_ + L" " + kind + L" · " +
-              pulse::format::ByteSize(file_size_);
+              keel::format::ByteSize(file_size_);
     } else {
         title = format_ + L" " + kind + L" · " +
-                pulse::format::ByteSize(file_size_);
-        sub = std::to_wstring(file_count_) + L" " + pulse::l10n::Get(StringId::ArcFiles) + L" · " +
-              std::to_wstring(dir_count_) + L" " + pulse::l10n::Get(StringId::ArcFolders) + L" · " +
-              (image ? pulse::l10n::Get(pulse::l10n::StringId::LoadedContent).c_str() : pulse::l10n::Get(StringId::ArcUnpacked)) +
-              L" " + pulse::format::ByteSize(unpacked_);
+                keel::format::ByteSize(file_size_);
+        sub = std::to_wstring(file_count_) + L" " + keel::l10n::Get(StringId::ArcFiles) + L" · " +
+              std::to_wstring(dir_count_) + L" " + keel::l10n::Get(StringId::ArcFolders) + L" · " +
+              (image ? keel::l10n::Get(keel::l10n::StringId::LoadedContent).c_str() : keel::l10n::Get(StringId::ArcUnpacked)) +
+              L" " + keel::format::ByteSize(unpacked_);
     }
     }
     DrawText(dc, title_.Get(), title, R(tx, t.top, rect.right, t.top + tile * 0.55f), theme.text);
@@ -593,7 +593,7 @@ float ArchivePreview::DrawHeader(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect
     const D2D1_RECT_F subRect = R(sx, t.top + tile * 0.52f, rect.right, t.bottom);
     if (any_encrypted_) {
         // Lock badge ahead of the subtitle.
-        const std::wstring label = pulse::l10n::Get(StringId::ArcEncrypted);
+        const std::wstring label = keel::l10n::Get(StringId::ArcEncrypted);
         const float w = Measure(small_.Get(), label) + 26.0f * s;
         const float cy = (subRect.top + subRect.bottom) * 0.5f;
         const D2D1_RECT_F badge = R(sx, cy - 9.0f * s, sx + w, cy + 9.0f * s);
@@ -640,7 +640,7 @@ float ArchivePreview::DrawMix(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect, c
     int lines = 1;
     for (size_t i = 0; i < mix_.size() && i < legend_items; ++i) {
         const int pct = total ? static_cast<int>(std::lround(100.0 * mix_[i].bytes / total)) : 0;
-        const std::wstring label = std::wstring(pulse::l10n::Get(static_cast<StringId>(mix_[i].label))) +
+        const std::wstring label = std::wstring(keel::l10n::Get(static_cast<StringId>(mix_[i].label))) +
                                    L" " + std::to_wstring((std::max)(pct, pct == 0 && mix_[i].bytes ? 1 : 0)) + L"%";
         const float w = 12.0f * s + Measure(small_.Get(), label) + 12.0f * s;
         if (x + w > rect.right && x > rect.left) {
@@ -659,7 +659,7 @@ float ArchivePreview::DrawMix(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect, c
 
 void ArchivePreview::DrawBiggest(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect, const Theme& theme) {
     const float s = scale_;
-    DrawText(dc, small_.Get(), pulse::l10n::Get(StringId::ArcBiggest),
+    DrawText(dc, small_.Get(), keel::l10n::Get(StringId::ArcBiggest),
              R(rect.left, rect.top, rect.right, rect.top + 20.0f * s), theme.text_secondary);
     float y = rect.top + 24.0f * s;
     const uint64_t max = biggest_.empty() ? 1 : (std::max<uint64_t>)(1, nodes_[biggest_[0]].size);
@@ -668,7 +668,7 @@ void ArchivePreview::DrawBiggest(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect
         if (y + rowH > rect.bottom) break;
         const Node& n = nodes_[idx];
         DrawChip(dc, n, rect.left, y + 10.0f * s);
-        const std::wstring size = pulse::format::ByteSize(n.size);
+        const std::wstring size = keel::format::ByteSize(n.size);
         const float sw = Measure(small_.Get(), size) + 4.0f * s;
         DrawText(dc, body_.Get(), n.name, R(rect.left + 34.0f * s, y, rect.right - sw - 6.0f * s, y + 20.0f * s), theme.text);
         DrawText(dc, small_.Get(), size, R(rect.right - sw, y, rect.right, y + 20.0f * s), theme.text_secondary,
@@ -699,7 +699,7 @@ void ArchivePreview::DrawTree(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect, c
     const float colRight = rect.right - 10.0f * s;
 
     if (visible_.empty()) {
-        const std::wstring msg = pulse::l10n::Get(!filter_.empty() ? StringId::ArcNoMatch
+        const std::wstring msg = keel::l10n::Get(!filter_.empty() ? StringId::ArcNoMatch
                                                        : folder_ ? StringId::EmptyFolder : StringId::ArcEmpty);
         DrawText(dc, body_.Get(), msg, rect, theme.text_disabled, DWRITE_TEXT_ALIGNMENT_CENTER);
         return;
@@ -783,11 +783,11 @@ void ArchivePreview::DrawTree(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect, c
                      DWRITE_TEXT_ALIGNMENT_TRAILING);
             cx -= dateW;
         }
-        DrawText(dc, small_.Get(), pulse::format::ByteSize(n.size), R(cx - sizeW, top, cx, top + rowH),
+        DrawText(dc, small_.Get(), keel::format::ByteSize(n.size), R(cx - sizeW, top, cx, top + rowH),
                  n.dir ? theme.text_disabled : theme.text_secondary, DWRITE_TEXT_ALIGNMENT_TRAILING);
         cx -= sizeW;
         if (showPacked)
-            DrawText(dc, small_.Get(), pulse::format::ByteSize(n.packed), R(cx - packedW, top, cx, top + rowH),
+            DrawText(dc, small_.Get(), keel::format::ByteSize(n.packed), R(cx - packedW, top, cx, top + rowH),
                      theme.text_disabled, DWRITE_TEXT_ALIGNMENT_TRAILING);
     }
     dc->PopAxisAlignedClip();
@@ -863,7 +863,7 @@ void ArchivePreview::Draw(ID2D1DeviceContext* dc, Compositor* compositor, const 
     // The window header already names the file, its type and size; only the
     // lock stays here.
     if (any_encrypted_) {
-        const std::wstring label = pulse::l10n::Get(StringId::ArcEncrypted);
+        const std::wstring label = keel::l10n::Get(StringId::ArcEncrypted);
         const float w = Measure(small_.Get(), label) + 26.0f * s;
         const D2D1_RECT_F badge = R(left.left, y, left.left + w, y + 20.0f * s);
         Fill(dc, badge, 10.0f * s, HexColor(0xD97706, 0.14f));
@@ -880,11 +880,11 @@ void ArchivePreview::Draw(ID2D1DeviceContext* dc, Compositor* compositor, const 
     const float cardH = 62.0f * s;
     struct Card { std::wstring value, label; bool ratio; };
     const Card cards[3] = {
-        {std::to_wstring(file_count_), pulse::l10n::Get(StringId::ArcFiles), false},
-        {std::to_wstring(dir_count_), pulse::l10n::Get(StringId::ArcFolders), false},
-        {(folder_ && (incomplete_ || counting_) ? L"\x2265" : L"") + pulse::format::ByteSize(unpacked_),
-         folder_ ? std::wstring(pulse::l10n::Get(pulse::l10n::StringId::TotalSize).c_str())
-                 : std::wstring(pulse::l10n::Get(StringId::ArcUnpacked)),
+        {std::to_wstring(file_count_), keel::l10n::Get(StringId::ArcFiles), false},
+        {std::to_wstring(dir_count_), keel::l10n::Get(StringId::ArcFolders), false},
+        {(folder_ && (incomplete_ || counting_) ? L"\x2265" : L"") + keel::format::ByteSize(unpacked_),
+         folder_ ? std::wstring(keel::l10n::Get(keel::l10n::StringId::TotalSize).c_str())
+                 : std::wstring(keel::l10n::Get(StringId::ArcUnpacked)),
          !folder_ && format_ != L"ISO" && format_ != L"ISO/UDF" && format_ != L"UDF"},
     };
     for (int i = 0; i < 3; ++i) {
@@ -929,15 +929,15 @@ void ArchivePreview::Draw(ID2D1DeviceContext* dc, Compositor* compositor, const 
         const bool showDate = w > 420.0f * s;
         float cx = right.right - 10.0f * s;
         const D2D1_RECT_F head = R(right.left, right.top, right.right, right.top + headH);
-        DrawText(dc, small_.Get(), pulse::l10n::Get(StringId::ArcColName), R(head.left + 12.0f * s, head.top, head.right, head.bottom), theme.text_secondary);
+        DrawText(dc, small_.Get(), keel::l10n::Get(StringId::ArcColName), R(head.left + 12.0f * s, head.top, head.right, head.bottom), theme.text_secondary);
         if (showDate) {
-            DrawText(dc, small_.Get(), pulse::l10n::Get(StringId::ArcColModified), R(cx - 118.0f * s, head.top, cx, head.bottom), theme.text_secondary, DWRITE_TEXT_ALIGNMENT_TRAILING);
+            DrawText(dc, small_.Get(), keel::l10n::Get(StringId::ArcColModified), R(cx - 118.0f * s, head.top, cx, head.bottom), theme.text_secondary, DWRITE_TEXT_ALIGNMENT_TRAILING);
             cx -= 118.0f * s;
         }
-        DrawText(dc, small_.Get(), pulse::l10n::Get(StringId::ArcColSize), R(cx - 70.0f * s, head.top, cx, head.bottom), theme.text_secondary, DWRITE_TEXT_ALIGNMENT_TRAILING);
+        DrawText(dc, small_.Get(), keel::l10n::Get(StringId::ArcColSize), R(cx - 70.0f * s, head.top, cx, head.bottom), theme.text_secondary, DWRITE_TEXT_ALIGNMENT_TRAILING);
         cx -= 70.0f * s;
         if (showPacked)
-            DrawText(dc, small_.Get(), pulse::l10n::Get(StringId::ArcColPacked), R(cx - 70.0f * s, head.top, cx, head.bottom), theme.text_secondary, DWRITE_TEXT_ALIGNMENT_TRAILING);
+            DrawText(dc, small_.Get(), keel::l10n::Get(StringId::ArcColPacked), R(cx - 70.0f * s, head.top, cx, head.bottom), theme.text_secondary, DWRITE_TEXT_ALIGNMENT_TRAILING);
         Fill(dc, R(head.left, head.bottom - 1.0f, head.right, head.bottom), 0.0f, theme.stroke_divider);
     }
     DrawTree(dc, R(right.left, right.top + headH + 2.0f * s, right.right, right.bottom - footH), theme, true);
@@ -949,7 +949,7 @@ void ArchivePreview::Draw(ID2D1DeviceContext* dc, Compositor* compositor, const 
 
 std::wstring ArchivePreview::Hint() const {
     if (!parsed_ || (file_count_ == 0 && dir_count_ == 0)) return {};
-    return pulse::l10n::Get(StringId::ArcSearchHint);
+    return keel::l10n::Get(StringId::ArcSearchHint);
 }
 
 std::vector<std::wstring> ArchivePreview::StatusParts() const {
@@ -958,13 +958,13 @@ std::vector<std::wstring> ArchivePreview::StatusParts() const {
     const std::wstring at_least = incomplete_ || counting_ ? L"\x2265 " : L"";
     const std::wstring files = !filter_.empty()
         ? Fmt2(StringId::ArcMatches, static_cast<int>(filter_hits_), static_cast<int>(file_count_))
-        : std::to_wstring(file_count_) + L" " + pulse::l10n::Get(StringId::ArcFiles);
-    const std::wstring dirs = std::to_wstring(dir_count_) + L" " + pulse::l10n::Get(StringId::ArcFolders);
+        : std::to_wstring(file_count_) + L" " + keel::l10n::Get(StringId::ArcFiles);
+    const std::wstring dirs = std::to_wstring(dir_count_) + L" " + keel::l10n::Get(StringId::ArcFolders);
     if (folder_) {
         parts.push_back(files);
         parts.push_back(dirs);
-        std::wstring total = at_least + pulse::format::ByteSize(unpacked_);
-        if (counting_) total += pulse::l10n::Get(pulse::l10n::StringId::Counting_2).c_str();
+        std::wstring total = at_least + keel::format::ByteSize(unpacked_);
+        if (counting_) total += keel::l10n::Get(keel::l10n::StringId::Counting_2).c_str();
         parts.push_back(std::move(total));
         // "YYYY-MM-DD HH:MM" sorts as text.
         const std::wstring* newest = nullptr;
@@ -972,22 +972,22 @@ std::vector<std::wstring> ArchivePreview::StatusParts() const {
             if (!n.date.empty() && (!newest || n.date > *newest)) newest = &n.date;
         if (newest) {
             wchar_t buffer[96];
-            swprintf_s(buffer, pulse::l10n::Get(pulse::l10n::StringId::PreviewLatestModified).c_str(), newest->c_str());
+            swprintf_s(buffer, keel::l10n::Get(keel::l10n::StringId::PreviewLatestModified).c_str(), newest->c_str());
             parts.push_back(buffer);
         }
         return parts;
     }
     const bool image = format_ == L"ISO" || format_ == L"ISO/UDF" || format_ == L"UDF";
-    parts.push_back(format_ + L" " + (image ? std::wstring(pulse::l10n::Get(pulse::l10n::StringId::Image).c_str())
-                                            : std::wstring(pulse::l10n::Get(StringId::ArcArchive))));
+    parts.push_back(format_ + L" " + (image ? std::wstring(keel::l10n::Get(keel::l10n::StringId::Image).c_str())
+                                            : std::wstring(keel::l10n::Get(StringId::ArcArchive))));
     parts.push_back(files);
     if (unpacked_ > 0)
-        parts.push_back((image ? std::wstring(pulse::l10n::Get(pulse::l10n::StringId::LoadedContent).c_str())
-                               : std::wstring(pulse::l10n::Get(StringId::ArcUnpacked))) +
-                        L" " + at_least + pulse::format::ByteSize(unpacked_));
-    if (any_encrypted_) parts.push_back(pulse::l10n::Get(StringId::ArcEncrypted));
-    if (file_size_) parts.push_back(pulse::format::ByteSize(file_size_, true));
+        parts.push_back((image ? std::wstring(keel::l10n::Get(keel::l10n::StringId::LoadedContent).c_str())
+                               : std::wstring(keel::l10n::Get(StringId::ArcUnpacked))) +
+                        L" " + at_least + keel::format::ByteSize(unpacked_));
+    if (any_encrypted_) parts.push_back(keel::l10n::Get(StringId::ArcEncrypted));
+    if (file_size_) parts.push_back(keel::format::ByteSize(file_size_, true));
     return parts;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

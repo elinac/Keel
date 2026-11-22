@@ -1,5 +1,5 @@
 // Renders the progress card in each state to
-// PNG and checks dismissal, cancellation, and delayed success close. Usage: pulse_ops_dialog_shots [out-dir] [locale]
+// PNG and checks dismissal, cancellation, and delayed success close. Usage: keel_ops_dialog_shots [out-dir] [locale]
 // Add --copy-pipeline-only as the third argument for eight focused pipeline images.
 #include "../common/windows_compat.h"
 #include "../common/localization.h"
@@ -13,7 +13,7 @@
 #include <optional>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct FileOperationWindowTestAccess {
     static void More(FileOperationWindow& window, int command) { window.RunMoreAction(command); }
     static bool MoreShot(FileOperationWindow& window, const std::filesystem::path& path) {
@@ -94,7 +94,7 @@ void Check(bool pass, const char* label) {
 }
 
 void CALLBACK ChooseMoreDestination(HWND, UINT, UINT_PTR timer, DWORD) {
-    HWND menu = FindWindowW(L"PulseFluentMenu", nullptr);
+    HWND menu = FindWindowW(L"KeelFluentMenu", nullptr);
     if (!menu || !IsWindowVisible(menu)) return;
     KillTimer(nullptr, timer);
     PostMessageW(menu, WM_KEYDOWN, L'D', 0);
@@ -112,8 +112,8 @@ void PumpFor(ULONGLONG duration_ms) {
     }
 }
 
-pulse::ops::OpStatus Running(pulse::ops::OpType type, float percent) {
-    using namespace pulse;
+keel::ops::OpStatus Running(keel::ops::OpType type, float percent) {
+    using namespace keel;
     ops::OpStatus st;
     st.task_id = 11;
     st.current_item_token = 17;
@@ -138,7 +138,7 @@ pulse::ops::OpStatus Running(pulse::ops::OpType type, float percent) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse;
+    using namespace keel;
     using Access = ui::FileOperationWindowTestAccess;
     compat::EnableDpiAwareness();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
@@ -719,7 +719,7 @@ int wmain(int argc, wchar_t** argv) {
         WNDCLASSW cls{};
         cls.lpfnWndProc = DefWindowProcW;
         cls.hInstance = GetModuleHandleW(nullptr);
-        cls.lpszClassName = L"PulseOpsShotsSource";
+        cls.lpszClassName = L"KeelOpsShotsSource";
         RegisterClassW(&cls);
         HWND source_hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, cls.lpszClassName, L"", WS_POPUP,
                                            -4000, -4000, 900, 600, nullptr, nullptr, cls.hInstance, nullptr);

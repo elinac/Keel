@@ -1,6 +1,6 @@
 #pragma once
 #include "explorer_source_scope.h"
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace app { struct Tab; }
 void ExplorerTakeoverProbeDelivery(AppState& state, const std::shared_ptr<app::ExplorerHandoff>& handoff, const char* stage);

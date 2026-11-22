@@ -4,7 +4,7 @@
 #include <array>
 #include <cstring>
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 constexpr uint64_t kMaxBlocksPerComponent = 32ull * 1024ull * 1024ull;  // ~2 GP pictures
@@ -417,4 +417,4 @@ bool DecodeProgressiveJpegDcFile(const std::wstring& path, uint32_t min_edge, Jp
     return made;
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

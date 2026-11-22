@@ -5,7 +5,7 @@
 #include <vector>
 
 int main() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     int failures = 0;
     auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << '\n';

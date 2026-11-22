@@ -20,7 +20,7 @@
 
 ## 跨 common dialog 错误来源
 
-用户明确授权后，已应用 `bench_data/legacy-common-dialog-error.proposed.patch`。14 个颜色、字体、打印、页面设置、查找/替换 A/W 入口仅清理 Pulse 错误来源，继续调用原生函数，保留 BOOL/HRESULT/HWND、LastError 以及异常传播。
+用户明确授权后，已应用 `bench_data/legacy-common-dialog-error.proposed.patch`。14 个颜色、字体、打印、页面设置、查找/替换 A/W 入口仅清理 Keel 错误来源，继续调用原生函数，保留 BOOL/HRESULT/HWND、LastError 以及异常传播。
 
 `--other-common-dialog-errors` 58 项通过，涵盖取消、原生错误、嵌套调用、C++/SEH 展开和线程隔离；`--legacy-only` 19 项回归通过。普通运行时及界面运行时构建无新增警告。两个一次性自有进程分别加载实际 DLL，均得到 query=S_OK、installed_entries=0xF、ready=0，确认完整 Detours 事务安装成功且未启用宿主接管配置。未注入其他进程、未修改系统注册。
 
@@ -28,7 +28,7 @@
 
 ## 验证边界
 
-- 测试构建目录为 build-f04，真实界面需要 PULSE_WITH_LUMATEXT=ON。关闭该组件的构建在 Show 前返回 ERROR_NOT_SUPPORTED，不算功能通过。
+- 测试构建目录为 build-f04，真实界面需要 KEEL_WITH_LUMATEXT=ON。关闭该组件的构建在 Show 前返回 ERROR_NOT_SUPPORTED，不算功能通过。
 - 自动键盘测试因前台 guard 拒绝未通过；鼠标手工模式独立验证结果，没有删除或弱化原键盘测试。
 - 默认独立桌面的 UI 初始化及 ready-close 对照均返回 0x8007065B；导航真实 UI 在交互桌面通过。
 - 原生文件夹初始名称对照的结果路径正确，但 ClearClientData 返回 E_FAIL；整项不列为通过，保留原始日志。
@@ -39,10 +39,10 @@
 
 使用 scripts/vcvars.bat 配置环境，只构建相关目标。入口包括：
 
-- pulse_file_dialog_inprocess_wrapper_test --repeat-show-contract / --folders / --navigate-contract
-- pulse_file_dialog_contract_test --folders
-- pulse_picker_inprocess_v2_test <绝对UI DLL路径> navigate-external或navigate-callback --interactive
-- pulse_picker_inprocess_v2_input_test <绝对UI DLL路径> --folders --manual-multi
-- pulse_file_dialog_runtime_entry_test --legacy-only / --legacy-ui-all / --other-common-dialog-errors
+- keel_file_dialog_inprocess_wrapper_test --repeat-show-contract / --folders / --navigate-contract
+- keel_file_dialog_contract_test --folders
+- keel_picker_inprocess_v2_test <绝对UI DLL路径> navigate-external或navigate-callback --interactive
+- keel_picker_inprocess_v2_input_test <绝对UI DLL路径> --folders --manual-multi
+- keel_file_dialog_runtime_entry_test --legacy-only / --legacy-ui-all / --other-common-dialog-errors
 
 真实交互测试只使用 bench_data 内本进程创建的夹具。需要人工或授权的电脑控制操作；不要仅启动进程就记录成功。

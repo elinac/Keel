@@ -1,12 +1,12 @@
 #include "archive_settings.h"
-#include <pulse/client.hpp>
+#include <keel/client.hpp>
 #include <array>
 #include <stdexcept>
 #include <string_view>
 
-using pulse::sdk::View;
+using keel::sdk::View;
 namespace {
-std::string Copy(PulseStringView value) { return value.length ? std::string(value.data, value.length) : std::string{}; }
+std::string Copy(KeelStringView value) { return value.length ? std::string(value.data, value.length) : std::string{}; }
 bool LocalAbsoluteDestination(std::string_view path) {
     if (path.empty()) return true;
     if (path.find_first_of("\r\n") != std::string_view::npos || path.find('\0') != std::string_view::npos) return false;
@@ -17,22 +17,22 @@ bool LocalAbsoluteDestination(std::string_view path) {
 
 }
 struct ArchiveSettings::State {
-    PulseSettingsPagesV1 pages{};
-    PulseUiModelV1 model{};
-    PulseResourcesV1 resources{};
-    PulseStagingV1 staging{};
+    KeelSettingsPagesV1 pages{};
+    KeelUiModelV1 model{};
+    KeelResourcesV1 resources{};
+    KeelStagingV1 staging{};
     uint64_t page = 0, version = 0;
-    PulseResourcesRequestId request = 0;
+    KeelResourcesRequestId request = 0;
     std::string destination, format = "0", level = "1", pending;
     bool loading = false, saving = false, loaded = false, conflict_reload = false;
-    std::array<pulse::sdk::Subscription, 3> subscriptions;
+    std::array<keel::sdk::Subscription, 3> subscriptions;
     ~State() {
         if (request) resources.cancel_request(resources.context, request);
         for (auto& subscription : subscriptions) subscription.Reset();
         if (page) pages.remove(pages.context, page);
     }
     void Set(const char* key, const std::string& value) {
-        const PulseUiState update{View(key), View(value)};
+        const KeelUiState update{View(key), View(value)};
         model.set_states(model.context, page, &update, 1);
     }
     void Status(const std::string& text) {
@@ -41,14 +41,14 @@ struct ArchiveSettings::State {
     }
     std::string Read(const char* key) {
         uint32_t needed = 0;
-        if (model.get_state(model.context, page, View(key), nullptr, 0, &needed) != PULSE_OK || needed > 1024)
+        if (model.get_state(model.context, page, View(key), nullptr, 0, &needed) != KEEL_OK || needed > 1024)
             throw std::runtime_error("Cannot read settings input");
         std::string value(needed + 1, '\0');
-        if (model.get_state(model.context, page, View(key), value.data(), static_cast<uint32_t>(value.size()), &needed) != PULSE_OK)
+        if (model.get_state(model.context, page, View(key), value.data(), static_cast<uint32_t>(value.size()), &needed) != KEEL_OK)
             throw std::runtime_error("Cannot read settings input");
         value.resize(needed); return value;
     }
-    void Decode(const PulseSettings& values) {
+    void Decode(const KeelSettings& values) {
         destination.clear(); format = "0"; level = "1";
         for (uint32_t i = 0; i < values.count; ++i) if (Copy(values.values[i].key) == "archive.preferences") {
             const auto value = Copy(values.values[i].value);
@@ -63,7 +63,7 @@ struct ArchiveSettings::State {
         if (request) return;
         loading = true; conflict_reload = preserve;
         Status(preserve ? "Settings changed elsewhere. Reloading the current revision; your draft is retained." : "Loading settings...");
-        if (resources.settings_get(resources.context, Completed, this, &request) != PULSE_OK) {
+        if (resources.settings_get(resources.context, Completed, this, &request) != KEEL_OK) {
             request = 0; loading = false; Status("Settings load was rejected. Use Reload to retry.");
         }
     }
@@ -81,17 +81,17 @@ struct ArchiveSettings::State {
         if (pending.size() > 1024) { Status("Destination is too long to store in these preferences."); return; }
         saving = true; Status("Saving settings...");
         if (resources.settings_set(resources.context, View("archive.preferences"), View(pending), 0, version,
-            Completed, this, &request) != PULSE_OK) {
+            Completed, this, &request) != KEEL_OK) {
             request = 0; saving = false; Status("Save was rejected. Your draft is retained; retry Save.");
         }
     }
-    static void PULSE_CALL Completed(void* value, const PulseResourcesReply* reply) noexcept {
+    static void KEEL_CALL Completed(void* value, const KeelResourcesReply* reply) noexcept {
         auto& self = *static_cast<State*>(value);
         try {
             self.request = 0;
             const bool save = self.saving;
             self.loading = self.saving = false;
-            if (reply->status != PULSE_OK) {
+            if (reply->status != KEEL_OK) {
                 if (save && Copy(reply->error) == "version_conflict") { self.Load(true); return; }
                 self.Status("Settings request failed: " + Copy(reply->error) + ". Draft retained; Reload or Save to retry."); return;
             }
@@ -108,11 +108,11 @@ struct ArchiveSettings::State {
         }
     }
     struct Choice { std::string path; bool accepted = false; };
-    static void PULSE_CALL Chosen(void* value, PulseStatus status, PulseStringView path) noexcept {
+    static void KEEL_CALL Chosen(void* value, KeelStatus status, KeelStringView path) noexcept {
         auto& choice = *static_cast<Choice*>(value);
-        try { if (status == PULSE_OK) { choice.path = Copy(path); choice.accepted = !choice.path.empty(); } } catch (...) {}
+        try { if (status == KEEL_OK) { choice.path = Copy(path); choice.accepted = !choice.path.empty(); } } catch (...) {}
     }
-    static void PULSE_CALL Command(void* value, uint64_t, PulseStringView command) noexcept {
+    static void KEEL_CALL Command(void* value, uint64_t, KeelStringView command) noexcept {
         auto& self = *static_cast<State*>(value);
         try {
             const auto id = Copy(command);
@@ -120,66 +120,66 @@ struct ArchiveSettings::State {
             else if (id == "reload") self.Load();
             else if (id == "browse" && self.loaded && !self.request) {
                 Choice choice; const auto initial = self.Read("destination");
-                if (self.staging.choose_destination(self.staging.context, View(initial), Chosen, &choice) == PULSE_OK && choice.accepted) {
+                if (self.staging.choose_destination(self.staging.context, View(initial), Chosen, &choice) == KEEL_OK && choice.accepted) {
                     self.Set("destination", choice.path); self.Status("Destination selected. Press Save to persist it.");
                 }
             }
         } catch (...) { try { self.Status("Settings action failed. Your saved preferences are unchanged."); } catch (...) {} }
     }
-    PulseStatus Create() {
-        using pulse::sdk::ModelNode;
-        using pulse::sdk::ModelTree;
-        using N = PulseUiModelNode;
-        auto path = ModelNode(PULSE_UI_MODEL_TEXT_INPUT, "destination-input")
+    KeelStatus Create() {
+        using keel::sdk::ModelNode;
+        using keel::sdk::ModelTree;
+        using N = KeelUiModelNode;
+        auto path = ModelNode(KEEL_UI_MODEL_TEXT_INPUT, "destination-input")
             .String(&N::text, "Default extraction location")
             .String(&N::state, "destination").String(&N::placeholder, "Empty uses the archive directory")
             .String(&N::enabled_binding, "state.ready");
-        auto browse = ModelNode(PULSE_UI_MODEL_BUTTON, "browse").String(&N::text, "Browse...")
+        auto browse = ModelNode(KEEL_UI_MODEL_BUTTON, "browse").String(&N::text, "Browse...")
             .String(&N::command, "browse").String(&N::enabled_binding, "state.ready");
-        auto format_node = ModelNode(PULSE_UI_MODEL_SELECT, "format-input").String(&N::state, "format")
+        auto format_node = ModelNode(KEEL_UI_MODEL_SELECT, "format-input").String(&N::state, "format")
             .String(&N::text, "Compression format")
             .Options({"7z", "zip"}).String(&N::enabled_binding, "state.ready");
-        auto level_node = ModelNode(PULSE_UI_MODEL_SELECT, "level-input").String(&N::state, "level")
+        auto level_node = ModelNode(KEEL_UI_MODEL_SELECT, "level-input").String(&N::state, "level")
             .String(&N::text, "Compression level")
             .Options({"Store", "Fast", "Normal", "Maximum"}).String(&N::enabled_binding, "state.ready");
-        auto save = ModelNode(PULSE_UI_MODEL_BUTTON, "save").String(&N::text, "Save")
+        auto save = ModelNode(KEEL_UI_MODEL_BUTTON, "save").String(&N::text, "Save")
             .String(&N::command, "save").String(&N::enabled_binding, "state.ready");
-        auto reload = ModelNode(PULSE_UI_MODEL_BUTTON, "reload").String(&N::text, "Reload")
+        auto reload = ModelNode(KEEL_UI_MODEL_BUTTON, "reload").String(&N::text, "Reload")
             .String(&N::command, "reload").String(&N::enabled_binding, "state.idle");
-        auto actions = ModelNode(PULSE_UI_MODEL_STACK, "settings-actions").String(&N::orientation, "horizontal")
+        auto actions = ModelNode(KEEL_UI_MODEL_STACK, "settings-actions").String(&N::orientation, "horizontal")
             .Int(&N::gap, 8).Children({save, reload});
-        auto content = ModelNode(PULSE_UI_MODEL_STACK, "archive-settings-content").Int(&N::gap, 10).Children({
-            ModelNode(PULSE_UI_MODEL_TEXT, "destination-label").String(&N::text, "Default extraction location"), path, browse,
-            ModelNode(PULSE_UI_MODEL_TEXT, "format-label").String(&N::text, "Compression format"), format_node,
-            ModelNode(PULSE_UI_MODEL_TEXT, "level-label").String(&N::text, "Compression level"), level_node,
-            ModelNode(PULSE_UI_MODEL_TEXT, "compression-note").String(&N::text,
+        auto content = ModelNode(KEEL_UI_MODEL_STACK, "archive-settings-content").Int(&N::gap, 10).Children({
+            ModelNode(KEEL_UI_MODEL_TEXT, "destination-label").String(&N::text, "Default extraction location"), path, browse,
+            ModelNode(KEEL_UI_MODEL_TEXT, "format-label").String(&N::text, "Compression format"), format_node,
+            ModelNode(KEEL_UI_MODEL_TEXT, "level-label").String(&N::text, "Compression level"), level_node,
+            ModelNode(KEEL_UI_MODEL_TEXT, "compression-note").String(&N::text,
                 "New archives use this format and level. Destination is chosen for each compression task; publication uses host confirmation and undo."), actions,
-            ModelNode(PULSE_UI_MODEL_TEXT, "settings-status").String(&N::binding, "state.status")});
-        auto tree = ModelTree(ModelNode(PULSE_UI_MODEL_SCROLL_VIEW, "archive-settings-root").Children({content}))
+            ModelNode(KEEL_UI_MODEL_TEXT, "settings-status").String(&N::binding, "state.status")});
+        auto tree = ModelTree(ModelNode(KEEL_UI_MODEL_SCROLL_VIEW, "archive-settings-root").Children({content}))
             .State("destination", "").State("format", "0").State("level", "1")
             .State("status", "Loading settings...").State("ready", "false").State("idle", "false")
             .Command("browse").Command("save").Command("reload");
         auto result = pages.create(pages.context, View("Archive preferences"), &tree.Build(), &page);
-        if (result != PULSE_OK) return result;
-        result = pages.query(pages.context, page, View(PULSE_UI_MODEL_INTERFACE), PULSE_UI_MODEL_VERSION, &model, sizeof(model));
-        if (result != PULSE_OK) return result;
+        if (result != KEEL_OK) return result;
+        result = pages.query(pages.context, page, View(KEEL_UI_MODEL_INTERFACE), KEEL_UI_MODEL_VERSION, &model, sizeof(model));
+        if (result != KEEL_OK) return result;
         const char* commands[]{"browse", "save", "reload"};
         for (size_t i = 0; i < subscriptions.size(); ++i) {
             result = subscriptions[i].Command(model, page, commands[i],
-                [this](uint64_t panel, PulseStringView command) { Command(this, panel, command); });
-            if (result != PULSE_OK) return result;
+                [this](uint64_t panel, KeelStringView command) { Command(this, panel, command); });
+            if (result != KEEL_OK) return result;
         }
-        Load(); return PULSE_OK;
+        Load(); return KEEL_OK;
     }
 };
 ArchiveSettings::ArchiveSettings() : state_(std::make_unique<State>()) {}
 ArchiveSettings::~ArchiveSettings() = default;
-PulseStatus ArchiveSettings::Initialize(const pulse::sdk::Host& host, PulseStagingV1 staging) {
+KeelStatus ArchiveSettings::Initialize(const keel::sdk::Host& host, KeelStagingV1 staging) {
     state_->staging = staging;
-    auto result = host.Query(PULSE_SETTINGS_PAGES_INTERFACE_NAME, PULSE_SETTINGS_PAGES_VERSION_1, state_->pages);
-    if (result != PULSE_OK) return result;
-    result = host.Query(PULSE_RESOURCES_INTERFACE_NAME, PULSE_RESOURCES_VERSION_1, state_->resources);
-    return result == PULSE_OK ? state_->Create() : result;
+    auto result = host.Query(KEEL_SETTINGS_PAGES_INTERFACE_NAME, KEEL_SETTINGS_PAGES_VERSION_1, state_->pages);
+    if (result != KEEL_OK) return result;
+    result = host.Query(KEEL_RESOURCES_INTERFACE_NAME, KEEL_RESOURCES_VERSION_1, state_->resources);
+    return result == KEEL_OK ? state_->Create() : result;
 }
 const std::string& ArchiveSettings::Destination() const { return state_->destination; }
 bool ArchiveSettings::Ready() const { return state_->loaded && !state_->loading && !state_->saving; }

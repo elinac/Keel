@@ -71,6 +71,6 @@ CPU 按 6 个逻辑处理器归一化，平均合计约 0.5758%。
 
 若继续优化，优先检查合并过程中是否能避免全量展开或缩短大副本生命周期，并保留写盘一致性、查询和恢复语义。同时单独观察主程序与网络代理的缓存/订阅/任务保留，尤其是代理本轮仍在增长的部分。此次仅定位，没有自动开始新一轮修复。
 
-原始数据：`bench_data/memory3-followup-20260918/observation.json`、`diagnostics.json`、`analysis.json`。初始诊断另存 `%TEMP%/pulse-memory3-diagnostic-frames-20260918-43968-43020.json`。
+原始数据：`bench_data/memory3-followup-20260918/observation.json`、`diagnostics.json`、`analysis.json`。初始诊断另存 `%TEMP%/keel-memory3-diagnostic-frames-20260918-43968-43020.json`。
 
 采样命令：`cmd_e5fe8c6bdbbc7e32b09c833c7a234266ddf8e36cc40794ce`，退出 0；分析命令：`cmd_19247a300441962f011f584edbae867e27d627061938e5df`，退出 0。数字从远端原始 JSON 计算，避免终端长行换行/重复字符影响。历史报告：`docs/mcp-index-memory3-postinstall.md`。

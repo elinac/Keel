@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <thread>
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 namespace {
 Message Terminal(const Message& request, Status status, DWORD error = ERROR_SUCCESS) {
     Response response;
@@ -133,7 +133,7 @@ Message RunPickerClient(std::wstring executable, Message request, HWND owner, HA
     PipeHandle done(CreateEventW(nullptr, TRUE, FALSE, nullptr));
     if (!stop || !done) return Terminal(request, Status::Failed, GetLastError());
     Message response = Terminal(request, Status::Failed, ERROR_GEN_FAILURE);
-    pulse::PickerOwnerGuard modality(owner);
+    keel::PickerOwnerGuard modality(owner);
     if (modality.Error()) return Terminal(request, Status::Failed, modality.Error());
     if (!modality.Alive()) return Terminal(request, Status::Cancelled);
     std::thread worker;
@@ -189,4 +189,4 @@ Message RunPickerClient(std::wstring executable, Message request, HWND owner, HA
         return Terminal(request, Status::Cancelled);
     return response;
 }
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

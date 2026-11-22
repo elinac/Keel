@@ -6,7 +6,7 @@
 #include <mutex>
 
 namespace fs = std::filesystem;
-using namespace pulse::extensions::store;
+using namespace keel::extensions::store;
 using namespace package_fixture;
 namespace {
 int passed = 0, failed = 0;
@@ -110,16 +110,16 @@ int wmain() {
         Check(!ReviewStoreChange(multi_root, multi.Declaration().id, StoreChangeAction::Enable, review, error), "multi-file extra member rejected", error);
         // Construct signed historic revisions to test permission and publisher boundaries.
         const auto history = Root(L"history"); Install(history, native); Install(history, next);
-        auto registry = pulse::json::Value{}; pulse::json::Parse(Read(history / L"registry.json"), registry);
-        auto modified = pulse::json::Value{}; pulse::json::Parse(native.ManifestBytes(), modified);
+        auto registry = keel::json::Value{}; keel::json::Parse(Read(history / L"registry.json"), registry);
+        auto modified = keel::json::Value{}; keel::json::Parse(native.ManifestBytes(), modified);
         auto resources = modified.find("resources") ? *modified.find("resources") : Value::Array(); resources.push("context.read"); modified.set("resources", resources);
-        const auto old_bytes = pulse::json::Serialize(modified); const auto old_rev = PackageRevision(old_bytes);
+        const auto old_bytes = keel::json::Serialize(modified); const auto old_rev = PackageRevision(old_bytes);
         Write(history / L"versions" / (old_rev + ".json"), old_bytes); Write(history / L"versions" / (old_rev + ".sig.json"), key.Sign(old_bytes));
-        auto entries = Value::Array(); auto item = registry.find("packages")->items()[0]; item.set("previousRevision", old_rev); entries.push(item); registry.set("packages", entries); Write(history / L"registry.json", pulse::json::Serialize(registry));
+        auto entries = Value::Array(); auto item = registry.find("packages")->items()[0]; item.set("previousRevision", old_rev); entries.push(item); registry.set("packages", entries); Write(history / L"registry.json", keel::json::Serialize(registry));
         Check(ReviewStoreChange(history, native.Declaration().id, StoreChangeAction::Rollback, review, error) && review.added_resources == std::vector<std::string>{"context.read"}, "rollback discloses only newly added resources", error);
         consent = yes; consent.added_resources = false;
         Check(!CommitStoreChange(history, review, consent, cancel, result, error) && error == "resource_confirmation_required", "rollback requires added-resource authorization", error);
-        Key other; auto policy = Value{}; pulse::json::Parse(Policy(key.publisher), policy); auto pins = *policy.find("publishers"); auto pin = Value::Object(); pin.set("id", other.publisher.id); pin.set("publicKey", other.publisher.public_key); pins.push(pin); policy.set("publishers", pins); Write(history / L"signature-policy.json", pulse::json::Serialize(policy));
+        Key other; auto policy = Value{}; keel::json::Parse(Policy(key.publisher), policy); auto pins = *policy.find("publishers"); auto pin = Value::Object(); pin.set("id", other.publisher.id); pin.set("publicKey", other.publisher.public_key); pins.push(pin); policy.set("publishers", pins); Write(history / L"signature-policy.json", keel::json::Serialize(policy));
         Write(history / L"versions" / (old_rev + ".sig.json"), other.Sign(old_bytes));
         Check(!ReviewStoreChange(history, native.Declaration().id, StoreChangeAction::Rollback, review, error) && error == "installed_publisher_mismatch", "rollback refuses another trusted publisher takeover", error);
         const auto signature_path = identity_root / L"versions" / (native.Revision() + ".sig.json");
@@ -127,14 +127,14 @@ int wmain() {
         Check(ReadInstalledStore(identity_root, snapshot, error) && !snapshot.entries[0].error.empty() && !ReviewStoreChange(identity_root, native.Declaration().id, StoreChangeAction::Enable, review, error), "bad detached signature shown and cannot enable", error);
         Write(signature_path, native.SignatureBytes());
         // A valid signature and matching payload hash must still pass production PE validation.
-        auto pe_manifest = Value{}; pulse::json::Parse(native.ManifestBytes(), pe_manifest);
+        auto pe_manifest = Value{}; keel::json::Parse(native.ManifestBytes(), pe_manifest);
         auto pe_native = *pe_manifest.find("native"); pe_native.set("sha256", PackageRevision("not PE")); pe_manifest.set("native", pe_native);
-        const auto pe_bytes = pulse::json::Serialize(pe_manifest); const auto pe_revision = PackageRevision(pe_bytes);
+        const auto pe_bytes = keel::json::Serialize(pe_manifest); const auto pe_revision = PackageRevision(pe_bytes);
         Write(identity_root / L"versions" / (pe_revision + ".json"), pe_bytes); Write(identity_root / L"versions" / (pe_revision + ".sig.json"), key.Sign(pe_bytes));
         Write(identity_root / L"binaries" / (PackageRevision("not PE") + ".dll"), "not PE");
-        auto pe_registry = Value{}; pulse::json::Parse(Read(identity_root / L"registry.json"), pe_registry);
+        auto pe_registry = Value{}; keel::json::Parse(Read(identity_root / L"registry.json"), pe_registry);
         auto pe_entry = pe_registry.find("packages")->items()[0]; pe_entry.set("activeRevision", pe_revision); auto pe_entries = Value::Array(); pe_entries.push(pe_entry); pe_registry.set("packages", pe_entries);
-        const auto identity_registry = Read(identity_root / L"registry.json"); Write(identity_root / L"registry.json", pulse::json::Serialize(pe_registry));
+        const auto identity_registry = Read(identity_root / L"registry.json"); Write(identity_root / L"registry.json", keel::json::Serialize(pe_registry));
         Check(!ReviewStoreChange(identity_root, native.Declaration().id, StoreChangeAction::Enable, review, error) && error.find("PE32+") != std::string::npos, "signed matching-hash malformed PE cannot enable", error);
         Write(identity_root / L"registry.json", identity_registry);
         {

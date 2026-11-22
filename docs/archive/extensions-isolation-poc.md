@@ -2,7 +2,7 @@
 
 # ExtensionHost 隔离 PoC（P4，尚未开放脚本）
 
-本目录是独立原生攻击探针，不是第三方脚本宿主。源码存在不表示隔离通过；必须记录目标 Windows 版本上的真实运行结果。当前未接入 JavaScript 引擎、manifest 脚本字段、host ABI 或扩展执行入口，也未下载依赖。源码检索仅发现 PDFium 公开头中的 V8 参数说明，不能据此认定 Pulse 已拥有可用于扩展的 JS 运行时。现有 AI、预览、Shell 子进程及 Job 管理不能替代 AppContainer 安全边界。
+本目录是独立原生攻击探针，不是第三方脚本宿主。源码存在不表示隔离通过；必须记录目标 Windows 版本上的真实运行结果。当前未接入 JavaScript 引擎、manifest 脚本字段、host ABI 或扩展执行入口，也未下载依赖。源码检索仅发现 PDFium 公开头中的 V8 参数说明，不能据此认定 Keel 已拥有可用于扩展的 JS 运行时。现有 AI、预览、Shell 子进程及 Job 管理不能替代 AppContainer 安全边界。
 
 ## 最终本机证据（2026-11-04，SDK 冻结时）
 
@@ -49,7 +49,7 @@ AppContainer 不是“所有文件都不可读取/写入”：Windows 可读系�
 
 64/128 MiB 加载跟踪均只记录 probe、ntdll、kernel32、KernelBase，随后退出 `0xC0000142`，无异常事件或调试字符串；两档一致，暂无启动内存不足证据。新增 `--diagnose-loader-profile` 保持 64 MiB，仅对照固定的 Windows profile 环境项 APPDATA、HOMEDRIVE、HOMEPATH、ProgramData、SystemDrive、TEMP、TMP、USERPROFILE，以及由 Windows 目录生成的 windir 和仅含 System32 的 PATH；保留原 LOCALAPPDATA/SystemRoot。只输出变量是否存在，不记录值，不继承其他环境或凭据。该模式同样固定返回 2，不能算隔离 PASS，也不修改正常启动环境。如果成功，应继续逐项缩减以确定必要项；若仍失败，不能继续无证据扩大环境或权限，应转向更详细的系统 loader 诊断。
 
-第四轮移除 USERENV 静态依赖后仍返回 `0xC0000142`，因此不能把 USERENV 记为根因或已修复。新增独立诊断入口 `pulse_extension_isolation_probe.exe --diagnose-loader`（64 MiB）和 `--diagnose-loader-128`（仅启动预算对照）。两者只运行授权读 fixture，记录 Windows debug events 的模块路径、异常代码/参数、调试输出和退出码，最多 10 秒/4096 个事件；保留 AppContainer、零 capability、ACL、禁止继承句柄和子进程限制。两种诊断模式固定返回 2，不输出安全验收 PASS；debug port 和 128 MiB 预算均不属于正常验收配置。正常无参数模式仍执行全部边界断言并保留 64 MiB 上限及 128 MiB 分配失败测试。模块加载日志本身不证明某个 DLL 的初始化失败，需结合异常或 loader 输出定位；若信息不足，继续收集系统 loader 诊断，不放宽 ACL 或切换普通进程。
+第四轮移除 USERENV 静态依赖后仍返回 `0xC0000142`，因此不能把 USERENV 记为根因或已修复。新增独立诊断入口 `keel_extension_isolation_probe.exe --diagnose-loader`（64 MiB）和 `--diagnose-loader-128`（仅启动预算对照）。两者只运行授权读 fixture，记录 Windows debug events 的模块路径、异常代码/参数、调试输出和退出码，最多 10 秒/4096 个事件；保留 AppContainer、零 capability、ACL、禁止继承句柄和子进程限制。两种诊断模式固定返回 2，不输出安全验收 PASS；debug port 和 128 MiB 预算均不属于正常验收配置。正常无参数模式仍执行全部边界断言并保留 64 MiB 上限及 128 MiB 分配失败测试。模块加载日志本身不证明某个 DLL 的初始化失败，需结合异常或 loader 输出定位；若信息不足，继续收集系统 loader 诊断，不放宽 ACL 或切换普通进程。
 
 第三轮 `platform-isolation-03.log` 已越过进程创建阶段，但所有子进程均以 `0xC0000142`（`STATUS_DLL_INIT_FAILED`）退出，仍未通过任何隔离断言。该状态只说明 DLL 初始化失败，不能单凭退出码指定失败 DLL、缺少的环境变量或桌面权限。实际 PE 静态依赖包含仅父进程使用的 `USERENV.dll`；当前将 profile API 改为父进程按需从 System32 加载，子进程不再承担该依赖的初始化，并输出明确启动失败诊断。待重编后核对 import table 不含 USERENV，再在原正常用户环境复跑。此处未改变环境白名单、桌面、ACL、能力和 Job 限制；若仍失败，需要 loader/系统诊断证据定位具体 DLL，不能把初始化失败计作拒绝访问成功。
 

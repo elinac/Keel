@@ -27,7 +27,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::net {
+namespace keel::net {
 namespace {
 
 constexpr size_t kFtpBatchSize = 200;
@@ -127,8 +127,8 @@ std::string UrlPathEscape(std::string_view segment) {
     return out;
 }
 
-std::string BuildBaseUrl(const pulse::app::FtpConnection& conn) {
-    const bool implicit = conn.security == pulse::app::FtpSecurity::Implicit;
+std::string BuildBaseUrl(const keel::app::FtpConnection& conn) {
+    const bool implicit = conn.security == keel::app::FtpSecurity::Implicit;
     const char* scheme = implicit ? "ftps" : "ftp";
     std::string host = WideToUtf8(conn.host);
     std::string url = scheme;
@@ -160,10 +160,10 @@ void AppendRemotePath(std::string& url, std::string_view absolute) {
     }
 }
 
-std::string HostSlotKey(const pulse::app::FtpConnection& conn) {
+std::string HostSlotKey(const keel::app::FtpConnection& conn) {
     std::string key = WideToUtf8(conn.host);
     std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    const uint16_t default_port = conn.security == pulse::app::FtpSecurity::Implicit ? 990 : 21;
+    const uint16_t default_port = conn.security == keel::app::FtpSecurity::Implicit ? 990 : 21;
     key += ':';
     key += std::to_string(conn.port ? conn.port : default_port);
     return key;
@@ -341,7 +341,7 @@ FtpError MapCurlCode(CURLcode code) {
     }
 }
 
-void ApplyCommonOptions(CURL* easy, const pulse::app::FtpConnection& conn, const std::wstring& password,
+void ApplyCommonOptions(CURL* easy, const keel::app::FtpConnection& conn, const std::wstring& password,
                         const std::string& url, XferContext& xfer, ListBuffer& buffer) {
     const std::string user = WideToUtf8(conn.user);
     const std::string pass = WideToUtf8(password);
@@ -363,7 +363,7 @@ void ApplyCommonOptions(CURL* easy, const pulse::app::FtpConnection& conn, const
     // must still match. Every other connection keeps full verification.
     curl_easy_setopt(easy, CURLOPT_SSL_VERIFYPEER, pinned.empty() ? 1L : 0L);
     curl_easy_setopt(easy, CURLOPT_SSL_VERIFYHOST, pinned.empty() ? 2L : 0L);
-    if (conn.security == pulse::app::FtpSecurity::Explicit)
+    if (conn.security == keel::app::FtpSecurity::Explicit)
         curl_easy_setopt(easy, CURLOPT_USE_SSL, static_cast<long>(CURLUSESSL_ALL));
     if (!conn.passive) curl_easy_setopt(easy, CURLOPT_FTPPORT, "-");
     if (!pinned.empty()) curl_easy_setopt(easy, CURLOPT_PINNEDPUBLICKEY, pinned.c_str());
@@ -563,7 +563,7 @@ std::vector<fs::DirEntry> ParseListingText(const std::string& text, bool mlsd) {
 
 class CurlFtpSession final : public FtpSession {
 public:
-    CurlFtpSession(pulse::app::FtpConnection conn, std::wstring password)
+    CurlFtpSession(keel::app::FtpConnection conn, std::wstring password)
         : conn_(std::move(conn)), password_(std::move(password)) {}
 
     FtpError Enumerate(const std::wstring& folder, const FtpBatchSink& sink,
@@ -678,10 +678,10 @@ public:
     }
 
 private:
-    FtpError TransferFile(const std::wstring& remote_pulse_path, const std::wstring& local_path,
+    FtpError TransferFile(const std::wstring& remote_keel_path, const std::wstring& local_path,
                           const std::atomic_bool& cancel, bool upload, const FtpProgressSink* progress) {
         if (cancel.load()) return FtpError::Cancelled;
-        const auto parsed = fs::ParseFtpPath(remote_pulse_path);
+        const auto parsed = fs::ParseFtpPath(remote_keel_path);
         if (!parsed || parsed->IsRoot()) return FtpError::NotFound;
 
         std::string url = BuildBaseUrl(conn_);
@@ -769,13 +769,13 @@ private:
         return cancel.load() ? FtpError::Cancelled : FtpError::None;
     }
 
-    pulse::app::FtpConnection conn_;
+    keel::app::FtpConnection conn_;
     std::wstring password_;
 };
 
 } // namespace
 
-FtpProbeResult ProbeFtpConnection(const pulse::app::FtpConnection& conn, const std::wstring& password,
+FtpProbeResult ProbeFtpConnection(const keel::app::FtpConnection& conn, const std::wstring& password,
                                   const std::atomic_bool& cancel) {
     FtpProbeResult out;
     if (cancel.load()) {
@@ -808,7 +808,7 @@ FtpProbeResult ProbeFtpConnection(const pulse::app::FtpConnection& conn, const s
         QuoteList quote;
         if (inspect) {
             curl_easy_setopt(easy, CURLOPT_USERNAME, "anonymous");
-            curl_easy_setopt(easy, CURLOPT_PASSWORD, "pulse@localhost");
+            curl_easy_setopt(easy, CURLOPT_PASSWORD, "keel@localhost");
             curl_easy_setopt(easy, CURLOPT_SSL_VERIFYPEER, 0L);
             curl_easy_setopt(easy, CURLOPT_SSL_VERIFYHOST, 0L);
             curl_easy_setopt(easy, CURLOPT_PINNEDPUBLICKEY, nullptr);
@@ -858,10 +858,10 @@ FtpProbeResult ProbeFtpConnection(const pulse::app::FtpConnection& conn, const s
     return out;
 }
 
-std::unique_ptr<FtpSession> MakeCurlFtpSession(const pulse::app::FtpConnection& conn,
+std::unique_ptr<FtpSession> MakeCurlFtpSession(const keel::app::FtpConnection& conn,
                                                const std::wstring& password) {
     std::call_once(g_curl_init_once, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
     return std::make_unique<CurlFtpSession>(conn, password);
 }
 
-} // namespace pulse::net
+} // namespace keel::net

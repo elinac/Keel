@@ -9,7 +9,7 @@
 #include <memory>
 #include <mutex>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr size_t kListedItems = 5;
@@ -66,10 +66,10 @@ void Show(AppState* s, const std::shared_ptr<Question>& q) {
         std::lock_guard lock(g_open_mu);
         g_open = q;
     }
-    // A question needs a visible Pulse to sit on (it may be in the tray).
+    // A question needs a visible Keel to sit on (it may be in the tray).
     if (!IsWindowVisible(s->hwnd) || IsIconic(s->hwnd)) RevealWindow(*s);
     if (GetForegroundWindow() != s->hwnd) {
-        // Pulse is behind the AI app: the dialog may not take the foreground.
+        // Keel is behind the AI app: the dialog may not take the foreground.
         FLASHWINFO flash{sizeof(flash), s->hwnd, FLASHW_TRAY | FLASHW_TIMERNOFG, 0, 0};
         FlashWindowEx(&flash);
     }
@@ -135,7 +135,7 @@ ConnectAnswer AskToConnect(HWND host, const std::wstring& client, const std::ato
 CreateAnswer AskToCreate(HWND host, const ConfirmRequest& request, const std::atomic<bool>& cancelled,
                          const std::atomic<bool>& stopping, DWORD timeout_ms) {
     auto q = std::make_shared<Question>();
-    if (request.tool == "pulse.create_zip") {
+    if (request.tool == "keel.create_zip") {
         // The broker ran the tool's check first, so the plan is valid; its
         // name is what the archive will be called unless the folder changes.
         ZipPlan plan;
@@ -202,4 +202,4 @@ bool BringAiQuestionToFront() {
     return true;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

@@ -2,7 +2,7 @@
 #include "package_archive.h"
 #include "../../update_transport.h"
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 inline constexpr uint64_t kMaxPackageDownloadBytes = 256ull * 1024 * 1024 + 256ull * 1024;
 inline constexpr uint64_t kMaxPackageDownloadSignatureBytes = 16ull * 1024;
 struct PackageDownload {
@@ -24,4 +24,4 @@ struct PackageDownload {
 bool FetchCatalogPackage(const Catalog& catalog, std::string_view extension_id,
     std::string_view version, const std::atomic<bool>& cancelled, PackageDownload& out,
     std::string& error, const app::UpdateResponseReader& read = app::ReadUpdateResponse);
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

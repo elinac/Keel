@@ -3,7 +3,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 // A completion invalidates directories; only visible views need an immediate
 // enumeration. Background views retain their dirty mark until opened.
 class OperationRefreshPlan {

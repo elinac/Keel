@@ -1,6 +1,6 @@
 #include "explorer_source_scope.h"
 
-namespace pulse::app {
+namespace keel::app {
 std::wstring CanonicalExplorerScopePath(const std::wstring& path) {
     HANDLE file = CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);

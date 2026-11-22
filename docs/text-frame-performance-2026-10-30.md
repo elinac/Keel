@@ -1,6 +1,6 @@
 # 首屏后文字绘制与预热缓存优化（2026-10-30）
 
-基于 `C:/Users/SS/.codex/worktrees/pulse58-integrated-fixes/pulse` 的1.0.58整合版。落地两处消除重复工作的改动；没有重写图形后端、取消预热或减少导航缓存。
+基于 `C:/Users/SS/.codex/worktrees/keel58-integrated-fixes/keel` 的1.0.58整合版。落地两处消除重复工作的改动；没有重写图形后端、取消预热或减少导航缓存。
 
 ## 实现
 
@@ -11,7 +11,7 @@
 
 ## 同源局部对照
 
-`pulse_compositor_measure_cache_before` 编译保存的原ui_compositor.cpp，`pulse_compositor_measure_cache_test` 编译新版，其余源码、输入和构建模式相同。两个独立进程交替运行，64和1024段两种规模，每种3组，每组5轮。下表为各15个测量值的中位数；60轮宽度/校验和检查通过。
+`keel_compositor_measure_cache_before` 编译保存的原ui_compositor.cpp，`keel_compositor_measure_cache_test` 编译新版，其余源码、输入和构建模式相同。两个独立进程交替运行，64和1024段两种规模，每种3组，每组5轮。下表为各15个测量值的中位数；60轮宽度/校验和检查通过。
 
 | 场景 | 原版 ms | 改版 ms |
 |---|---:|---:|
@@ -39,7 +39,7 @@
 
 首屏结果不利，没有删除。数据在 `bench_data/startup_graphics_pairs_20261030/`。其中改版一次约914ms才进入wWinMain，另一次首帧EndDraw耗时约1172ms；旧版也出现1761ms首屏。日志能定位等待区间，不能据此断言具体驱动、杀毒或调度原因。
 
-为减少不同程序文件的干扰，增加**仅SELFTEST构建**的 `PULSE_TEST_TEXT_BASELINE=1`：恢复两项优化前行为。发布构建不读取此开关。用同一个exe、四组交替且轮换先后顺序，启动/目录往返后5秒退出：
+为减少不同程序文件的干扰，增加**仅SELFTEST构建**的 `KEEL_TEST_TEXT_BASELINE=1`：恢复两项优化前行为。发布构建不读取此开关。用同一个exe、四组交替且轮换先后顺序，启动/目录往返后5秒退出：
 
 | 组 | 原行为首屏 ms | 优化首屏 ms | 原行为返回 ms | 优化返回 ms |
 |---|---:|---:|---:|---:|
@@ -69,4 +69,4 @@
 
 ## 发布产物核对
 
-主程序Release构建及17项定向图形检查通过。安装包 `dist/PulseSetup-1.0.58.exe`：10,141,496字节（9.67MiB），完整XZ解压与33个发布文件逐项哈希核对通过。SHA256：`40cb5c7f78b24d431f1c5d70a11e6da8f64c543c62ba64c4c71d11352ff8b14e`。记录 `build/startup_graphics_package_verified.json`。仅生成安装包，没有执行安装。
+主程序Release构建及17项定向图形检查通过。安装包 `dist/KeelSetup-1.0.58.exe`：10,141,496字节（9.67MiB），完整XZ解压与33个发布文件逐项哈希核对通过。SHA256：`40cb5c7f78b24d431f1c5d70a11e6da8f64c543c62ba64c4c71d11352ff8b14e`。记录 `build/startup_graphics_package_verified.json`。仅生成安装包，没有执行安装。

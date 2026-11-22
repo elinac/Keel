@@ -11,11 +11,11 @@
 #include <list>
 #include <utility>
 
-namespace pulse::ops {
+namespace keel::ops {
 TransferSchedulerConfig ReadTransferSchedulerConfig() {
     TransferSchedulerConfig config;
     wchar_t value[16]{};
-    const DWORD length = GetEnvironmentVariableW(L"PULSE_UNIFIED_SCHEDULER", value, 16);
+    const DWORD length = GetEnvironmentVariableW(L"KEEL_UNIFIED_SCHEDULER", value, 16);
     if (length == 1 && value[0] == L'0') config.enabled = false;
     return config;
 }
@@ -46,7 +46,7 @@ TransferDeviceIdentity DirectUncTransferIdentity(const std::wstring& path) {
 }
 
 TransferDeviceIdentityCache::TransferDeviceIdentityCache()
-    : remote_budget_enabled_(TransferFeatureEnabled(L"PULSE_REMOTE_COPY_BUDGET")) {}
+    : remote_budget_enabled_(TransferFeatureEnabled(L"KEEL_REMOTE_COPY_BUDGET")) {}
 
 TransferDeviceIdentity TransferDeviceIdentityCache::Resolve(const std::wstring& path) {
     const bool direct_unc = (path.size() >= 8 && _wcsnicmp(path.c_str(), LR"(\\?\UNC\)", 8) == 0) ||
@@ -57,7 +57,7 @@ TransferDeviceIdentity TransferDeviceIdentityCache::Resolve(const std::wstring& 
     root.resize(wcslen(root.c_str()));
     if (const auto found = volumes_.find(root); found != volumes_.end()) return found->second;
     TransferDeviceIdentity identity;
-    if (!pulse::fs::IsRemoteLikeDrive(root) && GetDriveTypeW(root.c_str()) != DRIVE_REMOTE) {
+    if (!keel::fs::IsRemoteLikeDrive(root) && GetDriveTypeW(root.c_str()) != DRIVE_REMOTE) {
         wchar_t volume[128]{};
         if (GetVolumeNameForVolumeMountPointW(root.c_str(), volume, 128)) {
             std::wstring device(volume);
@@ -106,8 +106,8 @@ TransferDeviceIdentity TransferDeviceIdentityCache::Resolve(const std::wstring& 
 struct TransferDeviceBudget::State {
     struct Resource { unsigned active = 0; unsigned capacity = 1; };
     explicit State(TransferSchedulerConfig value)
-        : fair(TransferFeatureEnabled(L"PULSE_FAIR_TRANSFER_BUDGET")),
-          wake(TransferFeatureEnabled(L"PULSE_TRANSFER_BUDGET_WAKE")), config(value) {}
+        : fair(TransferFeatureEnabled(L"KEEL_FAIR_TRANSFER_BUDGET")),
+          wake(TransferFeatureEnabled(L"KEEL_TRANSFER_BUDGET_WAKE")), config(value) {}
     struct Pending {
         uint64_t id, turn;
         TaskToken task;
@@ -294,4 +294,4 @@ TransferDeviceBudget& SharedTransferDeviceBudget() {
     static TransferDeviceBudget budget(TransferSchedulerConfig{true, 8, 256ull << 20});
     return budget;
 }
-} // namespace pulse::ops
+} // namespace keel::ops

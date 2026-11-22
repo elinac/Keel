@@ -15,7 +15,7 @@
 #include <limits>
 #include <new>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr auto kFormats = static_cast<DWRITE_GLYPH_IMAGE_FORMATS>(
@@ -435,4 +435,4 @@ bool DrawVisibleTextLayout(ID2D1DeviceContext* dc, IDWriteTextLayout* layout,
     dc->DrawImage(commands.Get(), D2D1::Point2F(0.0f, 0.0f));
     return true;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

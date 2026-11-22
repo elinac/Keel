@@ -1,4 +1,4 @@
-// action_settings.h - Pulse's settings as actions (全面打通).
+// action_settings.h - Keel's settings as actions (全面打通).
 //
 // One row per setting the assistant and the command palette may change. A row
 // changes the setting the way the user's click does (the same ToggleUi index
@@ -15,11 +15,11 @@
 #include <string>
 #include <string_view>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 }
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 struct SetChoice {
     const char* key = nullptr;
@@ -51,4 +51,4 @@ void ApplySetting(AppState& s, const SetDef& d, int index);
 // The choice index of a prefs value (-1: none).
 int ChoiceIndex(const SetDef& d, int v);
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

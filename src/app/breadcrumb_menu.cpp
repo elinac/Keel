@@ -15,7 +15,7 @@
 #include "../ops/clipboard.h"
 #include "../common/localization.h"
 
-namespace pulse {
+namespace keel {
 
 namespace {
 
@@ -26,13 +26,13 @@ void RunPathCommand(AppState& s, const std::wstring& path, bool filesystem, int 
     const std::wstring shell_path = ClipboardPath(path);
     switch (command) {
     case app::CmdOpenInNewTab:
-        OpenFolderTab(s, path);
+        NewTab(s, path);
         break;
     case app::CmdOpen:
         NavigateTo(s, path);
         break;
     case app::CmdCopyPath:
-        // A phone folder: the path Explorer's address bar shows, not Pulse's.
+        // A phone folder: the path Explorer's address bar shows, not Keel's.
         ops::WriteClipboardText(fs::IsDevicePath(path) ? DeviceFriendlyPath(path) : shell_path);
         break;
     case app::CmdCopy:
@@ -243,4 +243,4 @@ void ShowCloudPlaceMenu(AppState& s, const std::wstring& path, POINT screen_pt) 
     if (!path.empty()) RunPathCommand(s, path, filesystem, command);
 }
 
-} // namespace pulse
+} // namespace keel

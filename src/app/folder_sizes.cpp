@@ -19,7 +19,7 @@
 #include <thread>
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 using folder_size::Key;
 using folder_size::Within;
@@ -29,7 +29,7 @@ constexpr uint64_t kWatchLeaseMs = 60000;
 constexpr size_t kScanConcurrency = 2;
 // Volume overview rows use the index/explicit calculation, not N full-tree scans.
 bool OverviewPath(const std::wstring& key) {
-    const auto p = pulse::path::StripExtendedPathPrefix(key);
+    const auto p = keel::path::StripExtendedPathPrefix(key);
     return p.size() >= 3 && p[1] == L':' &&
         (p.size() == 3 || p.find(L'\\', 3) == std::wstring::npos);
 }
@@ -48,7 +48,7 @@ bool ExpensiveAutomaticPath(const std::wstring& key) {
     return std::any_of(system_roots.begin(), system_roots.end(), [&](const auto& root) { return Within(key, root); });
 }
 bool VolumeRoot(const std::wstring& key) {
-    const auto p = pulse::path::StripExtendedPathPrefix(key);
+    const auto p = keel::path::StripExtendedPathPrefix(key);
     return p.size() == 3 && p[1] == L':';
 }
 constexpr size_t kWatchLimit = 16;
@@ -190,7 +190,7 @@ struct FolderSizes::Impl {
     uint8_t ProbeFolder(const std::wstring& key) {
         const auto type = DriveType(key);
         if (type != DRIVE_FIXED && type != DRIVE_RAMDISK) return 0;
-        constexpr DWORD kSkip = FILE_ATTRIBUTE_REPARSE_POINT | ::pulse::fs::kCloudPlaceholderAttrs;
+        constexpr DWORD kSkip = FILE_ATTRIBUTE_REPARSE_POINT | ::keel::fs::kCloudPlaceholderAttrs;
         const DWORD attrs = GetFileAttributesW(key.c_str());
         if (attrs == INVALID_FILE_ATTRIBUTES || !(attrs & FILE_ATTRIBUTE_DIRECTORY) || (attrs & kSkip)) return 0;
         WIN32_FIND_DATAW data{};
@@ -259,13 +259,13 @@ struct FolderSizes::Impl {
         wake.notify_all();
     }
     UINT DriveType(const std::wstring& path) {
-        const auto plain = pulse::path::StripExtendedPathPrefix(path);
+        const auto plain = keel::path::StripExtendedPathPrefix(path);
         if (plain.size() < 3 || plain[1] != L':') return DRIVE_REMOTE;
         const auto root = plain.substr(0, 3);
         const auto found = drive_types.find(root);
         if (found != drive_types.end()) return found->second;
         // Cloud mounts count as network drives: never walked for sizes.
-        return drive_types.emplace(root, ::pulse::fs::IsRemoteLikeDrive(root) ? static_cast<UINT>(DRIVE_REMOTE)
+        return drive_types.emplace(root, ::keel::fs::IsRemoteLikeDrive(root) ? static_cast<UINT>(DRIVE_REMOTE)
                                                                        : GetDriveTypeW(root.c_str())).first->second;
     }
     void Save(const std::wstring& file, bool final = false) {
@@ -1014,4 +1014,4 @@ void FolderSizes::Stop() {
     if (state.worker.joinable()) state.worker.join();
     if (state.index_worker.joinable()) { CancelSynchronousIo(state.index_worker.native_handle()); state.index_worker.join(); }
 }
-} // namespace pulse::app
+} // namespace keel::app

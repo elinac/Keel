@@ -4,7 +4,7 @@
 #include <utility>
 #include "session.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 // A failed save must remain dirty so a later close can retry it.
 template<typename Writer>
@@ -34,4 +34,4 @@ bool SaveChangedSessionSnapshot(SessionSnapshot snapshot, std::wstring& saved,
     return true;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

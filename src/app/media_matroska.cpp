@@ -3,7 +3,7 @@
 #include <cmath>
 #include <span>
 
-namespace pulse::app::media {
+namespace keel::app::media {
 namespace {
 struct Element {
     uint64_t id = 0;

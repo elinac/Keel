@@ -5,7 +5,7 @@
 #include "../app/app_runtime.h"
 #include <atomic>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 std::atomic<uint64_t> next_surface{1};
 }
@@ -49,7 +49,7 @@ std::optional<PreviewDrawResult> NativePreviewView::Draw(HWND owner, HWND notify
     const auto& result = *response.result;
     truncated = result.incomplete;
     integrity.state = result.incomplete ? preview::IntegrityState::Partial : preview::IntegrityState::Complete;
-    if (result.kind == PULSE_PREVIEW_UI_MODEL) {
+    if (result.kind == KEEL_PREVIEW_UI_MODEL) {
         const RECT rect{static_cast<LONG>(bounds.left), static_cast<LONG>(bounds.top),
             static_cast<LONG>(bounds.right), static_cast<LONG>(bounds.bottom)};
         if (!model_) model_ = std::make_shared<ExtensionPanel>();
@@ -63,7 +63,7 @@ std::optional<PreviewDrawResult> NativePreviewView::Draw(HWND owner, HWND notify
         return PreviewDrawResult::Custom;
     }
     if (model_) model_->Close();
-    if (result.kind == PULSE_PREVIEW_ARCHIVE) {
+    if (result.kind == KEEL_PREVIEW_ARCHIVE) {
         result_ = response.result; bitmap_.reset();
         text = result.archive_text;
         return PreviewDrawResult::Archive;

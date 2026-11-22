@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::index {
+namespace keel::index {
 // Retain totals for directories only. File metadata stays in the existing MFT
 // index; an edit touches just the old and new ancestor chains.
 // A build stores totals in two arrays sorted by id (12 bytes per directory

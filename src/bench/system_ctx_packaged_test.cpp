@@ -1,7 +1,7 @@
 #include "../app/system_ctx_packaged.h"
 #include "../ipc/ctx_menu_util.h"
 #include <cstdio>
-using namespace pulse;
+using namespace keel;
 int main() {
     int failures = 0;
     auto check = [&](bool ok, const char* label) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); failures += !ok; };
@@ -30,7 +30,7 @@ int main() {
     for (const auto& item : items) {
         check(item.source == app::sysctx::Source::Packaged && !app::sysctx::SystemItemToggleable(item),
               "packaged item cannot enter system toggle delete or move operations");
-        check(!ipc::HandlerCatalogKey(item.clsid).empty(), "packaged item retains existing Pulse handler visibility key");
+        check(!ipc::HandlerCatalogKey(item.clsid).empty(), "packaged item retains existing Keel handler visibility key");
     }
     items[0].source = app::sysctx::Source::Registry;
     check(app::sysctx::SystemItemToggleable(items[0]), "classic handler remains system-manageable");

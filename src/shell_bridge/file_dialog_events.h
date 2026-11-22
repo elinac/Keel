@@ -5,7 +5,7 @@
 #include <memory>
 #include <mutex>
 
-namespace pulse::shell_bridge::detail {
+namespace keel::shell_bridge::detail {
 // Weak owner control, shared by proxy and wrapper. The final wrapper Release
 // must clear dialog under mutex before destroying anything. Callback acquisition
 // uses the same mutex when AddRef'ing dialog; no strong owner cycle is created.

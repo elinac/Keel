@@ -6,12 +6,12 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 // Walks `path` recursively for at most budget_ms (and 200k entries), never
 // following junctions / symbolic links and never entering cloud placeholder
 // folders, then writes the ipc::PreviewContentKind::Archive payload:
-//   PULSEARC \t 1 \t DIR \t - \t state \t scan_state
+//   KEELARC \t 1 \t DIR \t - \t state \t scan_state
 // scan_state: complete, scan-error or scan-limit; complete keeps #S totals
 // authoritative even when the displayed rows were clipped.
 // state: 0 complete, 1 stopped at a limit (totals are lower bounds), 2 stopped
@@ -24,4 +24,4 @@ namespace pulse::preview {
 bool MakeFolderListing(const std::wstring& path, uint32_t budget_ms, bool final_pass,
                        std::wstring& text);
 
-} // namespace pulse::preview
+} // namespace keel::preview

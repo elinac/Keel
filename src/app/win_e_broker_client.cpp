@@ -12,7 +12,7 @@
 #include <objbase.h>
 #include <new>
 
-namespace pulse::app {
+namespace keel::app {
 namespace protocol = win_e_broker;
 namespace log = diagnostics::runtime;
 using Slot = protocol::SlotState;
@@ -68,7 +68,7 @@ WinEBrokerClient::WinEBrokerClient(HWND owner) : session_(std::make_shared<Sessi
     state->shared = static_cast<protocol::Shared*>(MapViewOfFile(state->mapping.Get(), FILE_MAP_ALL_ACCESS, 0, 0, sizeof(protocol::Shared)));
     if (!state->shared) { fail(GetLastError()); return; }
     protocol::Initialize(*state->shared, parent, session, creation);
-    const auto helper = std::filesystem::path(elevated::ProcessImage(GetCurrentProcess())).parent_path() / L"pulse_hotkey_broker.exe";
+    const auto helper = std::filesystem::path(elevated::ProcessImage(GetCurrentProcess())).parent_path() / L"keel_hotkey_broker.exe";
     const auto arguments = L"--parent " + std::to_wstring(parent) + L" --nonce " + protocol::NonceText(nonce);
     try {
         std::thread([state, helper, arguments, owner, session] {
@@ -103,7 +103,7 @@ WinEBrokerClient::WinEBrokerClient(HWND owner) : session_(std::make_shared<Sessi
         }).detach();
     } catch (...) { fail(ERROR_NOT_ENOUGH_MEMORY); }
 }
-#if defined(PULSE_WIN_E_BROKER_TEST)
+#if defined(KEEL_WIN_E_BROKER_TEST)
 WinEBrokerClient::WinEBrokerClient(HANDLE child, HANDLE mapping) : session_(std::make_shared<Session>()) {
     HANDLE duplicate = nullptr;
     if (!DuplicateHandle(GetCurrentProcess(), child, GetCurrentProcess(), &duplicate, 0, FALSE, DUPLICATE_SAME_ACCESS))
@@ -195,7 +195,7 @@ void WinEBrokerClient::Poll(SingleInstanceCoordinator& coordinator, HWND host, U
         std::memcpy(request.id.data(), &id, sizeof(id));
         std::memcpy(&request_high_, request.id.data(), sizeof(request_high_));
         std::memcpy(&request_low_, request.id.data() + sizeof(request_high_), sizeof(request_low_));
-        request.path = L"pulse:win-e";
+        request.path = L"keel:win-e";
         auto receipt = std::make_shared<std::atomic<Delivery>>(Delivery::Pending);
         request.delivery = receipt;
         const bool accepted = coordinator.TrySubmitKeyboardOpen(request, GetTickCount64(), host, wake);

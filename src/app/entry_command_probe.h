@@ -1,5 +1,5 @@
 #pragma once
-namespace pulse {
+namespace keel {
 struct AppState;
 // Initialization belongs after preferences load and before startup services.
 void InitializeEntryCommandProbe(AppState& state);

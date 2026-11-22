@@ -1,7 +1,7 @@
 #include "../shell_bridge/file_dialog_runtime.h"
 #include <cstdio>
-using namespace pulse::shell_bridge;
-namespace wire = pulse::ipc::picker;
+using namespace keel::shell_bridge;
+namespace wire = keel::ipc::picker;
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     wire::RequestId request_id{}; request_id[0] = 1;

@@ -22,11 +22,11 @@ void Check(bool ok, const char* what) {
 } // namespace
 
 int wmain() {
-    using pulse::app::FtpConnection;
-    using pulse::app::FtpSecurity;
-    using pulse::fs::FormatFtpPath;
-    using pulse::net::FtpError;
-    using pulse::net::MakeCurlFtpSession;
+    using keel::app::FtpConnection;
+    using keel::app::FtpSecurity;
+    using keel::fs::FormatFtpPath;
+    using keel::net::FtpError;
+    using keel::net::MakeCurlFtpSession;
 
     FtpConnection conn;
     conn.id = L"a1b2c3d4e5f6";
@@ -41,10 +41,10 @@ int wmain() {
 
     const std::wstring folder = FormatFtpPath({conn.id, {}});
     std::atomic_bool cancel{false};
-    std::vector<pulse::fs::DirEntry> rows;
+    std::vector<keel::fs::DirEntry> rows;
     const FtpError error = session->Enumerate(
         folder,
-        [&](std::vector<pulse::fs::DirEntry>&& batch) {
+        [&](std::vector<keel::fs::DirEntry>&& batch) {
             for (auto& row : batch) rows.push_back(std::move(row));
             return true;
         },
@@ -53,6 +53,6 @@ int wmain() {
     Check(error == FtpError::TimedOut || error == FtpError::Failed, "unreachable host returns TimedOut or Failed");
     Check(rows.empty(), "unreachable host yields no rows");
 
-    std::printf("pulse_ftp_curl_session_test: %d passed, %d failed\n", g_passes, g_failures);
+    std::printf("keel_ftp_curl_session_test: %d passed, %d failed\n", g_passes, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

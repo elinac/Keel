@@ -2,12 +2,12 @@
 
 本文件约束公开接口的维护方式。当前公开集合是 **19 个 command capability、10 个 resource operation、6 个独立 resource permission**；数量与名称以生成的[能力台账](extensions-capability-inventory.md)及机器发现结果为准。维护者维护宿主接口、权限和验证，作者与 AI 组合这些接口；不能由内部函数存在推导出新的公开能力。
 
-本文根据当前源码建立模块与验证入口映射，不是测试执行报告。“已实现”表示存在严格解析与真实宿主接线；不代表每个平台、每种交互都已验收。这些 JSON 契约不能直接当作原生 C++ 接口清单；原生作者以 sdk/native 的公开头为准。当前阶段与证据见[主路线图](../Pulse-增强包开放能力与AI协同实施方案-2026-11-02.md)。
+本文根据当前源码建立模块与验证入口映射，不是测试执行报告。“已实现”表示存在严格解析与真实宿主接线；不代表每个平台、每种交互都已验收。这些 JSON 契约不能直接当作原生 C++ 接口清单；原生作者以 sdk/native 的公开头为准。当前阶段与证据见[主路线图](../Keel-增强包开放能力与AI协同实施方案-2026-11-02.md)。
 
 ## 作者和 AI 应读取什么
 
-1. 先调用只读开发工具 `describe_extension_api`，或运行 `pulse.exe --extension-api`，读取当前宿主能力、参数、预算、资源契约、模板和 feature 标记。版本号相同也不能假定旧宿主含全部后来新增能力。
-2. 按当前 Schema 生成清单，再调用 `validate_extension_manifest` 或 `pulse.exe --extension-validate-json <绝对路径>`。TypeScript 正确不代替原生验证：UTF-8 字节预算、跨节点/命令引用、主体归属和运行时可用性由宿主检查。
+1. 先调用只读开发工具 `describe_extension_api`，或运行 `keel.exe --extension-api`，读取当前宿主能力、参数、预算、资源契约、模板和 feature 标记。版本号相同也不能假定旧宿主含全部后来新增能力。
+2. 按当前 Schema 生成清单，再调用 `validate_extension_manifest` 或 `keel.exe --extension-validate-json <绝对路径>`。TypeScript 正确不代替原生验证：UTF-8 字节预算、跨节点/命令引用、主体归属和运行时可用性由宿主检查。
 3. `get_extension_template` 只返回作者模板；它与另外两个开发工具均不执行增强包命令。MCP 发现资源操作不等于存在资源执行工具；不得伪造 CallerLease、packageId、owner 或路径参数。
 4. 只声明实际使用的 commands/resources。`resources` 是独立权限集合，不从文件命令、只读 UI 绑定或旧清单隐式获得。工作流只能引用本包已声明命令，不增加权限。
 5. 不支持的需求应报告缺少哪个公开接口。不能改用内部 action ID、任意 Shell、DLL、文件路径或脚本字段绕过边界。
@@ -35,15 +35,15 @@
 
 | capability / v1 参数 | 实现归属与真实宿主调用 | 权限、确认与效果 | 直接验证入口 |
 | --- | --- | --- | --- |
-| `navigation.back`；无 args | `capability_service.cpp` → `app_navigation.cpp::GoBack` | 本包声明；调用者窗口的历史后退，无独立确认；可记录正常导航历史 | `pulse_extension_manifest_test` 的合法/非法 args；`pulse_extension_developer_contract_test`；有后退历史的真实窗口定向检查，不能以解析通过代替导航结果 |
+| `navigation.back`；无 args | `capability_service.cpp` → `app_navigation.cpp::GoBack` | 本包声明；调用者窗口的历史后退，无独立确认；可记录正常导航历史 | `keel_extension_manifest_test` 的合法/非法 args；`keel_extension_developer_contract_test`；有后退历史的真实窗口定向检查，不能以解析通过代替导航结果 |
 | `navigation.forward`；无 args | 同上 → `GoForward` | 本包声明；前进历史，无独立确认 | 同上；另检查历史为空时行为与宿主一致 |
 | `navigation.up`；无 args | 同上 → `GoUp` | 本包声明；父目录导航，无任意调用者路径 | manifest 测试；`live_workflow_check.py --page workflow-navigation` |
 | `view.refresh`；无 args | 同上 → `RefreshActiveTab` | 本包声明；刷新当前 tab，不是任意路径枚举权限 | manifest 测试；`live_reference_check.py --page resource-client` 的真实 snapshot 刷新/引用失效；workflow-navigation |
 | `view.setMode`；`args:{mode}` | `view_mode_mapping.h` → `app_commands.cpp::SetViewMode` | 本包声明；8 个固定模式枚举，状态可按宿主偏好持久化；无独立确认 | manifest 枚举/错误参数测试；workflow-navigation 的实际 details 切换 |
 | `workspace.setLayout`；`args:{layout}` | `workspace_layout_mapping.h` → `app_navigation.cpp::ApplyLayoutPreset`，随后 `SyncExtensionDock` | 本包声明；single/side_by_side/stacked/three/four；可能持久化布局，禁用包不自动恢复 | manifest 映射/枚举测试、开发契约测试；真实布局切换需按改动范围验证 pane/tab 保留及窄布局 |
-| `files.copySelectionToOtherPane`；无 args | `transfer_ui.cpp` → `transfer_preparation` / `transfer_plan` → `ops_manager` / `controlled_transfer` | 本包声明；捕获当前选中普通文件与另一 pane，最多 64 项；每次真实原生确认；worker 重验身份，不接收调用者路径，不覆盖冲突目标 | `pulse_extension_transfer_preparation_test`、`pulse_controlled_transfer_test`；`live_transfer_check.py`；resource-client 的真实受控任务读/取消 |
+| `files.copySelectionToOtherPane`；无 args | `transfer_ui.cpp` → `transfer_preparation` / `transfer_plan` → `ops_manager` / `controlled_transfer` | 本包声明；捕获当前选中普通文件与另一 pane，最多 64 项；每次真实原生确认；worker 重验身份，不接收调用者路径，不覆盖冲突目标 | `keel_extension_transfer_preparation_test`、`keel_controlled_transfer_test`；`live_transfer_check.py`；resource-client 的真实受控任务读/取消 |
 | `files.moveSelectionToOtherPane`；无 args | 与 copy 共用链路，operation=Move | 同上；移动可能部分完成，不能把拒绝/取消描述为已提交动作回滚 | 同上，`live_transfer_check.py` 含真实 move；保留失败/源保留结果 |
-| `workflow.run`；`args:{workflow}` | `workflow_runtime.cpp`、`workflow_controller.cpp` → 同一 CapabilityService | 本包 workflow ID；最多 8 个 workflow，每个 1–16 个命令引用；步骤禁 run/cancel、未知引用和递归；传输步骤各自确认；已完成步骤不回滚 | `pulse_extension_manifest_test`、`pulse_extension_workflow_test`；`live_workflow_check.py` 的 navigation / transfer 两分支 |
+| `workflow.run`；`args:{workflow}` | `workflow_runtime.cpp`、`workflow_controller.cpp` → 同一 CapabilityService | 本包 workflow ID；最多 8 个 workflow，每个 1–16 个命令引用；步骤禁 run/cancel、未知引用和递归；传输步骤各自确认；已完成步骤不回滚 | `keel_extension_manifest_test`、`keel_extension_workflow_test`；`live_workflow_check.py` 的 navigation / transfer 两分支 |
 | `workflow.cancel`；无 args | `capability_service.cpp` → `workflow_runtime.cpp::CancelWorkflow` | 本包声明；仅本主体运行中的 workflow；停止后续步骤，并请求取消它持有的当前传输；不取消其他主体任务，不撤销已完成步骤 | workflow 控制器测试、原生参数负例；`live_workflow_check.py --page transfer-workflow` 的真实取消/部分完成 |
 | `tabs.new`；无 args | `focused_workspace_commands.cpp` → `OpenNewTab` | 当前owner窗口顶栏layout tab；按宿主新标签偏好打开，64标签上限 | focused_workspace模型；live_workspace_check真实新建及caller拒绝 |
 | `tabs.duplicate`；无 args | 同上 → 现有 `TabController` 类型化复制入口 | 复制当前聚焦目录到新单pane标签，不深拷贝多pane布局；64标签上限 | 真实双pane聚焦位置复制、目录与单pane结果 |
@@ -63,16 +63,16 @@
 
 | op / 参数 | 必须声明的 permission | 实现模块与语义 | 确认 / 直接验证入口 |
 | --- | --- | --- | --- |
-| `context.get`；无其他字段 | `context.read` | `resource_contract.cpp` → `resource_service.cpp` / `CapturePanelContext`；返回当前 pane 目录、选中数量/名称、viewMode、loading | 无额外确认；`pulse_extension_resource_contract_test`、resource-client 实际读取和 owner 拒绝 |
+| `context.get`；无其他字段 | `context.read` | `resource_contract.cpp` → `resource_service.cpp` / `CapturePanelContext`；返回当前 pane 目录、选中数量/名称、viewMode、loading | 无额外确认；`keel_extension_resource_contract_test`、resource-client 实际读取和 owner 拒绝 |
 | `files.list`；可选 cursor、limit | `files.readCurrentDirectory` | 同服务读取当前普通目录不可变 snapshot；limit 1–256，默认 64；返回 entries、nextCursor、total，不执行任意路径 FS 访问 | 无额外确认；契约测试、resource-client 分页/刷新过期/任意 path 拒绝 |
 | `files.stat`；entry | `files.readCurrentDirectory` | 同服务用不透明 entry 取同一 snapshot 元数据；引用绑定主体、owner、snapshot，5 分钟过期；不接受文件路径 | 无额外确认；契约测试、resource-client 同快照成功/刷新后 stale_reference |
 | `operations.get`；taskId 字符串 | `operations.own` | `resource_service.cpp` → `ops_manager.cpp::QueryControlled`；正数规范十进制 uint64；返回取消请求、终态、完成标记、字节计数与逐项结果；未知/不归属均 not_found | 无额外确认；契约测试、resource-client 真实运行/Cancelled/Copied、跨 owner/主体 incarnation 拒绝 |
 | `operations.cancel`；taskId 字符串 | `operations.own` | 同服务 → `CancelControlled`；只向本主体真实任务发取消请求，返回 accepted；之后用 get 读取最终结果 | 不再次显示传输确认；原任务创建已有原生确认；resource-client first-write checkpoint 的真实取消与 partial staging 清理，不用 mock executor |
 | `settings.get`；无其他字段 | `settings.own` | `resource_service.cpp` 将任务交 worker → `resource_settings.cpp::ReadOwnSettings`；按包隔离持久化，返回 version/values | 无额外确认；契约/设置测试、resource-client 实际持久化读取与撤销抑制回调 |
-| `settings.set`；key、value、expectedVersion | `settings.own` | 同服务 → `WriteOwnSetting`；value 字符串或 null 删除；CAS 版本；最多 64 key、key ASCII 1–64、值 UTF-8 ≤1024 bytes、整份 ≤16 KiB；版本 ≤2^53−1；拒损坏、路径重解析、过期授权 | 无额外确认；`pulse_extension_resource_settings_test` 的跨包/CAS/锁/损坏/取消/路径测试；resource-client Unicode、冲突、删除与源文件不变 |
+| `settings.set`；key、value、expectedVersion | `settings.own` | 同服务 → `WriteOwnSetting`；value 字符串或 null 删除；CAS 版本；最多 64 key、key ASCII 1–64、值 UTF-8 ≤1024 bytes、整份 ≤16 KiB；版本 ≤2^53−1；拒损坏、路径重解析、过期授权 | 无额外确认；`keel_extension_resource_settings_test` 的跨包/CAS/锁/损坏/取消/路径测试；resource-client Unicode、冲突、删除与源文件不变 |
 | `audit.list`；可选 limit | `audit.own` | `audit_log.cpp` → 同服务；本主体会话记录，limit 1–128，默认 64；全局有界 1024；只记录操作与结果，不记录请求 payload 或路径 | 无额外确认；契约测试、resource-client 范围和敏感载荷不泄露 |
 
-另有 `files.prepareRename` / `files.commitRename`，权限为 `files.renameCurrentDirectory`：插件提交自己的命名结果，宿主准备有界、到期且一次使用的计划，确认后提交真实操作任务。参数以 resource-request.schema.json 为准；实现与定向验证见 `rename_service.*`、`pulse_extension_rename_plan_test`、`pulse_extension_rename_ops_test` 及原生重命名示例。
+另有 `files.prepareRename` / `files.commitRename`，权限为 `files.renameCurrentDirectory`：插件提交自己的命名结果，宿主准备有界、到期且一次使用的计划，确认后提交真实操作任务。参数以 resource-request.schema.json 为准；实现与定向验证见 `rename_service.*`、`keel_extension_rename_plan_test`、`keel_extension_rename_ops_test` 及原生重命名示例。
 
 资源调用撤销闭包取消等待/订阅，不承诺撤销已提交持久化写入。任务取消不等于事务回滚；get 的 terminal/completed、逐项 state/error/cleanupError 才是操作结果。绑定失效后，异步结果不再回调旧 owner。不要把扩展设置映射为宿主全局偏好编辑器。
 
@@ -103,13 +103,13 @@ python tools/extensions/typecheck_sdk.py --tsc tools/extensions/typecheck/node_m
 
 TypeScript 命令使用工程锁定且已准备好的编译器；路径不存在应先遵循 SDK 依赖准备流程，不以跳过类型检查冒充通过。输出目录替换为本次独立路径。
 
-5. 仅构建/运行受影响原生目标：`pulse_extension_manifest_test`、`pulse_extension_resource_contract_test`、`pulse_extension_developer_contract_test`、`pulse_extension_developer_tools_test`、`pulse_extension_developer_cli_test` 中相关项；状态机、设置或受控传输变化再选各自目标。开发契约测试保留旧 API fixture，并检查 CLI/MCP 与共享发现契约的一致性。
+5. 仅构建/运行受影响原生目标：`keel_extension_manifest_test`、`keel_extension_resource_contract_test`、`keel_extension_developer_contract_test`、`keel_extension_developer_tools_test`、`keel_extension_developer_cli_test` 中相关项；状态机、设置或受控传输变化再选各自目标。开发契约测试保留旧 API fixture，并检查 CLI/MCP 与共享发现契约的一致性。
 6. 对行为变化执行表内真实宿主入口，使用隔离 profile 与新的输出目录。常用命令如下，**不表示本次文档任务执行过它们**：
 
 ```powershell
-python tools/extensions/live_reference_check.py --pulse build-extensions/pulse.exe --output bench_data/<新的资源验收目录> --page resource-client
-python tools/extensions/live_workflow_check.py --pulse build-extensions/pulse.exe --output bench_data/<新的工作流验收目录> --page transfer-workflow
-python tools/extensions/live_transfer_check.py --pulse build-extensions/pulse.exe --output bench_data/<新的传输验收目录>
+python tools/extensions/live_reference_check.py --keel build-extensions/keel.exe --output bench_data/<新的资源验收目录> --page resource-client
+python tools/extensions/live_workflow_check.py --keel build-extensions/keel.exe --output bench_data/<新的工作流验收目录> --page transfer-workflow
+python tools/extensions/live_transfer_check.py --keel build-extensions/keel.exe --output bench_data/<新的传输验收目录>
 ```
 
 resource-client runner 仅在它的隔离 fixture 清单中追加 copy 命令以创建真实待查询任务；生产资源模板不因此获得文件命令。验证源/目标哈希、取消残留、实际主体拒绝和终态，不只检查截图存在或编译成功。

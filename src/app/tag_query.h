@@ -1,10 +1,10 @@
-// tag_query.h — the combined tag view pulse:tags: (pulse_tag_redesign §5, §10).
+// tag_query.h — the combined tag view keel:tags: (keel_tag_redesign §5, §10).
 //
-//   pulse:tags:all=a,b;any=c,d;not=e;in=D:\项目
+//   keel:tags:all=a,b;any=c,d;not=e;in=D:\项目
 //
 // Tag ids, comma separated; values escape % ; , = as %XX. The result is every
 // "all" tag ∧ (any "any" tag) ∧ no "not" tag ∧ inside `in` (with subfolders).
-// pulse:tag:<id> stays valid and means all=<id>.
+// keel:tag:<id> stays valid and means all=<id>.
 #pragma once
 #include "places.h"
 
@@ -12,7 +12,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum class TagTermKind { All = 0, Any = 1, Not = 2 };
 
@@ -42,10 +42,10 @@ std::vector<TagQueryTerm> TagQueryTerms(const TagQuery& query);
 // A folder's last name ("D:" for a drive root).
 std::wstring TagQueryFolderLabel(const std::wstring& folder);
 
-// `rest` is the part after "pulse:tags:".
+// `rest` is the part after "keel:tags:".
 TagQuery ParseTagQuery(const std::wstring& rest);
 std::wstring MakeTagQueryPath(const TagQuery& query);
-// pulse:tag:<id> or pulse:tags:…; false for any other path.
+// keel:tag:<id> or keel:tags:…; false for any other path.
 bool TagQueryFromPath(const PlacesCatalog& places, const std::wstring& path, TagQuery* out);
 // Drops ids that are no longer in the catalog.
 void PruneTagQuery(const PlacesCatalog& places, TagQuery& query);
@@ -68,4 +68,4 @@ std::vector<std::pair<TagId, int>> TagQueryRefinements(const PlacesCatalog& plac
 std::vector<std::pair<std::wstring, int>> TagQueryLocations(const std::vector<std::wstring>& paths,
                                                             size_t limit);
 
-} // namespace pulse::app
+} // namespace keel::app

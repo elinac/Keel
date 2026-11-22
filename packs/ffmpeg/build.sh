@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Builds the Pulse FFmpeg preview pack: a decode-only, LGPL-2.1+ FFmpeg.
+# Builds the Keel FFmpeg preview pack: a decode-only, LGPL-2.1+ FFmpeg.
 #
 #   ffmpeg.exe / ffprobe.exe, statically linked, no DLLs next to them.
 #   Decoders, demuxers and parsers: all of FFmpeg's built-in ones, plus dav1d
-#   (BSD-2) for software AV1. Encoders and muxers: only what Pulse pipes back
+#   (BSD-2) for software AV1. Encoders and muxers: only what Keel pipes back
 #   (BMP frames, raw PCM / WAV for playback). No network, no devices, no GPL
 #   or nonfree components; --enable-gpl / --enable-nonfree are never passed.
 #
@@ -64,7 +64,7 @@ FILTERS=scale,setsar,setpts,subtitles,format,null,anull,transpose,hflip,vflip,se
     --enable-muxer=image2pipe,rawvideo,wav,pcm_s16le,pcm_f32le,null \
     --enable-filter="$FILTERS" \
     --enable-swscale --enable-swresample \
-    --extra-version=pulse-pack
+    --extra-version=keel-pack
 
 # Hard guarantees, checked on the generated configuration.
 grep -q '^#define CONFIG_GPL 0' config.h
@@ -90,11 +90,11 @@ done > "$OUT/LICENSE-dependencies.txt"
 test -s "$OUT/LICENSE-dependencies.txt"
 pacman -Q > "$OUT/DEPENDENCIES.txt"
 cat > "$OUT/SOURCE.txt" <<EOF
-Pulse FFmpeg preview pack
+Keel FFmpeg preview pack
 FFmpeg ${VERSION}, built from the unmodified release tarball:
   https://ffmpeg.org/releases/${TARBALL}
 Build script and configuration:
-  packs/ffmpeg/build.sh in the Pulse repository
+  packs/ffmpeg/build.sh in the Keel repository
 License: GNU Lesser General Public License 2.1 or later (no GPL or nonfree parts).
 Static dependency package versions are recorded in DEPENDENCIES.txt and their
 notices in LICENSE-dependencies.txt. MSYS2 source recipes and source URLs:

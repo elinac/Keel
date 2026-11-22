@@ -1,4 +1,4 @@
-// index_client.cpp — Connect to Pulse.Index (service or spawned helper).
+// index_client.cpp — Connect to Keel.Index (service or spawned helper).
 #include "../common/command_line.h"
 #include "index_client.h"
 #include "index_config.h"
@@ -9,7 +9,7 @@
 #include <shellapi.h>
 #include <winsvc.h>
 
-namespace pulse::index {
+namespace keel::index {
 
 namespace {
 
@@ -18,11 +18,11 @@ bool IsFile(const std::wstring& path) {
     return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY);
 }
 
-// Index location changes (Pulse.Index.exe --set-index-path, elevated) stop the
+// Index location changes (Keel.Index.exe --set-index-path, elevated) stop the
 // service while they copy the index and start it again themselves. The mutex
 // exists exactly while one runs; an elevated owner may deny us SYNCHRONIZE.
 bool IndexConfigurationRunning() {
-    HANDLE mutex = OpenMutexW(SYNCHRONIZE, FALSE, L"Global\\PulseIndexConfiguration");
+    HANDLE mutex = OpenMutexW(SYNCHRONIZE, FALSE, L"Global\\KeelIndexConfiguration");
     if (mutex) {
         CloseHandle(mutex);
         return true;
@@ -36,7 +36,7 @@ std::wstring IndexClient::ExePath() {
     wchar_t exe[MAX_PATH]{};
     GetModuleFileNameW(nullptr, exe, ARRAYSIZE(exe));
     wchar_t* slash = wcsrchr(exe, L'\\');
-    const std::wstring sibling = slash ? std::wstring(exe, slash + 1) + L"Pulse.Index.exe" : L"Pulse.Index.exe";
+    const std::wstring sibling = slash ? std::wstring(exe, slash + 1) + L"Keel.Index.exe" : L"Keel.Index.exe";
     if (IsFile(sibling)) return sibling;  // common case: no service query
     return ResolveIndexExecutable(sibling, InstalledServiceCommand(kServiceName), IsFile);
 }
@@ -93,7 +93,7 @@ void IndexClient::Stop() {
 // or it quit with an error. SCM restarts crashed hosts only after a minute and
 // never restarts one that stopped "cleanly", so start it from here, at most
 // every 30 s. Interactive users have SERVICE_START (InstallService); with an
-// older service DACL this is denied and Pulse keeps waiting as before.
+// older service DACL this is denied and Keel keeps waiting as before.
 void IndexClient::StartStoppedService() {
     const ULONGLONG now = GetTickCount64();
     if (service_start_tick_ && now - service_start_tick_ < 30000) return;
@@ -214,7 +214,7 @@ bool IndexClient::SpawnHelper() {
     const std::wstring exe = ExePath();
     if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES) {
         std::lock_guard<std::mutex> lock(mu_);
-        status_ = L"找不到 Pulse.Index.exe";
+        status_ = L"找不到 Keel.Index.exe";
         return false;
     }
     std::wstring cmd = L"\"" + exe + L"\" " + std::to_wstring(GetCurrentProcessId());
@@ -320,7 +320,7 @@ void IndexClient::HandleStatus(const uint8_t* p, size_t n) {
     if (!r.GetU32(pinyin_ready)) pinyin_ready = 0;
     uint64_t revision = 0; uint32_t version = 0;
     if (r.GetU64(revision) && r.GetU32(version) && version == 1) revision_ = revision;
-    else text = L"索引进程版本过旧，请重启 Pulse 和索引服务以启用实时搜索";
+    else text = L"索引进程版本过旧，请重启 Keel 和索引服务以启用实时搜索";
     bool changed = false;
     {
         std::lock_guard<std::mutex> lock(mu_);
@@ -497,7 +497,7 @@ void IndexClient::Worker() {
         if (!EnsureConnected()) {
             {
                 std::lock_guard<std::mutex> lock(mu_);
-                if (status_ != L"找不到 Pulse.Index.exe")
+                if (status_ != L"找不到 Keel.Index.exe")
                     status_ = L"索引未连接";
             }
             for (int i = 0; i < 10 && running_; ++i) Sleep(100);
@@ -631,7 +631,7 @@ bool IndexClient::RequestInstallService() {
 namespace {
 
 std::wstring QuoteCommandArg(const std::wstring& value) {
-    return pulse::QuoteWindowsArgument(value);
+    return keel::QuoteWindowsArgument(value);
 }
 
 bool RunElevatedIndexCommand(const std::wstring& exe, const std::wstring& parameters,
@@ -703,7 +703,7 @@ bool IndexClient::ConfigureIndexPathElevated(const std::wstring& path, std::wstr
         case ERROR_PARTIAL_COPY:
             *error = L"索引已切换到新位置，但部分旧文件被占用，未能清理。新索引可以正常使用。"; break;
         case kIndexDirectoryNotPrivate:
-            *error = L"索引位置里有不属于 Pulse 的文件或链接，为保护隐私，索引服务不会使用它。请改选一个空文件夹。"; break;
+            *error = L"索引位置里有不属于 Keel 的文件或链接，为保护隐私，索引服务不会使用它。请改选一个空文件夹。"; break;
         case ERROR_SERVICE_NOT_ACTIVE: case ERROR_SERVICE_REQUEST_TIMEOUT:
             *error = L"索引服务未能恢复。原索引文件已保留，请重新启动索引服务后重试。"; break;
         default:
@@ -729,4 +729,4 @@ bool IndexClient::ExportDiagnosticsElevated(const std::wstring& empty_directory,
         L"--export-diagnostics " + QuoteCommandArg(empty_directory) + (include_dumps ? L" --include-dumps" : L""));
 }
 
-} // namespace pulse::index
+} // namespace keel::index

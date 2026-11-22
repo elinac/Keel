@@ -2,7 +2,7 @@
 
 #include <limits>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 std::u16string Copy(const std::wstring& text) {
     static_assert(sizeof(wchar_t) == sizeof(char16_t));

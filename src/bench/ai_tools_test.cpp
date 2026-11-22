@@ -1,4 +1,4 @@
-// ai_tools_test.cpp - pulse_ai_tools_test: the AI tools' file system side
+// ai_tools_test.cpp - keel_ai_tools_test: the AI tools' file system side
 // (ai_tools_fs.h) on fixtures it creates under bench_data/aitools-<pid> and
 // removes again. Reads two system files only for their version resource.
 #include "../app/ai_tools_fs.h"
@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-using namespace pulse;
-using namespace pulse::app::ai;
+using namespace keel;
+using namespace keel::app::ai;
 
 namespace {
 
@@ -262,7 +262,7 @@ int wmain() {
         Check(PlanSearch(Obj({{"query", "q"}, {"type", "image"}, {"modified_after", "2026-01-02"}, {"limit", 7},
                               {"folder", U8(list + L"\\")}}), plan, error) &&
                   plan.needle == L"q type:image dm:2026-01-02..2999-12-31" && plan.limit == 7 && plan.folder == list,
-              "search: type, date and folder become Pulse's syntax and the path prefix");
+              "search: type, date and folder become Keel's syntax and the path prefix");
         Check(PlanSearch(Obj({{"query", "q"}, {"type", "folder"}}), plan, error) && plan.folders_only &&
                   plan.needle == L"q" &&
                   PlanSearch(Obj({{"query", "q"}, {"type", "file"}}), plan, error) && plan.needle == L"q file:",
@@ -285,7 +285,7 @@ int wmain() {
     }
 
     // --- create_zip ----------------------------------------------------------
-    if (!pulse::app::ZipCompressAvailable()) {
+    if (!keel::app::ZipCompressAvailable()) {
         Check(false, "zip: archiveint.dll is available (Windows 10 1803+)");
     } else {
         const std::wstring src = root + L"\\zipsrc";

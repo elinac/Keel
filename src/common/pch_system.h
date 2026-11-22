@@ -1,6 +1,6 @@
-// Precompiled header for pulse.exe: Windows SDK and standard library headers
+// Precompiled header for keel.exe: Windows SDK and standard library headers
 // only. Nothing from this repository belongs here, so editing project code
-// never invalidates the PCH. CMake force-includes it (PULSE_USE_PCH).
+// never invalidates the PCH. CMake force-includes it (KEEL_USE_PCH).
 #pragma once
 
 #include <windows.h>

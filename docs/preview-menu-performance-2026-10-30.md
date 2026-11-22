@@ -2,7 +2,7 @@
 
 ## 结论与边界
 
-已在 `worktrees/pulse58-integrated-fixes/pulse` 当前集成版 1.0.58 实现并构建。长混合文字/彩色表情日志的整数像素滚动测试，完整帧耗时中位从 **352.5162ms 降至 16.6813ms**。包含帧末提交与呈现，不是只测一个函数。
+已在 `worktrees/keel58-integrated-fixes/keel` 当前集成版 1.0.58 实现并构建。长混合文字/彩色表情日志的整数像素滚动测试，完整帧耗时中位从 **352.5162ms 降至 16.6813ms**。包含帧末提交与呈现，不是只测一个函数。
 
 这是一项速度与内存之间的取舍：该样本打开时私有常驻增加约 **1.87MiB**，关闭后立即增加约 **0.97MiB**。不宣称本轮降低闲置内存，也没有测长期闲置。精细触控板、小数像素位移及导航动画变换继续使用原生路径，不宣称这些位置已获得同等提速。没有做真实鼠标长时间交互验收，也没有与 File Pilot 做本轮对照。
 
@@ -37,7 +37,7 @@
 
 关闭后的剩余常驻差异没有进一步定位来源。缓存拥有的引用释放检查已通过，但不能据此声称进程内存完全回到原水平。
 
-证据：`bench_data/preview_menu_frame_20261030/normal_final/summary.json` 及各进程日志。入口：`pulse.exe --quick-preview-frame-perf`，仅测试构建支持；设置 `PULSE_TEST_DATA_DIR` 和 `PULSE_TEST_PREVIEW_NO_CAPTURE=1`，基线另设 `PULSE_TEST_TEXT_BASELINE=1`，英文另设 `PULSE_TEST_PREVIEW_ASCII=1`。不要用发布程序承担测试配置隔离。
+证据：`bench_data/preview_menu_frame_20261030/normal_final/summary.json` 及各进程日志。入口：`keel.exe --quick-preview-frame-perf`，仅测试构建支持；设置 `KEEL_TEST_DATA_DIR` 和 `KEEL_TEST_PREVIEW_NO_CAPTURE=1`，基线另设 `KEEL_TEST_TEXT_BASELINE=1`，英文另设 `KEEL_TEST_PREVIEW_ASCII=1`。不要用发布程序承担测试配置隔离。
 
 ## 画面与功能
 
@@ -60,7 +60,7 @@
 
 正式主程序构建成功，发布载荷检查确认不包含selftest dispatcher。保留其他未提交改动，本轮验证只覆盖上述性能改动，不能视为其他并行模块的完整功能验收。
 
-本轮安装包独立保存，避免后续构建覆盖：`dist/PulseSetup-1.0.58-preview-perf.exe`。
+本轮安装包独立保存，避免后续构建覆盖：`dist/KeelSetup-1.0.58-preview-perf.exe`。
 
 - 大小：10,149,960字节（9.68MiB）。
 - 完整XZ解压及全部33个文件与当前build逐项哈希核对通过。

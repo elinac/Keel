@@ -6,7 +6,7 @@
 #include <initializer_list>
 #include <utility>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 
 bool HasOnlyFields(const json::Value& value, std::initializer_list<std::string_view> allowed) {
@@ -155,4 +155,4 @@ ManifestResult ParseManifest(std::string_view utf8) {
     return {std::move(manifest), {}};
 }
 
-} // namespace pulse::extensions
+} // namespace keel::extensions

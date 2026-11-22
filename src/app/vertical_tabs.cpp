@@ -9,11 +9,11 @@
 #include <utility>
 #include <cwchar>
 
-namespace pulse {
+namespace keel {
 namespace {
-constexpr wchar_t kTabPrefix[] = L"pulse:tab:";
+constexpr wchar_t kTabPrefix[] = L"keel:tab:";
 constexpr size_t kTabPrefixLen = sizeof(kTabPrefix) / sizeof(kTabPrefix[0]) - 1;
-constexpr wchar_t kNewTabRowPath[] = L"pulse:tab:new";
+constexpr wchar_t kNewTabRowPath[] = L"keel:tab:new";
 }
 
 bool IsVerticalTabPath(const std::wstring& path, size_t* index) {
@@ -32,7 +32,7 @@ void ApplyVerticalTabs(AppState& s, ui::WindowViewModel& vm) {
     // FillPaneSlots sets vm.settings_open (the scroll clamp needs the tabs group).
     const app::Tab* active = ActiveTab(s);
     const bool in_settings = vm.settings_open ||
-        (active && active->current_path.starts_with(L"pulse:settings"));
+        (active && active->current_path.starts_with(L"keel:settings"));
     const bool vertical = s.appPrefs.vertical_tabs && !in_settings;
     s.renderer.SetVerticalTabs(vertical);
     s.renderer.SetSidebarCollapsed(s.appPrefs.sidebar_collapsed);
@@ -121,7 +121,7 @@ bool PeekEligible(AppState& s) {
     if (!s.appPrefs.sidebar_collapsed && !s.renderer.SidebarAutoCollapsed(width)) return false;
     if (!s.renderer.SidebarAutoCollapsed(width) && s.renderer.SidebarAnimating()) return false;
     if ((GetKeyState(VK_LBUTTON) & 0x8000) != 0) return false;  // drags keep the rail
-    if (const app::Tab* tab = ActiveTab(s); tab && tab->current_path.starts_with(L"pulse:settings"))
+    if (const app::Tab* tab = ActiveTab(s); tab && tab->current_path.starts_with(L"keel:settings"))
         return false;
     return true;
 }
@@ -389,7 +389,7 @@ bool HandleFolderMiddleClick(AppState& s, int x, int y) {
         return false;
     }
     if (path.empty()) return false;
-    if (GetKeyState(VK_CONTROL) & 0x8000) OpenFolderTab(s, path);
+    if (GetKeyState(VK_CONTROL) & 0x8000) NewBackgroundTab(s, path);
     else NewBackgroundTab(s, path);
     return true;
 }

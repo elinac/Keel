@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <array>
 
-namespace pulse::ui {
+namespace keel::ui {
 enum class NavigationTier { Full, Compact, Narrow, Merged };
 struct ResponsiveNavigation {
     std::array<D2D1_RECT_F, 4> navigation{};
@@ -29,14 +29,18 @@ inline ResponsiveNavigation MakeResponsiveNavigation(float width, float left, fl
         out.navigation[i] = {x, top + 6 * scale, x + step - 4 * scale, top + 38 * scale};
         x += step;
     }
-    const float field_left = x + margin, right = width - margin;
+    // The path lives on each pane. Refresh stays with the other navigation
+    // buttons; the toolbar address rect is empty so nothing draws a second path.
+    const float after_nav = x, right = width - margin;
     const float y = top + 4 * scale, bottom = top + 40 * scale;
-    out.address = {field_left, y, right, bottom};
+    out.address = {after_nav, y, after_nav, bottom};
+    out.address_text = out.address;
+    out.navigation[3] = {after_nav, top + 6 * scale, after_nav + step - 4 * scale, top + 38 * scale};
+    const float after_refresh = after_nav + step;
     out.search = {right, y, right, bottom};
     if (out.merged && editing && !hidden) {
-        out.search = out.address;
-        out.address.right = out.address.left;
-        out.address_text = out.address;
+        out.search = {after_nav, y, right, bottom};
+        out.navigation[3] = {};
         return out;
     }
     if (!hidden && !out.merged) {
@@ -45,22 +49,22 @@ inline ResponsiveNavigation MakeResponsiveNavigation(float width, float left, fl
             std::clamp(available * 0.27f, 140.0f, 360.0f) * scale;
         if (search_min_dip > 0)
             search_width = (std::max)(search_width, (std::min)(search_min_dip * scale,
-                right - field_left - 120 * scale - margin - (out.refresh_inside ? 0 : step)));
+                right - after_refresh - margin));
         out.search.left = right - search_width;
-        out.address.right = out.search.left - margin;
+        if (out.search.left < after_refresh + margin) out.search.left = after_refresh + margin;
     } else if (!hidden) {
         out.search.left = right - 32 * scale;
+        if (out.search.left < after_refresh) out.search.left = after_refresh;
     }
-    const float refresh_right = out.merged && !hidden ? out.search.left : out.address.right;
-    out.navigation[3] = {refresh_right - 32 * scale, top + 6 * scale, refresh_right, top + 38 * scale};
-    if (!out.refresh_inside) {
-        out.navigation[3].left = out.address.right - step;
-        out.navigation[3].right = out.navigation[3].left + step - 4 * scale;
-        out.address.right = out.navigation[3].left - margin;
-    }
-    out.address_text = out.address;
-    if (out.refresh_inside) out.address_text.right = out.navigation[3].left - 4 * scale;
-    out.address_text.right = (std::max)(out.address_text.left, out.address_text.right);
     return out;
+}
+
+// Completion list under a pane path field. A zero-width toolbar address used
+// to leave only the folder glyph visible, one per row, over the file list.
+inline D2D1_RECT_F SuggestionCardRect(const D2D1_RECT_F& anchor, float scale, size_t count) {
+    const float width = (std::max)(anchor.right - anchor.left, 280.0f * scale);
+    const float top = anchor.bottom + 4.0f * scale;
+    const float height = (10.0f + 24.0f + 36.0f * static_cast<float>(count)) * scale;
+    return {anchor.left, top, anchor.left + width, top + height};
 }
 }

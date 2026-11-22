@@ -1,13 +1,13 @@
 // ai_mcp_run.h - One MCP run_actions call:
 // the broker's call thread (ai_tools_actions.cpp) hands it to the UI thread,
 // which runs the steps with the assistant's runners (ai_assistant_agent.cpp)
-// and asks the user with Pulse's confirm dialog instead of chat cards.
+// and asks the user with Keel's confirm dialog instead of chat cards.
 //
 //  - Before any step runs, every step's group (actions/action_policy.h
 //    McpGroup) must be switched on in ai.json (mcp_allow); otherwise nothing
 //    runs and the call answers not_allowed.
 //  - Create steps ask unless an always-allow rule covers the folder; file
-//    steps and effects outside Pulse ask every time; a permanent delete takes
+//    steps and effects outside Keel ask every time; a permanent delete takes
 //    two presses. A question open for 2 minutes is closed by the call thread
 //    and counts as a denial (user_timeout).
 //  - What the call did is undone as one group by undo_last (`undo`).
@@ -26,11 +26,11 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 }
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 inline constexpr DWORD kMcpQuestionMs = 120000;
 
@@ -40,7 +40,7 @@ struct McpActionsRun {
     // The switched-on groups, as ai.json said when the call came in.
     std::array<bool, actions::kMcpGroupCount> allowed{};
     // Create steps: whether a rule lets the client create in `folder` without
-    // asking (tool "pulse.<action id>"), and storing one (始终允许这个文件夹).
+    // asking (tool "keel.<action id>"), and storing one (始终允许这个文件夹).
     std::function<bool(const std::string& tool, const std::wstring& folder)> always_allowed;
     std::function<void(const std::string& tool, const std::wstring& folder)> allow_always;
 
@@ -72,10 +72,10 @@ inline void FinishMcpRun(McpActionsRun& run, ToolOutcome outcome) {
 }
 
 // The words a not_allowed error and find_actions use for a group's switch:
-// its name as Pulse's settings show it (UTF-8), and where it is.
+// its name as Keel's settings show it (UTF-8), and where it is.
 std::string McpGroupSwitchName(actions::McpGroup group);
 std::string McpSwitchWhere();
 // not_allowed for a step of `group` ("step 2 (tag.toggle)" in `what`).
 ToolOutcome McpNotAllowed(actions::McpGroup group, const std::string& what);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

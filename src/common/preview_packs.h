@@ -1,12 +1,12 @@
 // preview_packs.h - Optional preview packs (FFmpeg media, modern image codecs).
 //
-// A pack is a set of helper executables Pulse never ships in the installer.
+// A pack is a set of helper executables Keel never ships in the installer.
 // The user installs one from Settings > Preview packs (or from the prompt
 // Quick Look shows when Windows lacks a decoder); afterwards the preview host
 // calls it only when the native path - WIC, Media Foundation, the shell
 // provider - could not make the preview. Without a pack nothing changes.
 //
-// Layout under %LOCALAPPDATA%\Pulse\packs:
+// Layout under %LOCALAPPDATA%\Keel\packs:
 //   packs.json                  user settings, written by the app
 //   <key>\installed.json        {"version":"7.1.1","dir":"7.1.1"}
 //   <key>\<dir>\ffmpeg.exe ...  the pack's files
@@ -23,7 +23,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::packs {
+namespace keel::packs {
 
 enum class PackId : uint32_t { Media = 0, Images = 1, Raw = 2, Archives = 3 };
 inline constexpr uint32_t kPackCount = 4;
@@ -43,20 +43,20 @@ inline const wchar_t* PackKey(PackId id) {
 inline const wchar_t* PackMainTool(PackId id) {
     switch (id) {
     case PackId::Media: return L"ffmpeg.exe";
-    case PackId::Images: return L"pulse-imgpack.exe";
-    case PackId::Raw: return L"pulse-rawpack.exe";
+    case PackId::Images: return L"keel-imgpack.exe";
+    case PackId::Raw: return L"keel-rawpack.exe";
     case PackId::Archives: return L""; // Retired identity; no executable route.
     }
     return L"";
 }
 
-// %LOCALAPPDATA%\Pulse\packs, empty when the variable is unavailable. Tests and
+// %LOCALAPPDATA%\Keel\packs, empty when the variable is unavailable. Tests and
 // --test-instance runs redirect LOCALAPPDATA, which isolates packs as well.
 inline std::wstring PacksRoot() {
     wchar_t root[32768];
     const DWORD count = GetEnvironmentVariableW(L"LOCALAPPDATA", root, static_cast<DWORD>(std::size(root)));
     if (!count || count >= std::size(root)) return {};
-    return std::wstring(root, count) + L"\\Pulse\\packs";
+    return std::wstring(root, count) + L"\\Keel\\packs";
 }
 
 inline std::wstring PacksSettingsPath() {
@@ -82,7 +82,7 @@ struct PackSettings {
     std::wstring custom_ffmpeg;
     bool auto_update = true;        // 自动更新预览增强包, see PackAutoUpdateWanted
     // 下载源 (app::UpdateSource): 0 automatic, 1 GitHub, 2 mirror 1 (ghproxy.net),
-    // 3 mirror 2 (gh-proxy.com). Packs and Pulse's own update both use it.
+    // 3 mirror 2 (gh-proxy.com). Packs and Keel's own update both use it.
     uint32_t download_source = 0;
     bool remove_on_uninstall = true;
 };
@@ -297,4 +297,4 @@ inline std::wstring PackToolPath(PackId id, std::wstring_view exe) {
     return IsRegularFile(path) ? path : std::wstring{};
 }
 
-} // namespace pulse::packs
+} // namespace keel::packs

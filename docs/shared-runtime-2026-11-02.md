@@ -2,18 +2,18 @@
 
 ## 布局
 
-安装根目录的 `pulse.exe` 改为带原图标的小启动器，读取 `dialog-current.json` 指向经过校验的版本。所有应用与对话框运行文件位于同一 `DialogBridge/<manifest hash>/`，包括真正的 `pulse.exe`、预览、索引、Shell、提权及 DLL。根目录不再重复放置这些运行文件。
+安装根目录的 `keel.exe` 改为带原图标的小启动器，读取 `dialog-current.json` 指向经过校验的版本。所有应用与对话框运行文件位于同一 `DialogBridge/<manifest hash>/`，包括真正的 `keel.exe`、预览、索引、Shell、提权及 DLL。根目录不再重复放置这些运行文件。
 
 ```text
-Pulse/
-  pulse.exe                 # 稳定启动入口
+Keel/
+  keel.exe                 # 稳定启动入口
   dialog-current.json       # 当前版本指针
   DialogBridge/<hash>/
-    pulse.exe               # 实际主程序
-    Pulse.Index.exe
-    Pulse.Preview.exe
-    pulse_shell.exe
-    pulse_elevated.exe
+    keel.exe               # 实际主程序
+    Keel.Index.exe
+    Keel.Preview.exe
+    keel_shell.exe
+    keel_elevated.exe
     lumatext.dll
     pdfium.dll
     ...                     # 其余生产组件、许可证、清单
@@ -29,7 +29,7 @@ Pulse/
 - 主程序更新和重启定位安装根；版本内预览、Shell、AI、内容和索引辅助进程仍按同目录定位。
 - 启动器保留参数、当前工作目录及标准句柄；普通 GUI 启动及时退出，标准流/命令行任务等待并传回退出码。
 - 已运行的旧版本按自身验证过的目录工作，不因当前指针切换而混装依赖。
-- 升级时只要求 Pulse 主窗口按原协议保存并退出，不关闭承载旧对话框的第三方应用。
+- 升级时只要求 Keel 主窗口按原协议保存并退出，不关闭承载旧对话框的第三方应用。
 - 旧根目录运行文件只按安装器的归属记录与白名单退役，不删除未知文件。
 - 索引服务使用真实版本内程序作为服务映像，不能以普通启动器冒充服务程序。
 
@@ -49,7 +49,7 @@ Pulse/
 
 ## 交付
 
-安装包：`dist/PulseSetup-1.0.58-test-shared-runtime-20261102-r2.exe`，11,909,752 字节。
+安装包：`dist/KeelSetup-1.0.58-test-shared-runtime-20261102-r2.exe`，11,909,752 字节。
 
 SHA256：`2caf3b8660deb40fe2eaef78b368f868df5d515a9bb4b90e88435ab60faca167`。
 

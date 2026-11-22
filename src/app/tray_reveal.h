@@ -8,7 +8,7 @@
 #pragma once
 #include <string>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 // The close button / WM_CLOSE path: hide to the tray and remember why.
@@ -28,4 +28,4 @@ void RevealWindow(AppState& s);
 // the window is closed to it, or never).
 bool WantsTrayIcon(const AppState& s, bool window_hidden);
 
-} // namespace pulse
+} // namespace keel

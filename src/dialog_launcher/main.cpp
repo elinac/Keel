@@ -18,18 +18,18 @@
 
 namespace {
 namespace fs = std::filesystem;
-namespace cfg = pulse::shell_bridge::runtime;
+namespace cfg = keel::shell_bridge::runtime;
 #ifdef _WIN64
 constexpr WORD kMachine = IMAGE_FILE_MACHINE_AMD64;
 #else
 constexpr WORD kMachine = IMAGE_FILE_MACHINE_I386;
 #endif
-using pulse::dialog_session::Canonical;
-using pulse::dialog_session::AllowedProcess;
-using pulse::dialog_session::Machine;
-using pulse::dialog_session::ProcessIdentity;
-using pulse::dialog_session::Ready;
-using pulse::dialog_session::TokenData;
+using keel::dialog_session::Canonical;
+using keel::dialog_session::AllowedProcess;
+using keel::dialog_session::Machine;
+using keel::dialog_session::ProcessIdentity;
+using keel::dialog_session::Ready;
+using keel::dialog_session::TokenData;
 struct Handle {
     HANDLE value = nullptr;
     Handle() = default;
@@ -80,8 +80,8 @@ bool AnsiPath(const std::wstring& path, std::string& result) {
 }
 bool Created(HANDLE process, FILETIME& created) { FILETIME exit{}, kernel{}, user{}; return GetProcessTimes(process, &created, &exit, &kernel, &user) != FALSE; }
 int Inspect(const fs::path& directory, bool disable) {
-    pulse::dialog_session::Status status;
-    const DWORD error = pulse::dialog_session::Inspect(directory.wstring(), Self(), disable, status);
+    keel::dialog_session::Status status;
+    const DWORD error = keel::dialog_session::Inspect(directory.wstring(), Self(), disable, status);
     std::cout << "process_alive=" << status.process_alive << " historical_handshake=" << status.historical_handshake
         << " local_disabled=" << status.local_disabled << " error=" << error << " routing_status=not_queried";
     if (status.historical_handshake) std::cout << " initialization=" << std::hex
@@ -99,12 +99,12 @@ std::vector<wchar_t> Environment(const cfg::Session& session) {
     std::vector<std::wstring> entries;
     if (auto inherited = GetEnvironmentStringsW()) {
         for (auto* entry = inherited; *entry; entry += wcslen(entry) + 1)
-            if (_wcsnicmp(entry, L"PULSE_DIALOG_", 13) != 0) entries.emplace_back(entry);
+            if (_wcsnicmp(entry, L"KEEL_DIALOG_", 13) != 0) entries.emplace_back(entry);
         FreeEnvironmentStringsW(inherited);
     }
-    entries.push_back(L"PULSE_DIALOG_HOST=" + std::wstring(session.host_path));
-    entries.push_back(L"PULSE_DIALOG_NONCE=" + std::wstring(session.nonce));
-    entries.push_back(L"PULSE_DIALOG_CONTROL=" + std::wstring(session.control_path));
+    entries.push_back(L"KEEL_DIALOG_HOST=" + std::wstring(session.host_path));
+    entries.push_back(L"KEEL_DIALOG_NONCE=" + std::wstring(session.nonce));
+    entries.push_back(L"KEEL_DIALOG_CONTROL=" + std::wstring(session.control_path));
     // Child PID is not known here. Session PID/creation time are written before ResumeThread.
     std::sort(entries.begin(), entries.end(), [](const auto& a, const auto& b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
     std::vector<wchar_t> block;
@@ -118,7 +118,7 @@ std::wstring AdminDrivePath(std::wstring path) {
         path[5] == L':' && path[6] == L'\\') path.erase(0, 4);
     return path;
 }
-int Launch(int argc, wchar_t** argv, pulse::dialog_bundle::BundleLease* verified_bundle = nullptr) {
+int Launch(int argc, wchar_t** argv, keel::dialog_bundle::BundleLease* verified_bundle = nullptr) {
     std::wstring host, dll, cwd, root, save_profile, bundle_path; int operand = 0; bool admin_session = false;
     for (int i = 1; i < argc; ++i) {
         const std::wstring_view arg(argv[i]);
@@ -134,13 +134,13 @@ int Launch(int argc, wchar_t** argv, pulse::dialog_bundle::BundleLease* verified
         else return 2;
     }
     if (!operand || operand >= argc) return 2;
-    if (admin_session && (!pulse::dialog_admin::IsElevated() || bundle_path.empty() || !save_profile.empty() || verified_bundle || !host.empty() || !dll.empty())) {
+    if (admin_session && (!keel::dialog_admin::IsElevated() || bundle_path.empty() || !save_profile.empty() || verified_bundle || !host.empty() || !dll.empty())) {
         std::cerr << "admin_session_rejected stage=explicit-elevated-bundle error=" << ERROR_ACCESS_DENIED << "\n"; return 2;
     }
-    pulse::dialog_bundle::BundleLease selected_bundle;
+    keel::dialog_bundle::BundleLease selected_bundle;
     if (!bundle_path.empty()) {
         if (!host.empty() || !dll.empty() || verified_bundle) return 2;
-        DWORD error = pulse::dialog_bundle::VerifyBundle(AdminDrivePath(bundle_path), {}, selected_bundle);
+        DWORD error = keel::dialog_bundle::VerifyBundle(AdminDrivePath(bundle_path), {}, selected_bundle);
         auto self = Self(); if (self.starts_with(LR"(\\?\)")) self.erase(0, 4);
         if (!error && (selected_bundle.Machine() != kMachine || _wcsicmp(self.c_str(), selected_bundle.Launcher().c_str()) != 0)) error = ERROR_REVISION_MISMATCH;
         std::cout << "bundle_valid=" << !error << " error=" << error << " process_started=0 runtime_handshake=0\n";
@@ -148,26 +148,26 @@ int Launch(int argc, wchar_t** argv, pulse::dialog_bundle::BundleLease* verified
         host = selected_bundle.Host(); dll = selected_bundle.Runtime(); verified_bundle = &selected_bundle;
     }
     if (admin_session) {
-        DWORD error = pulse::dialog_admin::VerifyProtectedTree(AdminDrivePath(selected_bundle.Directory()));
-        if (!error) error = pulse::dialog_admin::VerifyProtectedPath(AdminDrivePath(root), true);
+        DWORD error = keel::dialog_admin::VerifyProtectedTree(AdminDrivePath(selected_bundle.Directory()));
+        if (!error) error = keel::dialog_admin::VerifyProtectedPath(AdminDrivePath(root), true);
         if (error) { std::cerr << "admin_session_rejected stage=protected-tree-or-control error=" << error << "\n"; return 2; }
     }
     if (!save_profile.empty()) {
-        pulse::dialog_launcher::ManagedLaunchProfile profile;
+        keel::dialog_launcher::ManagedLaunchProfile profile;
         profile.host = host; profile.runtime = dll; profile.cwd = cwd; profile.control_root = root;
         if (verified_bundle) { profile.format_version = 2; profile.bundle_root = verified_bundle->Directory(); profile.manifest_digest = verified_bundle->ManifestDigest(); }
         profile.target = argv[operand];
         for (int i = operand + 1; i < argc; ++i) profile.arguments.emplace_back(argv[i]);
         auto self = Self(); if (self.starts_with(LR"(\\?\)")) self.erase(0, 4);
-        DWORD error = pulse::dialog_launcher::CaptureProfile(profile, self);
-        if (!error) error = pulse::dialog_launcher::SaveProfile(save_profile, profile);
+        DWORD error = keel::dialog_launcher::CaptureProfile(profile, self);
+        if (!error) error = keel::dialog_launcher::SaveProfile(save_profile, profile);
         std::cout << "profile_saved=" << (error == ERROR_SUCCESS) << " error=" << error << " process_started=0 runtime_handshake=0\n";
         return error ? 2 : 0;
     }
     const auto target = Canonical(argv[operand], false);
     host = Canonical(host, false); dll = Canonical(dll, false); cwd = Canonical(cwd, true); root = Canonical(root, true);
     WORD target_machine = 0, dll_machine = 0; std::string dll_ansi;
-    if (target.empty() || host.empty() || _wcsicmp(fs::path(host).filename().c_str(), L"pulse.exe") != 0 || dll.empty() || cwd.empty() || root.empty() ||
+    if (target.empty() || host.empty() || _wcsicmp(fs::path(host).filename().c_str(), L"keel.exe") != 0 || dll.empty() || cwd.empty() || root.empty() ||
         !Machine(target, target_machine) || !Machine(dll, dll_machine) ||
         !AnsiPath(dll, dll_ansi) || !AllowedProcess(GetCurrentProcess(), admin_session)) {
         std::cerr << "Unsupported paths/architecture/DLL encoding or security context. Requires same-user, same-integrity, unrestricted, medium-or-higher integrity; elevation requires explicit admin-session; no AppContainer/protection/impersonation.\n"; return 2;
@@ -192,7 +192,7 @@ int Launch(int argc, wchar_t** argv, pulse::dialog_bundle::BundleLease* verified
     SECURITY_ATTRIBUTES security{sizeof(security), descriptor.value, FALSE};
     if (!CreateDirectoryW(directory.c_str(), &security)) return 2;
     if (admin_session) {
-        const DWORD error = pulse::dialog_admin::VerifyProtectedPath(AdminDrivePath(directory.wstring()), true);
+        const DWORD error = keel::dialog_admin::VerifyProtectedPath(AdminDrivePath(directory.wstring()), true);
         if (error) { std::cerr << "admin_session_rejected stage=session-acl error=" << error << "\n"; return 2; }
     }
     Handle directory_lock(CreateFileW(directory.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -203,8 +203,8 @@ int Launch(int argc, wchar_t** argv, pulse::dialog_bundle::BundleLease* verified
     session->machine = kMachine;
     if (wcscpy_s(session->host_path, host.c_str()) || wcscpy_s(session->target_path, target.c_str()) ||
         wcscpy_s(session->control_path, Canonical(directory, true).c_str()) || wcscpy_s(session->launcher_path, Self().c_str())) return 2;
-    const auto launch_target = pulse::dialog_launcher::ProcessLaunchPath(target);
-    const auto launch_cwd = pulse::dialog_launcher::ProcessLaunchPath(cwd);
+    const auto launch_target = keel::dialog_launcher::ProcessLaunchPath(target);
+    const auto launch_cwd = keel::dialog_launcher::ProcessLaunchPath(cwd);
     std::wstring command = Quote(launch_target);
     for (int i = operand + 1; i < argc; ++i) command += L" " + Quote(argv[i]);
     if (command.size() >= 32767) return 2;
@@ -212,7 +212,7 @@ int Launch(int argc, wchar_t** argv, pulse::dialog_bundle::BundleLease* verified
     STARTUPINFOW startup{}; startup.cb = sizeof(startup); PROCESS_INFORMATION child{};
     // Explicit target only, no inherited handles, elevation verb or existing-process attachment.
     if (verified_bundle) {
-        const DWORD error = pulse::dialog_bundle::RecheckDirectory(*verified_bundle);
+        const DWORD error = keel::dialog_bundle::RecheckDirectory(*verified_bundle);
         if (error) { std::cout << "bundle_valid=0 error=" << error << " process_started=0 runtime_handshake=0\n"; return 2; }
     }
     const BOOL created = DetourCreateProcessWithDllExW(launch_target.c_str(), command.data(), nullptr, nullptr, FALSE,
@@ -313,18 +313,18 @@ int Launch(int argc, wchar_t** argv, pulse::dialog_bundle::BundleLease* verified
 }
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && std::wstring_view(argv[1]) == L"--admin-check") {
-        const DWORD error = pulse::dialog_admin::VerifyProtectedTree(AdminDrivePath(argv[2]));
-        std::cout << "admin_tree_valid=" << !error << " error=" << error << " is_elevated=" << pulse::dialog_admin::IsElevated() << "\n";
+        const DWORD error = keel::dialog_admin::VerifyProtectedTree(AdminDrivePath(argv[2]));
+        std::cout << "admin_tree_valid=" << !error << " error=" << error << " is_elevated=" << keel::dialog_admin::IsElevated() << "\n";
         return error ? 2 : 0;
     }
     try {
         if (argc == 3 && (std::wstring_view(argv[1]) == L"--profile" || std::wstring_view(argv[1]) == L"--check-profile")) {
-            pulse::dialog_launcher::ManagedLaunchProfile profile;
+            keel::dialog_launcher::ManagedLaunchProfile profile;
             auto self = Self(); if (self.starts_with(LR"(\\?\)")) self.erase(0, 4);
-            DWORD error = pulse::dialog_launcher::LoadProfile(argv[2], profile);
-            if (!error) error = pulse::dialog_launcher::ValidateProfile(profile, self);
-            pulse::dialog_bundle::BundleLease bundle;
-            if (!error && profile.format_version == 2) error = pulse::dialog_bundle::VerifyBundle(profile.bundle_root, profile.manifest_digest, bundle);
+            DWORD error = keel::dialog_launcher::LoadProfile(argv[2], profile);
+            if (!error) error = keel::dialog_launcher::ValidateProfile(profile, self);
+            keel::dialog_bundle::BundleLease bundle;
+            if (!error && profile.format_version == 2) error = keel::dialog_bundle::VerifyBundle(profile.bundle_root, profile.manifest_digest, bundle);
             if (error) { std::cout << "profile_valid=0 error=" << error << " process_started=0 runtime_handshake=0\n"; return 2; }
             if (std::wstring_view(argv[1]) == L"--check-profile") {
                 std::cout << "profile_valid=1 process_started=0 runtime_handshake=0\n"; return 0;

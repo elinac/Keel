@@ -6,7 +6,7 @@
 #include "ops_manager.h"
 #include "controlled_transfer_probe.h"
 #include "failed_retry_template.h"
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
 #include "elevated_transfer_client.h"
 #endif
 #include "../common/runtime_log.h"
@@ -63,9 +63,9 @@
 #include <vector>
 #include <winioctl.h>
 
-namespace pulse::ops {
+namespace keel::ops {
 
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
 void ObserveTransferScanForReview(OpsManager&, const std::wstring&);
 void ObserveTransferStartForReview(OpsManager&, uint64_t);
 void ObserveShellCallbacksForReview(const ipc::ShellClient::Callbacks&);
@@ -131,7 +131,7 @@ void ShowMultiFilePropertiesAsync(std::vector<std::wstring> paths) {
         std::vector<PIDLIST_ABSOLUTE> pidls;
         pidls.reserve(paths.size());
         for (const auto& path : paths) {
-            const std::wstring shell_path = pulse::path::StripExtendedPathPrefix(path);
+            const std::wstring shell_path = keel::path::StripExtendedPathPrefix(path);
             PIDLIST_ABSOLUTE pidl = nullptr;
             if (SUCCEEDED(shell_id::ParseId(shell_path, &pidl)) && pidl)
                 pidls.push_back(pidl);
@@ -149,9 +149,9 @@ void ShowMultiFilePropertiesAsync(std::vector<std::wstring> paths) {
         bool shown = data && SUCCEEDED(SHMultiFileProperties(data, 0));
         if (!shown) {
             wchar_t message[160]{};
-            swprintf_s(message, L"Pulse: SHMultiFileProperties failed for %zu items\n", paths.size());
+            swprintf_s(message, L"Keel: SHMultiFileProperties failed for %zu items\n", paths.size());
             OutputDebugStringW(message);
-            const std::wstring first = pulse::path::StripExtendedPathPrefix(paths.front());
+            const std::wstring first = keel::path::StripExtendedPathPrefix(paths.front());
             SHObjectProperties(nullptr, SHOP_FILEPATH, first.c_str(), nullptr);
         }
         // The sheet may live on this thread (a thread's windows die with it)
@@ -318,8 +318,8 @@ std::wstring Describe(const OpRequest& r) {
         s += L" → " + DisplayPath(r.dest_dir);
         // Same FTP connection: RETR then STOR through this PC (design §12.3).
         if (!r.sources.empty() && IsFtpPath(r.sources.front()) && IsFtpPath(r.dest_dir)) {
-            const auto src = pulse::fs::ParseFtpPath(r.sources.front());
-            const auto dst = pulse::fs::ParseFtpPath(r.dest_dir);
+            const auto src = keel::fs::ParseFtpPath(r.sources.front());
+            const auto dst = keel::fs::ParseFtpPath(r.dest_dir);
             if (src && dst && src->id == dst->id) s += l10n::Get(l10n::StringId::FtpViaThisPc);
         }
     } else if (r.type == OpType::Rename) {
@@ -1168,7 +1168,7 @@ void OpsManager::Start(std::function<void()> notify, bool own_shell_client) {
         menu_running_ = own_shell_client_;
     }
     thread_ = std::thread([this] { WorkerThread(); });
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
     if (own_shell_client_) menu_thread_ = std::thread([this] { MenuThread(); });
     {
         std::lock_guard<std::mutex> lock(open_mutex_);
@@ -1560,7 +1560,7 @@ void OpsManager::OpenWithApp(const std::wstring& app_exe, const std::wstring& fi
     item.open_path = ParentOf(file);      // lpDirectory
     item.open_file = app_exe;
     item.open_verb = L"open";
-    item.open_args = L"\"" + pulse::path::StripExtendedPathPrefix(file) + L"\"";
+    item.open_args = L"\"" + keel::path::StripExtendedPathPrefix(file) + L"\"";
     EnqueueOpen(std::move(item));
 }
 
@@ -2779,7 +2779,7 @@ void OpsManager::OpenThread() {
             open_queue_.pop_front();
         }
 
-        // Dialogs and association errors belong to the Pulse window, the way
+        // Dialogs and association errors belong to the Keel window, the way
         // Explorer parents them to the folder window. The fallback covers a UI
         // thread that has not registered its HWND yet.
         HWND dialog_owner = ui_hwnd_.load();
@@ -2805,7 +2805,7 @@ void OpsManager::OpenThread() {
                     result.error, 0, detail, ARRAYSIZE(detail), nullptr);
                 const auto message = std::wstring(l10n::Get(l10n::StringId::CouldNotOpenTheTerminal).c_str()) +
                     L"\n" + detail + L" (" + std::to_wstring(result.error) + L")";
-                MessageBoxW(dialog_owner, message.c_str(), L"Pulse", MB_OK | MB_ICONERROR);
+                MessageBoxW(dialog_owner, message.c_str(), L"Keel", MB_OK | MB_ICONERROR);
             }
             continue;
         }
@@ -2822,7 +2822,7 @@ void OpsManager::OpenThread() {
                     result.error, 0, detail, ARRAYSIZE(detail), nullptr);
                 const auto message = std::wstring(l10n::Get(l10n::StringId::CouldNotLaunchThisMenuCommand).c_str()) +
                     L"\n" + detail + L" (" + std::to_wstring(result.error) + L")";
-                MessageBoxW(dialog_owner, message.c_str(), L"Pulse", MB_OK | MB_ICONERROR);
+                MessageBoxW(dialog_owner, message.c_str(), L"Keel", MB_OK | MB_ICONERROR);
             }
             continue;
         }
@@ -2830,7 +2830,7 @@ void OpsManager::OpenThread() {
         if (_wcsicmp(item.open_verb.c_str(), L"openas") == 0 ||
             _wcsicmp(item.open_verb.c_str(), L"openwith") == 0) {
             const std::wstring shell_path =
-                pulse::path::StripExtendedPathPrefix(item.open_path);
+                keel::path::StripExtendedPathPrefix(item.open_path);
             OPENASINFO info{};
             info.pcszFile = shell_path.c_str();
             info.oaifInFlags = OAIF_ALLOW_REGISTRATION | OAIF_REGISTER_EXT | OAIF_EXEC;
@@ -2840,7 +2840,7 @@ void OpsManager::OpenThread() {
                 // Queue wait and dialog cost need different fixes, so report both
                 // (DebugView) instead of guessing which one the user feels.
                 wchar_t timing[192]{};
-                swprintf_s(timing, L"Pulse: open-with queued %llu ms, dialog %llu ms\n",
+                swprintf_s(timing, L"Keel: open-with queued %llu ms, dialog %llu ms\n",
                            dialog_started - item.enqueued_at,
                            GetTickCount64() - dialog_started);
                 OutputDebugStringW(timing);
@@ -2857,7 +2857,7 @@ void OpsManager::OpenThread() {
                     // Used to fail silently, which read as a dead menu row.
                     wchar_t message[320]{};
                     swprintf_s(message,
-                        L"Pulse: open-with failed for %ls (SHOpenWithDialog 0x%08lX, "
+                        L"Keel: open-with failed for %ls (SHOpenWithDialog 0x%08lX, "
                         L"shell error %lu)\n",
                         shell_path.c_str(), static_cast<unsigned long>(hr), GetLastError());
                     OutputDebugStringW(message);
@@ -2872,7 +2872,7 @@ void OpsManager::OpenThread() {
         }
 
         if (_wcsicmp(item.open_verb.c_str(), L"properties") == 0) {
-            const std::wstring shell_path = pulse::path::StripExtendedPathPrefix(item.open_path);
+            const std::wstring shell_path = keel::path::StripExtendedPathPrefix(item.open_path);
             bool shown = SHObjectProperties(dialog_owner, SHOP_FILEPATH,
                                             shell_path.c_str(), nullptr) != FALSE;
             if (!shown) {
@@ -2886,7 +2886,7 @@ void OpsManager::OpenThread() {
             if (!shown) {
                 const DWORD error = GetLastError();
                 wchar_t message[256]{};
-                swprintf_s(message, L"Pulse: SHObjectProperties failed for %ls (error %lu)\n",
+                swprintf_s(message, L"Keel: SHObjectProperties failed for %ls (error %lu)\n",
                            shell_path.c_str(), error);
                 OutputDebugStringW(message);
             }
@@ -2909,7 +2909,7 @@ void OpsManager::OpenThread() {
             {"default_verb", item.open_verb.empty()}, {"explicit_app", !item.open_file.empty()},
             {"queue_ms", item.enqueued_at ? started - item.enqueued_at : 0},
             {"com_hresult", static_cast<uint32_t>(com_hr)}});
-        const std::wstring shell_path = pulse::path::StripExtendedPathPrefix(item.open_path);
+        const std::wstring shell_path = keel::path::StripExtendedPathPrefix(item.open_path);
         const std::wstring target = item.open_file.empty() ? shell_path : item.open_file;
         const std::wstring item_dir = item.open_file.empty()
             ? OpenItemWorkingDirectory(item.open_path) : shell_path;
@@ -2937,7 +2937,7 @@ void OpsManager::OpenThread() {
                 ? l10n::Get(l10n::StringId::CouldNotOpenThisFileWithItsDefaultApplication).c_str()
                 : l10n::Get(l10n::StringId::CouldNotCompleteThisOpenOperation).c_str()) +
                 L"\n" + target + L"\n" + detail + L" (" + std::to_wstring(result.error) + L")";
-            MessageBoxW(dialog_owner, message.c_str(), L"Pulse", MB_OK | MB_ICONERROR);
+            MessageBoxW(dialog_owner, message.c_str(), L"Keel", MB_OK | MB_ICONERROR);
         }
     }
     if (SUCCEEDED(com_hr)) CoUninitialize();
@@ -2984,7 +2984,7 @@ void OpsManager::RecordShellDone(uint32_t id, uint32_t hr, bool cancelled, std::
     }
 
 void OpsManager::ConfigureShellCallbacks() {
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
     ipc::ShellClient::Callbacks cb;
     // Item operations (delete, restore) only ever report item counts — the shell has no
     // byte callback for them — so their speed comes from counting items per second.
@@ -3082,7 +3082,7 @@ void OpsManager::ConfigureShellCallbacks() {
         }
         OnCtxItems(id, std::move(out), partial, std::move(answer));
     };
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
     ObserveShellCallbacksForReview(cb);
 #endif
     if (own_shell_client_) ipc::ShellClient::Instance().Start(cb);
@@ -3188,7 +3188,7 @@ void OpsManager::WorkerThread() {
             if (after.size() == 1) recycled_payloads.emplace(source, after.front());
             else if (Status().phase == OpPhase::Completed) {
                 recycled_payloads.emplace(source, std::wstring{});
-                OutputDebugStringW((L"Pulse generated recycle receipt unresolved; replay blocked: " + source + L"\n").c_str());
+                OutputDebugStringW((L"Keel generated recycle receipt unresolved; replay blocked: " + source + L"\n").c_str());
                 SetStatus([&](OpStatus& status) {
                     status.phase = OpPhase::Failed;
                     status.last_error = Win32Message(ERROR_FILE_INVALID);
@@ -3221,9 +3221,9 @@ void OpsManager::WorkerThread() {
                 // compared n * n paths here.
                 std::unordered_set<std::wstring> moved;
                 moved.reserve(moved_sources_.size());
-                for (const auto& path : moved_sources_) moved.insert(pulse::path::FoldedKey(path));
+                for (const auto& path : moved_sources_) moved.insert(keel::path::FoldedKey(path));
                 for (const auto& source : item.req.sources)
-                    if (moved.contains(pulse::path::FoldedKey(source))) finished.moved_sources.push_back(source);
+                    if (moved.contains(keel::path::FoldedKey(source))) finished.moved_sources.push_back(source);
             }
             finished_tasks_.push_back(std::move(finished));
             if (!diagnostic_status.active && diagnostic_status.task_id == item.seq) {
@@ -3255,7 +3255,7 @@ void OpsManager::WorkerThread() {
         PersistJournal();
     }
 
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
     if (own_shell_client_) ipc::ShellClient::Instance().Stop();
 #endif
     CoUninitialize();
@@ -3263,7 +3263,7 @@ void OpsManager::WorkerThread() {
 
 // ---------------------------------------------------------------------------
 // Context-menu forwarding thread: keeps ShellClient::Submit (which may spawn
-// or reconnect to pulse_shell) off the UI thread and out of the transfer queue.
+// or reconnect to keel_shell) off the UI thread and out of the transfer queue.
 // ---------------------------------------------------------------------------
 void OpsManager::SetShellMenuCallback(ShellMenuCallback cb) {
     std::lock_guard<std::mutex> lock(menu_mutex_);
@@ -3507,7 +3507,7 @@ constexpr PROPERTYKEY kKeySize{{0xB725F130, 0x47EF, 0x101A, {0xA5, 0xF1, 0x02, 0
 constexpr PROPERTYKEY kKeyDateModified{{0xB725F130, 0x47EF, 0x101A, {0xA5, 0xF1, 0x02, 0x60, 0x8C, 0x9E, 0xEB, 0xAC}}, 14};
 
 // ---------------------------------------------------------------------------
-// Phone operations (IsShellTransferRequest): what Pulse reads itself before
+// Phone operations (IsShellTransferRequest): what Keel reads itself before
 // handing the transfer to the shell host. The worker thread is an STA, as
 // the WPD shell folders want; every call here may wait on the device.
 // ---------------------------------------------------------------------------
@@ -3531,7 +3531,7 @@ private:
 };
 
 std::wstring ShellParsingName(const std::wstring& path) {
-    return IsShellItemId(path) ? path : pulse::path::StripExtendedPathPrefix(path);
+    return IsShellItemId(path) ? path : keel::path::StripExtendedPathPrefix(path);
 }
 
 HRESULT OpenShellItem(const std::wstring& path, ShellItemRef& out) {
@@ -3818,7 +3818,7 @@ void OpsManager::RunShellTransfer(const OpRequest& req, uint64_t task_id) {
         if (st.destination_label.empty()) st.destination_label = shown.dest_dir;
     });
 
-    // Pulse's own conflict dialog, one item at a time (全部应用 repeats it).
+    // Keel's own conflict dialog, one item at a time (全部应用 repeats it).
     size_t conflicts_left = static_cast<size_t>(std::count_if(planned.begin(), planned.end(),
         [](const Planned& p) { return p.conflict; }));
     size_t conflicts_asked = 0;
@@ -4064,7 +4064,7 @@ void OpsManager::RunShellItemOp(const OpRequest& req, uint64_t task_id) {
         error = l10n::Get(l10n::StringId::TheFileOperationServiceIsNotRunning).c_str();
     }
     const bool ok = id != 0 && SUCCEEDED(static_cast<HRESULT>(hr)) && !cancelled;
-    // A new folder is named by its Pulse path (the phone folder's, plus the
+    // A new folder is named by its Keel path (the phone folder's, plus the
     // leaf), so the rename-in-place intent finds the row once it is listed.
     std::vector<std::wstring> destinations;
     if (create && ok && !req.refresh_directories.empty())
@@ -4095,7 +4095,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         RunFtpTransfer(req, task_id);
         return;
     }
-    // A phone's items have no path for Pulse's engine: Explorer's does it.
+    // A phone's items have no path for Keel's engine: Explorer's does it.
     if (IsShellTransferRequest(req)) {
         RunShellTransfer(req, task_id);
         return;
@@ -4136,7 +4136,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         SetLastError(error);
         return result;
     };
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
     ObserveTransferStartForReview(*this, task_id);
 #endif
     {
@@ -4231,7 +4231,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         return cancelled;
     };
     if (!req.new_name.empty() && (req.type != OpType::Move || req.sources.size() != 1 ||
-        !pulse::IsRenameFilename(req.new_name))) {
+        !keel::IsRenameFilename(req.new_name))) {
         failure_hr = E_INVALIDARG;
         failure = l10n::Get(l10n::StringId::TheMoveDestinationNameIsInvalid).c_str();
     }
@@ -4253,7 +4253,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
     }
     // Decide before the fast move mutates any source. A whole-request retry
     // after partial completion could duplicate copies or move items twice.
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
     if (failure.empty() && !stop_requested() &&
         !req.generated_output && !req.sources.empty() && !req.dest_dir.empty() &&
         NeedsShellTransfer(req.sources, req.dest_dir, req.type == OpType::Move, req.new_name)) {
@@ -4306,7 +4306,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
                 return;
             }
             const DWORD move_error = GetLastError();
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
             if (move_error == ERROR_ACCESS_DENIED || move_error == ERROR_PRIVILEGE_NOT_HELD ||
                 move_error == ERROR_ELEVATION_REQUIRED) {
                 // A locked descendant also makes a directory rename return access
@@ -4323,7 +4323,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
                 failure_hr = HRESULT_FROM_WIN32(move_error);
                 failure = Win32Message(move_error) + L" | " + req.sources.front();
             } else {
-                rename_other_volume.insert(pulse::path::FoldedKey(ParentOf(req.sources.front())));
+                rename_other_volume.insert(keel::path::FoldedKey(ParentOf(req.sources.front())));
             }
         }
     }
@@ -4347,7 +4347,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
             child.created = data.ftCreationTime; child.accessed = data.ftLastAccessTime;
             child.modified = data.ftLastWriteTime;
             child.bytes = child.directory ? 0 : (static_cast<uint64_t>(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
             ObserveTransferScanForReview(*this, child.source);
 #endif
             entries.push_back(std::move(child));
@@ -4361,7 +4361,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         }
     };
     wchar_t streaming_option[8]{};
-    const bool streaming_requested = GetEnvironmentVariableW(L"PULSE_STREAMING_ENUMERATION", streaming_option, 8) == 1 && streaming_option[0] == L'1';
+    const bool streaming_requested = GetEnvironmentVariableW(L"KEEL_STREAMING_ENUMERATION", streaming_option, 8) == 1 && streaming_option[0] == L'1';
     if (streaming_requested && failure.empty() && !stop_requested() && req.type == OpType::Copy &&
         !req.is_undo && req.sources.size() == 1 && !StartsWithPath(req.dest_dir, req.sources.front())) {
         TransferEntry root;
@@ -4371,7 +4371,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
             enumeration_complete = false;
             root_entries[0] = 0;
             entries.push_back(root);
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
             ObserveTransferScanForReview(*this, root.source);
 #endif
             enumeration->Start(root.source, root.destination);
@@ -4387,7 +4387,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         TargetListing target_listing(req.dest_dir, req.sources.size());
         for (size_t source_index = 0; source_index < req.sources.size(); ++source_index) {
             const std::wstring& source = req.sources[source_index];
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
             ObserveTransferScanForReview(*this, source);
 #endif
             if (stop_requested()) break;
@@ -4436,7 +4436,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
             // a lock) takes the per-file path below.
             if (stop_requested()) break;
             if (req.type == OpType::Move && !root.destination_preexisting) {
-                std::wstring parent_key = pulse::path::FoldedKey(ParentOf(source));
+                std::wstring parent_key = keel::path::FoldedKey(ParentOf(source));
                 if (!rename_other_volume.contains(parent_key)) {
                     if (MoveFileExW(source.c_str(), root.destination.c_str(), 0)) {
                         target_listing.Added(root_name(source));
@@ -4514,7 +4514,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
                 TransferEntry child;
                 child.source = JoinPath(folders.back().source, name);
                 child.destination = JoinPath(folders.back().destination, name);
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
                 ObserveTransferScanForReview(*this, child.source);
 #endif
                 child.attributes = data.dwFileAttributes;
@@ -4611,7 +4611,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
             st.bytes_per_second = rate.speed();
             st.peak_bytes_per_second = (std::max)(st.peak_bytes_per_second, rate.speed());
             if (st.total_bytes > 0) {
-                st.percent = static_cast<float>((std::min)(verify_copies_.load() ? 99.0 : 100.0,
+                st.percent = static_cast<float>((std::min)(verify_copies_.load() && req.type == OpType::Copy ? 99.0 : 100.0,
                     static_cast<double>(overall) * 100.0 / st.total_bytes));
                 st.eta_seconds = rate.eta_seconds();
             } else if (st.total_items > 0) {
@@ -4640,11 +4640,11 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         });
     };
 
-    const bool directory_cache_enabled = TransferFeatureEnabled(L"PULSE_DIRECTORY_CACHE");
-#ifdef PULSE_CONFLICT_SNAPSHOT_BASELINE
+    const bool directory_cache_enabled = TransferFeatureEnabled(L"KEEL_DIRECTORY_CACHE");
+#ifdef KEEL_CONFLICT_SNAPSHOT_BASELINE
     const bool conflict_snapshot_enabled = false;
 #else
-    const bool conflict_snapshot_enabled = TransferFeatureEnabled(L"PULSE_CONFLICT_SNAPSHOT");
+    const bool conflict_snapshot_enabled = TransferFeatureEnabled(L"KEEL_CONFLICT_SNAPSHOT");
 #endif
     size_t conflicts_asked = 0;
     // Informational snapshot only; execution still probes the actual target.
@@ -4697,11 +4697,13 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
 
     // Storage budgets are conservative across every selected root; an unrelated
     // SSD source must not grant concurrency to an HDD, unknown disk or share.
-    const bool verify_requested = verify_copies_.load();
-    const bool bounded_verification = verify_requested && TransferFeatureEnabled(L"PULSE_BOUNDED_VERIFICATION") && req.type == OpType::Copy;
+    // Copy only. A mismatch keeps the written destination and reports it;
+    // move does not hash, and an uncommitted temporary is the only thing removed.
+    const bool verify_requested = verify_copies_.load() && req.type == OpType::Copy;
+    const bool bounded_verification = verify_requested && TransferFeatureEnabled(L"KEEL_BOUNDED_VERIFICATION") && req.type == OpType::Copy;
     const auto scheduler_config = ReadTransferSchedulerConfig();
     const bool overlap_large_verification = bounded_verification && scheduler_config.enabled &&
-        TransferFeatureEnabled(L"PULSE_LARGE_VERIFY_OVERLAP");
+        TransferFeatureEnabled(L"KEEL_LARGE_VERIFY_OVERLAP");
     auto& device_budget = SharedTransferDeviceBudget();
     const auto budget_task = scheduler_config.enabled ? TransferDeviceBudget::CreateTask() : TransferDeviceBudget::TaskToken{};
     TransferDeviceIdentityCache device_identities;
@@ -4726,7 +4728,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
     std::unordered_map<size_t, std::wstring> verified_staging;
     std::unique_ptr<SHA256VerificationWorker> serial_verifier;
     std::shared_ptr<SmallCopyPhaseProfile> phase_profile;
-    if (diagnostics::runtime::Enabled() && TransferFeatureEnabled(L"PULSE_COPY_PHASE_PROFILE", false))
+    if (diagnostics::runtime::Enabled() && TransferFeatureEnabled(L"KEEL_COPY_PHASE_PROFILE", false))
         phase_profile = std::make_shared<SmallCopyPhaseProfile>();
     uint64_t profiled_refills = 0;
     std::unique_ptr<SmallCopyPool> pool;
@@ -4742,7 +4744,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
             if (candidate.directory || candidate.reparse || candidate.renamed) continue;
             if (candidate.bytes < kProgressCallbackMinBytes) ++discovered_small_files;
             else if (req.type == OpType::Copy && (candidate.bytes < kDirectCopyMaxBytes ||
-                (scheduler_config.enabled && TransferFeatureEnabled(L"PULSE_LARGE_COPY_POOL")))) ++discovered_medium_files;
+                (scheduler_config.enabled && TransferFeatureEnabled(L"KEEL_LARGE_COPY_POOL")))) ++discovered_medium_files;
         }
         const size_t small_files = discovered_small_files, medium_files = discovered_medium_files;
         unsigned small_threads = 1, medium_threads = 1;
@@ -4787,7 +4789,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         if (small_files < kPoolMinFiles) small_threads = 1;
         if (medium_files < 2 && !bounded_verification) medium_threads = 1;
         const bool want_medium = req.type == OpType::Copy && !cancelled && medium_threads > 1 &&
-            (bounded_verification || TransferFeatureEnabled(L"PULSE_MEDIUM_COPY_POOL"));
+            (bounded_verification || TransferFeatureEnabled(L"KEEL_MEDIUM_COPY_POOL"));
         const unsigned threads = want_medium
             ? (small_files >= kPoolMinFiles ? (std::min)(small_threads, medium_threads) : medium_threads)
             : small_threads;
@@ -4834,7 +4836,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         {"scheduler", budgeted_task}, {"verify", verify_requested}, {"bounded_verify", bounded_verification}, {"large_verify_overlap", overlap_large_verification},
         {"streaming", enumeration != nullptr}, {"directory_cache", directory_cache_enabled},
         {"conflict_snapshot", conflict_snapshot_enabled}, {"parallel_pool", medium_pool_enabled},
-        {"large_pool", TransferFeatureEnabled(L"PULSE_LARGE_COPY_POOL")}, {"backend", 0}});
+        {"large_pool", TransferFeatureEnabled(L"KEEL_LARGE_COPY_POOL")}, {"backend", 0}});
 
     // Items that failed while the task went on (partial failure). A failure
     // about the target rather than the item (IsStopTransferError), or a run
@@ -5294,7 +5296,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
             destination_is_directory = false;
         }
         if (req.generated_output && !req.is_undo && conflict && choice == ConflictChoice::Replace) {
-            const auto backup_path = UniqueTemporaryPath(entry.destination, L".pulse-generated-original-", task_id, index);
+            const auto backup_path = UniqueTemporaryPath(entry.destination, L".keel-generated-original-", task_id, index);
             ReplacementBackup backup;
             DWORD error = ERROR_SUCCESS;
             if (!CreateBoundReplacementBackup(entry.destination, backup_path, backup, error, &transfer_cancel_)) {
@@ -5302,7 +5304,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
                 continue;
             }
             replacement_backups.push_back(std::move(backup));
-            OutputDebugStringW((L"Pulse generated original retained: " + backup_path + L"\n").c_str());
+            OutputDebugStringW((L"Keel generated original retained: " + backup_path + L"\n").c_str());
             destination_exists = false;
             destination_is_directory = false;
             conflict = false;
@@ -5317,7 +5319,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
                 continue;
             }
             const std::wstring backup = UniqueTemporaryPath(
-                entry.destination, L".pulse-backup-", task_id, index);
+                entry.destination, L".keel-backup-", task_id, index);
             ReplacementBackup bound_backup;
             DWORD backup_error = ERROR_SUCCESS;
             if (!CreateBoundReplacementBackup(entry.destination, backup, bound_backup, backup_error, &transfer_cancel_)) {
@@ -5423,7 +5425,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
         }
         const bool direct = !destination_exists && entry.bytes < kDirectCopyMaxBytes;
         const bool pooled_large = scheduler_config.enabled && medium_pool_enabled &&
-            TransferFeatureEnabled(L"PULSE_LARGE_COPY_POOL") && !destination_exists && entry.bytes >= kDirectCopyMaxBytes;
+            TransferFeatureEnabled(L"KEEL_LARGE_COPY_POOL") && !destination_exists && entry.bytes >= kDirectCopyMaxBytes;
         if (pool && (direct || pooled_large) && !entry.directory && !entry.reparse &&
             (entry.bytes < kProgressCallbackMinBytes || medium_pool_enabled)) {
             auto job_devices = devices_for(entry, parent_dir);
@@ -5441,7 +5443,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
             if (stage_report.enabled) ++stage_report.pooled_files;
             const bool staging_required = bounded_verification || pooled_large;
             const std::wstring pooled_target = staging_required
-                ? UniqueTemporaryPath(entry.destination, bounded_verification ? L".pulse-verify-" : L".pulse-copy-", task_id, index) : entry.destination;
+                ? UniqueTemporaryPath(entry.destination, bounded_verification ? L".keel-verify-" : L".keel-copy-", task_id, index) : entry.destination;
             if (staging_required) verified_staging.emplace(index, pooled_target);
             SmallCopyJob job{index, entry.source, pooled_target, entry.attributes, req.type == OpType::Move, entry.bytes};
             job.verify = bounded_verification;
@@ -5516,7 +5518,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
                 (GlobalMemoryStatusEx(&memory) && large_remaining > memory.ullAvailPhys / 2);
             if (target.spinning && !target.slow && req.type == OpType::Copy && !verify_requested &&
                 !enumeration && total_bytes <= (2ull << 30) && entry.bytes <= (512ull << 20) &&
-                TransferFeatureEnabled(L"PULSE_SMALL_HDD_COPY_BUFFER", true)) {
+                TransferFeatureEnabled(L"KEEL_SMALL_HDD_COPY_BUFFER", true)) {
                 const bool memory_known = GlobalMemoryStatusEx(&memory) != FALSE;
                 if (UseBoundedHddCopyBuffer(IsSolidToSpinningTransfer(entry.source, parent_dir), req.type == OpType::Copy, verify_requested,
                     enumeration != nullptr, target.spinning, target.slow, memory_known,
@@ -5539,7 +5541,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
                 {"available_bytes", observed_memory.ullAvailPhys}});
         }
         std::wstring copy_destination = direct ? entry.destination
-            : UniqueTemporaryPath(entry.destination, L".pulse-copy-", task_id, index);
+            : UniqueTemporaryPath(entry.destination, L".keel-copy-", task_id, index);
         const bool replacing = destination_exists && choice == ConflictChoice::Replace;
 
         uint64_t known_file_total = entry.bytes;
@@ -5872,7 +5874,7 @@ void OpsManager::RunTransfer(const OpRequest& req, uint64_t task_id) {
     }
 
     // Replacements that could not be put back, appended to the result text so
-    // the kept ".pulse-backup-" copy can be recovered by hand.
+    // the kept ".keel-backup-" copy can be recovered by hand.
     std::wstring rollback_note;
     std::vector<std::pair<std::wstring, std::wstring>> generated_backups;
     if (req.generated_output && !req.is_undo) {
@@ -6169,7 +6171,7 @@ void OpsManager::RunShellOp(const OpRequest& req, uint64_t task_id) {
         SetStatus([](OpStatus& st) { st.phase = OpPhase::Running; st.percent = 0.0f; });
     }
 
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
     if (req.type == OpType::RecycleDelete || req.type == OpType::RealDelete) {
         RunAuthorizedDelete(req, task_id);
         return;
@@ -6325,7 +6327,7 @@ void OpsManager::RunShellOp(const OpRequest& req, uint64_t task_id) {
         auto result = RenameInProcess(source, name, error, code,
             !req.authorized_rename_identities.empty() ? &req.authorized_rename_identities[index] :
             req.authorized_rename_identity ? &*req.authorized_rename_identity : nullptr);
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
         // The legacy elevation helper captures fresh path identities. A caller-bound
         // reviewed batch must not replace its confirmed identities with those objects.
         if (!req.rename_authorized && result == RenameResult::Rejected &&
@@ -6479,7 +6481,7 @@ void OpsManager::RunShellOp(const OpRequest& req, uint64_t task_id) {
         bool cancelled = shell_cancel_requested_.load() || stopping_.load();
         bool created = !cancelled && CreateInProcess(req, &local_error, &create_error);
         OpRequest completed = req;
-#ifndef PULSE_ELEVATED_HOST
+#ifndef KEEL_ELEVATED_HOST
         if (!created && !cancelled && req.type == OpType::CreateFolder &&
             (create_error == ERROR_ACCESS_DENIED || create_error == ERROR_PRIVILEGE_NOT_HELD ||
              create_error == ERROR_ELEVATION_REQUIRED)) {
@@ -6686,20 +6688,20 @@ std::shared_ptr<const std::wstring> OpsManager::UndoJsonSnapshot() const {
         swprintf_s(head, L"  {\"type\":%d,\"sup\":%s,", (int)e.type, e.supported ? L"true" : L"false");
         out += head;
         out += L"\"dest\":\"";
-        pulse::json::Escape(e.dest_dir, out);
+        keel::json::Escape(e.dest_dir, out);
         out += L"\",\"name\":\"";
-        pulse::json::Escape(e.new_name, out);
+        keel::json::Escape(e.new_name, out);
         out += L"\",\"src\":[";
         for (size_t j = 0; j < e.sources.size(); ++j) {
             out += L"\"";
-            pulse::json::Escape(e.sources[j], out);
+            keel::json::Escape(e.sources[j], out);
             out += L"\"";
             if (j + 1 < e.sources.size()) out += L",";
         }
         out += L"],\"dst\":[";
         for (size_t j = 0; j < e.destinations.size(); ++j) {
             out += L"\"";
-            pulse::json::Escape(e.destinations[j], out);
+            keel::json::Escape(e.destinations[j], out);
             out += L"\"";
             if (j + 1 < e.destinations.size()) out += L",";
         }
@@ -6856,4 +6858,4 @@ bool OpsManager::UndoFromJson(const std::wstring& in) {
     return true;
 }
 
-} // namespace pulse::ops
+} // namespace keel::ops

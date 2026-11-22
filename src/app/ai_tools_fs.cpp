@@ -10,7 +10,7 @@
 #include <cwctype>
 #include <memory>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr size_t kListCap = 100000;      // items enumerated per listing at most
@@ -643,7 +643,7 @@ bool PlanZip(const json::Value& args, ZipPlan& plan, ToolOutcome& error) {
             return false;
         }
     if (IsSystemFolder(plan.folder)) {
-        error = ToolOutcome::Fail("system_folder", "Pulse does not let AI clients create files in system folders.");
+        error = ToolOutcome::Fail("system_folder", "Keel does not let AI clients create files in system folders.");
         return false;
     }
     const std::wstring folder_slash = plan.folder.back() == L'\\' ? plan.folder : plan.folder + L'\\';
@@ -662,7 +662,7 @@ bool PlanZip(const json::Value& args, ZipPlan& plan, ToolOutcome& error) {
             return false;
         }
     } else {
-        // As Pulse names it (zip_compress.h): one item gives its name without
+        // As Keel names it (zip_compress.h): one item gives its name without
         // the extension, several the name of their folder, also when the
         // archive goes to another folder.
         const std::wstring& named = plan.sources.size() == 1 ? plan.sources.front() : parent;
@@ -703,4 +703,4 @@ ToolOutcome RunZip(const ZipPlan& plan, const std::atomic<bool>& cancelled) {
     return out;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

@@ -6,15 +6,15 @@
 #include <mutex>
 #include <atomic>
 
-namespace pulse::ui::motion_probe {
+namespace keel::ui::motion_probe {
 struct Requests {
     struct Site { const char* file = nullptr; unsigned line = 0; unsigned long long calls = 0; };
     std::array<Site, 256> sites{};
     wchar_t output[32768]{};
     std::mutex mutex;
     Requests() {
-        if (!GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) return;
-        const auto count = GetEnvironmentVariableW(L"PULSE_TEST_MOTION_REPORT", output, ARRAYSIZE(output));
+        if (!GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) return;
+        const auto count = GetEnvironmentVariableW(L"KEEL_TEST_MOTION_REPORT", output, ARRAYSIZE(output));
         if (count >= ARRAYSIZE(output)) output[0] = 0;
     }
     void Add(const std::source_location& location) {

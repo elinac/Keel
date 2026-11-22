@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct BatchRenameDialogResult {
     bool accepted = false;
@@ -66,7 +66,7 @@ struct BatchRenameDialogOptions {
     // Returns the task id (0: nothing started). Unset: the caller runs items.
     std::function<uint64_t(const std::vector<app::BatchRenameItem>&)> execute;
     std::function<BatchRenameProgress(uint64_t)> poll;
-    // Opens with these steps instead of the usual first preset (Pulse 助手's
+    // Opens with these steps instead of the usual first preset (Keel 助手's
     // 在批量重命名中调整…). Template tokens may be the English ones.
     std::optional<app::rename::Preset> preset;
 };
@@ -77,4 +77,4 @@ BatchRenameDialogResult ShowBatchRenameDialog(HWND owner,
                                               D2D1_COLOR_F accent,
                                               const BatchRenameDialogOptions& options = {});
 
-} // namespace pulse::ui
+} // namespace keel::ui

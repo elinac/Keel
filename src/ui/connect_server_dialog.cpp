@@ -24,10 +24,10 @@
 #include <string>
 #include <thread>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
-constexpr wchar_t kClass[] = L"PulseConnectServerWindow";
+constexpr wchar_t kClass[] = L"KeelConnectServerWindow";
 constexpr float kDlgW = 520.0f;
 constexpr float kConnectH = 372.0f;
 constexpr float kFtpH = 500.0f;
@@ -49,7 +49,7 @@ enum EditId { kAddress = 0, kName, kPath, kHost, kPort, kUser, kPass, kFieldCoun
 constexpr std::array<EditId, kFieldCount> kTabOrder = {kAddress, kName, kPath, kHost, kPort, kUser, kPass};
 
 D2D1_RECT_F Rect(float scale, float x, float y, float width, float height) {
-    return pulse::ui::DipRect(scale, x, y, width, height);
+    return keel::ui::DipRect(scale, x, y, width, height);
 }
 
 bool StartsWithNoCase(const std::wstring& text, const wchar_t* prefix) {
@@ -132,7 +132,7 @@ public:
             pin_key_ = IdentityKey(form_.host, form_.port, form_.security);
         }
         height_ = spec_.rename ? kRenameH : (ftp_mode_ ? kFtpH : kConnectH);
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(owner ? owner : GetDesktopWindow())) / 96.0f;
+        scale_ = static_cast<float>(keel::compat::WindowDpi(owner ? owner : GetDesktopWindow())) / 96.0f;
         result_ = {};
         job_ = std::make_shared<ProbeJob>();
 
@@ -150,7 +150,7 @@ public:
             WS_POPUP | WS_THICKFRAME | WS_SYSMENU,
             CW_USEDEFAULT, CW_USEDEFAULT, width, height, owner, nullptr, wc.hInstance, this);
         if (!hwnd_) return result_;
-        pulse::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
+        keel::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
         if (owner_) EnableWindow(owner_, FALSE);
         ShowWindow(hwnd_, SW_SHOW);
         LayoutEdits();
@@ -433,9 +433,9 @@ private:
 
     // The user typed in the address field: fill the form from it.
     void ApplyAddressToForm() {
-        const pulse::app::ServerAddress address = pulse::app::ParseServerAddress(Trim(EditText()), true);
-        if (address.kind != pulse::app::ServerAddressKind::Ftp) return;
-        const bool tls_scheme = address.security == pulse::app::FtpSecurity::Implicit;
+        const keel::app::ServerAddress address = keel::app::ParseServerAddress(Trim(EditText()), true);
+        if (address.kind != keel::app::ServerAddressKind::Ftp) return;
+        const bool tls_scheme = address.security == keel::app::FtpSecurity::Implicit;
         // ftps:// means implicit unless the user chose explicit; ftp:// means none unless explicit.
         if (tls_scheme && form_.security == 0) form_.security = 2;
         else if (!tls_scheme && form_.security == 2) form_.security = 0;
@@ -464,7 +464,7 @@ private:
         if (hwnd_) {
             const int width = static_cast<int>(kDlgW * scale_);
             const int height = static_cast<int>(height_ * scale_);
-            pulse::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
+            keel::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
         }
         LayoutEdits();
     }
@@ -690,7 +690,7 @@ private:
     }
 
     int Hit(float x, float y) const {
-        using pulse::ui::ContainsRect;
+        using keel::ui::ContainsRect;
         if (ContainsRect(CloseRect(), x, y)) return kHitClose;
         if (ContainsRect(ConfirmRect(), x, y)) return kHitConfirm;
         if (ContainsRect(CancelRect(), x, y)) return kHitCancel;
@@ -792,7 +792,7 @@ private:
         if (!compositor_.Dc()) return;
         const bool high_contrast = IsHighContrast();
         const Theme theme = high_contrast ? MakeHighContrastTheme() : MakeTheme(dark_, accent_);
-        pulse::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_, scale_);
+        keel::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_, scale_);
 
         painter_.DrawText(spec_.title, Rect(scale_, 16, 0, 400, 36), compositor_.SmallFormat(), theme.text);
         fluent::ControlState close_state{};
@@ -884,7 +884,7 @@ private:
         painter_.DrawText(spec_.confirm_text, confirm, compositor_.SmallFormat(),
                           can ? theme.accent_text : theme.text_secondary, fluent::HorizontalAlignment::Center);
 
-        pulse::ui::EndSurface(compositor_);
+        keel::ui::EndSurface(compositor_);
     }
 
     void Click(int hit) {
@@ -914,8 +914,8 @@ private:
     LRESULT Handle(UINT message, WPARAM wparam, LPARAM lparam) {
         switch (message) {
         case WM_CREATE:
-            scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
-            backdrop_enabled_ = pulse::ui::ApplyBackdrop(hwnd_, dark_);
+            scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
+            backdrop_enabled_ = keel::ui::ApplyBackdrop(hwnd_, dark_);
             if (!compositor_.Init(hwnd_)) return -1;
             compositor_.RecreateTextFormats(scale_);
             painter_.SetCompositor(&compositor_);
@@ -932,7 +932,7 @@ private:
         case WM_NCCALCSIZE:
             return 0;
         case WM_NCHITTEST:
-            return pulse::ui::BorderlessHitTest(hwnd_, lparam, 36 * scale_, CloseRect());
+            return keel::ui::BorderlessHitTest(hwnd_, lparam, 36 * scale_, CloseRect());
         case WM_SIZE:
             if (compositor_.Dc()) compositor_.Resize(LOWORD(lparam), HIWORD(lparam));
             LayoutEdits();
@@ -1073,4 +1073,4 @@ ConnectServerDialogResult ShowConnectServerDialog(HWND owner, const ConnectServe
     return window.Show(owner, spec, dark, accent);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

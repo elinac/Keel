@@ -10,7 +10,7 @@
 #include <set>
 #include <algorithm>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 constexpr UINT_PTR kDevelopmentTimer = 0x455844;
 std::set<HWND> monitoring_owners;

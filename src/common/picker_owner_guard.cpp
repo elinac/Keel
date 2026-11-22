@@ -6,7 +6,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>
-namespace pulse {
+namespace keel {
 namespace {
 struct Handle {
     HANDLE value = nullptr;
@@ -20,7 +20,7 @@ struct Handle {
 // Requests contain no pointers in window messages. The registry owns each request
 // until owner-thread restoration (or owner-thread exit) completes.
 struct ThreadOwner : std::enable_shared_from_this<ThreadOwner> {
-    static constexpr const wchar_t* Property = L"Pulse.PickerClient.OwnerGuard";
+    static constexpr const wchar_t* Property = L"Keel.PickerClient.OwnerGuard";
     static constexpr DWORD TimeoutMs = 2000;
     HWND window;
     DWORD thread;
@@ -42,7 +42,7 @@ struct ThreadOwner : std::enable_shared_from_this<ThreadOwner> {
     }
     static auto& Lock() { static auto* lock = new std::mutex; return *lock; }
     static UINT_PTR NextToken() { static std::atomic<UINT_PTR> next{1}; return next.fetch_add(1); }
-    static UINT Message() { static const UINT message = RegisterWindowMessageW(L"Pulse.PickerClient.OwnerTransition.v1"); return message; }
+    static UINT Message() { static const UINT message = RegisterWindowMessageW(L"Keel.PickerClient.OwnerTransition.v1"); return message; }
     bool Identity() const {
         DWORD pid = 0;
         return GetWindowThreadProcessId(window, &pid) == thread && pid == GetCurrentProcessId() &&
@@ -189,7 +189,7 @@ bool Identity(HANDLE process, ProcessIdentity& identity) {
 }
 }
 struct PickerOwnerGuard::Impl {
-    static constexpr const wchar_t* Property = L"Pulse.PickerClient.OwnerGuard";
+    static constexpr const wchar_t* Property = L"Keel.PickerClient.OwnerGuard";
     HWND window = nullptr;
     bool changed = false, external = false, locked = false, marked = false;
     DWORD pid = 0, thread = 0;
@@ -249,12 +249,12 @@ struct PickerOwnerGuard::Impl {
             // Cross-thread EnableWindow sends synchronous messages. Caller-managed
             // already-disabled owners are supported without sending any message.
             if (pid != GetCurrentProcessId() && IsWindowEnabled(window)) {
-                OutputDebugStringW(L"Pulse PickerClient: external owner is enabled; caller-managed disabled owner required (ERROR_NOT_SUPPORTED).\n");
+                OutputDebugStringW(L"Keel PickerClient: external owner is enabled; caller-managed disabled owner required (ERROR_NOT_SUPPORTED).\n");
                 stage = PickerOwnerFailureStage::ForeignEnabled;
                 error = ERROR_NOT_SUPPORTED; return;
             }
         }
-        const auto name = L"Local\\Pulse.PickerClient.Owner." + std::to_wstring(pid) + L"." +
+        const auto name = L"Local\\Keel.PickerClient.Owner." + std::to_wstring(pid) + L"." +
             std::to_wstring(creation.dwHighDateTime) + L"." + std::to_wstring(creation.dwLowDateTime) + L"." +
             std::to_wstring(reinterpret_cast<UINT_PTR>(window));
         if (!remote_parent) {

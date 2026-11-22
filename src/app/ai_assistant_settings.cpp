@@ -35,7 +35,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse {
+namespace keel {
 
 namespace ai = app::ai;
 using ui::AsstField;
@@ -341,7 +341,7 @@ void SaveModel(AppState& s, AsstPageUi& u);
 void CancelEditing(AppState& s, AsstPageUi& u);
 
 // Text, caret, selection and the hint are presented by LumaText like every
-// other Pulse field (edit_host.h); native painting stays as the fallback.
+// other Keel field (edit_host.h); native painting stays as the fallback.
 struct EditLook {
     IDWriteTextFormat* format = nullptr;
     D2D1_COLOR_F fore{};
@@ -1686,4 +1686,4 @@ void AssistantSettingsDestroy(AppState& s) {
     u->brush = nullptr;
 }
 
-} // namespace pulse
+} // namespace keel

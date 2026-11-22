@@ -12,7 +12,7 @@
 #include <memory>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 // UI thread only.
@@ -67,7 +67,7 @@ RECT CascadedRect(const AppState& from) {
 
 }  // namespace
 
-HWND OpenPulseWindow(AppState& from, const WindowInit& init) {
+HWND OpenKeelWindow(AppState& from, const WindowInit& init) {
     ReleaseRetiredWindowStates();
     auto owned = std::make_unique<AppState>(from.core);
     AppState* const state = owned.get();
@@ -105,7 +105,7 @@ HWND OpenPulseWindow(AppState& from, const WindowInit& init) {
     }
     const bool placed = rect.right > rect.left;
     const HWND hwnd = CreateWindowExW(
-        WS_EX_NOREDIRECTIONBITMAP, app::SingleInstanceCoordinator::WindowClassName(), L"Pulse", kMainWindowStyle,
+        WS_EX_NOREDIRECTIONBITMAP, app::SingleInstanceCoordinator::WindowClassName(), L"Keel", kMainWindowStyle,
         placed ? rect.left : CW_USEDEFAULT, placed ? rect.top : CW_USEDEFAULT,
         placed ? rect.right - rect.left : CW_USEDEFAULT, placed ? rect.bottom - rect.top : CW_USEDEFAULT,
         nullptr, nullptr, GetModuleHandleW(nullptr), state);
@@ -197,7 +197,7 @@ void OpenSessionWindows(AppState& first) {
         restore.identity = std::move(saved.identity);
         WindowInit init;
         init.restore = std::move(restore);
-        OpenPulseWindow(first, init);
+        OpenKeelWindow(first, init);
     }
     if (IsWindowVisible(first.hwnd)) SetForegroundWindow(first.hwnd);
 }
@@ -227,4 +227,4 @@ void ReleaseWindowStatesAtExit() {
     g_windows.clear();
 }
 
-}  // namespace pulse
+}  // namespace keel

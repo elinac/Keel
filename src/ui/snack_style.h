@@ -7,7 +7,7 @@
 
 #include "FluentTokens.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 struct SnackPalette {
     bool dark;
     D2D1_COLOR_F plate;           // solid fallback, and the background text is drawn for
@@ -99,4 +99,4 @@ void DrawSnackPlate(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect, float radiu
 // layer or clip pushed: recording the silhouette retargets the context.
 void DrawElevationShadow(ID2D1DeviceContext* dc, const D2D1_RECT_F& rect, float radius, float deviation, float drop,
                          const D2D1_COLOR_F& color, float opacity = 1.0f);
-}  // namespace pulse::ui
+}  // namespace keel::ui

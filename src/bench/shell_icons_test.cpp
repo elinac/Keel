@@ -9,7 +9,7 @@
 
 static bool TestArtworkBounds() {
     bool ok = true;
-    const auto check = [&](pulse::ui::IconArtworkBounds bounds,
+    const auto check = [&](keel::ui::IconArtworkBounds bounds,
                            float left, float top, float right, float bottom,
                            const char* name) {
         const bool pass = bounds.left == left && bounds.top == top &&
@@ -18,7 +18,7 @@ static bool TestArtworkBounds() {
         ok &= pass;
     };
     std::vector<uint8_t> pixels(8 * 4 * 4, 0);
-    using pulse::ui::MeasureIconArtwork;
+    using keel::ui::MeasureIconArtwork;
     check(MeasureIconArtwork(pixels, 8, 4), 0, 0, 1, 1, "transparent artwork uses full-frame fallback");
     for (size_t y = 1; y < 3; ++y)
         for (size_t x = 2; x < 6; ++x) pixels[(y * 8 + x) * 4 + 3] = 255;
@@ -39,13 +39,13 @@ static bool TestArtworkBounds() {
     check(MeasureIconArtwork(padded, 2, 2, 4), 0, 0, 1, 1,
           "undersized row stride uses fallback");
     const D2D1_RECT_F dest = D2D1::RectF(10, 20, 110, 120);
-    const pulse::ui::IconArtworkBounds inset{.25f, .25f, .75f, .75f};
+    const keel::ui::IconArtworkBounds inset{.25f, .25f, .75f, .75f};
     const auto geometry = [&](uint32_t w, uint32_t h,
-                              pulse::ui::IconArtworkBounds bounds, bool bottom,
+                              keel::ui::IconArtworkBounds bounds, bool bottom,
                               float left, float top, float right, float lower,
                               const char* name) {
-        const auto fitted = pulse::ui::ContainedThumbnailRect(dest, w, h, bounds, bottom);
-        const auto artwork = pulse::ui::ThumbnailArtworkRect(fitted, bounds);
+        const auto fitted = keel::ui::ContainedThumbnailRect(dest, w, h, bounds, bottom);
+        const auto artwork = keel::ui::ThumbnailArtworkRect(fitted, bounds);
         check({artwork.left, artwork.top, artwork.right, artwork.bottom},
               left, top, right, lower, name);
     };
@@ -61,8 +61,8 @@ static bool TestArtworkBounds() {
              "portrait thumbnail bottom alignment preserves horizontal centering");
 
     // The 256-pixel list's frame around an icon that has only a small image.
-    using pulse::ui::UndersizedIconSide;
-    using pulse::ui::CropUndersizedIcon;
+    using keel::ui::UndersizedIconSide;
+    using keel::ui::CropUndersizedIcon;
     const auto frame = [](size_t side, size_t from, size_t to) {
         std::vector<uint8_t> bgra(side * side * 4, 0);
         for (size_t y = from; y < to; ++y)
@@ -107,7 +107,7 @@ static bool TestArtworkBounds() {
         std::printf("[%s] %s\n", kept ? "PASS" : "FAIL", "a real large icon is left as it is");
         ok &= kept;
     }
-    using pulse::ui::IconDrawSide;
+    using keel::ui::IconDrawSide;
     const bool draw_sides = IconDrawSide(256, 48) == 96 && IconDrawSide(80, 48) == 80 && IconDrawSide(96, 48) == 96 &&
                             IconDrawSide(256, 32) == 64 && IconDrawSide(256, 0) == 256 && IconDrawSide(40, 0) == 40;
     std::printf("[%s] %s\n", draw_sides ? "PASS" : "FAIL",
@@ -155,7 +155,7 @@ static bool WriteSmallIco(const std::wstring& path) {
     return wrote;
 }
 
-namespace pulse::ui {
+namespace keel::ui {
 struct ShellIconCacheTestAccess {
     static bool MeasureShortcuts(const std::filesystem::path& folder) {
         ShellIconCache cache;
@@ -272,7 +272,7 @@ struct ShellIconCacheTestAccess {
             check(cache.exact_index_.size() == 4096 && !cache.exact_index_.contains(L"seed-0") &&
                   cache.exact_index_.contains(L"seed-1"), "evicts only oldest entry");
         }
-        const std::wstring missing = std::wstring(windows) + L"\\pulse-nonexistent-icon-test\\missing.exe";
+        const std::wstring missing = std::wstring(windows) + L"\\keel-nonexistent-icon-test\\missing.exe";
         cache.RequestExact(missing);
         check(Wait(cache), "missing path query completes");
         {
@@ -374,7 +374,7 @@ struct ShellIconCacheTestAccess {
             // its own size, and a folder's real large icon stays whole.
             wchar_t temp[MAX_PATH]{};
             GetTempPathW(MAX_PATH, temp);
-            const std::wstring ico_dir = std::wstring(temp) + L"pulse_icon_test_" + std::to_wstring(GetCurrentProcessId());
+            const std::wstring ico_dir = std::wstring(temp) + L"keel_icon_test_" + std::to_wstring(GetCurrentProcessId());
             const std::wstring ico = ico_dir + L"\\small only.ico";
             CreateDirectoryW(ico_dir.c_str(), nullptr);
             check(WriteSmallIco(ico), "generated an icon file with only 32- and 48-pixel images");
@@ -411,14 +411,14 @@ struct ShellIconCacheTestAccess {
 int main(int argc, char** argv) {
     if (argc == 3 && std::strcmp(argv[1], "--shortcut-latency") == 0) {
         const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        const bool ok = pulse::ui::ShellIconCacheTestAccess::MeasureShortcuts(std::filesystem::path(argv[2]));
+        const bool ok = keel::ui::ShellIconCacheTestAccess::MeasureShortcuts(std::filesystem::path(argv[2]));
         if (SUCCEEDED(hr)) CoUninitialize();
         return ok ? 0 : 1;
     }
     const bool bounds_ok = TestArtworkBounds();
     if (argc == 2 && std::strcmp(argv[1], "--bounds-only") == 0) return bounds_ok ? 0 : 1;
     const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    const bool ok = pulse::ui::ShellIconCacheTestAccess::Run() && bounds_ok;
+    const bool ok = keel::ui::ShellIconCacheTestAccess::Run() && bounds_ok;
     if (SUCCEEDED(hr)) CoUninitialize();
     return ok ? 0 : 1;
 }

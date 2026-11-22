@@ -2,7 +2,7 @@
 #include "../../app_runtime.h"
 #include <map>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::wstring Wide(const std::string& text) {
     if (text.empty()) return {};
@@ -40,9 +40,9 @@ TasksBackend MakeTasksBackend(HWND owner) {
     backend.finish = [owner, ids](const TaskSnapshot& value) {
         auto* app = GetAppState(owner); const auto found = ids->find(value.id);
         if (!app || found == ids->end()) return;
-        const auto outcome = value.state == PULSE_TASK_COMPLETED ? ops::ExternalOutcome::Completed :
-            value.state == PULSE_TASK_PARTIAL ? ops::ExternalOutcome::Partial :
-            value.state == PULSE_TASK_CANCELLED ? ops::ExternalOutcome::Cancelled : ops::ExternalOutcome::Failed;
+        const auto outcome = value.state == KEEL_TASK_COMPLETED ? ops::ExternalOutcome::Completed :
+            value.state == KEEL_TASK_PARTIAL ? ops::ExternalOutcome::Partial :
+            value.state == KEEL_TASK_CANCELLED ? ops::ExternalOutcome::Cancelled : ops::ExternalOutcome::Failed;
         app->ops.FinishExternalTask(found->second, outcome, Progress(value));
     };
     backend.cancelled = [owner, ids](uint64_t id) {

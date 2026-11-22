@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 struct FolderStatistics {
     uint64_t bytes = 0, files = 0, directories = 0;
     uint64_t version = 0;

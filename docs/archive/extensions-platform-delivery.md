@@ -1,4 +1,4 @@
-> 历史验收记录：本页对应声明式阶段的固定版本，不是当前平台完成度。当前阶段与原生交付见 [主路线图](../Pulse-增强包开放能力与AI协同实施方案-2026-11-02.md)。
+> 历史验收记录：本页对应声明式阶段的固定版本，不是当前平台完成度。当前阶段与原生交付见 [主路线图](../Keel-增强包开放能力与AI协同实施方案-2026-11-02.md)。
 
 # 增强包平台：本轮验收记录
 
@@ -8,7 +8,7 @@
 
 定向证据：workspace-host-20261104-12真实32项/6图；workspace-shutdown-native-01信任及退出22项；store-trust-host-20261104-08双窗口与重启21项；Shell缓存线程模型4项、修复后20次真实快速重启各6项；签名Python9项。workspace-audit-host-20261104-03实际21项诊断检查。详情及未覆盖边界见对应专题文档。
 
-本轮归档位置为 `dist/extension-sdk-runtime-20261104-01/Pulse-Extension-SDK-v1-preview.zip`；准确摘要、独立解压作者链路、包内20模板/实际host-api类型检查、截图清单均以旁附 `acceptance/report.json` 为准。未生成完整验收报告前不视作最终交付；不以历史归档替代该包。
+本轮归档位置为 `dist/extension-sdk-runtime-20261104-01/Keel-Extension-SDK-v1-preview.zip`；准确摘要、独立解压作者链路、包内20模板/实际host-api类型检查、截图清单均以旁附 `acceptance/report.json` 为准。未生成完整验收报告前不视作最终交付；不以历史归档替代该包。
 
 仍不是全平台完成：脚本门禁保持关闭（WFP订阅权限不足，loopback明确证据仍缺）；生产PKI、完整交互授权、DAG、其余内部接口、人工IME/辅助技术/Windows矩阵等仍按主计划推进。审计轮转有一次未定位历史失败；追加状态诊断后25轮通过，失败日志保留，不称已证明根因修复。
 
@@ -57,7 +57,7 @@ AI/MCP、助手和CLI共用发现契约，作者应检测 `selectionAndSorting`�
 
 ## 固定开发预览交付物
 
-`dist/extension-sdk-platform-20261104-01/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `229c8a83e27016eb3dfae7b19d452d1398c3562ee999df1a8253ce37702c02db`，57文件、18模板。
+`dist/extension-sdk-platform-20261104-01/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `229c8a83e27016eb3dfae7b19d452d1398c3562ee999df1a8253ce37702c02db`，57文件、18模板。
 
 独立解压作者链路129项、安装包真实窗口25项、启动17项通过；包内18模板、65项TypeScript负向断言及实际host-api严格编译通过。四模板原生预览共24图，三份新模板均已查看代表性主题/缩放图。真实工作流12图与资源6图、AI确认2图及对应报告旁附在 `acceptance/`；各检查不相加为功能总数。归档和每个解压文件再次校验一致，主程序摘要与发布元数据一致。
 
@@ -72,12 +72,12 @@ AI/MCP、助手和CLI共用发现契约，作者应检测 `selectionAndSorting`�
 
 以上为本轮新增定向结果；此前AI/签名/隔离证据保留，不因本轮补齐而重标整个P0–P5完成。源码改变后的新SDK独立验收与摘要以新归档旁报告为准，旧归档不回写。
 
-第二份固定SDK：`dist/extension-sdk-platform-20261104-02/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `a8735b260de946dfac28e5d8c23ff0349853112713b75cd65fc56f5e5cb9cf10`。61文件、18模板；独立解压133项、安装25项、启动17项、18模板/65类型负例及实际host-api通过，四模板24张原生预览图。归档与解压文件逐项一致；`acceptance/report.json` 保存本轮证据与未完成项。此条包后追加，不回写归档。首次构建共享action_registry.cpp出现一条C4100，属于本轮未修改的并发实现，原始构建日志保留，未以无警告构建描述。
+第二份固定SDK：`dist/extension-sdk-platform-20261104-02/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `a8735b260de946dfac28e5d8c23ff0349853112713b75cd65fc56f5e5cb9cf10`。61文件、18模板；独立解压133项、安装25项、启动17项、18模板/65类型负例及实际host-api通过，四模板24张原生预览图。归档与解压文件逐项一致；`acceptance/report.json` 保存本轮证据与未完成项。此条包后追加，不回写归档。首次构建共享action_registry.cpp出现一条C4100，属于本轮未修改的并发实现，原始构建日志保留，未以无警告构建描述。
 
 ## 2026-11-04 选择与排序固定交付
 
-最终开发预览归档：`dist/extension-sdk-capabilities-20261104-02/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `2fd718f96a70ea872015a677e6d5d58e58c5135ecf57aa308be719e91c8c0ba9`。63文件、19模板、14命令能力、8资源操作。独立解压作者链路145项、安装窗口25项、启动17项通过；19模板、73项类型负例和实际host-api严格编译通过。五模板30张原生预览图；新增选择排序模板的明暗主题及100/150/200%六图均已查看，预览不执行命令。
+最终开发预览归档：`dist/extension-sdk-capabilities-20261104-02/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `2fd718f96a70ea872015a677e6d5d58e58c5135ecf57aa308be719e91c8c0ba9`。63文件、19模板、14命令能力、8资源操作。独立解压作者链路145项、安装窗口25项、启动17项通过；19模板、73项类型负例和实际host-api严格编译通过。五模板30张原生预览图；新增选择排序模板的明暗主题及100/150/200%六图均已查看，预览不执行命令。
 
-真实目录62项/6图已通过并逐图复核；导航13项/3图和文件工作流63项/15图回归通过。`acceptance/report.json` 保存实际宿主摘要、固定源码2789文件摘要、受控快照修复、原生定向结果、原始失败记录和所有证据文件摘要。归档及解压文件逐项一致，首轮旧帧截图不计最终通过。最终宿主位于 `build-extensions/frozen-selection-sort/build/pulse.exe`；共享导航改动仍由其他任务维护，不以本记录声称整个共享工作区已验证。
+真实目录62项/6图已通过并逐图复核；导航13项/3图和文件工作流63项/15图回归通过。`acceptance/report.json` 保存实际宿主摘要、固定源码2789文件摘要、受控快照修复、原生定向结果、原始失败记录和所有证据文件摘要。归档及解压文件逐项一致，首轮旧帧截图不计最终通过。最终宿主位于 `build-extensions/frozen-selection-sort/build/keel.exe`；共享导航改动仍由其他任务维护，不以本记录声称整个共享工作区已验证。
 
 本条为归档验收后的记录，不回写ZIP。UI框架/原生控件适配与本次四项内部能力已交付；完整人工输入法/辅助技术矩阵、其余内部能力、持久诊断、完整授权产品界面、脚本隔离及生产分发仍按实施方案的剩余项推进，不能把本次增量写成全部计划完成。

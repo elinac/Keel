@@ -11,7 +11,7 @@
 #include <vector>
 
 namespace {
-using namespace pulse::extensions;
+using namespace keel::extensions;
 struct Environment {
     std::wstring name, previous;
     bool existed = false;
@@ -41,7 +41,7 @@ void Write(const std::filesystem::path& path, const std::string& bytes) {
     if (!file) throw std::runtime_error("Cannot write isolated runtime fixture");
 }
 StartupResult Start(std::initializer_list<std::wstring> args) {
-    std::vector<std::wstring> values{L"pulse.exe"};
+    std::vector<std::wstring> values{L"keel.exe"};
     values.insert(values.end(), args);
     std::vector<wchar_t*> pointers;
     for (auto& value : values) pointers.push_back(value.data());
@@ -54,11 +54,11 @@ void Store(const std::filesystem::path& root, const char* id) {
     Write(root / "registry.json", std::string(R"({"formatVersion":1,"packages":[{"id":")") + id +
         R"(","name":"Runtime fixture","enabled":true,"activeRevision":")" + revision + R"("}]})");
 }
-pulse::json::Value ReadJson(const std::filesystem::path& path) {
+keel::json::Value ReadJson(const std::filesystem::path& path) {
     std::ifstream input(path, std::ios::binary);
     const std::string bytes{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
-    pulse::json::Value value;
-    if (!pulse::json::Parse(bytes, value)) throw std::runtime_error("Cannot parse fixture JSON");
+    keel::json::Value value;
+    if (!keel::json::Parse(bytes, value)) throw std::runtime_error("Cannot parse fixture JSON");
     return value;
 }
 std::string NativeManifest() {
@@ -71,7 +71,7 @@ void AddMissingNative(const std::filesystem::path& root) {
     const auto revision = PackageRevision(manifest);
     Write(root / "versions" / (revision + ".json"), manifest);
     auto registry = ReadJson(root / "registry.json");
-    auto entry = pulse::json::Value::Object();
+    auto entry = keel::json::Value::Object();
     entry.set("id", "native.fixture");
     entry.set("name", "Native fixture");
     entry.set("enabled", true);
@@ -79,7 +79,7 @@ void AddMissingNative(const std::filesystem::path& root) {
     auto entries = *registry.find("packages");
     entries.push(std::move(entry));
     registry.set("packages", std::move(entries));
-    Write(root / "registry.json", pulse::json::Serialize(registry));
+    Write(root / "registry.json", keel::json::Serialize(registry));
 }
 }
 int main() {
@@ -91,14 +91,14 @@ int main() {
     try {
         Fixture fixture;
         Environment local(L"LOCALAPPDATA", fixture.root / "local");
-        Environment test(L"PULSE_TEST_DATA_DIR", fixture.root / "test");
+        Environment test(L"KEEL_TEST_DATA_DIR", fixture.root / "test");
         auto result = Start({});
         check(!result.exit_requested && !PackageCount() && !PackageStoreMode(), "absent default store preserves no-package startup");
-        Store(fixture.root / "local" / "Pulse" / "extensions", "ordinary");
+        Store(fixture.root / "local" / "Keel" / "extensions", "ordinary");
         result = Start({});
         check(!result.exit_requested && PackageStoreMode() && PackageCount() == 1 &&
             PackageManifest(0)->id == "ordinary" && PackageNativePath(0).empty(), "ordinary startup discovers default store without loading a native module");
-        const auto ordinary_store = fixture.root / "local" / "Pulse" / "extensions";
+        const auto ordinary_store = fixture.root / "local" / "Keel" / "extensions";
         const auto ordinary_status = ordinary_store.parent_path() / "extension-startup-status.json";
         const auto previous = CaptureCallerBinding(0, 4321);
         Write(ordinary_store / "registry.json", "{");

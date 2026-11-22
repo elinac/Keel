@@ -9,7 +9,7 @@
 #include <cwchar>
 #include <ctime>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 std::wstring Lower(std::wstring text) {
     if (!text.empty()) CharLowerBuffW(text.data(), static_cast<DWORD>(text.size()));

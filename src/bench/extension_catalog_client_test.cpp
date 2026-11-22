@@ -7,8 +7,8 @@
 #include <vector>
 
 namespace {
-using namespace pulse::extensions::store;
-using pulse::json::Value;
+using namespace keel::extensions::store;
+using keel::json::Value;
 void Require(bool ok) { if (!ok) throw std::runtime_error("fixture operation failed"); }
 std::string Hex(const std::vector<UCHAR>& bytes) {
     constexpr char digits[] = "0123456789abcdef";
@@ -29,7 +29,7 @@ struct Key {
         std::vector<UCHAR> blob(size);
         Require(BCryptExportKey(key, nullptr, BCRYPT_RSAPUBLIC_BLOB, blob.data(), size, &size, 0) >= 0);
         public_key = Hex(blob);
-        pin = pulse::extensions::PackageRevision(std::string_view(reinterpret_cast<const char*>(blob.data()), blob.size()));
+        pin = keel::extensions::PackageRevision(std::string_view(reinterpret_cast<const char*>(blob.data()), blob.size()));
     }
     ~Key() { if (key) BCryptDestroyKey(key); if (algorithm) BCryptCloseAlgorithmProvider(algorithm, 0); }
     Key(const Key&) = delete;
@@ -37,7 +37,7 @@ struct Key {
     std::string Sign(std::string_view bytes) const {
         constexpr char prefix[] = "Pulse.Extension.Catalog.Signature\0v1\0";
         std::string payload(prefix, sizeof(prefix) - 1); payload.append(bytes);
-        const auto hash = pulse::extensions::PackageRevision(payload);
+        const auto hash = keel::extensions::PackageRevision(payload);
         std::vector<UCHAR> digest;
         for (size_t i = 0; i < hash.size(); i += 2) digest.push_back(static_cast<UCHAR>(std::stoul(hash.substr(i, 2), nullptr, 16)));
         BCRYPT_PKCS1_PADDING_INFO padding{BCRYPT_SHA256_ALGORITHM};
@@ -47,7 +47,7 @@ struct Key {
         Require(BCryptSignHash(key, &padding, digest.data(), static_cast<ULONG>(digest.size()), signature.data(), size, &size, BCRYPT_PAD_PKCS1) >= 0);
         Value value = Value::Object(); value.set("formatVersion", 1); value.set("algorithm", "RSA-PKCS1-SHA256");
         value.set("publisher", pin); value.set("signature", Hex(signature));
-        return pulse::json::Serialize(value) + "\n";
+        return keel::json::Serialize(value) + "\n";
     }
 };
 struct Directory {
@@ -76,12 +76,12 @@ struct Fake {
     std::vector<uint64_t> limits;
     std::atomic<bool>* cancellation = nullptr;
     std::function<void(size_t)> on_read;
-    pulse::app::UpdateResponseReader Reader() {
+    keel::app::UpdateResponseReader Reader() {
         return [&](std::wstring_view url, uint64_t limit, const std::atomic<bool>&,
-            const std::function<bool(const void*, DWORD)>& consume, pulse::app::UpdateError& category, DWORD& error) {
+            const std::function<bool(const void*, DWORD)>& consume, keel::app::UpdateError& category, DWORD& error) {
             const auto i = urls.size(); urls.emplace_back(url); limits.push_back(limit);
             if (on_read) on_read(i);
-            if (i >= responses.size()) { category = pulse::app::UpdateError::Network; error = ERROR_BAD_NETPATH; return false; }
+            if (i >= responses.size()) { category = keel::app::UpdateError::Network; error = ERROR_BAD_NETPATH; return false; }
             const auto& r = responses[i];
             if (r.cancel && cancellation) cancellation->store(true);
             bool accepted = true;
@@ -89,7 +89,7 @@ struct Fake {
                 const DWORD size = static_cast<DWORD>((std::min)(size_t{65536}, r.bytes.size() - offset));
                 if (!consume(r.bytes.data() + offset, size)) { accepted = false; break; }
             }
-            category = r.ok ? pulse::app::UpdateError::None : pulse::app::UpdateError::Network;
+            category = r.ok ? keel::app::UpdateError::None : keel::app::UpdateError::Network;
             error = r.ok ? ERROR_SUCCESS : ERROR_CONNECTION_ABORTED;
             return r.ok && (accepted || r.ignore_rejection);
         };
@@ -124,7 +124,7 @@ int main() {
             fake.cancellation = &cancelled;
             return testing::FetchCatalogWithValidator(path, cancelled, snapshot, error, fake.Reader(), validate, hook);
         };
-        pulse::app::SetUpdateSource(pulse::app::UpdateSource::Automatic);
+        keel::app::SetUpdateSource(keel::app::UpdateSource::Automatic);
         Fake good{{{old_index}, {old_sig}}};
         Check("online paired fetch and atomic cache", fetch(good, cache) == CatalogFetchStatus::Online && snapshot.cache_persisted &&
             !snapshot.offline && snapshot.index_bytes == old_index && snapshot.signature_bytes == old_sig && good.urls.size() == 2);
@@ -153,9 +153,9 @@ int main() {
         Fake oversized_sig{{{old_index}, {std::string(kMaxCatalogSignatureBytes + 1, 'x'), true, false, true}, {newer}, {new_sig}}};
         Check("injected reader cannot bypass signature byte limit", fetch(oversized_sig) == CatalogFetchStatus::Online && snapshot.index_bytes == newer && oversized_sig.urls.size() == 4);
         Fake captured{{{newer}, {new_sig}}};
-        captured.on_read = [&](size_t) { pulse::app::SetUpdateSource(pulse::app::UpdateSource::GitHub); };
+        captured.on_read = [&](size_t) { keel::app::SetUpdateSource(keel::app::UpdateSource::GitHub); };
         Check("download setting captured before first reader call", fetch(captured) == CatalogFetchStatus::Online &&
-            snapshot.requested_source == pulse::app::UpdateSource::Automatic && captured.urls[1].starts_with(L"https://ghproxy.net/"));
+            snapshot.requested_source == keel::app::UpdateSource::Automatic && captured.urls[1].starts_with(L"https://ghproxy.net/"));
         Fake github{{{newer}, {new_sig}}};
         Check("explicit GitHub source uses only fixed official URLs", fetch(github) == CatalogFetchStatus::Online &&
             github.urls == std::vector<std::wstring>{std::wstring(kCatalogIndexUrl), std::wstring(kCatalogSignatureUrl)});
@@ -185,7 +185,7 @@ int main() {
         Fake rollback{{{old_index}, {old_sig}}};
         Check("verified older online catalog rejected against cache", fetch(rollback, cache) == CatalogFetchStatus::Offline && snapshot.index_bytes == newer &&
             snapshot.diagnostic.find("rollback") != std::string::npos && Bytes(cache) == new_cache);
-        pulse::app::SetUpdateSource(pulse::app::UpdateSource::Automatic);
+        keel::app::SetUpdateSource(keel::app::UpdateSource::Automatic);
         Fake rollback_fallback{{{old_index}, {old_sig}, {newer}, {new_sig}}};
         Check("rollback source rejection permits next verified source", fetch(rollback_fallback, cache) == CatalogFetchStatus::Online && rollback_fallback.urls.size() == 4);
         Write(cache, new_cache.substr(0, new_cache.size() - 1)); snapshot.index_bytes = "sentinel";
@@ -227,7 +227,7 @@ int main() {
             Fake reparse_write{{{newer}, {new_sig}}};
             Check("reparse cache leaf not replaced on persistence", fetch(reparse_write, symlink) == CatalogFetchStatus::Online && !snapshot.cache_persisted && Bytes(cache) == new_cache);
         } else std::printf("[SKIP] symlink fixture unavailable: %lu\n", GetLastError());
-        pulse::app::SetUpdateSource(pulse::app::UpdateSource::Automatic);
+        keel::app::SetUpdateSource(keel::app::UpdateSource::Automatic);
         std::printf("Catalog client tests: %d passed, %d failed\n", passed, failed);
         return failed ? 1 : 0;
     } catch (const std::exception& error) { std::printf("[FAIL] fixture: %s\n", error.what()); return 1; }

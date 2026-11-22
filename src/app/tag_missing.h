@@ -1,4 +1,4 @@
-// tag_missing.h — 找不到的文件 (pulse_tag_redesign P2): tagged items that are
+// tag_missing.h — 找不到的文件 (keel_tag_redesign P2): tagged items that are
 // gone, and the two ways out: take them off the tag, or say where they went.
 #pragma once
 #include "app_runtime.h"
@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 // The tag's paths that are gone from a local drive that is there. A share, a
 // drive that is not connected or a removable disk that is out does not count
 // (those come back). Answers are cached for 30 s.

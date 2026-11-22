@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace pulse::app::folder_size {
+namespace keel::app::folder_size {
 std::wstring Key(std::wstring path) {
     path = fs::NormalizePath(std::move(path));
     while (path.size() > 7 && path.back() == L'\\') path.pop_back();
@@ -133,7 +133,7 @@ SavedValues ReadValues(const std::wstring& file) {
 }
 namespace {
 // Like WriteUtf8FileAtomic, but for a cache that can always be rebuilt: the
-// copy is hidden, so a folder showing Pulse's data folder does not count the
+// copy is hidden, so a folder showing Keel's data folder does not count the
 // short-lived .tmp (or the cache) among its items, and it skips write-through
 // and the flush, which only protect against losing it in a power cut.
 bool WriteCacheFile(const std::wstring& path, const std::wstring& text) {
@@ -187,4 +187,4 @@ bool WriteValues(const std::wstring& file, const SavedValues& values) {
     if (ReadUtf8File(file, existing) && existing == text) return true;
     return WriteCacheFile(file, text);
 }
-} // namespace pulse::app::folder_size
+} // namespace keel::app::folder_size

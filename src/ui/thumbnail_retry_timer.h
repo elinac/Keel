@@ -2,9 +2,9 @@
 #include <windows.h>
 #include <algorithm>
 #include <cstdint>
-namespace pulse::ui {
+namespace keel::ui {
 inline constexpr UINT_PTR kThumbnailRetryTimer = 0x5452;
-inline constexpr wchar_t kThumbnailRetryArmed[] = L"Pulse.ThumbnailRetryArmed";
+inline constexpr wchar_t kThumbnailRetryArmed[] = L"Keel.ThumbnailRetryArmed";
 inline void ArmThumbnailRetryTimer(HWND window, uint64_t deadline) {
     if (!deadline) { KillTimer(window, kThumbnailRetryTimer); RemovePropW(window, kThumbnailRetryArmed); return; }
     const auto now = GetTickCount64();

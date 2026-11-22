@@ -20,7 +20,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 using Microsoft::WRL::ComPtr;
 
@@ -58,7 +58,7 @@ std::wstring Ipv4Text(DWORD network_order) {
 
 // ---------------------------------------------------------------------------
 // mDNS. DnsServiceBrowse is looked up at run time: the import would keep
-// Pulse from starting on Windows 10 builds before 1809. The request layout
+// Keel from starting on Windows 10 builds before 1809. The request layout
 // mirrors windns.h (DNS_SERVICE_BROWSE_REQUEST, version 1), which the SDK
 // only declares for newer NTDDI targets.
 using BrowseCallback = VOID(WINAPI*)(DWORD status, PVOID context, PDNS_RECORD records);
@@ -428,4 +428,4 @@ LanDiscoveryResult RunLanDiscovery(const std::function<bool()>& cancel, DWORD bu
     return result;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

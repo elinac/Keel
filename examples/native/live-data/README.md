@@ -1,6 +1,6 @@
 # Live generated data（独立 C++ DLL）
 
-此示例仅依赖 `sdk/native/include` 的公开 C/C++ 头。DLL 自行生成 4096 个带稳定 ID 的条目、自行在后台执行名称筛选和排序，再通过 `pulse.ui.data` 向 `pulse.ui.model` 的真实 DataTable 提交 128 条分页和持续 delta。页面仍使用共享的 `pulse.ui` 状态与原生控件，不创建另一套列表渲染器。
+此示例仅依赖 `sdk/native/include` 的公开 C/C++ 头。DLL 自行生成 4096 个带稳定 ID 的条目、自行在后台执行名称筛选和排序，再通过 `keel.ui.data` 向 `keel.ui.model` 的真实 DataTable 提交 128 条分页和持续 delta。页面仍使用共享的 `keel.ui` 状态与原生控件，不创建另一套列表渲染器。
 
 这是生成数据的 provider 示例。它不读取文件系统，也没有开放或模拟目录订阅 / directory watch 服务。
 
@@ -11,10 +11,10 @@
 ```bat
 cmake -S examples/native/live-data -B build-live-data -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build-live-data
-build-live-data\pulse_live_data_test.exe
+build-live-data\keel_live_data_test.exe
 ```
 
-可用 `-DPULSE_SDK_INCLUDE=...` 指向一份单独复制的公开 SDK include 目录。DLL 不链接主程序或使用 `src/` 私有头。正常包安装使用 `manifest.json`，显式 DLL 开发启动参数见仓库原生扩展文档；DLL 调试入口不代表目录 watch 已开放。
+可用 `-DKEEL_SDK_INCLUDE=...` 指向一份单独复制的公开 SDK include 目录。DLL 不链接主程序或使用 `src/` 私有头。正常包安装使用 `manifest.json`，显式 DLL 开发启动参数见仓库原生扩展文档；DLL 调试入口不代表目录 watch 已开放。
 
 ## 页面操作
 
@@ -32,6 +32,6 @@ build-live-data\pulse_live_data_test.exe
 
 每个插件实例只有一个自有 `std::jthread`。请求回调立即复制借用字符串，再把最新请求写入有界 mailbox；反复 Refresh 只覆盖待处理请求，不创建新线程，也不在 UI 回调 join。后台线程拥有生成数据、修订号和算法，且只调用允许跨线程的 `publish`。传入页的字符串和数组在同步复制返回前保持有效。
 
-cancel 回调只使对应请求失效并唤醒线程。计算与等待会检查 request / stop；即使取消和 publish 竞态，宿主返回的 `PULSE_ERROR_STATE` 也使该流退出。deactivate 停止请求、取消绑定和订阅并请求线程停止；destroy 同步 join，返回后没有插件线程或借用内存继续使用宿主。错误不会跨 ABI 抛出。
+cancel 回调只使对应请求失效并唤醒线程。计算与等待会检查 request / stop；即使取消和 publish 竞态，宿主返回的 `KEEL_ERROR_STATE` 也使该流退出。deactivate 停止请求、取消绑定和订阅并请求线程停止；destroy 同步 join，返回后没有插件线程或借用内存继续使用宿主。错误不会跨 ABI 抛出。
 
-`pulse_live_data_test` 使用公开接口的最小假宿主验证分页、筛选排序、delta、取消、快速刷新、空/错误和销毁线程收尾。它不是宿主 DataTable 的视觉或集成验证；真实页面仍需在 Pulse 内检查。
+`keel_live_data_test` 使用公开接口的最小假宿主验证分页、筛选排序、delta、取消、快速刷新、空/错误和销毁线程收尾。它不是宿主 DataTable 的视觉或集成验证；真实页面仍需在 Keel 内检查。

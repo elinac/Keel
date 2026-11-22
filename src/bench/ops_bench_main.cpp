@@ -1,8 +1,8 @@
-// pulse_ops_bench: drives OpsManager the way the app does and reports items or
+// keel_ops_bench: drives OpsManager the way the app does and reports items or
 // bytes per second for copy and delete workloads. Synthetic files only, under
 // --root (default: <exe dir>\opsbench); everything it creates is removed again.
 //
-//   pulse_ops_bench [--root DIR] [--files N] [--kb K] [--repeat R]
+//   keel_ops_bench [--root DIR] [--files N] [--kb K] [--repeat R]
 //                   [--only copy,delete-multi,delete-tree,large,cross,recycle]
 //                   [--cross DIR] [--large-mb M] [--recycle-files N]
 //                   [--diagnostics-root DIR outside --root] [--verify]
@@ -25,7 +25,7 @@
 #include <thread>
 #include <vector>
 
-using namespace pulse;
+using namespace keel;
 namespace fsys = std::filesystem;
 
 namespace {
@@ -193,7 +193,7 @@ int wmain(int argc, wchar_t** argv) {
     fsys::create_directories(root);
     std::thread ui(UiThread);
     g_ops.Start(Notify, true);  // deletes need the shell client, as in the app
-    printf("pulse_ops_bench root=%ls files=%d kb=%d repeat=%d\n", root.c_str(), files, kb, repeat);
+    printf("keel_ops_bench root=%ls files=%d kb=%d repeat=%d\n", root.c_str(), files, kb, repeat);
 
     for (int pass = 0; pass < repeat; ++pass) {
         if (Wants(only, L"copy")) {
@@ -209,7 +209,7 @@ int wmain(int argc, wchar_t** argv) {
             Report("copy", Run(request), static_cast<double>(made.size()), "files");
             RemoveTree(target);
             if (Wants(only, L"cross") && !cross.empty()) {
-                const auto remote_dir = fsys::path(cross) / L"pulse_opsbench_cross";
+                const auto remote_dir = fsys::path(cross) / L"keel_opsbench_cross";
                 RemoveTree(remote_dir);
                 fsys::create_directories(remote_dir);
                 request.dest_dir = remote_dir.wstring();
@@ -223,7 +223,7 @@ int wmain(int argc, wchar_t** argv) {
             const auto source = root / L"move_src";
             const auto made = MakeTree(source, files, kb, false);
             if (made.size() != static_cast<size_t>(files)) g_failed = true;
-            const auto remote_dir = fsys::path(cross) / L"pulse_opsbench_cross";
+            const auto remote_dir = fsys::path(cross) / L"keel_opsbench_cross";
             RemoveTree(remote_dir);
             fsys::create_directories(remote_dir);
             ops::OpRequest request;
@@ -268,7 +268,7 @@ int wmain(int argc, wchar_t** argv) {
                 WriteFile(handle, chunk.data(), static_cast<DWORD>(chunk.size()), &done, nullptr);
             }
             if (handle != INVALID_HANDLE_VALUE) CloseHandle(handle);
-            const auto remote_dir = fsys::path(cross) / L"pulse_opsbench_cross";
+            const auto remote_dir = fsys::path(cross) / L"keel_opsbench_cross";
             RemoveTree(remote_dir);
             fsys::create_directories(remote_dir);
             ops::OpRequest request;
@@ -317,7 +317,7 @@ int wmain(int argc, wchar_t** argv) {
             request.dest_dir = target.wstring();
             Report("large", Run(request), static_cast<double>(large_mb), "MB");
             if (!cross.empty()) {
-                const auto remote_dir = fsys::path(cross) / L"pulse_opsbench_cross";
+                const auto remote_dir = fsys::path(cross) / L"keel_opsbench_cross";
                 RemoveTree(remote_dir);
                 fsys::create_directories(remote_dir);
                 request.dest_dir = remote_dir.wstring();

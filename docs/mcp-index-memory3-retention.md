@@ -15,7 +15,7 @@
 
 只读读取此前已发布的聚合快照：
 
-`C:\ProgramData\Pulse\Index\v9\9ACBEFD40DDAC9E8\base-a.bin`
+`C:\ProgramData\Keel\Index\v9\9ACBEFD40DDAC9E8\base-a.bin`
 
 它包含 2908365 个节点、70968232 个 UTF-16 字符、2890167 条文件编号映射、5 卷。单独解读 manifest 得到 generation=150、active slot 为 b；本探针明确针对保留的 a 槽快照，不冒充当前实时 overlay，也不据此推断新发生了几次合并。
 

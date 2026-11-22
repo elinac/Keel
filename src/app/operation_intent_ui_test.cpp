@@ -1,4 +1,4 @@
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
 #include "operation_intent_ui.h"
 #include "app_navigation.h"
 #include "app_hosted_edit.h"
@@ -17,7 +17,7 @@
 #include <filesystem>
 
 static bool RunDeletePreparationUiTest() {
-    using namespace pulse;
+    using namespace keel;
     namespace filesystem = std::filesystem;
     filesystem::create_directories(L"bench_data");
     FILE* log = nullptr;
@@ -40,7 +40,7 @@ static bool RunDeletePreparationUiTest() {
     const auto file = root / L"keep.txt";
     if (created && s.hwnd) {
         std::ofstream(file) << "must survive";
-        SetEnvironmentVariableW(L"PULSE_TEST_DELETE_PREFLIGHT_DELAY_MS", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DELETE_PREFLIGHT_DELAY_MS", nullptr);
         double create_total = 0, start_total = 0;
         for (int i = 0; i < 8; ++i) {
             auto begin = std::chrono::steady_clock::now();
@@ -80,7 +80,7 @@ static bool RunDeletePreparationUiTest() {
             fprintf(log, "sample=%d baseline_create_ms=%.3f async_start_ms=%.3f\n", i, create_ms, start_ms);
         }
         fprintf(log, "samples=8 baseline_create_total_ms=%.3f async_start_total_ms=%.3f\n", create_total, start_total);
-        SetEnvironmentVariableW(L"PULSE_TEST_DELETE_PREFLIGHT_DELAY_MS", L"30000");
+        SetEnvironmentVariableW(L"KEEL_TEST_DELETE_PREFLIGHT_DELAY_MS", L"30000");
         DeletePaths(s, {file.wstring()}, false);
         const auto slow = s.delete_preflight;
         if (slow) {
@@ -97,7 +97,7 @@ static bool RunDeletePreparationUiTest() {
             while (!slow->done.load() && GetTickCount64() < until) Sleep(1);
             check(slow->done.load() && !s.delete_preflight && !s.delete_preflight_window.IsVisible(), "slow cancellation closes UI and retires probe");
         } else check(false, "slow request started");
-        SetEnvironmentVariableW(L"PULSE_TEST_DELETE_PREFLIGHT_DELAY_MS", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DELETE_PREFLIGHT_DELAY_MS", nullptr);
         check(filesystem::exists(file) && filesystem::file_size(file) == 12, "all tests preserve source and never recycle");
         CancelDeletePreflight(s);
         filesystem::remove_all(root);
@@ -109,7 +109,7 @@ static bool RunDeletePreparationUiTest() {
     return failures == 0;
 }
 
-namespace pulse::ui {
+namespace keel::ui {
 struct FileOperationWindowTestAccess {
     static uint64_t Task(const FileOperationWindow& window) { return window.status_.task_id; }
     static void Close(FileOperationWindow& window) { SendMessageW(window.hwnd_, WM_CLOSE, 0, 0); }
@@ -117,7 +117,7 @@ struct FileOperationWindowTestAccess {
 }
 
 static bool RunOperationHistoryTest() {
-    using namespace pulse;
+    using namespace keel;
     std::filesystem::create_directories(L"bench_data");
     FILE* log = nullptr;
     _wfopen_s(&log, L"bench_data/operation_history_test.log", L"w");
@@ -211,7 +211,7 @@ static bool RunOperationHistoryTest() {
 }
 
 static bool RunArrivalResultsTest() {
-    using namespace pulse;
+    using namespace keel;
     std::filesystem::create_directories(L"bench_data");
     FILE* log = nullptr;
     _wfopen_s(&log, L"bench_data/arrival_results_test.log", L"w");
@@ -309,7 +309,7 @@ static bool RunArrivalResultsTest() {
     s.arrivalSelect = {}; tab->SelectOnly(0);
     ArmArrivalSelection(s, s.pane, 703, 0);
     auto with_temporary = std::make_shared<std::vector<fs::DirEntry>>(*many);
-    fs::DirEntry temporary; temporary.name = L".pulse-stage-unrelated";
+    fs::DirEntry temporary; temporary.name = L".keel-stage-unrelated";
     with_temporary->push_back(temporary);
     tab->SetSnapshot(with_temporary);
     check(!ApplyArrivalSelection(s, *s.pane, *tab, true) && tab->IsSelected(0),
@@ -364,10 +364,10 @@ static bool RunArrivalResultsTest() {
 }
 
 bool RunOperationIntentUiTest() {
-    if (GetEnvironmentVariableW(L"PULSE_TEST_OPERATION_HISTORY", nullptr, 0)) return RunOperationHistoryTest();
-    if (GetEnvironmentVariableW(L"PULSE_TEST_ARRIVAL_RESULTS", nullptr, 0)) return RunArrivalResultsTest();
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DELETE_PREFLIGHT_UI", nullptr, 0)) return RunDeletePreparationUiTest();
-    using namespace pulse;
+    if (GetEnvironmentVariableW(L"KEEL_TEST_OPERATION_HISTORY", nullptr, 0)) return RunOperationHistoryTest();
+    if (GetEnvironmentVariableW(L"KEEL_TEST_ARRIVAL_RESULTS", nullptr, 0)) return RunArrivalResultsTest();
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DELETE_PREFLIGHT_UI", nullptr, 0)) return RunDeletePreparationUiTest();
+    using namespace keel;
     std::filesystem::create_directories(L"bench_data");
     FILE* log = nullptr;
     _wfopen_s(&log, L"bench_data/m12023_operation_intent_ui_test.log", L"w");

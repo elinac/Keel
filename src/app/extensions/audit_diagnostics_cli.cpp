@@ -2,7 +2,7 @@
 #include "audit_persistence.h"
 #include <windows.h>
 #include <cwchar>
-namespace pulse::extensions {
+namespace keel::extensions {
 std::optional<int> HandleAuditDiagnosticsCli(int argc, wchar_t** argv) {
     bool requested = false;
     for (int i = 1; i < argc; ++i)

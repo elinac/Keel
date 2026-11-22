@@ -11,7 +11,7 @@
 #include <string>
 #include <utility>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 // The handle a decoder reads from. WIC does not own it: declare it before
 // the decoder (and everything taken from the decoder) so it closes last.
@@ -61,4 +61,4 @@ inline HRESULT CreateSharedDecoder(IWICImagingFactory* factory, const std::wstri
                                                 options, decoder);
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

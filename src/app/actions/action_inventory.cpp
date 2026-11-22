@@ -8,7 +8,7 @@
 
 #include <iterator>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 namespace {
 
 constexpr bool KeyLinksInOrder() {
@@ -54,4 +54,4 @@ static_assert(ActionIdsUnique(), "kActions: an id is empty or listed twice");
 static_assert(MenuCommandsUnique(), "kMenuCmdLinks: a command is linked twice");
 
 } // namespace
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

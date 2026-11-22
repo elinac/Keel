@@ -98,10 +98,10 @@ int Run(const std::filesystem::path& root) {
     CloseHandle(file);
     if (!made) return 2;
     unsigned bridge_calls = 0;
-    pulse::shell_bridge::FileDialogBridgeServices services;
-    services.run_bridge = [&](const auto&, HWND, HANDLE) { ++bridge_calls; return pulse::ipc::picker::Message{}; };
+    keel::shell_bridge::FileDialogBridgeServices services;
+    services.run_bridge = [&](const auto&, HWND, HANDLE) { ++bridge_calls; return keel::ipc::picker::Message{}; };
     ComPtr<IFileDialog> dialog;
-    HRESULT hr = pulse::shell_bridge::CreatePulseFileDialog(pulse::shell_bridge::DialogFactory::Open,
+    HRESULT hr = keel::shell_bridge::CreateKeelFileDialog(keel::shell_bridge::DialogFactory::Open,
         services, IID_PPV_ARGS(&dialog));
     if (FAILED(hr)) return 2;
     GUID guid{}; wchar_t guid_text[40]{};
@@ -121,7 +121,7 @@ int Run(const std::filesystem::path& root) {
     if (SUCCEEDED(hr)) hr = SHCreateItemFromParsingName(root.c_str(), nullptr, IID_PPV_ARGS(&folder));
     if (SUCCEEDED(hr)) hr = dialog->SetFolder(folder.Get());
     if (SUCCEEDED(hr)) hr = dialog->SetFileName(L"source.txt");
-    if (SUCCEEDED(hr)) hr = dialog->SetTitle(L"Pulse control verification");
+    if (SUCCEEDED(hr)) hr = dialog->SetTitle(L"Keel control verification");
     if (SUCCEEDED(hr)) hr = dialog->SetOptions(FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST |
         FOS_NOCHANGEDIR | FOS_DONTADDTORECENT | FOS_NOVALIDATE | FOS_NODEREFERENCELINKS);
     if (SUCCEEDED(hr)) hr = controls->AddComboBox(kEncoding);
@@ -186,7 +186,7 @@ int Run(const std::filesystem::path& root) {
 }
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     const auto root = std::filesystem::absolute(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() /
-        L"bench_data" / (L"PulseControlVerification-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64())));
+        L"bench_data" / (L"KeelControlVerification-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64())));
     if (!CreateDirectoryW(root.c_str(), nullptr)) return 2;
     FILE* output = nullptr;
     if (_wfreopen_s(&output, (root / L"verification.log").c_str(), L"wb", stdout)) return 2;

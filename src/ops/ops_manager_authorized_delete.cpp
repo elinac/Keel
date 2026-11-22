@@ -2,11 +2,16 @@
 #include "native_delete_stream.h"
 #include "elevated_delete.h"
 #include "elevated_transfer_client.h"
+#include "fast_recycle.h"
 #include "transfer_rate_estimator.h"
+#include "../common/current_user_security.h"
 #include "../common/localization.h"
+#include "../common/path_utils.h"
 #include "../common/runtime_log.h"
 #include "../common/delete_diagnostics.h"
 #include "../fs/drive_kind.h"
+#include <shlobj.h>
+#include <optional>
 #include <sherrors.h>
 #include <algorithm>
 #include <atomic>
@@ -17,7 +22,7 @@
 #include <vector>
 #include <unordered_set>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 using native_delete::DeleteNative;
 using native_delete::NativeDeleteOutcome;
@@ -114,7 +119,201 @@ bool NativeInUse(DWORD error) {
     return error == ERROR_SHARING_VIOLATION || error == ERROR_LOCK_VIOLATION || error == ERROR_USER_MAPPED_FILE;
 }
 
+std::wstring ExtendedPath(const std::wstring& path) {
+    if (path.starts_with(L"\\\\?\\")) return path;
+    if (path.starts_with(L"\\\\")) return L"\\\\?\\UNC\\" + path.substr(2);
+    return L"\\\\?\\" + path;
+}
 
+std::vector<std::wstring> OneDriveRoots() {
+    std::vector<std::wstring> roots;
+    const auto read = [&](HKEY key) {
+        wchar_t buffer[1024]{};
+        DWORD bytes = sizeof(buffer);
+        if (RegGetValueW(key, nullptr, L"UserFolder", RRF_RT_REG_SZ, nullptr, buffer, &bytes) == ERROR_SUCCESS &&
+            buffer[0])
+            roots.emplace_back(buffer);
+    };
+    HKEY onedrive = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\OneDrive", 0, KEY_READ, &onedrive) == ERROR_SUCCESS) {
+        read(onedrive);
+        RegCloseKey(onedrive);
+    }
+    HKEY accounts = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Software\\Microsoft\\OneDrive\\Accounts", 0, KEY_READ, &accounts) ==
+        ERROR_SUCCESS) {
+        wchar_t name[256]{};
+        for (DWORD index = 0; RegEnumKeyW(accounts, index, name, 256) == ERROR_SUCCESS; ++index) {
+            HKEY account = nullptr;
+            if (RegOpenKeyExW(accounts, name, 0, KEY_READ, &account) == ERROR_SUCCESS) {
+                read(account);
+                RegCloseKey(account);
+            }
+        }
+        RegCloseKey(accounts);
+    }
+    return roots;
+}
+
+bool RecycleSizePolicySet() {
+    const auto set = [](HKEY hive) {
+        DWORD value = 0, bytes = sizeof(value);
+        return RegGetValueW(hive, L"Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+            L"RecycleBinSize", RRF_RT_REG_DWORD, nullptr, &value, &bytes) == ERROR_SUCCESS;
+    };
+    return set(HKEY_CURRENT_USER) || set(HKEY_LOCAL_MACHINE);
+}
+
+// Bytes from directory listings. A listing that cannot be read is unknown.
+std::optional<uint64_t> ListedBytes(const std::wstring& path, uint64_t limit, bool directory) {
+    if (!directory) {
+        WIN32_FILE_ATTRIBUTE_DATA info{};
+        if (!GetFileAttributesExW(ExtendedPath(path).c_str(), GetFileExInfoStandard, &info)) return std::nullopt;
+        return (static_cast<uint64_t>(info.nFileSizeHigh) << 32) | info.nFileSizeLow;
+    }
+    uint64_t total = 0;
+    std::vector<std::wstring> pending{path};
+    while (!pending.empty()) {
+        const std::wstring current = std::move(pending.back());
+        pending.pop_back();
+        const std::wstring pattern = ExtendedPath(current + (current.ends_with(L'\\') ? L"*" : L"\\*"));
+        WIN32_FIND_DATAW data{};
+        const HANDLE find = FindFirstFileExW(pattern.c_str(), FindExInfoBasic, &data, FindExSearchNameMatch, nullptr,
+                                              FIND_FIRST_EX_LARGE_FETCH);
+        if (find == INVALID_HANDLE_VALUE) return std::nullopt;
+        do {
+            const wchar_t* name = data.cFileName;
+            if (name[0] == L'.' && (name[1] == 0 || (name[1] == L'.' && name[2] == 0))) continue;
+            if (data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+            if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                pending.push_back(current + (current.ends_with(L'\\') ? L"" : L"\\") + name);
+            } else {
+                total += (static_cast<uint64_t>(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
+                if (total > limit) {
+                    FindClose(find);
+                    return total;
+                }
+            }
+        } while (FindNextFileW(find, &data));
+        FindClose(find);
+    }
+    return total;
+}
+
+bool BinIndexesAreV2(const std::wstring& bin) {
+    WIN32_FIND_DATAW data{};
+    const HANDLE find = FindFirstFileExW(ExtendedPath(bin + L"\\$I*").c_str(), FindExInfoBasic, &data,
+                                          FindExSearchNameMatch, nullptr, 0);
+    if (find == INVALID_HANDLE_VALUE) return GetLastError() == ERROR_FILE_NOT_FOUND;
+    bool ok = true;
+    int seen = 0;
+    do {
+        if (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        const HANDLE file = CreateFileW(ExtendedPath(bin + L"\\" + data.cFileName).c_str(), GENERIC_READ,
+                                         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                         FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE) { ok = false; break; }
+        uint8_t head[8]{};
+        DWORD got = 0;
+        const BOOL read = ReadFile(file, head, sizeof(head), &got, nullptr);
+        CloseHandle(file);
+        if (!read || got != 8) { ok = false; break; }
+        uint64_t version = 0;
+        for (int i = 0; i < 8; ++i) version |= static_cast<uint64_t>(head[i]) << (8 * i);
+        if (version != 2) { ok = false; break; }
+        if (++seen >= 8) break;
+    } while (FindNextFileW(find, &data));
+    FindClose(find);
+    return ok;
+}
+
+}  // namespace
+
+FastRecycleOutcome TryFastRecycle(const std::wstring& source) {
+    const std::wstring path = keel::path::StripExtendedPathPrefix(source);
+    if (path.size() < 3 || path[1] != L':') return FastRecycleOutcome::Engine;
+    // An item already in a bin is a restore or a permanent delete, not a recycle.
+    std::wstring folded = path;
+    for (wchar_t& ch : folded) ch = static_cast<wchar_t>(towlower(ch));
+    if (folded.find(L"\\$recycle.bin\\") != std::wstring::npos || folded.ends_with(L"\\$recycle.bin"))
+        return FastRecycleOutcome::Engine;
+    if (keel::fs::IsRemoteLikeDrive(path)) return FastRecycleOutcome::Engine;
+    wchar_t device[1024]{};
+    const wchar_t drive[3] = {path[0], L':', 0};
+    if (!QueryDosDeviceW(drive, device, 1024)) return FastRecycleOutcome::Engine;
+    if (DeviceIsSubst(device)) return FastRecycleOutcome::Engine;
+    const std::wstring root = std::wstring(drive) + L"\\";
+    if (GetDriveTypeW(root.c_str()) != DRIVE_FIXED) return FastRecycleOutcome::Engine;
+    wchar_t filesystem[32]{};
+    if (!GetVolumeInformationW(root.c_str(), nullptr, 0, nullptr, nullptr, nullptr, filesystem, 32))
+        return FastRecycleOutcome::Engine;
+    if (_wcsicmp(filesystem, L"NTFS") != 0 && _wcsicmp(filesystem, L"ReFS") != 0)
+        return FastRecycleOutcome::Engine;
+    WIN32_FILE_ATTRIBUTE_DATA attributes{};
+    if (!GetFileAttributesExW(ExtendedPath(path).c_str(), GetFileExInfoStandard, &attributes))
+        return FastRecycleOutcome::Engine;
+    constexpr DWORD kCloud = FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_OFFLINE | 0x00400000 | 0x00040000;
+    if (attributes.dwFileAttributes & kCloud) return FastRecycleOutcome::Engine;
+    static const std::vector<std::wstring> clouds = OneDriveRoots();
+    for (const std::wstring& folder : clouds)
+        if (PathUnderFolder(path, folder)) return FastRecycleOutcome::Engine;
+    if (RecycleSizePolicySet()) return FastRecycleOutcome::Engine;
+    const RecycleBinLimits limits = ReadRecycleBinLimits(path);
+    if (limits.disabled || limits.max_bytes == 0) return FastRecycleOutcome::Engine;
+    const bool directory = (attributes.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+    const std::optional<uint64_t> bytes = ListedBytes(path, limits.max_bytes, directory);
+    if (!bytes) return FastRecycleOutcome::Engine;
+    if (*bytes > limits.max_bytes) return FastRecycleOutcome::TooBig;
+    const std::wstring sid = keel::CurrentUserSidString();
+    if (sid.empty()) return FastRecycleOutcome::Engine;
+    const std::wstring bin = std::wstring(drive) + L"\\$Recycle.Bin\\" + sid;
+    const DWORD bin_attributes = GetFileAttributesW(ExtendedPath(bin).c_str());
+    if (bin_attributes == INVALID_FILE_ATTRIBUTES || !(bin_attributes & FILE_ATTRIBUTE_DIRECTORY))
+        return FastRecycleOutcome::Engine;
+    if (!BinIndexesAreV2(bin)) return FastRecycleOutcome::Engine;
+    std::wstring extension;
+    if (!directory) {
+        const size_t slash = path.find_last_of(L'\\');
+        const size_t dot = path.find_last_of(L'.');
+        if (dot != std::wstring::npos && (slash == std::wstring::npos || dot > slash)) extension = path.substr(dot);
+    }
+    const wchar_t alphabet[] = L"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    for (int attempt = 0; attempt < 32; ++attempt) {
+        std::wstring tag(6, L'A');
+        unsigned mixed = static_cast<unsigned>(GetTickCount64()) ^ static_cast<unsigned>(attempt * 0x9E3779B9u);
+        for (int i = 0; i < 6; ++i) {
+            mixed = mixed * 1664525u + 1013904223u;
+            tag[static_cast<size_t>(i)] = alphabet[(mixed >> 16) % 36];
+        }
+        const std::wstring index = bin + L"\\$I" + tag + extension;
+        const std::wstring payload = bin + L"\\$R" + tag + extension;
+        FILETIME deleted{};
+        GetSystemTimeAsFileTime(&deleted);
+        const std::vector<uint8_t> record = BuildRecycleIndexV2(path, *bytes, deleted);
+        const HANDLE created = CreateFileW(ExtendedPath(index).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+                                            FILE_ATTRIBUTE_HIDDEN, nullptr);
+        if (created == INVALID_HANDLE_VALUE) {
+            if (GetLastError() == ERROR_FILE_EXISTS) continue;
+            return FastRecycleOutcome::Engine;
+        }
+        DWORD written = 0;
+        const BOOL wrote = WriteFile(created, record.data(), static_cast<DWORD>(record.size()), &written, nullptr);
+        CloseHandle(created);
+        if (!wrote || written != record.size()) {
+            DeleteFileW(ExtendedPath(index).c_str());
+            return FastRecycleOutcome::Engine;
+        }
+        if (!MoveFileExW(ExtendedPath(path).c_str(), ExtendedPath(payload).c_str(), MOVEFILE_WRITE_THROUGH)) {
+            const DWORD moved = GetLastError();
+            DeleteFileW(ExtendedPath(index).c_str());
+            if (moved == ERROR_ALREADY_EXISTS) continue;
+            return FastRecycleOutcome::Engine;
+        }
+        SHChangeNotify(directory ? SHCNE_RMDIR : SHCNE_DELETE, SHCNF_PATHW, path.c_str(), nullptr);
+        SHChangeNotify(SHCNE_UPDATEDIR, SHCNF_PATHW, bin.c_str(), nullptr);
+        return FastRecycleOutcome::Recycled;
+    }
+    return FastRecycleOutcome::Engine;
 }
 
 void OpsManager::RunAuthorizedDelete(const OpRequest& req, uint64_t task_id) {
@@ -226,11 +425,29 @@ void OpsManager::RunAuthorizedDelete(const OpRequest& req, uint64_t task_id) {
         ShellTransferResult result;
         bool native_mutated = false;
         bool native_terminal = false;
+        bool fast_done = false;
         size_t in_use_retries = 0;
+        // A rename into the bin, only for an ordinary recycle that qualifies.
+        // Permanent delete, and anything uncertain, keeps the path below.
+        if (!permanent && fast_recycle_.load()) {
+            switch (TryFastRecycle(source)) {
+            case FastRecycleOutcome::Recycled:
+                result.hr = S_OK;
+                result.sources = {source};
+                fast_done = true;
+                break;
+            case FastRecycleOutcome::TooBig:
+                result.hr = kRecycleBinTooSmall;
+                fast_done = true;
+                break;
+            case FastRecycleOutcome::Engine:
+                break;
+            }
+        }
         if (permanent) {
             const bool remote =
                 (source.starts_with(L"\\\\") && !source.starts_with(L"\\\\?\\")) ||
-                source.starts_with(L"\\\\?\\UNC\\") || ::pulse::fs::IsRemoteLikeDrive(source);
+                source.starts_with(L"\\\\?\\UNC\\") || ::keel::fs::IsRemoteLikeDrive(source);
             const unsigned workers = remote ? 8u : 1u;
             diagnostics::runtime::Event("operation_delete_backend_begin", {{"task", task_id}, {"token", current_item->token}, {"backend", 0}});
             NativeDeleteOutcome native = DeleteNative(source, current_item->cancel, progress, workers);
@@ -262,7 +479,7 @@ void OpsManager::RunAuthorizedDelete(const OpRequest& req, uint64_t task_id) {
         }
         // What the native pass could not delete takes the Shell path, which
         // brings the elevation and in-use prompts.
-        const bool handled = !result.sources.empty() || result.cancelled || native_terminal;
+        const bool handled = fast_done || !result.sources.empty() || result.cancelled || native_terminal;
         // The operation itself checks access. Probing each source and its parent
         // first duplicates file-system work for every ordinary recycle. A denied
         // attempt with no mutation still enters the existing elevation path.

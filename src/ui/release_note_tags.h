@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 enum class ReleaseTag : uint8_t { None = 0, New, Setting, Improved, Fixed };
 inline constexpr int kReleaseTagCount = 5;
@@ -51,4 +51,4 @@ inline ReleaseTag TakeReleaseTag(std::wstring& text, std::wstring& label) {
     return ReleaseTag::None;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

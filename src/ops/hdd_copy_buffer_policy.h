@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-namespace pulse::ops {
+namespace keel::ops {
 // Uses enumerated size estimates to select cache-backed completion, not a
 // hard memory limit or durable-write guarantee. A source that grows during
 // CopyFile2 does not switch the active transfer to another buffering mode.

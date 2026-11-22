@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <thread>
 #include <atomic>
-using namespace pulse::win_e_broker;
+using namespace keel::win_e_broker;
 int main() {
     unsigned failures = 0;
     const auto check = [&](bool value, const char* label) {
@@ -53,11 +53,11 @@ int main() {
         races &= Transition(shared, terminal, SlotState::Empty);
     }
     check(races, "dispatch versus cancellation has exactly one terminal winner across 100 races");
-    pulse::app::WinEChord inherited;
+    keel::app::WinEChord inherited;
     inherited.down = (shared.chord_flags & 1) != 0;
     inherited.accepted = (shared.chord_flags & 2) != 0;
-    check(inherited.Press(true) == pulse::app::WinEChord::Action::Swallow && inherited.Release() &&
-        inherited.Press(true) == pulse::app::WinEChord::Action::Submit,
+    check(inherited.Press(true) == keel::app::WinEChord::Action::Swallow && inherited.Release() &&
+        inherited.Press(true) == keel::app::WinEChord::Action::Submit,
         "inherited held accepted chord consumes repeat/up before admitting a new cycle");
     InterlockedExchange(&shared.state, 99);
     check(!Transition(shared, static_cast<SlotState>(99), SlotState::Empty), "unknown slot states fail closed");

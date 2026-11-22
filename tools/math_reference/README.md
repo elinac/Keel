@@ -1,6 +1,6 @@
 # Development mathematical reference
 
-This tool runs the real, pinned **KaTeX 0.16.22** distribution from the official npm registry. It is not a Pulse runtime dependency, a rendering fallback, or part of the installer. The version is fixed for reproducibility rather than chosen as a claim about the latest release.
+This tool runs the real, pinned **KaTeX 0.16.22** distribution from the official npm registry. It is not a Keel runtime dependency, a rendering fallback, or part of the installer. The version is fixed for reproducibility rather than chosen as a claim about the latest release.
 
 ## Run
 
@@ -30,8 +30,8 @@ The manifest records the upstream release, npm metadata and archive URLs, integr
 
 `corpus.tsv` is UTF-8 with four tab-separated columns: `id`, `display` (`0` or `1`), `expectation`, `source`. The source is a single line of TeX with literal backslashes, no surrounding Markdown delimiters and no TSV escape processing. Cases are original combinations of standard textbook/research mathematics, not copied book or paper excerpts.
 
-- `native_accept`: Pulse's intended bounded subset accepts the complete formula. This is a test contract, not a claim that this Node tool tested Pulse.
-- `native_fallback`: valid reference mathematics intentionally outside the native subset; Pulse must retain readable source rather than partially render it.
+- `native_accept`: Keel's intended bounded subset accepts the complete formula. This is a test contract, not a claim that this Node tool tested Keel.
+- `native_fallback`: valid reference mathematics intentionally outside the native subset; Keel must retain readable source rather than partially render it.
 - `invalid`: malformed or unknown syntax expected to be rejected by both the native parser and the pinned reference under the recorded options.
 
 The exact-source entries in `reference-limitations.json` are explicit exceptions to assuming a valid native contract is supported by the pinned reference. KaTeX 0.16.22 does not implement optional first-argument defaults in `newcommand` (confirmed by actual errors and the upstream `src/macros.js` TODO). The two optional-default inputs remain `native_accept`; their real KaTeX rejection is preserved and compared as `native_accept_reference_limited`. No reference MathML structure pass is claimed for these cases. This is distinct from a native budget fallback or invalid syntax.

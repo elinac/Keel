@@ -1,8 +1,8 @@
-# Pulse：P1 首批修复与 Windows 实机回归
+# Keel：P1 首批修复与 Windows 实机回归
 
 日期：2026-10-06  
 项目：`<repo>`  
-依据：用户提供的《Pulse逐模块代码审查-2026-10-05 (1).md》  
+依据：用户提供的《Keel逐模块代码审查-2026-10-05 (1).md》  
 范围：用户选择优先处理五项 P1；权限项采用当前权限下的隔离测试。
 
 ## 结论
@@ -11,7 +11,7 @@
 
 M05、M06 的权限边界尚有管理员及双账户验收缺口，不能据此宣布全部安全验收完成。报告其余 **116 项**尚未在本轮逐项核验或修复；现有未提交修改是否已覆盖其中一些问题，需后续对照。
 
-没有提交 Git、重置工作区、发布安装包、替换正在运行的程序、迁移真实索引或改变服务配置。开始时已有 107 个受跟踪文件修改，本轮在读取版本后增量修改，保留原有内容。结束时原有三个 Pulse 实例仍在运行，因此**当前已安装/已运行的旧程序不会自动获得这些修复**。
+没有提交 Git、重置工作区、发布安装包、替换正在运行的程序、迁移真实索引或改变服务配置。开始时已有 107 个受跟踪文件修改，本轮在读取版本后增量修改，保留原有内容。结束时原有三个 Keel 实例仍在运行，因此**当前已安装/已运行的旧程序不会自动获得这些修复**。
 
 ## 五项修改
 
@@ -34,12 +34,12 @@ M05、M06 的权限边界尚有管理员及双账户验收缺口，不能据此�
 | 检查 | 结果 | Windows 证据目录 |
 |---|---:|---|
 | M10/M14/M18 图形程序定向探针及启动失败脚本 | 49 PASS，0 FAIL；汇总退出码 0 | `bench_data\review-p1-20261006-105229\` |
-| `pulse_review_security_test.exe` | 21 PASS，0 FAIL；退出码 0 | `bench_data\review-security-20261006-110731\` |
-| `pulse_network_agent_client_test.exe` | 2 PASS，0 FAIL；退出码 0；静默管道约 5016 ms 后终止请求 | 同上 |
-| `pulse_index_migration_test.exe` | 33 PASS，0 FAIL；退出码 0 | 同上 |
+| `keel_review_security_test.exe` | 21 PASS，0 FAIL；退出码 0 | `bench_data\review-security-20261006-110731\` |
+| `keel_network_agent_client_test.exe` | 2 PASS，0 FAIL；退出码 0；静默管道约 5016 ms 后终止请求 | 同上 |
+| `keel_index_migration_test.exe` | 33 PASS，0 FAIL；退出码 0 | 同上 |
 | 本轮受跟踪文件 `git diff --check` | 退出码 0 | 命令输出已核对 |
 
-构建通过的是 `build_st` 下受影响的 `pulse`、Index helper 及上述测试目标，使用项目 `scripts\vcvars.bat` 检测到的 Visual Studio 2026 工具。`build_st` 为 Release、`PULSE_WITH_SELFTEST=ON`。没有运行完整 `--selftest`、所有历史测试或正式发布流程；也没有 Windows 8.1 实机验证。
+构建通过的是 `build_st` 下受影响的 `keel`、Index helper 及上述测试目标，使用项目 `scripts\vcvars.bat` 检测到的 Visual Studio 2026 工具。`build_st` 为 Release、`KEEL_WITH_SELFTEST=ON`。没有运行完整 `--selftest`、所有历史测试或正式发布流程；也没有 Windows 8.1 实机验证。
 
 调试过程未隐藏失败：首次新增故障注入代码出现作用域编译错误，已修复；首轮权限测试的受限令牌夹具两项失败，调整令牌创建后复测通过；控制台测试进程退出码采集也改为显式持有 .NET Process 后重新核验。早期日志保留，以上表格只引用最终有效结果。
 
@@ -55,7 +55,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test_review_p1.ps1 -
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test_review_security.ps1
 ```
 
-脚本使用独立 `bench_data` 目录、隔离应用数据目录和带唯一名称的管道。超时时只停止自己启动的测试进程。故障注入与 GUI 探针受 `PULSE_WITH_SELFTEST` 编译条件保护，不作为普通发布入口启用。
+脚本使用独立 `bench_data` 目录、隔离应用数据目录和带唯一名称的管道。超时时只停止自己启动的测试进程。故障注入与 GUI 探针受 `KEEL_WITH_SELFTEST` 编译条件保护，不作为普通发布入口启用。
 
 ## 关键文件
 
@@ -69,10 +69,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test_review_security
 最终构建 SHA-256（开发/测试产物，非发布认证）：
 
 ```text
-build_st\pulse.exe
+build_st\keel.exe
 7DEB27ED3C5BB40DBB003AFF985A94CB04B703417CDC979B29FD8BAB5C3DF917
 
-build_st\Pulse.Index.exe
+build_st\Keel.Index.exe
 A80D4831DBDF1146586DA6866328E85BC7131C6DB5755FB677A6375E4E75BF41
 ```
 

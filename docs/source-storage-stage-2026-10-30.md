@@ -1,6 +1,6 @@
 # 源码视图与预览正文存储
 
-2026-10-30，基于 pulse58-integrated-fixes/pulse，保留此前58整合版改动。
+2026-10-30，基于 keel58-integrated-fixes/keel，保留此前58整合版改动。
 
 ## 源码模式
 
@@ -33,7 +33,7 @@
 
 ## 实际独立进程私有内存
 
-同一探针源码和fixture，分别链接旧新四view实现。每个进程只加载一种view，并保留模拟cache输入；固定预触碰2MiB采样缓冲。QueryWorkingSet统计非Shared页，PrivateUsage记录提交量。没有额外original全文副本、强制清工作集或堆压缩。4样本×旧新×3轮，共24个独立进程全部通过。属于真实view模型进程，未包含完整Pulse窗口。
+同一探针源码和fixture，分别链接旧新四view实现。每个进程只加载一种view，并保留模拟cache输入；固定预触碰2MiB采样缓冲。QueryWorkingSet统计非Shared页，PrivateUsage记录提交量。没有额外original全文副本、强制清工作集或堆压缩。4样本×旧新×3轮，共24个独立进程全部通过。属于真实view模型进程，未包含完整Keel窗口。
 
 |样本|加载后旧私有常驻 B|新私有常驻 B|扣除cache_ready后的配对节省中位 B|
 |---|---:|---:|---:|
@@ -48,4 +48,4 @@
 
 ## 交付
 
-安装包 dist/PulseSetup-1.0.58.exe：10,139,784字节（9.67MiB）。完整XZ及33个发布文件与当前build逐项哈希一致，记录build/source_storage_package_verified.json。SHA-256：b68e309cd99020b667350809de823ccc4a08c4e2eafe52dabf761f9af02cc669。未安装或重启用户程序。
+安装包 dist/KeelSetup-1.0.58.exe：10,139,784字节（9.67MiB）。完整XZ及33个发布文件与当前build逐项哈希一致，记录build/source_storage_package_verified.json。SHA-256：b68e309cd99020b667350809de823ccc4a08c4e2eafe52dabf761f9af02cc669。未安装或重启用户程序。

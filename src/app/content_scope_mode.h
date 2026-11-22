@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // AppPrefs::content_scope values. Unset searches like UserFolders and asks
 // once when the user first switches the address bar to content search.
@@ -138,4 +138,4 @@ inline LegacyContentCleanup DeleteLegacyContentDatabase(const std::wstring& data
     return result;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

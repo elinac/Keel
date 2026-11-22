@@ -3,7 +3,7 @@
 #include <atomic>
 #include <functional>
 #include <windows.h>
-namespace pulse::ops {
+namespace keel::ops {
 enum class ControlledTransferState { NotStarted, Copied, Moved, Failed, Cancelled, DestinationCommittedSourceRetained };
 struct ControlledTransferItem {
     std::wstring source;

@@ -1,10 +1,10 @@
 #pragma once
 #include "../ops/ops_manager.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 inline UINT UpdateShutdownMessage() {
-    static const UINT message = RegisterWindowMessageW(L"Pulse.PrepareUpdateShutdown.v1");
+    static const UINT message = RegisterWindowMessageW(L"Keel.PrepareUpdateShutdown.v1");
     return message;
 }
 

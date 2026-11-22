@@ -2,7 +2,7 @@
 #include "places.h"
 #include "../common/picker_places_snapshot.h"
 
-namespace pulse::app {
+namespace keel::app {
 // Call on the catalog's owner thread inside ScopedAsyncSave.
 inline bool ApplyPickerStarredManagement(PlacesCatalog& catalog, const picker_places::ManagePlacesRequest& request) {
     using Action = picker_places::ManagePlacesAction;

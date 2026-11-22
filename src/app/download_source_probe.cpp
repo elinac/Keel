@@ -1,7 +1,7 @@
 #include "download_source_probe.h"
 #include "app_messages.h"
 #include "update_transport.h"
-#include "pulse_update_config.h"
+#include "keel_update_config.h"
 
 #include <winhttp.h>
 
@@ -9,7 +9,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 constexpr uint64_t kMaximumProbeBytes = 1024 * 1024;
@@ -68,7 +68,7 @@ void Probe(int row, std::wstring url, HWND notify) {
 
 void StartSourceProbe(HWND notify) {
     if (g_running.load() > 0) return;
-    const std::wstring manifest = PULSE_UPDATE_MANIFEST_URL;
+    const std::wstring manifest = KEEL_UPDATE_MANIFEST_URL;
     {
         std::lock_guard<std::mutex> lock(g_proxy_lock);
         if (!g_proxy) g_proxy = new std::wstring;
@@ -98,4 +98,4 @@ std::wstring SourceProbeProxy() {
     return g_proxy ? *g_proxy : std::wstring{};
 }
 
-} // namespace pulse::app
+} // namespace keel::app

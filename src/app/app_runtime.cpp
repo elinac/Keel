@@ -77,7 +77,7 @@
 #include "duplicate_scan.h"
 #include "search_query.h"
 #include "resource.h"
-#include "pulse_version.h"
+#include "keel_version.h"
 #include "tray_reveal.h"
 #include "favorites_bar.h"
 #include "default_file_manager.h"
@@ -103,7 +103,7 @@
 #include <optional>
 #include <unordered_set>
 
-using namespace pulse;
+using namespace keel;
 
 namespace {
 
@@ -203,7 +203,7 @@ void RefreshDuplicateGroupViews(AppState& s) {
 
 } // namespace
 
-namespace pulse {
+namespace keel {
 namespace {
 app::UpdateProgress UpdateProgressForView(const AppState& s) {
     if (s.shot.active) {
@@ -457,7 +457,7 @@ void OpenFolderInNewTab(AppState& s, const std::wstring& raw, bool reveal) {
     RevealWindow(s);
     if (!path.empty() && !ActivateExistingFolderTab(s, path)) NewTab(s, path);
     else InvalidateRect(s.hwnd, nullptr, FALSE);
-    // A file (Pulse as a file's default app, a launcher's "open containing
+    // A file (Keel as a file's default app, a launcher's "open containing
     // folder") shows up selected instead of silently opening its folder (#40).
     if (!path.empty()) SelectLaunchedFile(s, raw, reveal);
 }
@@ -507,7 +507,7 @@ D2D1_RECT_F ListRect(const AppState& s) {
         extra = drawn > 0.0f ? drawn : 36.0f * s.scale;
     }
     std::wstring virtual_kind;
-    if (tab && app::ParsePulsePath(tab->current_path, &virtual_kind, nullptr) &&
+    if (tab && app::ParseKeelPath(tab->current_path, &virtual_kind, nullptr) &&
         virtual_kind == L"recent") {
         extra += 40.0f * s.scale;
     }
@@ -672,7 +672,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
     vm.filter_editing = s.filterEditing;
     if (app::Tab* tab = ActiveTab(s)) {
         std::wstring kind, rest;
-        if (app::ParsePulsePath(tab->current_path, &kind, &rest) && kind == L"settings") {
+        if (app::ParseKeelPath(tab->current_path, &kind, &rest) && kind == L"settings") {
             vm.settings_open = true;
             vm.settings_page = app::SettingsController::PageFromName(rest);
             vm.settings_scroll = s.settings.scroll();
@@ -698,8 +698,8 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
             // Search off hides the index maintenance details on the search page.
             vm.settings_expanded = s.appPrefs.search_enabled ? s.settingsExpanded : (s.settingsExpanded & ~2u);
             FillShortcutsVm(s, vm);  // 快捷键: sidebar badge everywhere, the page view on page 7
-            if (vm.settings_page == ui::kSettingsPageAi) pulse::FillAiSettingsVm(s, vm);   // 增强包 > AI 与 MCP
-            pulse::FillAssistantSettingsVm(s, vm);   // AI 助手: the page, and the sidebar's 新
+            if (vm.settings_page == ui::kSettingsPageAi) keel::FillAiSettingsVm(s, vm);   // 增强包 > AI 与 MCP
+            keel::FillAssistantSettingsVm(s, vm);   // AI 助手: the page, and the sidebar's 新
             if (vm.settings_page == 5) vm.settings_preview_codecs = ui::DetectPreviewCodecs(false, s.hwnd);
             if (vm.settings_page == 9) {
                 const auto cache = s.settings.ThumbCache(s.hwnd);
@@ -712,11 +712,11 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                 auto& sysctx = s.settings.SystemCtx();
                 sysctx.SetNotifyWindow(s.hwnd);
                 sysctx.EnsureLoaded();
-                // 概览: Pulse's own handler timings, with the ones it skips.
+                // 概览: Keel's own handler timings, with the ones it skips.
                 std::vector<ui::SysCtxHandlerTiming> timings;
                 for (auto& [clsid, ms] : s.context_menu.ComHandlerTimes()) {
                     ui::SysCtxHandlerTiming timing;
-                    timing.pulse_skipped = s.ctxMenuPrefs.ComDisabled(ipc::HandlerCatalogKey(clsid));
+                    timing.keel_skipped = s.ctxMenuPrefs.ComDisabled(ipc::HandlerCatalogKey(clsid));
                     timing.clsid = std::move(clsid);
                     timing.ms = ms;
                     timings.push_back(std::move(timing));
@@ -724,8 +724,8 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                 sysctx.SetHandlerTimings(std::move(timings));
                 // What each extension adds, so its row reads as menu text.
                 sysctx.SetHandlerLabels(s.context_menu.ComHandlerLabels());
-                // 只在 Pulse 隐藏: the rows' Pulse switch reads ContextMenuPrefs.
-                sysctx.SetPulseHidden(s.ctxMenuPrefs.HiddenCatalogKeys());
+                // 只在 Keel 隐藏: the rows' Keel switch reads ContextMenuPrefs.
+                sysctx.SetKeelHidden(s.ctxMenuPrefs.HiddenCatalogKeys());
                 vm.settings_sysctx = sysctx.View();
             }
             {
@@ -806,7 +806,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                 // Screenshot fixture for the downloading state (percent).
                 wchar_t fake_progress[8]{};
                 if (s.shot.active && s.isolatedTest &&
-                    GetEnvironmentVariableW(L"PULSE_TEST_PACK_PROGRESS", fake_progress, ARRAYSIZE(fake_progress))) {
+                    GetEnvironmentVariableW(L"KEEL_TEST_PACK_PROGRESS", fake_progress, ARRAYSIZE(fake_progress))) {
                     vm.settings_pack_installing = vm.settings_pack_images_installing =
                         vm.settings_pack_raw_installing = true;
                     vm.settings_pack_progress = vm.settings_pack_images_progress =
@@ -848,7 +848,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                 if (vm.settings_content_instant) { folder.error = false; folder.status = l10n::Get(l10n::StringId::ContentInstantReady); }
                 vm.settings_content_folders.push_back(std::move(folder));
             }
-            vm.settings_open_folders = s.appPrefs.open_folders_in_pulse;
+            vm.settings_open_folders = s.appPrefs.open_folders_in_keel;
             vm.settings_win_e = s.appPrefs.take_over_win_e;
             vm.settings_this_pc = s.appPrefs.take_over_this_pc;
             vm.settings_recycle_bin = s.appPrefs.take_over_recycle_bin;
@@ -869,7 +869,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
             vm.settings_integration_can_retry = s.settings.IntegrationCanRetry() ||
                 vm.settings_integration_state == 2;
             vm.settings_integration_can_restore = s.settings.IntegrationCanRestore();
-            vm.settings_integration_folders_active = s.appPrefs.open_folders_in_pulse;
+            vm.settings_integration_folders_active = s.appPrefs.open_folders_in_keel;
             vm.settings_integration_this_pc_active = s.appPrefs.take_over_this_pc;
             vm.settings_integration_win_e_active = s.appPrefs.take_over_win_e;
             vm.settings_integration_just_enabled = s.settings.IntegrationJustEnabled();
@@ -900,11 +900,11 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                 : s.appPrefs.language == L"en-US" ? 3 : 0;
             wchar_t version_text[128]{};
             swprintf_s(version_text,
-                l10n::Get(l10n::StringId::VersionFormat).c_str(), PULSE_VERSION_STRING);
+                l10n::Get(l10n::StringId::VersionFormat).c_str(), KEEL_VERSION_STRING);
             vm.settings_version = version_text;
             wchar_t build_text[256]{};
             swprintf_s(build_text,
-                l10n::Get(l10n::StringId::BuildIdFormat).c_str(), PULSE_BUILD_ID);
+                l10n::Get(l10n::StringId::BuildIdFormat).c_str(), KEEL_BUILD_ID);
             vm.settings_build_id = build_text;
             vm.settings_update_enabled = app::UpdateChecker::Enabled() ||
                 s.shot.update_available;
@@ -962,7 +962,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
             vm.settings_index_service = s.index.Connected() && s.index.ServiceMode();
             vm.settings_index_installed = s.settings.service_installed();
             // Index and network-index texts are Simplified (most come from
-            // Pulse.Index.exe); localize them here, at the display boundary.
+            // Keel.Index.exe); localize them here, at the display boundary.
             vm.settings_index_status = l10n::ServiceText(s.index.Status());
             vm.settings_index_migrating = s.settings.migration_pending();
             if (vm.settings_page == 3) {
@@ -978,7 +978,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
             }
             if (s.shot.active) {
                 wchar_t simulated[2]{};
-                if (GetEnvironmentVariableW(L"PULSE_TEST_INDEX_MIGRATING", simulated, 2) == 1 &&
+                if (GetEnvironmentVariableW(L"KEEL_TEST_INDEX_MIGRATING", simulated, 2) == 1 &&
                     simulated[0] == L'1') vm.settings_index_migrating = true;
             }
             if (vm.settings_index_migrating)
@@ -1000,11 +1000,11 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                 vm.settings_index_system_expanded = s.settings.system_exclusion_expanded();
                 wchar_t shot_expanded[4]{};
                 const bool shot_force_expanded = s.shot.active &&
-                    GetEnvironmentVariableW(L"PULSE_SHOT_SYSTEM_EXPANDED", shot_expanded, 4) &&
+                    GetEnvironmentVariableW(L"KEEL_SHOT_SYSTEM_EXPANDED", shot_expanded, 4) &&
                     shot_expanded[0] == L'1';
                 if (s.shot.active && vm.settings_page == 1 &&
                     (!vm.settings_index_system_known || shot_force_expanded)) {
-                    // Shots show the defaults; PULSE_SHOT_SYSTEM_EXPANDED=1 opens the list
+                    // Shots show the defaults; KEEL_SHOT_SYSTEM_EXPANDED=1 opens the list
                     // even when a running service reports its own configuration.
                     vm.settings_index_system_known = true;
                     vm.settings_index_exclude_system = true;
@@ -1018,7 +1018,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                 index::IndexConfig defaults;
                 index_volumes = index::EnumerateLocalVolumes(defaults);
                 if (!vm.settings_index_installed) vm.settings_index_service = true;
-                vm.settings_index_path = L"C:\\ProgramData\\Pulse\\Index";
+                vm.settings_index_path = L"C:\\ProgramData\\Keel\\Index";
             }
             for (const auto& volume : index_volumes) {
                 ui::IndexVolumeRowView row;
@@ -1075,7 +1075,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
             for (const auto& seen : s.ctxMenuPrefs.seen) {
                 ui::SettingsRowView row;
                 row.key = seen.key;
-                // Pulse's own compress row is stored in Simplified; shell rows
+                // Keel's own compress row is stored in Simplified; shell rows
                 // already use the system language.
                 row.text = seen.key == ipc::CompressCatalogKey()
                     ? std::wstring(l10n::Cn(ipc::CompressCatalogText())) : seen.text;
@@ -1086,14 +1086,14 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                 row.slow_disabled = s.ctxMenuPrefs.ComDisabled(seen.key);
                 vm.settings_items.push_back(std::move(row));
             }
-            // Pulse's own commands: card 5, after the seen catalog (see
+            // Keel's own commands: card 5, after the seen catalog (see
             // SettingsController::ToggleUi).
             vm.settings_builtin_first = vm.settings_items.size();
             vm.settings_builtin_hidden = s.ctxMenuPrefs.builtin_hidden;
             vm.settings_context_tab = s.settings.ContextTab();
             static const int shot_context_tab = [] {
                 wchar_t v[4]{};
-                const DWORD n = GetEnvironmentVariableW(L"PULSE_SHOT_CONTEXT_TAB", v, 4);
+                const DWORD n = GetEnvironmentVariableW(L"KEEL_SHOT_CONTEXT_TAB", v, 4);
                 return n == 1 && v[0] >= L'0' && v[0] <= L'2' ? v[0] - L'0' : -1;
             }();
             if (shot_context_tab >= 0) vm.settings_context_tab = shot_context_tab;
@@ -1282,7 +1282,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
                         ? cutPath : cutPath.substr(slash + 1));
                 }
                 if (!slot.focused) FillLeavingRows(s, tab->current_path, slot.pane);
-                slot.pane.ai_list = AiListOverlayFor(tab->current_path);   // Pulse 助手 at work here
+                slot.pane.ai_list = AiListOverlayFor(tab->current_path);   // Keel 助手 at work here
                 if (!slot.focused) FillLandingRows(s, p, tab->current_path, slot.pane);
             }
             if (static_cast<int>(i) == s.hoverPaneIndex) slot.pane.hover_index = s.hoverRow;
@@ -1366,7 +1366,7 @@ int TrayItemTotalCount(const app::StagingTray& tray) {
 
 // Extended-length prefixes leak into tooltips otherwise: \\?\C:\x -> C:\x.
 std::wstring TrayDisplayPath(const std::wstring& path) {
-    return pulse::path::FriendlyPathText(path);
+    return keel::path::FriendlyPathText(path);
 }
 
 std::wstring TrayItemName(const std::wstring& path) {
@@ -1403,7 +1403,7 @@ void RefreshStarredViews(AppState& s) {
         app::Tab* tab = pane.ActiveTab();
         if (!tab) return;
         std::wstring kind;
-        if (app::ParsePulsePath(tab->current_path, &kind, nullptr) && kind == L"starred")
+        if (app::ParseKeelPath(tab->current_path, &kind, nullptr) && kind == L"starred")
             LoadVirtualView(s, *tab, tab->current_path);
     });
 }
@@ -1413,14 +1413,14 @@ void RefreshRecentViews(AppState& s) {
         app::Tab* tab = pane.ActiveTab();
         if (!tab) return;
         std::wstring kind;
-        if (app::ParsePulsePath(tab->current_path, &kind, nullptr) && kind == L"recent")
+        if (app::ParseKeelPath(tab->current_path, &kind, nullptr) && kind == L"recent")
             LoadVirtualView(s, *tab, tab->current_path);
     });
 }
 
 bool IsRecycleTab(const app::Tab* tab) {
     std::wstring kind;
-    return tab && app::ParsePulsePath(tab->current_path, &kind, nullptr) && kind == L"recycle";
+    return tab && app::ParseKeelPath(tab->current_path, &kind, nullptr) && kind == L"recycle";
 }
 
 std::wstring RecycleOccupancyText(const fs::RecycleBinInfo& info) {
@@ -1428,7 +1428,7 @@ std::wstring RecycleOccupancyText(const fs::RecycleBinInfo& info) {
     wchar_t buf[96]{};
     swprintf_s(buf, l10n::Get(l10n::StringId::RecycleOccupancyFormat).c_str(),
                std::to_wstring(info.items).c_str(),
-               pulse::format::ByteSize(info.bytes).c_str());
+               keel::format::ByteSize(info.bytes).c_str());
     return buf;
 }
 
@@ -1690,20 +1690,20 @@ void ShutdownDetailsSizeWalk(AppState& s) {
 std::wstring DetailsAttributeText(DWORD attrs) {
     struct AttributeName { DWORD bit; const wchar_t* name; };
     const AttributeName values[] = {
-        { FILE_ATTRIBUTE_READONLY, pulse::l10n::Get(pulse::l10n::StringId::AttrReadOnly).c_str() },
-        { FILE_ATTRIBUTE_HIDDEN, pulse::l10n::Get(pulse::l10n::StringId::AttrHidden).c_str() },
-        { FILE_ATTRIBUTE_SYSTEM, pulse::l10n::Get(pulse::l10n::StringId::AttrSystem).c_str() },
-        { FILE_ATTRIBUTE_COMPRESSED, pulse::l10n::Get(pulse::l10n::StringId::AttrCompressed).c_str() },
-        { FILE_ATTRIBUTE_ENCRYPTED, pulse::l10n::Get(pulse::l10n::StringId::AttrEncrypted).c_str() },
-        { FILE_ATTRIBUTE_REPARSE_POINT, pulse::l10n::Get(pulse::l10n::StringId::AttrReparse).c_str() },
+        { FILE_ATTRIBUTE_READONLY, keel::l10n::Get(keel::l10n::StringId::AttrReadOnly).c_str() },
+        { FILE_ATTRIBUTE_HIDDEN, keel::l10n::Get(keel::l10n::StringId::AttrHidden).c_str() },
+        { FILE_ATTRIBUTE_SYSTEM, keel::l10n::Get(keel::l10n::StringId::AttrSystem).c_str() },
+        { FILE_ATTRIBUTE_COMPRESSED, keel::l10n::Get(keel::l10n::StringId::AttrCompressed).c_str() },
+        { FILE_ATTRIBUTE_ENCRYPTED, keel::l10n::Get(keel::l10n::StringId::AttrEncrypted).c_str() },
+        { FILE_ATTRIBUTE_REPARSE_POINT, keel::l10n::Get(keel::l10n::StringId::AttrReparse).c_str() },
     };
     std::wstring result;
     for (const auto& value : values) {
         if (!(attrs & value.bit)) continue;
-        if (!result.empty()) result += pulse::l10n::IsChinese() ? L"、" : L", ";
+        if (!result.empty()) result += keel::l10n::IsChinese() ? L"、" : L", ";
         result += value.name;
     }
-    return result.empty() ? pulse::l10n::Get(pulse::l10n::StringId::AttrNormal).c_str() : result;
+    return result.empty() ? keel::l10n::Get(keel::l10n::StringId::AttrNormal).c_str() : result;
 }
 
 namespace {
@@ -2242,7 +2242,7 @@ static std::wstring ContextStatusHint(AppState& s, StatusHintAction& action) {
         return l10n::Get(I::HintCompare);
     }
     std::wstring kind;
-    app::ParsePulsePath(tab->current_path, &kind, nullptr);
+    app::ParseKeelPath(tab->current_path, &kind, nullptr);
     const int selected = tab->SelectedCount();
     if (s.filterEditing && !s.filterSelectMode) {
         // While typing a filter the selection may be hidden; explain the filter instead.
@@ -2329,7 +2329,7 @@ int TeachTrigger(AppState& s) {
     const app::LayoutTab* layout = s.window_tabs.Active();
     const int selected = tab->SelectedCount();
     std::wstring kind;
-    app::ParsePulsePath(tab->current_path, &kind, nullptr);
+    app::ParseKeelPath(tab->current_path, &kind, nullptr);
     const bool compare = layout && layout->compare;
     if (selected >= 5) return 1;
     if (layout && layout->panes.size() >= 2 && !compare) return 2;
@@ -2763,11 +2763,11 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
         s.settings.FillImagePackOffer(image_offer);
         // Fixture for the Quick Look offers while no pack is published.
         wchar_t fake[8]{};
-        if (s.isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_PACK_OFFER", fake, ARRAYSIZE(fake))) {
+        if (s.isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_PACK_OFFER", fake, ARRAYSIZE(fake))) {
             offer.installable = image_offer.installable = true;
             if (!offer.download_bytes) offer.download_bytes = uint64_t{28} << 20;
             if (!image_offer.download_bytes) image_offer.download_bytes = uint64_t{9} << 20;
-            if (GetEnvironmentVariableW(L"PULSE_TEST_PACK_PROGRESS", fake, ARRAYSIZE(fake))) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_PACK_PROGRESS", fake, ARRAYSIZE(fake))) {
                 offer.installing = image_offer.installing = true;
                 offer.progress = image_offer.progress = static_cast<float>(_wtoi(fake)) / 100.0f;
             }
@@ -2864,7 +2864,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     vm.settings_startup_open = s.appPrefs.startup_open;
     vm.settings_notify_icon = s.appPrefs.notify_icon_mode;
     vm.settings_new_tab_open = s.appPrefs.new_tab_open;
-    vm.settings_open_pulse_icon = s.appPrefs.open_pulse_icon;
+    vm.settings_open_keel_icon = s.appPrefs.open_keel_icon;
     vm.settings_new_window_shows = s.appPrefs.new_window_shows;
     vm.settings_arrange_include_minimized = s.appPrefs.arrange_include_minimized;
     vm.settings_arrange_gap = s.appPrefs.arrange_gap;
@@ -2899,7 +2899,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
         swprintf_s(count, l10n::Get(l10n::StringId::SelectedCountFormat).c_str(), sel_tab->SelectedCount());
         const std::optional<uint64_t> bytes = ContentSelectionSize(*sel_tab);
         vm.status.selection_text = std::wstring(count) + L"  \u00B7  " +
-            (bytes ? pulse::format::ByteSize(*bytes, true) : l10n::Get(l10n::StringId::LoadingEllipsis));
+            (bytes ? keel::format::ByteSize(*bytes, true) : l10n::Get(l10n::StringId::LoadingEllipsis));
     }
     vm.status.can_undo = s.ops.CanUndo();
     vm.status.can_redo = s.ops.CanRedo();
@@ -2995,7 +2995,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
         if (!st.active && st.phase == ops::OpPhase::Failed && st.failed_items > 0 && !st.failures.empty()) {
             // Partial failure: what did not go through, and where to look.
             vm.status.task_failed_items = st.failed_items;
-            const std::wstring count = pulse::format::GroupedInt(st.failed_items);
+            const std::wstring count = keel::format::GroupedInt(st.failed_items);
             wchar_t pill[160]{};
             swprintf_s(pill, l10n::Get(l10n::StringId::OpPillFailed).c_str(), count.c_str());
             vm.status.task_text = pill;
@@ -3009,7 +3009,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
         std::wstring virtual_kind;
         std::wstring virtual_rest;
         const bool search_visible = active &&
-            app::ParsePulsePath(active->current_path, &virtual_kind, &virtual_rest) &&
+            app::ParseKeelPath(active->current_path, &virtual_kind, &virtual_rest) &&
             virtual_kind == L"search";
         if (!idx.empty() && !vm.status.query_active && (s.paletteSearching || search_visible)) {
             if (!vm.status.status_text.empty()) vm.status.status_text += L"  ·  ";
@@ -3027,7 +3027,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
         vm.status.performance_text = std::wstring(perf) + breakdown;
         wchar_t lumaStatsEnabled[8]{};
         const bool showLumaStats = GetEnvironmentVariableW(
-            L"PULSE_LUMATEXT_STATS", lumaStatsEnabled, ARRAYSIZE(lumaStatsEnabled)) > 0;
+            L"KEEL_LUMATEXT_STATS", lumaStatsEnabled, ARRAYSIZE(lumaStatsEnabled)) > 0;
         wchar_t compactPerf[160];
         const auto* lumaStats = showLumaStats ? s.compositor.GetLumaTextStats() : nullptr;
         if (lumaStats && s.compositor.LumaTextEnabled()) {
@@ -3070,7 +3070,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
         vm.status.hint_action = 0;
         vm.status.hint_action_text.clear();
     }
-    pulse::FillAiStatusVm(vm);   // the AI chip at the left end of the status bar
+    keel::FillAiStatusVm(vm);   // the AI chip at the left end of the status bar
     // "已暂存" row pills (tray redesign).
     vm.pane.staged = StagedHashes(s);
     // 1B-2 overlays: cut rows, drag feedback, breadcrumb hover.
@@ -3088,7 +3088,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     if (!s.leavingPaths.empty()) {
         if (app::Tab* tab = ActiveTab(s)) FillLeavingRows(s, tab->current_path, vm.pane);
     }
-    if (app::Tab* tab = ActiveTab(s)) vm.pane.ai_list = AiListOverlayFor(tab->current_path);   // Pulse 助手
+    if (app::Tab* tab = ActiveTab(s)) vm.pane.ai_list = AiListOverlayFor(tab->current_path);   // Keel 助手
     if (!s.dragLanding.names.empty()) {
         if (app::Tab* tab = ActiveTab(s)) FillLandingRows(s, s.pane, tab->current_path, vm.pane);
     }
@@ -3394,7 +3394,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
                 swprintf_s(composition,
                     l10n::Get(l10n::StringId::FoldersOnlyFormat).c_str(), folders);
             dv.type_text = composition;
-            dv.size_text = tab->content_results && !contentSize ? l10n::Get(l10n::StringId::LoadingEllipsis) : pulse::format::ByteSize(knownSize, true);
+            dv.size_text = tab->content_results && !contentSize ? l10n::Get(l10n::StringId::LoadingEllipsis) : keel::format::ByteSize(knownSize, true);
             dv.location_text = fs::IsVirtualPath(tab->current_path)
                 ? l10n::Get(l10n::StringId::MultipleLocations)
                 : TrayDisplayPath(tab->current_path);
@@ -3420,9 +3420,9 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
             s.detailsStarred = s.places.IsStarred(dv.path);
             dv.starred = s.detailsStarred;
             if (s.detailsSelValid) {
-                dv.created_text = pulse::format::LocalFileTime(s.detailsCreated);
-                dv.modified_text = pulse::format::LocalFileTime(s.detailsModified);
-                dv.accessed_text = pulse::format::LocalFileTime(s.detailsAccessed);
+                dv.created_text = keel::format::LocalFileTime(s.detailsCreated);
+                dv.modified_text = keel::format::LocalFileTime(s.detailsModified);
+                dv.accessed_text = keel::format::LocalFileTime(s.detailsAccessed);
             }
             dv.location_text = TrayDisplayPath(fs::ParentPath(dv.path));
             dv.attributes_text = DetailsAttributeText(dv.attrs);
@@ -3431,10 +3431,10 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
             if (!dv.is_dir) {
                 dv.subtitle_text = dv.type_text;
                 if (!dv.subtitle_text.empty()) dv.subtitle_text += L" · ";
-                dv.subtitle_text += pulse::format::ByteSize(dv.size_value, true);
-                dv.size_text = pulse::format::ByteSize(dv.size_value, true) + L" (" +
-                               pulse::format::GroupedInt(dv.size_value) +
-                               pulse::l10n::Get(pulse::l10n::StringId::Bytes).c_str();
+                dv.subtitle_text += keel::format::ByteSize(dv.size_value, true);
+                dv.size_text = keel::format::ByteSize(dv.size_value, true) + L" (" +
+                               keel::format::GroupedInt(dv.size_value) +
+                               keel::l10n::Get(keel::l10n::StringId::Bytes).c_str();
             }
             if (s.detailsMetaPath == dv.path) {
                 dv.owner_text = s.detailsOwner;
@@ -3466,7 +3466,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
         if (requestedSizePath != sizeTarget) StartDetailsSizeWalk(s, sizeTarget);
         std::lock_guard<std::mutex> lock(s.detailsSizeMutex);
         if (s.detailsSize.done && s.detailsSize.path == sizeTarget) {
-            vm.details.size_text = pulse::format::ByteSize(s.detailsSize.size, true);
+            vm.details.size_text = keel::format::ByteSize(s.detailsSize.size, true);
             wchar_t contains[96];
             swprintf_s(contains, l10n::Get(l10n::StringId::ContainsFormat).c_str(),
                        s.detailsSize.files, s.detailsSize.dirs);
@@ -3491,16 +3491,16 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     vm.hover_control_index = s.hoverControlIndex;
     vm.hover_sub_index = s.hoverSubIndex;
     if (s.shot.active && s.isolatedTest) {
-        // Hidden checks of the 右键菜单 preview: PULSE_SHOT_MENU_HOVER=<item>
-        // (or f1 / f2 for the fixed rows) hovers a row; PULSE_SHOT_MENU_DRAG=
+        // Hidden checks of the 右键菜单 preview: KEEL_SHOT_MENU_HOVER=<item>
+        // (or f1 / f2 for the fixed rows) hovers a row; KEEL_SHOT_MENU_DRAG=
         // <item>,<px> holds it with the pointer at that client coordinate.
         wchar_t v[32]{};
-        if (GetEnvironmentVariableW(L"PULSE_SHOT_MENU_HOVER", v, ARRAYSIZE(v)) > 0) {
+        if (GetEnvironmentVariableW(L"KEEL_SHOT_MENU_HOVER", v, ARRAYSIZE(v)) > 0) {
             vm.hover_region = static_cast<int>(ui::HitTestResult::SettingsToggle);
             vm.hover_control_index = v[0] == L'f' ? ui::kSettingsMenuFixedHit + _wtoi(v + 1)
                                                   : ui::kSettingsMenuRowHit + _wtoi(v);
         }
-        if (GetEnvironmentVariableW(L"PULSE_SHOT_MENU_DRAG", v, ARRAYSIZE(v)) > 0) {
+        if (GetEnvironmentVariableW(L"KEEL_SHOT_MENU_DRAG", v, ARRAYSIZE(v)) > 0) {
             wchar_t* end = nullptr;
             vm.settings_menu_drag = static_cast<int>(wcstol(v, &end, 10));
             if (end && *end == L',') vm.settings_menu_drag_pos = static_cast<float>(wcstod(end + 1, nullptr));
@@ -3532,7 +3532,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     }
     vm.tooltip_x = static_cast<float>(s.hoverPoint.x);
     vm.tooltip_y = static_cast<float>(s.hoverPoint.y);
-    pulse::FillAiAssistantVm(s, vm);   // Pulse 助手 and its chip (after FillAiStatusVm, may set a tip)
+    keel::FillAiAssistantVm(s, vm);   // Keel 助手 and its chip (after FillAiStatusVm, may set a tip)
     // Tab wrapping changes the toolbar origin; settle it before pane hit geometry.
     RECT tab_client{};
     if (GetClientRect(s.hwnd, &tab_client)) s.renderer.UpdateTabLayout(vm, static_cast<float>(tab_client.right));
@@ -3570,7 +3570,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
         int toolbar_group = -1;
         if (const app::Tab* gt = ActiveTab(s)) {
             std::wstring kind;
-            app::ParsePulsePath(gt->current_path, &kind, nullptr);
+            app::ParseKeelPath(gt->current_path, &kind, nullptr);
             const bool can_group = !gt->content_results &&
                 ((!gt->current_path.empty() && !fs::IsVirtualPath(gt->current_path)) || kind == L"recent" ||
                  kind == L"search" || kind == L"saved-search" || kind == L"tag" || kind == L"tags" ||
@@ -3703,7 +3703,7 @@ std::wstring TooltipForHover(AppState& s) {
         std::wstring label = app::LayoutTabTitle(layout_tab);
         const auto* folder = layout_tab.ActiveFolder();
         if (folder && !folder->current_path.empty())
-            label += L" — " + pulse::path::StripExtendedPathPrefix(folder->current_path);
+            label += L" — " + keel::path::StripExtendedPathPrefix(folder->current_path);
         return label;
     }
     case R::TabNew: return text(s.appPrefs.show_hints ? I::TipxNewTab : I::TooltipNewTab);
@@ -3711,7 +3711,7 @@ std::wstring TooltipForHover(AppState& s) {
     case R::StatusUndo: return s.ops.CanUndo() ? s.ops.UndoLabel() + L"  Ctrl+Z" : text(I::HistoryLocked);
     case R::StatusRedo: return text(I::HistoryRedo) + L"  Ctrl+Y";
     case R::StatusUndoHistory: return text(I::OpHistory);
-    case R::StatusBarAi: return text(I::AiChipTip);   // Pulse 助手  Ctrl+J
+    case R::StatusBarAi: return text(I::AiChipTip);   // Keel 助手  Ctrl+J
     case R::WindowManageButton: return text(I::WindowManage);
     case R::SettingsButton: return text(I::Settings);
     case R::SettingsFind: return text(I::SettingsFind);
@@ -3849,7 +3849,7 @@ std::wstring TooltipForHover(AppState& s) {
             std::wstring tip = text(I::SelChipSummary);
             if (const size_t at = tip.find(L"%s"); at != std::wstring::npos) tip.replace(at, 2, std::to_wstring(folders));
             if (const size_t at = tip.find(L"%s"); at != std::wstring::npos) tip.replace(at, 2, std::to_wstring(files));
-            if (files > 0) tip += L" \u00B7 " + pulse::format::ByteSize(bytes, true);
+            if (files > 0) tip += L" \u00B7 " + keel::format::ByteSize(bytes, true);
             return tip;
         }
         if (s.hoverControlIndex < 0) return L"";
@@ -3976,7 +3976,7 @@ std::wstring TooltipForHover(AppState& s) {
                 const uint32_t shown = s.renderer.PaintedColumnMask(std::max(0, s.hoverPaneIndex));
                 auto hidden = [&](K kind) { return shown && !(shown & (1u << static_cast<uint32_t>(kind))); };
                 std::wstring view_kind;
-                app::ParsePulsePath(tab->current_path, &view_kind, nullptr);
+                app::ParseKeelPath(tab->current_path, &view_kind, nullptr);
                 const bool search = view_kind == L"search";
                 if (search && hidden(K::Path) && !full.empty()) {
                     const size_t slash = full.find_last_of(L'\\');
@@ -3984,11 +3984,11 @@ std::wstring TooltipForHover(AppState& s) {
                         tooltip += L" · " + full.substr(0, slash);
                 }
                 if (hidden(K::Date) && (entry.mtime.dwLowDateTime || entry.mtime.dwHighDateTime))
-                    tooltip += L" · " + pulse::l10n::Get(pulse::l10n::StringId::ColumnModified) + L" " +
-                               pulse::format::LocalFileTime(entry.mtime);
+                    tooltip += L" · " + keel::l10n::Get(keel::l10n::StringId::ColumnModified) + L" " +
+                               keel::format::LocalFileTime(entry.mtime);
             }
             if (const auto* indices = s.places.TagIndicesForPath(full); indices && !indices->empty()) {
-                tooltip += pulse::l10n::Get(pulse::l10n::StringId::TooltipTags).c_str();
+                tooltip += keel::l10n::Get(keel::l10n::StringId::TooltipTags).c_str();
                 bool first = true;
                 for (int index : *indices) {
                     if (index < 0 || index >= static_cast<int>(s.places.tags.size())) continue;
@@ -3999,17 +3999,17 @@ std::wstring TooltipForHover(AppState& s) {
             }
             if (const app::StarredItem* starred = s.places.FindStarred(full);
                 starred && !starred->badge.empty()) {
-                tooltip += pulse::l10n::Get(pulse::l10n::StringId::TooltipBadge).c_str() + starred->badge;
+                tooltip += keel::l10n::Get(keel::l10n::StringId::TooltipBadge).c_str() + starred->badge;
             }
             if (tab->compare_marks &&
                 static_cast<size_t>(s.hoverControlIndex) < tab->compare_marks->size()) {
                 using CM = ui::CompareMark;
-                using I = pulse::l10n::StringId;
+                using I = keel::l10n::StringId;
                 switch (static_cast<CM>((*tab->compare_marks)[static_cast<size_t>(s.hoverControlIndex)])) {
-                case CM::OnlyHere: tooltip += L" \xB7 " + pulse::l10n::Get(I::CompareOnlyHere); break;
-                case CM::Newer: tooltip += L" \xB7 " + pulse::l10n::Get(I::CompareNewer); break;
-                case CM::Older: tooltip += L" \xB7 " + pulse::l10n::Get(I::CompareOlder); break;
-                case CM::Differs: tooltip += L" \xB7 " + pulse::l10n::Get(I::CompareDiffers); break;
+                case CM::OnlyHere: tooltip += L" \xB7 " + keel::l10n::Get(I::CompareOnlyHere); break;
+                case CM::Newer: tooltip += L" \xB7 " + keel::l10n::Get(I::CompareNewer); break;
+                case CM::Older: tooltip += L" \xB7 " + keel::l10n::Get(I::CompareOlder); break;
+                case CM::Differs: tooltip += L" \xB7 " + keel::l10n::Get(I::CompareDiffers); break;
                 default: break;
                 }
             }
@@ -4042,18 +4042,18 @@ std::wstring TooltipForHover(AppState& s) {
             std::wstring tip =
                 TrayDisplayPath(entries[static_cast<size_t>(s.hoverControlIndex)].item->path);
             if (entries.size() > 1 || TrayItemTotalCount(s.tray) > 1)
-                tip += L"\n" + pulse::l10n::Get(pulse::l10n::StringId::TrayFlingHint);
+                tip += L"\n" + keel::l10n::Get(keel::l10n::StringId::TrayFlingHint);
             return tip;
         }
         return L"";
     }
-    case R::TrayIntent: return pulse::l10n::Get(pulse::l10n::StringId::TipTrayIntent);
+    case R::TrayIntent: return keel::l10n::Get(keel::l10n::StringId::TipTrayIntent);
     case R::TrayRelease:
-        return pulse::l10n::Get(!s.tray.batches().empty() && s.tray.batches().back().move_intent
-            ? pulse::l10n::StringId::TipTrayReleaseMove
-            : pulse::l10n::StringId::TipTrayReleaseCopy);
-    case R::TrayPrev: return pulse::l10n::Get(pulse::l10n::StringId::TrayPrev);
-    case R::TrayNext: return pulse::l10n::Get(pulse::l10n::StringId::TrayNext);
+        return keel::l10n::Get(!s.tray.batches().empty() && s.tray.batches().back().move_intent
+            ? keel::l10n::StringId::TipTrayReleaseMove
+            : keel::l10n::StringId::TipTrayReleaseCopy);
+    case R::TrayPrev: return keel::l10n::Get(keel::l10n::StringId::TrayPrev);
+    case R::TrayNext: return keel::l10n::Get(keel::l10n::StringId::TrayNext);
     default: return L"";
     }
 }
@@ -4246,7 +4246,7 @@ void SyncSavedSearchSidebar(AppState& s) {
             entry.fallback = L"Tag";
             entry.color = ui::HexColor(0xA855F7);
         }
-        entry.path = L"pulse:saved-search:" + std::to_wstring(i);
+        entry.path = L"keel:saved-search:" + std::to_wstring(i);
         s.sidebar.saved_searches.push_back(std::move(entry));
     }
 }
@@ -4257,7 +4257,7 @@ void SyncSavedSearchSidebar(AppState& s) {
 // ---------------------------------------------------------------------------
 namespace {
 struct DeviceFolderWatch {
-    std::wstring path;   // the pulse:device: folder watched (or being parsed)
+    std::wstring path;   // the keel:device: folder watched (or being parsed)
     ULONG id = 0;        // SHChangeNotifyRegister registration, 0 = none yet
     uint64_t ticket = 0; // matches the worker's answer to this path
 };
@@ -4335,4 +4335,4 @@ void ReleaseDeviceFolderWatch(HWND hwnd) {
     KillTimer(hwnd, kTimerDeviceWatch);
 }
 
-} // namespace pulse
+} // namespace keel

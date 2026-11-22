@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <string>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ui { struct WindowViewModel; }
 
@@ -44,4 +44,4 @@ void AiVoiceDestroy(AppState& s);
 // 设置 › AI 助手 saved the voice connection: read ai.json again (not mid-recording).
 void AiVoicePrefsChanged(AppState& s);
 
-} // namespace pulse
+} // namespace keel

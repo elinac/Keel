@@ -7,7 +7,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 struct Job {
@@ -45,13 +45,13 @@ void Cancel(const std::shared_ptr<Job>& job) {
 // placeholder bits once the file is here).
 DWORD TestDelayMs() {
     wchar_t value[16]{};
-    if (!GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) return 0;
-    if (!GetEnvironmentVariableW(L"PULSE_TEST_HYDRATE_DELAY_MS", value, ARRAYSIZE(value))) return 0;
+    if (!GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) return 0;
+    if (!GetEnvironmentVariableW(L"KEEL_TEST_HYDRATE_DELAY_MS", value, ARRAYSIZE(value))) return 0;
     return static_cast<DWORD>(std::clamp(_wtoi(value), 0, 5000));
 }
 bool TestClearsOffline() {
-    return GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0 &&
-           GetEnvironmentVariableW(L"PULSE_TEST_HYDRATE_CLEAR", nullptr, 0) > 0;
+    return GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0 &&
+           GetEnvironmentVariableW(L"KEEL_TEST_HYDRATE_CLEAR", nullptr, 0) > 0;
 }
 
 void Run(const std::shared_ptr<Job>& job) {
@@ -144,4 +144,4 @@ void CancelCloudDownloads() {
     Cancel(job);
 }
 
-} // namespace pulse::app
+} // namespace keel::app

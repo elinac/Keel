@@ -6,15 +6,15 @@
 #include <string>
 #include <utility>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
-bool PulseMenuDark(const Theme& theme) {
+bool KeelMenuDark(const Theme& theme) {
     return theme.bg.r * 0.30f + theme.bg.g * 0.59f + theme.bg.b * 0.11f < 0.5f;
 }
 
 // Switch rows of a surface as the list draws them, and how many are off.
-std::pair<int,int> PulseMenuCounts(const WindowViewModel& vm,app::BuiltinMenuSurface surface) {
+std::pair<int,int> KeelMenuCounts(const WindowViewModel& vm,app::BuiltinMenuSurface surface) {
     int total=0,off=0;
     for(const auto& row:app::BuiltinMenuOrderedRows(surface,{})) {
         if(row.fixed!=app::BuiltinFixedRow::None || row.item>=app::BuiltinMenuItem::Count) continue;
@@ -35,14 +35,14 @@ void MainRenderer::DrawSettingsContext(const WindowViewModel& vm,const D2D1_RECT
     painter_.DrawWrappedCaption(l10n::Get(I::ContextMenuDesc),D2D1::Point2F(l.ctx_intro.left,l.ctx_intro.top+6*scale_),
                                 l.ctx_intro.right-l.ctx_intro.left,theme.text_secondary);
     DrawCtxLayerCards(l.ctx_layer[0],l.ctx_layer[1],false,IsHovered(vm,HitTestResult::SettingsCtxPivot,6),theme);
-    DrawSettingsPulseMenu(vm,rect,theme);
+    DrawSettingsKeelMenu(vm,rect,theme);
 }
 
 // Same cards, rows, chips and tabs as DrawSettingsSysCtx.
-void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RECT_F& rect,const Theme& theme) {
+void MainRenderer::DrawSettingsKeelMenu(const WindowViewModel& vm,const D2D1_RECT_F& rect,const Theme& theme) {
     using I=l10n::StringId;
     const auto l=MakeSettingsLayout(vm,rect,scale_,title_bar_height_,status_height_,&painter_);
-    if(l.pulse_card.bottom<=l.pulse_card.top) return;
+    if(l.keel_card.bottom<=l.keel_card.top) return;
     auto* dc=compositor_->Dc();
     auto fill=[&](const D2D1_RECT_F& r,float radius,const D2D1_COLOR_F& c) {
         Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> b;dc->CreateSolidColorBrush(c,&b);
@@ -57,7 +57,7 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
         if(b) dc->DrawLine(D2D1::Point2F(x0,y),D2D1::Point2F(x1,y),b.Get(),1);
     };
     const float s=scale_;
-    const bool dark=PulseMenuDark(theme);
+    const bool dark=KeelMenuDark(theme);
     const D2D1_COLOR_F amber=dark ? D2D1::ColorF(0xE8B04A) : D2D1::ColorF(0xB7791F);
     const D2D1_COLOR_F subtle=WithAlpha(theme.text,dark ? 0.06f : 0.05f);
     IDWriteTextFormat* title_format=SysCtxTitleFormat();
@@ -70,14 +70,14 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
     static constexpr const wchar_t* kTabGlyph[]={L"\xE8A5",L"\xE7C4",L"\xE8FD"};
 
     // ---- left card: the three surfaces, then Windows and other software ----
-    if(l.pulse_tabs.right>l.pulse_tabs.left) {
-        card(l.pulse_tabs);
+    if(l.keel_tabs.right>l.keel_tabs.left) {
+        card(l.keel_tabs);
         auto group=[&](const D2D1_RECT_F& r,const wchar_t* text) {
             painter_.DrawText(text,D2D1::RectF(r.left+10*s,r.top+6*s,r.right,r.bottom),compositor_->SmallFormat(),theme.text_secondary);
         };
-        group(l.pulse_group[0],l10n::Get(I::ContextPulseMenu).c_str());
+        group(l.keel_group[0],l10n::Get(I::ContextKeelMenu).c_str());
         for(int i=0;i<3;++i) {
-            const auto& r=l.pulse_tab[i];
+            const auto& r=l.keel_tab[i];
             const bool active=vm.settings_context_tab==i;
             if(active) {
                 painter_.FillRoundedRect(r,6*s,theme.fill_selected);
@@ -89,9 +89,9 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
             DrawIconText(r.left+10*s,mid-8*s,16*s,16*s,kTabGlyph[i],L"",theme.text_secondary,0.75f);
             // "12 · 7": the switched-off count in amber; a dot when reordered.
             const auto surface=static_cast<app::BuiltinMenuSurface>(i);
-            const auto [total,off]=PulseMenuCounts(vm,surface);
+            const auto [total,off]=KeelMenuCounts(vm,surface);
             float cr=r.right-10*s;
-            if(PulseMenuOrderCustom(vm,surface)) {
+            if(KeelMenuOrderCustom(vm,surface)) {
                 painter_.FillRoundedRect(D2D1::RectF(cr-6*s,mid-3*s,cr,mid+3*s),3*s,theme.accent);
                 cr-=10*s;
             }
@@ -108,8 +108,8 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
                               fluent::HorizontalAlignment::Right);
             painter_.DrawText(l10n::Get(kTabs[i]),D2D1::RectF(r.left+36*s,r.top,cr-cw-6*s,r.bottom),compositor_->TextFormat(),theme.text);
         }
-        hline(l.pulse_group[1].left+6*s,l.pulse_group[1].right-6*s,l.pulse_group[1].top-6*s,theme.stroke_divider);
-        group(l.pulse_group[1],l10n::Get(l10n::StringId::WindowsAndOtherApps).c_str());
+        hline(l.keel_group[1].left+6*s,l.keel_group[1].right-6*s,l.keel_group[1].top-6*s,theme.stroke_divider);
+        group(l.keel_group[1],l10n::Get(l10n::StringId::WindowsAndOtherApps).c_str());
         // Opens 系统右键菜单 (page 6), where both switches per entry live.
         if(const auto r=l.context_system_hint;r.bottom>r.top) {
             const bool hover=IsHovered(vm,HitTestResult::SettingsNav,6);
@@ -123,22 +123,22 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
     }
 
     // ---- middle card: head, presets, rows ----
-    const auto card_rc=l.pulse_card;
+    const auto card_rc=l.keel_card;
     card(card_rc);
-    const auto surface=PulseMenuSurface(vm);
+    const auto surface=KeelMenuSurface(vm);
     {
-        const auto& h=l.pulse_head;
+        const auto& h=l.keel_head;
         const auto& title=l10n::Get(kTabs[std::clamp(vm.settings_context_tab,0,2)]);
         const float title_w=CellTextWidth(title,false)*1.08f+4*s;
         painter_.DrawText(title,D2D1::RectF(h.left+14*s,h.top,h.left+14*s+title_w,h.bottom),title_format,theme.text);
-        const auto [total,off]=PulseMenuCounts(vm,surface);
+        const auto [total,off]=KeelMenuCounts(vm,surface);
         const std::wstring keys=l10n::Get(l10n::StringId::Text3350).c_str()+std::to_wstring(total)+l10n::Get(l10n::StringId::Items_2).c_str()+
                                 std::to_wstring(total-off)+l10n::Get(l10n::StringId::Shown).c_str()+std::to_wstring(off)+l10n::Get(l10n::StringId::Hidden_3).c_str();
-        painter_.DrawText(keys,D2D1::RectF(h.left+24*s+title_w,h.top,l.pulse_restore.left-8*s,h.bottom),compositor_->SmallFormat(),theme.text_secondary);
+        painter_.DrawText(keys,D2D1::RectF(h.left+24*s+title_w,h.top,l.keel_restore.left-8*s,h.bottom),compositor_->SmallFormat(),theme.text_secondary);
         // 恢复默认: the page's quiet head button, live once something changed.
         bool any=vm.settings_builtin_hidden!=0;
-        for(int i=0;i<static_cast<int>(app::BuiltinMenuSurface::Count);++i) any|=PulseMenuOrderCustom(vm,static_cast<app::BuiltinMenuSurface>(i));
-        const auto& r=l.pulse_restore;
+        for(int i=0;i<static_cast<int>(app::BuiltinMenuSurface::Count);++i) any|=KeelMenuOrderCustom(vm,static_cast<app::BuiltinMenuSurface>(i));
+        const auto& r=l.keel_restore;
         if(any && hot_hit(67)) painter_.FillRoundedRect(r,6*s,theme.fill_hover);
         const D2D1_COLOR_F color=any ? theme.text_secondary : theme.text_disabled;
         const float mid=(r.top+r.bottom)*0.5f;
@@ -150,11 +150,11 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
         // Presets as filter chips; 自定义 only reports a hand-made mix.
         const auto active=app::BuiltinMenuPresetFor(vm.settings_builtin_hidden);
         static constexpr I kPresetName[]={I::ContextPresetSlim,I::ContextPresetStandard,I::ContextPresetFull,I::ContextPresetCustom};
-        const auto& first=l.pulse_preset[0];
+        const auto& first=l.keel_preset[0];
         painter_.DrawText(l10n::Get(l10n::StringId::Preset).c_str(),D2D1::RectF(card_rc.left+12*s,first.top,first.left,first.bottom),
                           compositor_->SmallFormat(),theme.text_secondary);
         for(int i=0;i<4;++i) {
-            const auto& r=l.pulse_preset[i];
+            const auto& r=l.keel_preset[i];
             const bool on=static_cast<int>(active)==i;
             const bool hover=i<3 && !on && hot_hit(60+i);
             painter_.FillRoundedRect(r,13*s,on ? WithAlpha(theme.accent,0.16f) : hover ? theme.fill_hover : WithAlpha(theme.text,0.0f));
@@ -162,16 +162,16 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
             painter_.DrawText(l10n::Get(kPresetName[i]),r,compositor_->SmallFormat(),
                               on ? theme.text : i==3 ? theme.text_disabled : theme.text_secondary,fluent::HorizontalAlignment::Center);
         }
-        hline(card_rc.left,card_rc.right,l.pulse_rows_top.top,theme.stroke_divider);
+        hline(card_rc.left,card_rc.right,l.keel_rows_top.top,theme.stroke_divider);
     }
     // Rows (list order = menu order of the selected surface).
-    const auto rows=app::BuiltinMenuOrderedRows(surface,PulseMenuOrder(vm));
+    const auto rows=app::BuiltinMenuOrderedRows(surface,KeelMenuOrder(vm));
     for(size_t k=0;k<rows.size();++k) {
         const auto& row=rows[k];
         D2D1_RECT_F r{};
         bool on=true,hot=false;int hit=-1;
         if(row.fixed!=app::BuiltinFixedRow::None) {
-            r=l.pulse_fixed[row.fixed==app::BuiltinFixedRow::Open ? 0 : 1];
+            r=l.keel_fixed[row.fixed==app::BuiltinFixedRow::Open ? 0 : 1];
         } else {
             const size_t i=vm.settings_builtin_first+static_cast<size_t>(row.item);
             if(i>=l.context_rows.size()||i>=vm.settings_items.size()) continue;
@@ -223,43 +223,43 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
     }
 
     // ---- right card: live preview ----
-    if(l.pulse_side.right>l.pulse_side.left) {
-        card(l.pulse_side);
-        const auto& t=l.pulse_side_tab;
+    if(l.keel_side.right>l.keel_side.left) {
+        card(l.keel_side);
+        const auto& t=l.keel_side_tab;
         painter_.FillRoundedRect(t,6*s,theme.fill_selected);
         painter_.DrawText(sysctx_text::TabPreview(),t,compositor_->TextFormat(),theme.text,fluent::HorizontalAlignment::Center);
-        hline(l.pulse_side.left,l.pulse_side.right,t.bottom+8*s,theme.stroke_divider);
-        if(const auto& n=l.pulse_side_note;n.bottom>n.top) {
+        hline(l.keel_side.left,l.keel_side.right,t.bottom+8*s,theme.stroke_divider);
+        if(const auto& n=l.keel_side_note;n.bottom>n.top) {
             painter_.FillRoundedRect(n,8*s,subtle);
             painter_.StrokeRoundedRect(n,8*s,theme.stroke_card,1);
             DrawIconText(n.left+12*s,n.top+12*s,16*s,16*s,L"\xE946",L"",theme.text_secondary,0.8f);
-            painter_.DrawWrappedCaption(PulseMenuSideNote(),D2D1::Point2F(n.left+36*s,n.top+12*s),n.right-n.left-48*s,theme.text_secondary);
+            painter_.DrawWrappedCaption(KeelMenuSideNote(),D2D1::Point2F(n.left+36*s,n.top+12*s),n.right-n.left-48*s,theme.text_secondary);
         }
     }
     // Live preview built from the same rows the real menu keeps. Movable
     // rows show a grip on hover and can be dragged to a new place.
-    const auto pv=l.pulse_preview;
+    const auto pv=l.keel_preview;
     if(pv.bottom<=pv.top) return;
     if(vm.settings_context_tab!=2)
         painter_.DrawText(l10n::Get(vm.settings_context_tab==1 ? I::ContextPreviewBackground : I::ContextPreviewItem),
                           D2D1::RectF(pv.left,pv.top,pv.right,pv.top+18*s),compositor_->SmallFormat(),theme.text_secondary);
-    if(l.pulse_order_reset.right>l.pulse_order_reset.left) {
+    if(l.keel_order_reset.right>l.keel_order_reset.left) {
         const auto label=l10n::Get(I::ContextOrderReset);
         const float w=CellTextWidth(label,true);
         if(IsHovered(vm,HitTestResult::SettingsToggle,kSettingsMenuOrderReset))
-            fill(D2D1::RectF(l.pulse_order_reset.right-w-8*s,l.pulse_order_reset.top,l.pulse_order_reset.right+4*s,l.pulse_order_reset.bottom),4*s,theme.fill_hover);
-        painter_.DrawText(label,D2D1::RectF(l.pulse_order_reset.right-w-2*s,l.pulse_order_reset.top,l.pulse_order_reset.right+2*s,l.pulse_order_reset.bottom),
+            fill(D2D1::RectF(l.keel_order_reset.right-w-8*s,l.keel_order_reset.top,l.keel_order_reset.right+4*s,l.keel_order_reset.bottom),4*s,theme.fill_hover);
+        painter_.DrawText(label,D2D1::RectF(l.keel_order_reset.right-w-2*s,l.keel_order_reset.top,l.keel_order_reset.right+2*s,l.keel_order_reset.bottom),
                           compositor_->SmallFormat(),theme.accent);
     }
-    const auto box=PulsePreviewBox(pv,s);
+    const auto box=KeelPreviewBox(pv,s);
     fill(D2D1::RectF(box.left+1*s,box.top+2*s,box.right+1*s,box.bottom+3*s),8*s,D2D1::ColorF(0,0,0,0.06f));
     fill(box,8*s,theme.surface_flyout);
     stroke(box,8*s,theme.stroke_card,1);
     painter_.DrawText(l10n::Get(vm.settings_context_tab==2 ? I::ContextOrderHintRow : I::ContextOrderHint),
                       D2D1::RectF(box.left+2*s,box.bottom+6*s,box.right,pv.bottom),compositor_->SmallFormat(),theme.text_secondary);
-    const auto pl=LayoutPulsePreview(vm,box,s);
+    const auto pl=LayoutKeelPreview(vm,box,s);
     auto hovered=[&](const app::BuiltinMenuRow& row) {
-        return !pl.dragging && IsHovered(vm,HitTestResult::SettingsToggle,PulseMenuRowHit(row));
+        return !pl.dragging && IsHovered(vm,HitTestResult::SettingsToggle,KeelMenuRowHit(row));
     };
     auto grip=[&](float x,float cy,const D2D1_COLOR_F& color) {
         Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> b;dc->CreateSolidColorBrush(color,&b);
@@ -306,12 +306,12 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
             float sx=rect.left+16*s;
             for(const auto& c:kSwatch) {
                 Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> b;dc->CreateSolidColorBrush(c,&b);
-                if(b) dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(sx+5*s,y+kPulsePreviewSwatches*s*0.5f),5*s,5*s),b.Get());
+                if(b) dc->FillEllipse(D2D1::Ellipse(D2D1::Point2F(sx+5*s,y+kKeelPreviewSwatches*s*0.5f),5*s,5*s),b.Get());
                 sx+=28*s;
             }
-            y+=kPulsePreviewSwatches*s;
+            y+=kKeelPreviewSwatches*s;
         }
-        const auto r=D2D1::RectF(rect.left,y,rect.right,y+kPulsePreviewRow*s);
+        const auto r=D2D1::RectF(rect.left,y,rect.right,y+kKeelPreviewRow*s);
         if(row.fixed==app::BuiltinFixedRow::Strip) {
             static constexpr const wchar_t* kStrip[]={L"\xE8C6",L"\xE8C8",L"\xE74D",L"\xE8AC"};
             float sx=r.left+28*s;
@@ -343,7 +343,7 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
         }
         draw_row(v.row,v.rect);
         if(v.separator_after)
-            hline(x0+4*s,x1-4*s,v.rect.bottom+kPulsePreviewSeparator*s*0.5f,theme.stroke_divider);
+            hline(x0+4*s,x1-4*s,v.rect.bottom+kKeelPreviewSeparator*s*0.5f,theme.stroke_divider);
     }
     if(pl.dragging) {
         const float y=(pl.gap.top+pl.gap.bottom)*0.5f;
@@ -356,9 +356,9 @@ void MainRenderer::DrawSettingsPulseMenu(const WindowViewModel& vm,const D2D1_RE
 
 float MainRenderer::SettingsMenuRowStart(const WindowViewModel& vm,const D2D1_RECT_F& rect,int item) {
     const auto l=MakeSettingsLayout(vm,rect,scale_,title_bar_height_,status_height_,&painter_);
-    if(l.pulse_preview.bottom<=l.pulse_preview.top) return NAN;
+    if(l.keel_preview.bottom<=l.keel_preview.top) return NAN;
     WindowViewModel still=vm;still.settings_menu_drag=-1;
-    for(const auto& r:LayoutPulsePreview(still,PulsePreviewBox(l.pulse_preview,scale_),scale_).rows)
+    for(const auto& r:LayoutKeelPreview(still,KeelPreviewBox(l.keel_preview,scale_),scale_).rows)
         if(r.row.fixed==app::BuiltinFixedRow::None && static_cast<int>(r.row.item)==item)
             return vm.settings_context_tab==2 ? r.rect.left : r.rect.top;
     return NAN;
@@ -366,10 +366,10 @@ float MainRenderer::SettingsMenuRowStart(const WindowViewModel& vm,const D2D1_RE
 
 app::BuiltinMenuOrder MainRenderer::SettingsMenuDropOrder(const WindowViewModel& vm,const D2D1_RECT_F& rect,float x,float y) {
     const auto l=MakeSettingsLayout(vm,rect,scale_,title_bar_height_,status_height_,&painter_);
-    const auto pv=l.pulse_preview;
+    const auto pv=l.keel_preview;
     const float slack=40*scale_;
     if(pv.bottom<=pv.top || x<pv.left-slack || x>pv.right+slack || y<pv.top-slack || y>pv.bottom+slack) return {};
-    const auto pl=LayoutPulsePreview(vm,PulsePreviewBox(pv,scale_),scale_);
+    const auto pl=LayoutKeelPreview(vm,KeelPreviewBox(pv,scale_),scale_);
     return pl.dragging ? pl.order : app::BuiltinMenuOrder{};
 }
 }

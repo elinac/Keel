@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <deque>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 struct Event { CallerBinding caller; uint64_t sequence, time; std::string operation, outcome; };
 std::deque<Event> events;

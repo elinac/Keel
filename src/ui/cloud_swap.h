@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // y of the CSS cubic-bezier(x1, y1, x2, y2) at progress x (Newton, then bisection).
 inline float CubicBezierAt(float x1, float y1, float x2, float y2, float x) noexcept {
@@ -70,4 +70,4 @@ private:
     std::unordered_map<uint64_t, Seen> seen_;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

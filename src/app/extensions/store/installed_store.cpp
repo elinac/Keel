@@ -6,7 +6,7 @@
 #include <thread>
 #include <utility>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 struct InstalledStoreService::Impl {
     struct Operations {
         std::function<decltype(ReadInstalledStore)> read = ReadInstalledStore;
@@ -155,7 +155,7 @@ bool InstalledStoreService::Confirm(uint64_t generation, StoreChangeConsent cons
 uint64_t InstalledStoreService::Cancel() { return impl_->Cancel(); }
 void InstalledStoreService::Stop() { impl_->Stop(); }
 InstalledStoreServiceSnapshot InstalledStoreService::GetSnapshot() const { std::lock_guard lock(impl_->mutex); return impl_->snapshot; }
-#ifdef PULSE_EXTENSION_INSTALLED_STORE_TESTING
+#ifdef KEEL_EXTENSION_INSTALLED_STORE_TESTING
 InstalledStoreService::InstalledStoreService(Operations ops) : impl_(std::make_unique<Impl>(Impl::Operations{std::move(ops.read), std::move(ops.review), std::move(ops.commit)})) {}
 bool InstalledStoreService::WaitForPhase(uint64_t generation, InstalledStorePhase phase, std::chrono::milliseconds timeout) {
     std::unique_lock lock(impl_->mutex);
@@ -167,4 +167,4 @@ bool InstalledStoreService::WaitForPendingRestart(std::chrono::milliseconds time
     return impl_->changed.wait_for(lock, timeout, [&] { return impl_->snapshot.pending_restart; });
 }
 #endif
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

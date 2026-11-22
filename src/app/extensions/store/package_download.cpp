@@ -2,7 +2,7 @@
 #include "../package_revision.h"
 #include <algorithm>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 namespace {
 bool Hash(std::string_view value) {
     return value.size() == 64 && value.find_first_not_of("0123456789abcdef") == value.npos;
@@ -122,4 +122,4 @@ bool FetchCatalogPackage(const Catalog& catalog, std::string_view extension_id,
     error.clear();
     return true;
 }
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

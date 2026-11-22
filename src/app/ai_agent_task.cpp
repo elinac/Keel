@@ -1,8 +1,8 @@
-// ai_agent_task.cpp - Pulse 助手's run_task: the plan, its steps and the result card.
+// ai_agent_task.cpp - Keel 助手's run_task: the plan, its steps and the result card.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 // ------------------------------------------------------------ run_task --
@@ -796,7 +796,7 @@ json::Value TaskResultForModel(const TaskPlan& p) {
         out.set("zip", std::move(z));
     }
     if (p.ignored) out.set("ignored", static_cast<uint64_t>(p.ignored));
-    out.set("undo", "The user can undo the whole task with 撤销全部 on the result card in Pulse.");
+    out.set("undo", "The user can undo the whole task with 撤销全部 on the result card in Keel.");
     return out;
 }
 
@@ -843,9 +843,9 @@ void FinishTask(AppState& s, std::shared_ptr<TaskRun> run) {
             r.lines.push_back(Line(true, Fill(Text(I::AiTkLnZipFail), L"{reason}", p.zip_error), L"{name}", p.zip_name));
     }
     r.deny = Text(I::AiTkUndoAll);
-    r.accept = Text(I::AiAsstShowInPulse);
+    r.accept = Text(I::AiAsstShowInKeel);
     c.result_id = r.id;
-    // 在 Pulse 中查看: the folder, with the zip selected and flashing.
+    // 在 Keel 中查看: the folder, with the zip selected and flashing.
     c.on_show = [plan](AppState& st) {
         NavigateTo(st, plan->dest);
         if (!plan->zip_ok) return;
@@ -884,7 +884,7 @@ void TaskUndo(AppState& s, std::shared_ptr<TaskPlan> plan, std::shared_ptr<TaskR
         if (abort_run) {
             AiAgent& a = Agent(s);
             AddToolResult(a, abort_run->call_id,
-                          ToolOutcome::Fail("stopped", "The user stopped the task in Pulse after a file could not be "
+                          ToolOutcome::Fail("stopped", "The user stopped the task in Keel after a file could not be "
                                                        "moved, and the undo could not run; some files were moved."));
             ++a.call_index;
             NextTool(s);
@@ -932,7 +932,7 @@ void TaskUndo(AppState& s, std::shared_ptr<TaskPlan> plan, std::shared_ptr<TaskR
             if (a.generation == abort_run->gen) {
                 AddToolResult(a, abort_run->call_id,
                               ToolOutcome::Fail("user_undid", "A file could not be moved, the task paused and the user "
-                                                              "chose to undo it in Pulse: everything done so far was "
+                                                              "chose to undo it in Keel: everything done so far was "
                                                               "reversed and nothing changed. Do not run it again unless "
                                                               "asked."));
                 ++a.call_index;
@@ -940,7 +940,7 @@ void TaskUndo(AppState& s, std::shared_ptr<TaskPlan> plan, std::shared_ptr<TaskR
                 NextTool(s3);
             }
         } else if (c3.agent) {
-            c3.agent->pending_note = L"(The user clicked 撤销全部 in Pulse: the last run_task was reversed; every file "
+            c3.agent->pending_note = L"(The user clicked 撤销全部 in Keel: the last run_task was reversed; every file "
                                      L"is back where it was and the new folders and zip are gone.)";
         }
         Redraw(s3);
@@ -1163,7 +1163,7 @@ void ToolTask(AppState& s, const app::ai::ModelToolCall& call, const json::Value
                                }
                                AddToolResult(a3, call_id,
                                              ToolOutcome::Fail("user_denied",
-                                                               "The user declined this task in Pulse; nothing changed. "
+                                                               "The user declined this task in Keel; nothing changed. "
                                                                "Do not propose the same task again; ask what they would "
                                                                "like instead."));
                                ++a3.call_index;
@@ -1188,7 +1188,7 @@ void ToolTask(AppState& s, const app::ai::ModelToolCall& call, const json::Value
         AddStep(s, a, ui::AiIcon::Search, Text(I::AiQStep), plan->label, Text(I::AiQStepRun));
         if (!app::ai::SearchSpecFromArgs(*find, spec, error) || !s.appPrefs.search_enabled) {
             if (!s.appPrefs.search_enabled && error.ok)
-                error = ToolOutcome::Fail("unsupported", "Search is turned off in Pulse's settings, so nothing can be found by name.");
+                error = ToolOutcome::Fail("unsupported", "Search is turned off in Keel's settings, so nothing can be found by name.");
             EndStep(s, a, false, Fill(Text(I::AiAsstStepFailed), L"{reason}", json::Wide(error.error.message)));
             AddToolResult(a, call.id, error);
             ++a.call_index;
@@ -1203,7 +1203,7 @@ void ToolTask(AppState& s, const app::ai::ModelToolCall& call, const json::Value
             if (ag.generation != gen) return;
             if (!tab) {
                 EndStep(st, ag, false, Fill(Text(I::AiAsstStepFailed), L"{reason}", Text(I::AiQNoAnswer)));
-                AddToolResult(ag, call_id, ToolOutcome::Fail("timeout", "Pulse's search did not finish.", true));
+                AddToolResult(ag, call_id, ToolOutcome::Fail("timeout", "Keel's search did not finish.", true));
                 ++ag.call_index;
                 AiChatPush(st, 250, [](AppState& s2) { NextTool(s2); return -1; });
                 return;
@@ -1214,7 +1214,7 @@ void ToolTask(AppState& s, const app::ai::ModelToolCall& call, const json::Value
                     if (!e.is_dir) paths.push_back(e.full_path);
             if (static_cast<size_t>(tab->search_total) > (tab->search_entries ? tab->search_entries->size() : 0)) {
                 EndStep(st, ag, false, Fill(Text(I::AiAsstStepFailed), L"{reason}", Text(I::AiTkTooMany)));
-                AddToolResult(ag, call_id, ToolOutcome::Fail("too_many", "The search found more files than Pulse "
+                AddToolResult(ag, call_id, ToolOutcome::Fail("too_many", "The search found more files than Keel "
                                                                          "loaded; narrow the conditions."));
                 ++ag.call_index;
                 AiChatPush(st, 250, [](AppState& s2) { NextTool(s2); return -1; });
@@ -1229,7 +1229,7 @@ void ToolTask(AppState& s, const app::ai::ModelToolCall& call, const json::Value
     std::vector<std::wstring> paths;
     if (tab && tab->snapshot && !fs::IsVirtualPath(tab->current_path)) paths = SelectedFullPaths(*tab);
     if (paths.empty())
-        return fail("no_files", "Nothing is selected in Pulse. Pass find with search conditions, or ask the user to "
+        return fail("no_files", "Nothing is selected in Keel. Pass find with search conditions, or ask the user to "
                                 "select the files first.");
     plan->from_selection = true;
     AddStep(s, a, ui::AiIcon::Rows, Text(I::AiTkStepSel), {}, Text(I::AiQStepRun));
@@ -1237,4 +1237,4 @@ void ToolTask(AppState& s, const app::ai::ModelToolCall& call, const json::Value
 }
 } // namespace ai_agent
 
-} // namespace pulse
+} // namespace keel

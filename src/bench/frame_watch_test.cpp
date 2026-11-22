@@ -18,10 +18,10 @@ size_t Count(const std::string& text, const std::string& needle) {
 }
 
 int wmain() {
-    using namespace pulse::app::hang;
+    using namespace keel::app::hang;
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
-    const std::wstring path = std::wstring(temp) + L"pulse_frame_watch_" +
+    const std::wstring path = std::wstring(temp) + L"keel_frame_watch_" +
         std::to_wstring(GetCurrentProcessId()) + L".log";
     DeleteFileW(path.c_str());
     int failures = 0;

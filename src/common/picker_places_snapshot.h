@@ -8,7 +8,7 @@
 #include <memory>
 #include <cwchar>
 
-namespace pulse::picker_places {
+namespace keel::picker_places {
 struct Entry { std::wstring path, label; bool open = false, pinned = false; };
 struct Workspace { std::wstring root, name; uint32_t color_rgb = 0; };
 struct StarredItem { std::wstring path; uint32_t kind = 0; std::wstring group; };
@@ -44,7 +44,7 @@ inline std::wstring Name() {
     if (!ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(buffer.data())->User.Sid, &sid)) return {};
     DWORD session = 0;
     const BOOL session_ok = ProcessIdToSessionId(GetCurrentProcessId(), &session);
-    std::wstring name = session_ok ? L"Local\\Pulse.PickerPlaces.1." + std::to_wstring(session) + L"." + sid : L"";
+    std::wstring name = session_ok ? L"Local\\Keel.PickerPlaces.1." + std::to_wstring(session) + L"." + sid : L"";
     LocalFree(sid);
     return name;
 }

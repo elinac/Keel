@@ -3,7 +3,7 @@
 #include <vector>
 #include <cstdint>
 #include <algorithm>
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 namespace {
 struct Protection { BYTE* address; SIZE_T size; DWORD value; };
 struct Snapshot {

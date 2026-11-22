@@ -1,5 +1,5 @@
 int ShellActionRoutingTests() {
-    namespace app = pulse::app;
+    namespace app = keel::app;
     for (const wchar_t* name : {L"install", L"InStAlL", L"print", L"PRINT", L"edit"}) {
         app::ContextMenuController controller;
         app::ContextMenuPrefs prefs; prefs.persist = false;

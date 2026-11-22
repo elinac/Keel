@@ -1,5 +1,5 @@
 // Exercise the actual runtime hooks without installing Detours into this test.
-#define PULSE_RUNTIME_ENTRY_TEST
+#define KEEL_RUNTIME_ENTRY_TEST
 #include "../shell_bridge/file_dialog_runtime.cpp"
 #include <array>
 #include <thread>
@@ -181,16 +181,16 @@ namespace {
 bool legacy_auto_cancel = false, legacy_cwd_observed = false;
 unsigned legacy_ui_ready = 0, legacy_file_ok = 0;
 std::wstring legacy_expected_folder;
-struct LegacyUiForward { const PulsePickerUiV2Callbacks* callbacks; };
-HRESULT WINAPI LegacyAutomatedEvent(void* context, const PulsePickerUiV2Event* event) {
+struct LegacyUiForward { const KeelPickerUiV2Callbacks* callbacks; };
+HRESULT WINAPI LegacyAutomatedEvent(void* context, const KeelPickerUiV2Event* event) {
     const auto* original = static_cast<LegacyUiForward*>(context)->callbacks;
     const HRESULT result = original && original->callback ? original->callback(original->context, event) : S_OK;
-    if (event->kind == PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGED) {
+    if (event->kind == KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGED) {
         wchar_t cwd[32768]{}; GetCurrentDirectoryW(32768, cwd);
         legacy_cwd_observed |= legacy_expected_folder == cwd;
     }
-    if (event->kind == PULSE_PICKER_UI_V2_EVENT_FILE_OK) ++legacy_file_ok;
-    if (event->kind == PULSE_PICKER_UI_V2_EVENT_READY) {
+    if (event->kind == KEEL_PICKER_UI_V2_EVENT_FILE_OK) ++legacy_file_ok;
+    if (event->kind == KEEL_PICKER_UI_V2_EVENT_READY) {
         ++legacy_ui_ready;
         if (legacy_auto_cancel) PostMessageW(event->window, WM_CLOSE, 0, 0);
         else PostMessageW(GetDlgItem(event->window, 102), WM_KEYDOWN, VK_RETURN, 0);
@@ -201,11 +201,11 @@ HRESULT WINAPI LegacyAutomatedEvent(void* context, const PulsePickerUiV2Event* e
 int LegacyUiTest(bool save, bool ansi, bool filter_tail = false, bool cancel_ui = false) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     wchar_t executable[32768]{}; GetModuleFileNameW(nullptr, executable, 32768);
-    const auto dll = std::filesystem::path(executable).parent_path() / L"PulsePickerUiProof.dll";
+    const auto dll = std::filesystem::path(executable).parent_path() / L"KeelPickerUiProof.dll";
     HMODULE module = LoadLibraryExW(dll.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
     if (!module) { std::printf("UI load error=%lu\n", GetLastError()); return 2; }
-    using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, PulsePickerUiV2Api*);
-    const auto get = reinterpret_cast<GetApi>(GetProcAddress(module, "PulsePickerUiGetApiV2"));
+    using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, KeelPickerUiV2Api*);
+    const auto get = reinterpret_cast<GetApi>(GetProcAddress(module, "KeelPickerUiGetApiV2"));
     auto provider = std::make_shared<shell::FileDialogInprocessProvider>();
     if (!get || get(2, sizeof(provider->api), &provider->api) != S_OK) return 2;
     provider->module_lifetime = std::shared_ptr<void>(module, [](void* handle) { FreeLibrary(static_cast<HMODULE>(handle)); });
@@ -213,8 +213,8 @@ int LegacyUiTest(bool save, bool ansi, bool filter_tail = false, bool cancel_ui 
     if (filter_tail) {
         static decltype(provider->api.Show) real_show = nullptr;
         real_show = provider->api.Show;
-        provider->api.Show = [](PulsePickerUiV2Session session, const PulsePickerUiV2Config* config, const PulsePickerUiV2Callbacks* callbacks, PulsePickerUiV2Result* result)->HRESULT {
-            LegacyUiForward forward{callbacks}; PulsePickerUiV2Callbacks automated = *callbacks;
+        provider->api.Show = [](KeelPickerUiV2Session session, const KeelPickerUiV2Config* config, const KeelPickerUiV2Callbacks* callbacks, KeelPickerUiV2Result* result)->HRESULT {
+            LegacyUiForward forward{callbacks}; KeelPickerUiV2Callbacks automated = *callbacks;
             automated.context = &forward; automated.callback = LegacyAutomatedEvent;
             return real_show(session, config, &automated, result);
         };
@@ -227,8 +227,8 @@ int LegacyUiTest(bool save, bool ansi, bool filter_tail = false, bool cancel_ui 
     const auto fixture = root / L"probe.txt";
     HANDLE file = CreateFileW(fixture.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) return 2;
-    constexpr char probe_bytes[] = "Pulse Legacy Open fixture\r\n";
-    constexpr char save_bytes[] = "Pulse Legacy Save roundtrip\r\n";
+    constexpr char probe_bytes[] = "Keel Legacy Open fixture\r\n";
+    constexpr char save_bytes[] = "Keel Legacy Save roundtrip\r\n";
     DWORD written = 0;
     const bool seeded = WriteFile(file, probe_bytes, sizeof(probe_bytes) - 1, &written, nullptr) && written == sizeof(probe_bytes) - 1;
     CloseHandle(file);
@@ -323,7 +323,7 @@ int LegacyUiTest(bool save, bool ansi, bool filter_tail = false, bool cancel_ui 
         path_matches, consumed, native_fallback, legacy_native_calls, clean);
     legacy_test_services = {}; current = nullptr;
     if (filter_tail) {
-        std::printf("LEGACY_PULSE ready=%u file_ok=%u cwd_during=%u cwd_after=%u cancel=%u\n", legacy_ui_ready, legacy_file_ok, legacy_cwd_observed, cwd_expected, cancel_ui);
+        std::printf("LEGACY_KEEL ready=%u file_ok=%u cwd_during=%u cwd_after=%u cancel=%u\n", legacy_ui_ready, legacy_file_ok, legacy_cwd_observed, cwd_expected, cancel_ui);
         return (cancel_ui ? !accepted && HookDialogError() == 0 : accepted && path_matches && consumed) &&
             legacy_ui_ready == 1 && legacy_file_ok == (cancel_ui ? 0u : 1u) && legacy_cwd_observed && cwd_expected && !native_fallback && !legacy_native_calls && clean ? 0 : 1;
     }
@@ -342,7 +342,7 @@ DWORD WINAPI OtherDialogError() { return other_dialog_error; }
 template<class Input> BOOL WINAPI OtherBoolDialog(Input* input) {
     other_dialog_input = input;
     other_dialog_entry_native = HookDialogError() == other_dialog_error;
-    // Simulate a nested Pulse file-dialog completion inside the native callback.
+    // Simulate a nested Keel file-dialog completion inside the native callback.
     shell::legacy_dialog_error::SetBridge(9876);
     SetLastError(kOtherLastError);
     return other_dialog_bool_result;
@@ -485,10 +485,10 @@ int OtherCommonDialogErrorTest() {
 }
 
 int main(int argc, char** argv) {
-    if (argc == 2 && std::string_view(argv[1]) == "--legacy-pulse-filter-tail") {
+    if (argc == 2 && std::string_view(argv[1]) == "--legacy-keel-filter-tail") {
         unsigned failed = 0;
         for (bool ansi : {false, true}) for (bool cancel : {false, true}) failed += LegacyUiTest(false, ansi, true, cancel) != 0;
-        std::printf("Legacy Pulse filter-tail failures=%u\n", failed); return failed ? 1 : 0;
+        std::printf("Legacy Keel filter-tail failures=%u\n", failed); return failed ? 1 : 0;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--other-common-dialog-errors") return OtherCommonDialogErrorTest();
     if (argc == 2 && std::string_view(argv[1]) == "--legacy-ui-all") {

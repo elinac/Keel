@@ -152,7 +152,7 @@ Bytes OpaquePsd(uint32_t width, uint32_t height, const Bytes& jpeg, uint32_t thu
 // (u8Fixed8): with gamma 1.0, device 128 is half linear light, sRGB 188.
 Bytes GrayIcc(uint16_t gamma) {
     const auto pad = [](Bytes& b) { while (b.size() % 4) b.push_back(0); };
-    const char text[] = "Pulse test gray";
+    const char text[] = "Keel test gray";
     Bytes desc{'d','e','s','c',0,0,0,0};
     Be32(desc, sizeof(text));
     desc.insert(desc.end(), text, text + sizeof(text));
@@ -297,7 +297,7 @@ bool Workbook(const fs::path& path, const std::string& date, const std::string& 
 }
 }
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse::preview;
+    using namespace keel::preview;
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     int failures = 0;
     auto check = [&](bool ok, const char* text) { printf("[%s] %s\n", ok ? "PASS" : "FAIL", text); failures += !ok; return ok; };
@@ -455,29 +455,29 @@ int wmain(int argc, wchar_t** argv) {
             return rasterize(ModePsd(3, 3, 1, rgb, icc), pixels) && pixels.size() == 4 && pixels[3] == 255 &&
                 pixels[0] == pixels[1] && pixels[1] == pixels[2] ? int{pixels[0]} : -1;
         };
-        const int wide = mid(RgbIcc("Pulse test linear RGB", 0x0100));
+        const int wide = mid(RgbIcc("Keel test linear RGB", 0x0100));
         check(wide >= 185 && wide <= 191, "RGB PSD with a non-sRGB profile is converted to sRGB");
-        check(mid(RgbIcc("Pulse sRGB test", 0x0100)) == 128, "RGB PSD tagged sRGB keeps its values");
+        check(mid(RgbIcc("Keel sRGB test", 0x0100)) == 128, "RGB PSD tagged sRGB keeps its values");
         const int linear = mid(RgbIcc("sRGB IEC61966-2.1 (Linear RGB Profile)", 0x0100));
         check(linear >= 185 && linear <= 191, "linear sRGB profile is not taken for sRGB");
         check(mid({}) == 128, "RGB PSD without a profile keeps its values");
         // The matrix/TRC path on its own, and against the system transform.
         {
-            namespace icc = pulse::preview::icc;
-            const Bytes linear_icc = RgbIcc("Pulse test linear RGB", 0x0100);
+            namespace icc = keel::preview::icc;
+            const Bytes linear_icc = RgbIcc("Keel test linear RGB", 0x0100);
             icc::MatrixToSrgb matrix;
             unsigned char two[8] = {128, 128, 128, 77, 0, 64, 255, 0};
             const bool ready = matrix.Init(linear_icc.data(), linear_icc.size());
             if (ready) matrix.Apply(two, 2);
             check(ready && two[0] >= 187 && two[0] <= 189 && two[1] == two[0] && two[2] == two[0] && two[3] == 77 &&
                 two[7] == 0, "matrix/TRC profile converts without the system transform, alpha untouched");
-            const Bytes lut = RgbIcc("Pulse test LUT RGB", 0x0100, true);
+            const Bytes lut = RgbIcc("Keel test LUT RGB", 0x0100, true);
             Bytes cut = linear_icc;
             cut.resize(200);
             icc::MatrixToSrgb other;
             check(!other.Init(lut.data(), lut.size()) && !other.Init(cut.data(), cut.size()),
                 "profiles with lookup tables or cut short are left to the system transform");
-            const Bytes gamma22 = RgbIcc("Pulse test gamma 2.2", 0x0233);
+            const Bytes gamma22 = RgbIcc("Keel test gamma 2.2", 0x0233);
             std::vector<unsigned char> ramp(256 * 4), fast;
             for (int v = 0; v < 256; ++v) {
                 ramp[4 * v] = static_cast<unsigned char>(v * 7);
@@ -558,7 +558,7 @@ int wmain(int argc, wchar_t** argv) {
             for (wchar_t c : text) { utf16.push_back(static_cast<unsigned char>(c)); utf16.push_back(static_cast<unsigned char>(c >> 8)); }
             const auto csv = root / L"clip.csv";
             check(Write(csv, utf16), "write private UTF16 CSV boundary");
-            bool truncated = false; pulse::ipc::PreviewTextEncoding encoding{};
+            bool truncated = false; keel::ipc::PreviewTextEncoding encoding{};
             std::wstring payload;
             const bool csv_ok = MakeCsvTable(csv.wstring(), L".csv", payload, bytes, truncated, encoding);
             auto row = Fields(payload, L'R');
@@ -626,7 +626,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     const auto csv = root / L"source.csv";
     { std::ofstream file(csv); for (int i = 0; i < 700; ++i) file << std::string(100, 'a') << '\n'; }
-    std::wstring payload; bool truncated = false; pulse::ipc::PreviewTextEncoding encoding{};
+    std::wstring payload; bool truncated = false; keel::ipc::PreviewTextEncoding encoding{};
     check(MakeCsvTable(csv.wstring(), L".csv", payload, bytes, truncated, encoding) && truncated,
         "CSV source-view character cap also reports incomplete content");
     std::error_code error;

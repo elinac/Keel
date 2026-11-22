@@ -3,8 +3,8 @@
 #include <iostream>
 #include <utility>
 
-using namespace pulse::shell_bridge;
-namespace wire = pulse::ipc::picker;
+using namespace keel::shell_bridge;
+namespace wire = keel::ipc::picker;
 namespace {
 int checks = 0, failures = 0;
 void Check(bool ok, const char* name) {
@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
         Check(!PrepareFileDialogContract(DialogFactory::Open,calls,Id(),AccessPolicy::LocalOpenV1,context).request,"reserved bit remains rejected");
         calls = Baseline();
         auto original = PrepareFileDialogContract(DialogFactory::Open,calls,Id(),AccessPolicy::LocalOpenV1);
-        Check(original.native_options == 0 && RuntimeContractCertified(original),"original Pulse local Open policy stays certified");
+        Check(original.native_options == 0 && RuntimeContractCertified(original),"original Keel local Open policy stays certified");
         std::cout << "Checks=" << checks << " failures=" << failures << '\n'; return failures ? 1 : 0;
     }
 

@@ -1,9 +1,9 @@
 // tag_view.h — clicks on a tag view's condition bar, and sidebar Ctrl/Shift
-// clicks that combine tags (pulse_tag_redesign §4, §5).
+// clicks that combine tags (keel_tag_redesign §4, §5).
 #pragma once
 #include "app_runtime.h"
 
-namespace pulse {
+namespace keel {
 // Sidebar tag row released without a drag: Ctrl adds the tag to (or drops it
 // from) the open tag view's combination, Shift adds it as 不含. False for a
 // plain click, or when no tag view is open (the row then opens as usual).

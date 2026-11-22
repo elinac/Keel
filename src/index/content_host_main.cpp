@@ -1,9 +1,9 @@
-// content_host_main.cpp - Pulse.Content.exe, the content search agent.
+// content_host_main.cpp - Keel.Content.exe, the content search agent.
 //
-// Ships in the content enhancement pack (%LOCALAPPDATA%\Pulse\packs\content)
-// next to Pulse.Document.exe, so installs that never search file contents
-// carry neither. Only pulse.exe starts it, as the signed-in user, through
-// ContentSearchClient; the PulseIndex service never does. pulse.exe checks
+// Ships in the content enhancement pack (%LOCALAPPDATA%\Keel\packs\content)
+// next to Keel.Document.exe, so installs that never search file contents
+// carry neither. Only keel.exe starts it, as the signed-in user, through
+// ContentSearchClient; the KeelIndex service never does. keel.exe checks
 // size and SHA-256 of both files against the catalog compiled into it before
 // every launch, which also pins this binary to the app's exact version.
 #include "content_agent.h"
@@ -24,9 +24,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         LocalFree(argv);
     }
     const std::wstring a1 = args.size() >= 2 ? args[1] : L"";
-    pulse::crash::Initialize({pulse::crash::ProcessRole::ContentAgent, false, {}});
+    keel::crash::Initialize({keel::crash::ProcessRole::ContentAgent, false, {}});
 
-    using namespace pulse::index;
+    using namespace keel::index;
     const auto parent = [&] { return static_cast<DWORD>(wcstoul(args[3].c_str(), nullptr, 10)); };
     if (a1 == L"--content-instant-agent" && args.size() == 4)
         return RunPersistentContentAgent(args[2], parent(), ContentAgentMode::Instant);

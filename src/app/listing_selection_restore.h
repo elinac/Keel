@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 inline std::wstring ListingSelectionKey(const fs::DirEntry& entry) {
     if (!entry.recycle_path.empty()) return L"recycle:" + entry.recycle_path;
     if (!entry.full_path.empty()) return L"path:" + entry.full_path;
@@ -168,4 +168,4 @@ inline void RestoreListingSelection(Tab& tab, const ListingSelectionRestore& res
     } else if (tab.snapshot && tab.EntryCount() != 0) tab.FocusFirstEntry();
     else tab.ClearSelection();
 }
-} // namespace pulse::app
+} // namespace keel::app

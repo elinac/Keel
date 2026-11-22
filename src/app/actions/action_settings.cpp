@@ -6,7 +6,7 @@
 #include "../folder_alias.h"
 #include "../../ui/window_material.h"
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -97,8 +97,8 @@ const SetDef kSettingDefs[] = {
     {"new_tab_open", I::SettingsNewTabOpen, 10, 0, -1, SET_GET(s.appPrefs.new_tab_open),
      +[](AppState& s, int i) { s.settings.NewTabOpen(i); },
      {{{"current", I::NewTabOpenCurrent, 0}, {"default_location", I::OpenDefaultLocation, 1}}}},
-    {"open_pulse_icon", I::SettingsOpenPulseIcon, 10, 0, -1, SET_GET(s.appPrefs.open_pulse_icon),
-     +[](AppState& s, int i) { s.settings.OpenPulseIcon(i); },
+    {"open_keel_icon", I::SettingsOpenKeelIcon, 10, 0, -1, SET_GET(s.appPrefs.open_keel_icon),
+     +[](AppState& s, int i) { s.settings.OpenKeelIcon(i); },
      {{{"new_window", I::ExternalOpenWindow, 0}, {"new_tab", I::ExternalOpenTab, 1}, {"activate", I::OpenWindowActivate, 2}}}},
     {"new_window_shows", I::SettingsNewWindowShows, 10, 0, -1, SET_GET(s.appPrefs.new_window_shows),
      +[](AppState& s, int i) { s.settings.NewWindowShows(i); },
@@ -125,7 +125,7 @@ const SetDef kSettingDefs[] = {
      {{{"always", I::NotifyIconAlways, 0}, {"background", I::NotifyIconBackground, 1}, {"never", I::NotifyIconNever, 2}}}},
     SET_SW("explorer_tag_menu", SettingsShellTags, 11, kSetSys, 21, shell_tag_menu),
     // The integration card's master switch (H::SettingsIntegration 0).
-    {"open_folders_with_pulse", I::IntegrationMaster, 11, kSetSys, -1, SET_GET(s.appPrefs.integration_enabled),
+    {"open_folders_with_keel", I::IntegrationMaster, 11, kSetSys, -1, SET_GET(s.appPrefs.integration_enabled),
      +[](AppState& s, int i) { if ((i != 0) != s.appPrefs.integration_enabled) s.settings.IntegrationAction(0); }, {}},
     // 文件操作
     {"staging_icon_size", I::SettingsTrayIcon, 12, 0, -1, SET_GET(s.appPrefs.tray_icon_size),
@@ -195,4 +195,4 @@ int ChoiceIndex(const SetDef& d, int v) {
     return -1;
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

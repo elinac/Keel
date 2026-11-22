@@ -13,14 +13,14 @@ std::string Utf8(const std::wstring& text) {
     return result;
 }
 struct ClickTrace {
-    pulse::AppState& state;
+    keel::AppState& state;
     FILE* log;
     static LRESULT CALLBACK Proc(HWND hwnd, UINT message, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR data) {
         auto& trace = *reinterpret_cast<ClickTrace*>(data);
         const bool tracked = message == WM_LBUTTONDOWN || message == WM_LBUTTONUP || message == WM_LBUTTONDBLCLK ||
             message == WM_CAPTURECHANGED || message == WM_ACTIVATE || message == WM_KILLFOCUS;
         const auto emit = [&](const char* phase) {
-            const auto* tab = pulse::ActiveTab(trace.state);
+            const auto* tab = keel::ActiveTab(trace.state);
             fprintf(trace.log, "[MESSAGE] %s msg=%u time=%lu path=%s generation=%llu row=%d pressed=%d pending_rename=%d rename_index=%d\n",
                 phase, message, static_cast<unsigned long>(GetMessageTime()), tab ? Utf8(tab->current_path).c_str() : "<no tab>",
                 static_cast<unsigned long long>(tab ? tab->view_generation : 0), trace.state.fileClick.Item().index,
@@ -36,10 +36,10 @@ struct ClickTrace {
 };
 }
 
-int RunFileClickProbe(pulse::AppState& s, FILE* log) {
-    using namespace pulse;
+int RunFileClickProbe(keel::AppState& s, FILE* log) {
+    using namespace keel;
     wchar_t data[32768]{};
-    if (!s.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data))) return 2;
+    if (!s.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data))) return 2;
     if (GetAsyncKeyState(VK_LBUTTON) & 0x8000) return 2;
     ClickTrace message_trace{s, log};
     if (!SetWindowSubclass(s.hwnd, ClickTrace::Proc, 2, reinterpret_cast<DWORD_PTR>(&message_trace))) return 2;
@@ -112,12 +112,12 @@ int RunFileClickProbe(pulse::AppState& s, FILE* log) {
             }
         }
     }
-    fprintf(log, "[STATE] initial visible=%d iconic=%d foreground=%p pulse=%p current_thread=%lu foreground_thread=%lu attached=%d error=%lu\n",
+    fprintf(log, "[STATE] initial visible=%d iconic=%d foreground=%p keel=%p current_thread=%lu foreground_thread=%lu attached=%d error=%lu\n",
         IsWindowVisible(s.hwnd), IsIconic(s.hwnd), static_cast<void*>(GetForegroundWindow()), static_cast<void*>(s.hwnd),
         GetCurrentThreadId(), GetWindowThreadProcessId(GetForegroundWindow(), nullptr), attached, GetLastError());
     fflush(log);
     if (!check(IsWindowVisible(s.hwnd) && GetForegroundWindow() == s.hwnd,
-        "isolated Pulse is foreground before click probe")) return 2;
+        "isolated Keel is foreground before click probe")) return 2;
     const auto home = [&] {
         if (s.renameIndex >= 0) HideRenameOverlay(s, false);
         NavigateTo(s, root);
@@ -132,7 +132,7 @@ int RunFileClickProbe(pulse::AppState& s, FILE* log) {
     const auto locate = [&](POINT& point, int& row) {
         auto* tab = ActiveTab(s);
         wchar_t view[32]{};
-        GetEnvironmentVariableW(L"PULSE_TEST_FILE_CLICK_VIEW", view, ARRAYSIZE(view));
+        GetEnvironmentVariableW(L"KEEL_TEST_FILE_CLICK_VIEW", view, ARRAYSIZE(view));
         tab->view_mode = wcscmp(view, L"icons") == 0 ? ui::ViewMode::LargeIcons : ui::ViewMode::Details;
         tab->scroll_y = 0;
         const auto vm = BuildVm(s, false);
@@ -176,7 +176,7 @@ int RunFileClickProbe(pulse::AppState& s, FILE* log) {
         ClientToScreen(s.hwnd, &screen);
         HWND hit = WindowFromPoint(screen);
         if (!hit || GetAncestor(hit, GA_ROOT) != s.hwnd || GetForegroundWindow() != s.hwnd) {
-            check(false, "physical input stopped because isolated Pulse no longer owns the pointer");
+            check(false, "physical input stopped because isolated Keel no longer owns the pointer");
             return false;
         }
         INPUT input{}; input.type = INPUT_MOUSE;
@@ -243,7 +243,7 @@ int RunFileClickProbe(pulse::AppState& s, FILE* log) {
     CancelFileClick(s);
     if (!reset()) return 3;
     click();
-    HWND other = CreateWindowW(L"STATIC", L"Pulse isolated focus fixture", WS_OVERLAPPEDWINDOW,
+    HWND other = CreateWindowW(L"STATIC", L"Keel isolated focus fixture", WS_OVERLAPPEDWINDOW,
         20, 20, 240, 160, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     ShowWindow(other, SW_SHOW); SetForegroundWindow(other);
     pump(interval + 100);

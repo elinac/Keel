@@ -11,12 +11,12 @@
 #include <cmath>
 #include <cstring>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
-constexpr wchar_t kConfirmClass[] = L"PulseConfirmWindow";
+constexpr wchar_t kConfirmClass[] = L"KeelConfirmWindow";
 
-// Motion (animation phase 9b, pulse_motion_v2): the icon pops in (and a
+// Motion (animation phase 9b, keel_motion_v2): the icon pops in (and a
 // warning glyph wobbles once), the text, item rows and buttons rise in one
 // after another, and the keyboard focus ring springs between the buttons.
 // Frames come from a timer armed only while something moves.
@@ -66,7 +66,7 @@ public:
         visual_.show_focus = visual_.focus != kConfirmPrimary;
         animations_ = motion::SystemAnimationsEnabled() && !IsHighContrast();
         focus_motion_.SetAnimationsEnabled(animations_);
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(owner ? owner : GetDesktopWindow()))
+        scale_ = static_cast<float>(keel::compat::WindowDpi(owner ? owner : GetDesktopWindow()))
                / 96.0f;
 
         WNDCLASSEXW wc{ sizeof(wc) };
@@ -290,7 +290,7 @@ private:
     LRESULT Handle(UINT message, WPARAM wparam, LPARAM lparam) {
         switch (message) {
         case WM_CREATE:
-            scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
+            scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
             backdrop_enabled_ = ApplyBackdrop(hwnd_, dark_);
             if (!compositor_.Init(hwnd_)) return -1;
             compositor_.RecreateTextFormats(scale_);
@@ -451,4 +451,4 @@ bool SaveConfirmDialogFrame(HWND window, const std::wstring& path) {
     return instance && instance->SaveFrame(path);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

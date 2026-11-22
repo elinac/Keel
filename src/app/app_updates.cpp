@@ -3,14 +3,14 @@
 #include "app_state.h"
 #include "app_internal.h"
 #include "app_runtime.h"
-#include "pulse_version.h"
+#include "keel_version.h"
 #include "settings_transfer_ui.h"
 #include "../common/localization.h"
 #include "../common/runtime_log.h"
 #include "../ui/ui_renderer.h"
 #include <cstdio>
 
-namespace pulse {
+namespace keel {
 namespace {
 constexpr ULONGLONG kCheckInterval = 6ull * 60 * 60 * 1000;
 void ShowInstallError(AppState& state) {
@@ -39,11 +39,11 @@ void LaunchReadyUpdate(AppState& state) {
 // auto_update - Settings > 自动更新预览增强包): when this build's catalog
 // has a newer release of an installed pack, it is downloaded in the
 // background. Screenshot runs and test instances keep their packs unless
-// PULSE_TEST_PACK_AUTO_UPDATE is set.
+// KEEL_TEST_PACK_AUTO_UPDATE is set.
 void TickPackUpdates(AppState& state, unsigned long long now) {
     if (now < state.core.next_pack_update_check || state.shot.active || !app::UpdateChecker::Enabled() ||
         !state.appPrefs.auto_check_updates || state.update_installer.Progress().active()) return;
-    if (state.isolatedTest && !GetEnvironmentVariableW(L"PULSE_TEST_PACK_AUTO_UPDATE", nullptr, 0)) return;
+    if (state.isolatedTest && !GetEnvironmentVariableW(L"KEEL_TEST_PACK_AUTO_UPDATE", nullptr, 0)) return;
     state.core.next_pack_update_check = now + kCheckInterval;
     state.settings.AutoUpdatePacks(state.hwnd);
 }
@@ -123,13 +123,13 @@ void TickUpdates(AppState& state, unsigned long long now) {
 void NoteRunningVersion(AppState& state) {
     auto& prefs = state.appPrefs;
     if (!prefs.persist || state.shot.active || state.menushot) return;
-    if (prefs.last_seen_version == PULSE_VERSION_STRING) return;
+    if (prefs.last_seen_version == KEEL_VERSION_STRING) return;
     // A fresh install has no app.json yet; only upgrades get the toast.
     if (prefs.had_file) {
-        state.whatsNewVersion = PULSE_VERSION_STRING;
+        state.whatsNewVersion = KEEL_VERSION_STRING;
         state.whatsNewAt = GetTickCount64() + 2500;
     }
-    prefs.last_seen_version = PULSE_VERSION_STRING;
+    prefs.last_seen_version = KEEL_VERSION_STRING;
     prefs.Save();
 }
 

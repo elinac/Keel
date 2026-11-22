@@ -5,7 +5,7 @@
 #include <vector>
 
 int main() {
-    using namespace pulse::fs;
+    using namespace keel::fs;
     std::atomic_bool release{false};
     std::vector<std::thread> callers;
     for (int i = 0; i < 4; ++i) callers.emplace_back([&] {

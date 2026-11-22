@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 struct ArchiveListingEntry {
     std::wstring path;
@@ -24,7 +24,7 @@ std::wstring SerializeArchiveEntries(std::vector<ArchiveListingEntry> entries,
 
 // Builds the folder tree of the archive's contents as the payload of
 // ipc::PreviewContentKind::Archive (drawn by ui/archive_preview.cpp):
-//   PULSEARC \t 1 \t FORMAT \t packed_total|- \t incomplete(0|1)
+//   KEELARC \t 1 \t FORMAT \t packed_total|- \t incomplete(0|1)
 // then one pre-order row per node, folders first in natural order:
 //   depth \t flags(d folder, e encrypted, - none) \t size \t packed|- \t
 //   YYYY-MM-DD HH:MM|- \t name
@@ -44,4 +44,4 @@ std::wstring SerializeArchiveEntries(std::vector<ArchiveListingEntry> entries,
 bool MakeArchiveListing(const std::wstring& path, std::wstring& text,
                         uint32_t& bytes_read, std::wstring* error);
 
-} // namespace pulse::preview
+} // namespace keel::preview

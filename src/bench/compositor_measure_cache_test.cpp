@@ -11,7 +11,7 @@ int wmain(int argc, wchar_t** argv) {
     const bool require_preserved = argc > 1 && wcscmp(argv[1], L"--expect-preserve") == 0;
     const int count = argc > 2 ? _wtoi(argv[2]) : 1024;
     if (count < 1 || count > 4096) return 2;
-    using namespace pulse::ui;
+    using namespace keel::ui;
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     const auto make_window = [] {
         return CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"measure cache",

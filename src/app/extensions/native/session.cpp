@@ -16,9 +16,9 @@
 #include "dialogs_adapter.h"
 #include "directories_adapter.h"
 #include "fileops_adapter.h"
-#include "../../../../sdk/native/include/pulse/ui_events.h"
-#include "../../../../sdk/native/include/pulse/ui_data.h"
-#include "../../../../sdk/native/include/pulse/ui_mount.h"
+#include "../../../../sdk/native/include/keel/ui_events.h"
+#include "../../../../sdk/native/include/keel/ui_data.h"
+#include "../../../../sdk/native/include/keel/ui_mount.h"
 #include "../runtime.h"
 #include "../../app_runtime.h"
 #include "../../app_input.h"
@@ -31,7 +31,7 @@
 #include <map>
 #include <vector>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 struct Session {
     HWND owner = nullptr, timer = nullptr;
@@ -79,7 +79,7 @@ struct Session {
     bool Drain() {
         if (!closing || (dialogs && dialogs->CallbackActive()) || (settings_pages && settings_pages->InCallback()) || (tasks && tasks->CallbackActive()) || (staging && staging->CallbackActive()) || (previews && previews->CallbackActive()) || (commands && commands->CallbackActive()) || (ui && ui->InCallback()) || (files && files->CallbackActive()) || (resources && resources->CallbackActive()) || (dispatch && dispatch->CallbackActive()) || (context && context->CallbackActive()) || (directories && directories->CallbackActive())) return false;
         if (!module) return true;
-        if (module->Close() != PULSE_OK) return false;
+        if (module->Close() != KEEL_OK) return false;
         if (staging) {
             staging->CleanupRemaining();
             if (staging->CallbackActive()) return false;
@@ -93,40 +93,40 @@ using SessionKey = std::pair<HWND, size_t>;
 // provider may still be returning: CRT static destruction must not unload its
 // DLL beneath that worker. The OS reclaims any remaining sessions on exit.
 auto& sessions = *new std::map<SessionKey, std::shared_ptr<Session>>;
-std::map<SessionKey, PulseStatus> last_status;
+std::map<SessionKey, KeelStatus> last_status;
 std::map<SessionKey, uint64_t> command_attempts;
-void RecordStatus(HWND owner, size_t package, PulseStatus status) {
+void RecordStatus(HWND owner, size_t package, KeelStatus status) {
     last_status[{owner, package}] = status;
-    if (status == PULSE_OK) return;
-    const auto diagnostic = "Pulse extension native: package=" + std::to_string(package) +
+    if (status == KEEL_OK) return;
+    const auto diagnostic = "Keel extension native: package=" + std::to_string(package) +
         " status=" + std::to_string(status) +
-        (status == PULSE_ERROR_SDK_PREVIEW ? " (built against another SDK preview; rebuild with the current SDK)" : "") + "\n";
+        (status == KEEL_ERROR_SDK_PREVIEW ? " (built against another SDK preview; rebuild with the current SDK)" : "") + "\n";
     OutputDebugStringA(diagnostic.c_str());
 }
-bool Name(PulseStringView name, const char* expected) {
+bool Name(KeelStringView name, const char* expected) {
     const auto size = std::strlen(expected);
     return name.data && name.length == size && std::memcmp(name.data, expected, size) == 0;
 }
-PulseStatus PULSE_CALL Query(void* context, PulseStringView name, uint32_t version, void* out, uint32_t size) {
+KeelStatus KEEL_CALL Query(void* context, KeelStringView name, uint32_t version, void* out, uint32_t size) {
     auto* session = static_cast<Session*>(context);
-    if (!session || GetCurrentThreadId() != session->thread || session->closing || !ValidateCallerBinding(session->caller)) return PULSE_ERROR_STATE;
-    if (Name(name, PULSE_SETTINGS_PAGES_INTERFACE_NAME)) return session->settings_pages->Query(version, out, size);
-    if (Name(name, PULSE_DIALOGS_INTERFACE_NAME)) return session->dialogs->Query(version, out, size);
-    if (Name(name, PULSE_UI_MODEL_INTERFACE)) return session->ui->QueryModel(version, out, size);
-    if (Name(name, PULSE_UI_DATA_INTERFACE)) return session->ui->QueryData(version, out, size);
-    if (Name(name, PULSE_UI_MOUNT_INTERFACE)) return session->ui->QueryMount(version, out, size);
-    if (Name(name, PULSE_UI_EVENTS_INTERFACE_NAME)) return session->ui->QueryEvents(version, out, size);
-    if (Name(name, PULSE_DISPATCH_INTERFACE)) return session->dispatch->Query(version, out, size);
-    if (Name(name, PULSE_RESOURCES_INTERFACE_NAME)) return session->resources->Query(version, out, size);
-    if (Name(name, PULSE_FILES_INTERFACE_NAME)) return session->files->Query(version, out, size);
-    if (Name(name, PULSE_TASKS_INTERFACE_NAME)) return session->tasks->Query(version, out, size);
-    if (Name(name, PULSE_STAGING_INTERFACE_NAME)) return session->staging->Query(version, out, size);
-    if (Name(name, PULSE_PREVIEW_INTERFACE_NAME)) return session->previews->Query(version, out, size);
-    if (Name(name, PULSE_COMMANDS_INTERFACE_NAME)) return session->commands->Query(version, out, size);
-    if (Name(name, PULSE_CONTEXT_INTERFACE_NAME)) return session->context->Query(version, out, size);
-    if (Name(name, PULSE_DIRECTORIES_INTERFACE_NAME)) return session->directories->Query(version, out, size);
-    if (Name(name, PULSE_FILEOPS_INTERFACE_NAME)) return session->fileops->Query(version, out, size);
-    return PULSE_ERROR_UNAVAILABLE;
+    if (!session || GetCurrentThreadId() != session->thread || session->closing || !ValidateCallerBinding(session->caller)) return KEEL_ERROR_STATE;
+    if (Name(name, KEEL_SETTINGS_PAGES_INTERFACE_NAME)) return session->settings_pages->Query(version, out, size);
+    if (Name(name, KEEL_DIALOGS_INTERFACE_NAME)) return session->dialogs->Query(version, out, size);
+    if (Name(name, KEEL_UI_MODEL_INTERFACE)) return session->ui->QueryModel(version, out, size);
+    if (Name(name, KEEL_UI_DATA_INTERFACE)) return session->ui->QueryData(version, out, size);
+    if (Name(name, KEEL_UI_MOUNT_INTERFACE)) return session->ui->QueryMount(version, out, size);
+    if (Name(name, KEEL_UI_EVENTS_INTERFACE_NAME)) return session->ui->QueryEvents(version, out, size);
+    if (Name(name, KEEL_DISPATCH_INTERFACE)) return session->dispatch->Query(version, out, size);
+    if (Name(name, KEEL_RESOURCES_INTERFACE_NAME)) return session->resources->Query(version, out, size);
+    if (Name(name, KEEL_FILES_INTERFACE_NAME)) return session->files->Query(version, out, size);
+    if (Name(name, KEEL_TASKS_INTERFACE_NAME)) return session->tasks->Query(version, out, size);
+    if (Name(name, KEEL_STAGING_INTERFACE_NAME)) return session->staging->Query(version, out, size);
+    if (Name(name, KEEL_PREVIEW_INTERFACE_NAME)) return session->previews->Query(version, out, size);
+    if (Name(name, KEEL_COMMANDS_INTERFACE_NAME)) return session->commands->Query(version, out, size);
+    if (Name(name, KEEL_CONTEXT_INTERFACE_NAME)) return session->context->Query(version, out, size);
+    if (Name(name, KEEL_DIRECTORIES_INTERFACE_NAME)) return session->directories->Query(version, out, size);
+    if (Name(name, KEEL_FILEOPS_INTERFACE_NAME)) return session->fileops->Query(version, out, size);
+    return KEEL_ERROR_UNAVAILABLE;
 }
 void Retire(const std::shared_ptr<Session>& session) {
     if (session->timer) { KillTimer(session->timer, 1); DestroyWindow(session->timer); session->timer = nullptr; }
@@ -151,8 +151,8 @@ LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM wparam, LPARAM lpar
     return 0;
 }
 bool Start(AppState& owner, size_t package, const std::wstring& path, bool activate = true) {
-    const auto fail = [&](PulseStatus status) { RecordStatus(owner.hwnd, package, status); return false; };
-    if (!PackageEnabled(package) || path.empty() || !IsWindow(owner.hwnd)) return fail(PULSE_ERROR_ARGUMENT);
+    const auto fail = [&](KeelStatus status) { RecordStatus(owner.hwnd, package, status); return false; };
+    if (!PackageEnabled(package) || path.empty() || !IsWindow(owner.hwnd)) return fail(KEEL_ERROR_ARGUMENT);
     const auto key = SessionKey{owner.hwnd, package};
     const auto found = sessions.find(key);
     if (found != sessions.end()) {
@@ -162,9 +162,9 @@ bool Start(AppState& owner, size_t package, const std::wstring& path, bool activ
             if (!existing->module->Active()) {
                 const crash_guard::ActivationScope activation(package);
                 const auto status = existing->module->Activate();
-                if (status == PULSE_OK && !existing->closing && ValidateCallerBinding(existing->caller)) return true;
+                if (status == KEEL_OK && !existing->closing && ValidateCallerBinding(existing->caller)) return true;
                 existing->Stop(); if (existing->Drain()) Retire(existing);
-                return fail(status == PULSE_OK ? PULSE_ERROR_STATE : status);
+                return fail(status == KEEL_OK ? KEEL_ERROR_STATE : status);
             }
         }
         if (!existing->closing && ValidateCallerBinding(existing->caller) &&
@@ -173,18 +173,18 @@ bool Start(AppState& owner, size_t package, const std::wstring& path, bool activ
             const HWND window = existing->ui->Window();
             SetForegroundWindow((GetWindowLongPtrW(window, GWL_STYLE) & WS_CHILD) ? owner.hwnd : window);
             SetFocus(window);
-            RecordStatus(owner.hwnd, package, PULSE_OK);
+            RecordStatus(owner.hwnd, package, KEEL_OK);
             return true;
         }
         existing->Stop();
-        if (!existing->Drain()) return fail(PULSE_ERROR_STATE);
+        if (!existing->Drain()) return fail(KEEL_ERROR_STATE);
         Retire(existing);
     }
     const auto* manifest = PackageManifest(package);
-    if (!manifest) return fail(PULSE_ERROR_ARGUMENT);
+    if (!manifest) return fail(KEEL_ERROR_ARGUMENT);
     const std::string expected_sha256 = manifest->native ? manifest->native->sha256 : std::string{};
     const auto binding = CaptureCallerBinding(package, reinterpret_cast<uintptr_t>(owner.hwnd));
-    if (!binding) return fail(PULSE_ERROR_STATE);
+    if (!binding) return fail(KEEL_ERROR_STATE);
     auto session = std::make_shared<Session>(*binding);
     session->owner = owner.hwnd;
     session->package = package;
@@ -229,12 +229,12 @@ bool Start(AppState& owner, size_t package, const std::wstring& path, bool activ
     });
     session->module = std::make_unique<Module>();
     WNDCLASSW cls{}; cls.hInstance = GetModuleHandleW(nullptr); cls.lpfnWndProc = Procedure;
-    cls.lpszClassName = L"Pulse.NativePluginSession";
-    if (!RegisterClassW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return fail(PULSE_ERROR_UNAVAILABLE);
+    cls.lpszClassName = L"Keel.NativePluginSession";
+    if (!RegisterClassW(&cls) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return fail(KEEL_ERROR_UNAVAILABLE);
     session->timer = CreateWindowExW(0, cls.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, cls.hInstance, nullptr);
-    if (!session->timer) return fail(PULSE_ERROR_UNAVAILABLE);
+    if (!session->timer) return fail(KEEL_ERROR_UNAVAILABLE);
     sessions.emplace(key, session);
-    const PulseHostV1 host{sizeof(PulseHostV1), PULSE_ABI_VERSION_1, session.get(), Query};
+    const KeelHostV1 host{sizeof(KeelHostV1), KEEL_ABI_VERSION_1, session.get(), Query};
     const auto live = [&] { return !session->closing && IsWindow(session->owner) && ValidateCallerBinding(session->caller); };
     LARGE_INTEGER frequency{}, start{}, loaded{}, activated{};
     QueryPerformanceFrequency(&frequency);
@@ -242,7 +242,7 @@ bool Start(AppState& owner, size_t package, const std::wstring& path, bool activ
     if (GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory)))
         session->private_before = memory.PrivateUsage;
     QueryPerformanceCounter(&start);
-    PulseStatus status = PULSE_ERROR_UNAVAILABLE;
+    KeelStatus status = KEEL_ERROR_UNAVAILABLE;
     {
         // A crash or hang from here to the end of Activate disables this
         // build of the package at the next start.
@@ -250,9 +250,9 @@ bool Start(AppState& owner, size_t package, const std::wstring& path, bool activ
         if (SetTimer(session->timer, 1, 30, nullptr))
             status = expected_sha256.empty() ? session->module->Load(path, host)
                 : session->module->LoadVerified(path, *manifest->native, host);
-        if (status == PULSE_OK) session->tracked = crash_guard::TrackModule(package, session->module->Library());
+        if (status == KEEL_OK) session->tracked = crash_guard::TrackModule(package, session->module->Library());
         QueryPerformanceCounter(&loaded);
-        if (status == PULSE_OK && live() && activate) status = session->module->Activate();
+        if (status == KEEL_OK && live() && activate) status = session->module->Activate();
         QueryPerformanceCounter(&activated);
     }
     if (frequency.QuadPart) {
@@ -261,12 +261,12 @@ bool Start(AppState& owner, size_t package, const std::wstring& path, bool activ
     }
     if (GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory)))
         session->private_after = memory.PrivateUsage;
-    if (status != PULSE_OK || !live()) {
+    if (status != KEEL_OK || !live()) {
         session->Stop();
         if (session->Drain()) Retire(session);
-        return fail(status == PULSE_OK ? PULSE_ERROR_STATE : status);
+        return fail(status == KEEL_OK ? KEEL_ERROR_STATE : status);
     }
-    RecordStatus(owner.hwnd, package, PULSE_OK);
+    RecordStatus(owner.hwnd, package, KEEL_OK);
     return true;
 }
 }
@@ -284,7 +284,7 @@ bool StartFromArguments(AppState& owner, int argc, wchar_t** argv) {
 bool StartPackage(AppState& owner, size_t package) {
     const auto* manifest = PackageManifest(package);
     if (!manifest || !manifest->native) {
-        RecordStatus(owner.hwnd, package, PULSE_ERROR_ARGUMENT);
+        RecordStatus(owner.hwnd, package, KEEL_ERROR_ARGUMENT);
         return false;
     }
     return Start(owner, package, PackageNativePath(package));
@@ -299,7 +299,7 @@ void PrepareCommandPackages(AppState& owner) {
         if (!manifest || !manifest->native || !PackageEnabled(package)) { attempted.erase(key); continue; }
         const auto generation = PackageGeneration(package);
         if (attempted.contains(key) && attempted[key] == generation && sessions.contains(key)) continue;
-        if (attempted.contains(key) && attempted[key] == generation && PackageLastStatus(owner.hwnd, package) != PULSE_OK) continue;
+        if (attempted.contains(key) && attempted[key] == generation && PackageLastStatus(owner.hwnd, package) != KEEL_OK) continue;
         attempted[key] = generation;
         Start(owner, package, PackageNativePath(package), false);
     }
@@ -354,9 +354,9 @@ bool PackageActive(HWND owner, size_t package) {
     return found != sessions.end() && !found->second->closing && ValidateCallerBinding(found->second->caller) &&
         found->second->module->Active();
 }
-PulseStatus PackageLastStatus(HWND owner, size_t package) {
+KeelStatus PackageLastStatus(HWND owner, size_t package) {
     const auto found = last_status.find({owner, package});
-    return found != last_status.end() ? found->second : PULSE_ERROR_STATE;
+    return found != last_status.end() ? found->second : KEEL_ERROR_STATE;
 }
 UiAdapter* OwnerUi(HWND owner) { return PackageUi(owner, 0); }
 bool OwnerActive(HWND owner) { return PackageActive(owner, 0); }

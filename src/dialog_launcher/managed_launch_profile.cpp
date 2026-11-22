@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <limits>
 
-namespace pulse::dialog_launcher {
+namespace keel::dialog_launcher {
 namespace {
 namespace fs = std::filesystem;
 constexpr uint32_t magic = 0x504c4d50;
@@ -170,7 +170,7 @@ DWORD CaptureProfile(ManagedLaunchProfile& input, const std::wstring& actual_lau
         if (target_machine != machine || runtime_machine != machine || launcher_machine != machine) return ERROR_EXE_MACHINE_TYPE_MISMATCH;
         if (!Same(fs::path(p.host).parent_path().wstring(), p.component_root) ||
             !Same(fs::path(p.runtime).parent_path().wstring(), p.component_root) ||
-            _wcsicmp(fs::path(p.host).filename().c_str(), L"pulse.exe") != 0 || !Shape(p)) return ERROR_INVALID_DATA;
+            _wcsicmp(fs::path(p.host).filename().c_str(), L"keel.exe") != 0 || !Shape(p)) return ERROR_INVALID_DATA;
         if (p.format_version == 2) {
             dialog_bundle::BundleLease bundle;
             if (const DWORD e = dialog_bundle::VerifyBundle(p.bundle_root, p.manifest_digest, bundle)) return e;

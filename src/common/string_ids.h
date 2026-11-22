@@ -1,5 +1,5 @@
-#ifndef PULSE_STRING_IDS_H
-#define PULSE_STRING_IDS_H
+#ifndef KEEL_STRING_IDS_H
+#define KEEL_STRING_IDS_H
 
 #define IDS_APP_DESCRIPTION                                                              2034
 #define IDS_TOOLBAR_SORT                                                                 2035
@@ -513,7 +513,7 @@
 #define IDS_FIXED_DISK                                                                   1280
 #define IDS_PERFORMANCE_FORMAT                                                           1281
 #define IDS_SETTINGS_ABOUT_DIAGNOSTICS                                                   1282
-#define IDS_ABOUT_PULSE                                                                  1283
+#define IDS_ABOUT_KEEL                                                                   1283
 #define IDS_VERSION_FORMAT                                                               1284
 #define IDS_BUILD_ID_FORMAT                                                              1285
 #define IDS_DIAGNOSTICS                                                                  1286
@@ -1016,7 +1016,7 @@
 #define IDS_SETTINGS_ABORTED                                                             1669
 #define IDS_SETTINGS_SERVICE_START_ERROR                                                 1670
 #define IDS_SETTINGS_SERVICE_ERROR                                                       1671
-// The configured index folder holds non-Pulse entries, so the service will not use it.
+// The configured index folder holds non-Keel entries, so the service will not use it.
 #define IDS_SETTINGS_INDEX_DIR_NOT_PRIVATE                                               2535
 // Settings > Search and index: built-in system folder exclusions.
 #define IDS_SETTINGS_SYSTEM_FOLDERS                                                      2536
@@ -1037,8 +1037,8 @@
 #define IDS_SETTINGS_SYSTEM_FOLDERS_TIP                                                  2546
 #define IDS_CONTEXT_ACTION_STRIP                                                         2547
 #define IDS_CONTEXT_FOLDER_PROPERTIES                                                    2548
-#define IDS_CONTEXT_PULSE_MENU                                                           2549
-#define IDS_CONTEXT_PULSE_MENU_DESC                                                      2550
+#define IDS_CONTEXT_KEEL_MENU                                                            2549
+#define IDS_CONTEXT_KEEL_MENU_DESC                                                       2550
 #define IDS_CONTEXT_TAB_ITEM                                                             2551
 #define IDS_CONTEXT_TAB_BACKGROUND                                                       2552
 #define IDS_CONTEXT_TAB_ROW                                                              2553
@@ -1058,7 +1058,7 @@
 // Split view: hover button on the divider between two panes.
 #define IDS_SPLIT_SWAP_LR                                                                2567
 #define IDS_SPLIT_SWAP_TB                                                                2568
-// 右键菜单 › Pulse 菜单 preview: drag rows to reorder.
+// 右键菜单 › Keel 菜单 preview: drag rows to reorder.
 #define IDS_CONTEXT_ORDER_RESET                                                          2569
 #define IDS_CONTEXT_ORDER_HINT                                                           2570
 #define IDS_CONTEXT_ORDER_HINT_ROW                                                       2571
@@ -1171,7 +1171,7 @@
 #define IDS_NOTIFY_ICON_ALWAYS                                                           2509
 #define IDS_NOTIFY_ICON_BACKGROUND                                                       2510
 #define IDS_NOTIFY_ICON_NEVER                                                            2511
-#define IDS_EXIT_PULSE                                                                   2512
+#define IDS_EXIT_KEEL                                                                    2512
 #define IDS_LIST_SELECTION_OUTLINE                                                       2513
 #define IDS_LIST_SELECTION_OUTLINE_DESC                                                  2514
 #define IDS_SIDEBAR_HIDE_CLOUD                                                           2515
@@ -1552,7 +1552,7 @@
 #define IDS_THE_ORIGINAL_SETTINGS_COULD_NOT_BE_READ_SAVING_IS_BLOCKED_TO_PROTECT_THE     2759
 #define IDS_ALL_FILES_2                                                                  2760
 #define IDS_TEXT_DOCUMENTS_TXT_MD                                                        2761
-#define IDS_PULSE_IS_BUSY_THE_FOLDER_WILL_SHOW_UP_IN_THE_OPEN_PULSE_WINDOW_SHORTLY_IF_I  2762
+#define IDS_KEEL_IS_BUSY_THE_FOLDER_WILL_SHOW_UP_IN_THE_OPEN_KEEL_WINDOW_SHORTLY_IF_I    2762
 #define IDS_TAG_DELETED                                                                  2763
 #define IDS_CONNECTING                                                                   2764
 #define IDS_IF_THE_SERVER_ASKS_YOU_TO_SIGN_IN_ENTER_THE_USER_NAME_AND_PASSWORD_IN_THE_WI 2765
@@ -1643,7 +1643,7 @@
 #define IDS_SETTINGS_COULD_NOT_BE_SAVED_AND_MAY_REVERT_AFTER_ARESTART                    2850
 #define IDS_THE_NEW_WALLPAPER_COULD_NOT_BE_SAVED_THE_PREVIOUS_WALLPAPER_WAS_KEPT         2851
 #define IDS_COULD_NOT_APPLY                                                              2852
-#define IDS_DETAILS_LOCALAPPDATAPULSE_LOGS_INTEGRATION_LOG                               2853
+#define IDS_DETAILS_LOCALAPPDATAKEEL_LOGS_INTEGRATION_LOG                                2853
 #define IDS_YOUR_CHOICES_COULD_NOT_BE_SAVED_AND_MAY_REVERT_AFTER_ARESTART                2854
 #define IDS_TEXT2855                                                                     2855
 #define IDS_TEXT2856                                                                     2856
@@ -1658,10 +1658,10 @@
 #define IDS_COPY_REGISTRY_PATH                                                           2865
 #define IDS_COPY_PROGRAM_PATH                                                            2866
 #define IDS_OPEN_ITS_FOLDER_IN_ANEW_TAB                                                  2867
-#define IDS_HIDE_IN_PULSE_SMENU_ONLY                                                     2868
+#define IDS_HIDE_IN_KEEL_SMENU_ONLY                                                      2868
 #define IDS_KEEP_IT                                                                      2869
 #define IDS_DELETE_LEFTOVER_ON_APPLY_CHANGES                                             2870
-#define IDS_UNDO_EVERY_CHANGE_MADE_SINCE_PULSE_STARTED                                   2871
+#define IDS_UNDO_EVERY_CHANGE_MADE_SINCE_KEEL_STARTED                                    2871
 #define IDS_CHOOSE_FFMPEG_EXE                                                            2872
 #define IDS_THE_COMPLETE_SELECTION_COULD_NOT_BE_PROCESSED_CHECK_THE_TAGS_BEFORE_TRY      2873
 #define IDS_TEXT2874                                                                     2874
@@ -1676,7 +1676,7 @@
 #define IDS_IMPORT_FROM_THE_CLIPBOARD                                                    2883
 #define IDS_RESET_ALL_TO_DEFAULTS                                                        2884
 #define IDS_KEY_TESTER                                                                   2885
-#define IDS_PRESS_ANY_KEYS_TO_SEE_WHAT_PULSE_DOES_ESC_CLOSES                             2886
+#define IDS_PRESS_ANY_KEYS_TO_SEE_WHAT_KEEL_DOES_ESC_CLOSES                              2886
 #define IDS_GOT                                                                          2887
 #define IDS_NOTE_ANOTHER_PROGRAM_ALSO_REGISTERED_IT                                      2888
 #define IDS_NOTE_MICROSOFT_PINYIN_USES_IT_FOR                                            2889
@@ -1698,7 +1698,7 @@
 #define IDS_SAVE                                                                         2905
 #define IDS_CURRENT_KEY                                                                  2906
 #define IDS_IS_HELD_BY_ANOTHER_PROGRAM                                                   2907
-#define IDS_ANOTHER_PROGRAM_REGISTERED_IT_AS_AHOTKEY_SO_PULSE_NEVER_RECEIVES_IT_PIC      2908
+#define IDS_ANOTHER_PROGRAM_REGISTERED_IT_AS_AHOTKEY_SO_KEEL_NEVER_RECEIVES_IT_PIC       2908
 #define IDS_MICROSOFT_PINYIN_USES_IT_FOR                                                 2909
 #define IDS_WHILE_THE_CHINESE_IMEIS_ON_IT_TAKES_THIS_KEY_FIRST_SWITCH_THE_IMEHOTKEY_O    2910
 #define IDS_OPEN_SETTINGS_TIME_LANGUAGE_LANGUAGE_REGION                                  2911
@@ -1720,7 +1720,7 @@
 #define IDS_TEXT2927                                                                     2927
 #define IDS_IT_IS_THE_SYSTEM_WIDE_HOTKEY_AND_CANNOT_BE_SHARED                            2928
 #define IDS_THAT_IS_AFIXED_KEY_OR_ANUMBERED_GROUP_IT_CANNOT_BE_REPLACED                  2929
-#define IDS_ANOTHER_PROGRAM_REGISTERED_IT_SO_PULSE_NEVER_RECEIVES_IT                     2930
+#define IDS_ANOTHER_PROGRAM_REGISTERED_IT_SO_KEEL_NEVER_RECEIVES_IT                      2930
 #define IDS_ASYSTEM_WIDE_HOTKEY_NEEDS_CTRL_ALT_OR_WIN                                    2931
 #define IDS_ASINGLE_LETTER_OR_DIGIT_CANNOT_BE_ASHORTCUT                                  2932
 #define IDS_THEY_JUMP_TO_FILE_NAMES_ADD_CTRL_OR_ALT                                      2933
@@ -1750,14 +1750,14 @@
 #define IDS_OPEN_WITH_PROGRAM                                                            2957
 #define IDS_MENU_COMMAND                                                                 2958
 #define IDS_EN                                                                           2959
-#define IDS_WINDOWS_MANAGES_THIS_ENTRY_ITSELF_TRUSTED_INSTALLER_PULSE_LEAVES_IT_AL       2960
+#define IDS_WINDOWS_MANAGES_THIS_ENTRY_ITSELF_TRUSTED_INSTALLER_KEEL_LEAVES_IT_AL        2960
 #define IDS_ABASIC_WINDOWS_COMMAND_SWITCHING_IT_OFF_BREAKS_FILE_EXPLORER_SO_THERE_I      2961
 #define IDS_SWITCHES_FOR_NEW_SEND_TO_AND_OPEN_WITH_COME_IN_ALATER_VERSION_FOR_NOW_YOU_C  2962
-#define IDS_SWITCHED_OFF_THE_COMMAND_LEAVES_THE_CONTEXT_MENU_PULSE_ONLY_ADDS_HIDE_MA     2963
+#define IDS_SWITCHED_OFF_THE_COMMAND_LEAVES_THE_CONTEXT_MENU_KEEL_ONLY_ADDS_HIDE_MA      2963
 #define IDS_SWITCHED_OFF_WINDOWS_STOPS_LOADING_THE_EXTENSION_AND_ITS_ROWS_LEAVE_THE      2964
 #define IDS_ITS_PROGRAM_IS_GONE_USUALLY_LEFT_BEHIND_BY_AN_UNINSTALLER_SO_THE_ENTRY_CA    2965
 #define IDS_NOTHING_IS_WRITTEN_UNTIL_YOU_CHOOSE_APPLY_CHANGES                            2966
-#define IDS_PULSE_INTEGRATION_EXE_IS_MISSING                                             2967
+#define IDS_KEEL_INTEGRATION_EXE_IS_MISSING                                              2967
 #define IDS_CANCELLED_NO_ADMINISTRATOR_PERMISSION_NOTHING_CHANGED                        2968
 #define IDS_COULDN_TSTART_THE_ADMINISTRATOR_HELPER                                       2969
 #define IDS_THE_ADMINISTRATOR_HELPER_RETURNED_NO_RESULT                                  2970
@@ -1792,11 +1792,11 @@
 #define IDS_SEC_AGO                                                                      2999
 #define IDS_MIN_AGO                                                                      3000
 #define IDS_HR_AGO                                                                       3001
-#define IDS_PULSE_SHELL_EXE_NOT_FOUND_IT_MUST_BE_IN_THE_SAME_FOLDER_AS_PULSE             3002
-#define IDS_COULD_NOT_START_PULSE_SHELL_EXE_ERROR                                        3003
-#define IDS_PULSE_SHELL_EXE_PIPE_IS_BUSY                                                 3004
-#define IDS_PULSE_SHELL_EXE_EXITED_RIGHT_AFTER_STARTING                                  3005
-#define IDS_PULSE_SHELL_EXE_DID_NOT_RESPOND_ON_ITS_PIPE                                  3006
+#define IDS_KEEL_SHELL_EXE_NOT_FOUND_IT_MUST_BE_IN_THE_SAME_FOLDER_AS_KEEL               3002
+#define IDS_COULD_NOT_START_KEEL_SHELL_EXE_ERROR                                         3003
+#define IDS_KEEL_SHELL_EXE_PIPE_IS_BUSY                                                  3004
+#define IDS_KEEL_SHELL_EXE_EXITED_RIGHT_AFTER_STARTING                                   3005
+#define IDS_KEEL_SHELL_EXE_DID_NOT_RESPOND_ON_ITS_PIPE                                   3006
 #define IDS_PERMANENTLY_DELETE                                                           3007
 #define IDS_OPERATION                                                                    3008
 #define IDS_CREATE                                                                       3009
@@ -2019,14 +2019,14 @@
 #define IDS_DOWNLOAD_AND_INSTALL                                                         3226
 #define IDS_REMOVE_2                                                                     3227
 #define IDS_USE_EXISTING_FFMPEG                                                          3228
-#define IDS_OPTIONAL_SOURCE_TURN_OFF_TO_USE_THE_PULSE_MANAGED_PACK                       3229
+#define IDS_OPTIONAL_SOURCE_TURN_OFF_TO_USE_THE_KEEL_MANAGED_PACK                        3229
 #define IDS_NO_FFMPEG_EXE_CHOSEN                                                         3230
 #define IDS_BROWSE                                                                       3231
 #define IDS_USE_FOUND                                                                    3232
-#define IDS_REMOVE_PACKS_WHEN_UNINSTALLING_PULSE                                         3233
-#define IDS_OTHERWISE_THEY_STAY_AND_WORK_AGAIN_AFTER_REINSTALLING_PULSE                  3234
+#define IDS_REMOVE_PACKS_WHEN_UNINSTALLING_KEEL                                          3233
+#define IDS_OTHERWISE_THEY_STAY_AND_WORK_AGAIN_AFTER_REINSTALLING_KEEL                   3234
 #define IDS_UPDATE_PREVIEW_PACKS_AUTOMATICALLY                                           3235
-#define IDS_RUNS_WITH_THE_PULSE_UPDATE_CHECK_AND_DOWNLOADS_IN_THE_BACKGROUND             3236
+#define IDS_RUNS_WITH_THE_KEEL_UPDATE_CHECK_AND_DOWNLOADS_IN_THE_BACKGROUND              3236
 #define IDS_PACKS_RUN_IN_THE_ISOLATED_PREVIEW_PROCESS_ACRASH_OR_TIMEOUT_ONLY_AFFECT      3237
 #define IDS_NO_PREVIEW_PACKS_INSTALLED                                                   3238
 #define IDS_UINSTALLED_S                                                                 3239
@@ -2042,9 +2042,9 @@
 #define IDS_NO_MEDIA_SOURCE_AVAILABLE_CHOOSE_EXISTING_FFMPEG                             3249
 #define IDS_SOURCE_EXISTING_FFMPEG_INVALID_PATH_CHOOSE_AGAIN                             3250
 #define IDS_OFF_SELECTED_SOURCE_EXISTING_FFMPEG                                          3251
-#define IDS_OFF_SELECTED_SOURCE_PULSE_MANAGED_PACK                                       3252
+#define IDS_OFF_SELECTED_SOURCE_KEEL_MANAGED_PACK                                        3252
 #define IDS_SOURCE_EXISTING_FFMPEG_USER_FILE_NOT_VERIFIED                                3253
-#define IDS_SOURCE_PULSE_MANAGED_PACK                                                    3254
+#define IDS_SOURCE_KEEL_MANAGED_PACK                                                     3254
 #define IDS_DOWNLOADING                                                                  3255
 #define IDS_CHECKING                                                                     3256
 #define IDS_NOT_INSTALLED                                                                3257
@@ -2072,7 +2072,7 @@
 #define IDS_CHANGES_APPLY_TO_THE_CONTEXT_MENU_IN_FILE_EXPLORER_AND_EVERY_APP_SWITCHE     3279
 #define IDS_ACTIVITY_LOG                                                                 3280
 #define IDS_RESTORE_ALL_2                                                                3281
-#define IDS_ONLY_INSIDE_PULSE_NO_PERMISSION_NEEDED_ALWAYS_REVERSIBLE                     3282
+#define IDS_ONLY_INSIDE_KEEL_NO_PERMISSION_NEEDED_ALWAYS_REVERSIBLE                      3282
 #define IDS_SWITCH                                                                       3283
 #define IDS_FILE_EXPLORER_AND_EVERY_APP_WRITTEN_WHEN_YOU_APPLY_ALL_USER_CHANGES_NEED     3284
 #define IDS_BASIC_OBJECTS                                                                3285
@@ -2088,7 +2088,7 @@
 #define IDS_READING_THE_REGISTRY                                                         3295
 #define IDS_TEXT3296                                                                     3296
 #define IDS_CHANGE_SWAITING                                                              3297
-#define IDS_PULSE_SOWN_MENU_ONLY_WINDOWS_IS_UNCHANGED                                    3298
+#define IDS_KEEL_SOWN_MENU_ONLY_WINDOWS_IS_UNCHANGED                                     3298
 #define IDS_TEXT3299                                                                     3299
 #define IDS_AFFECT_ALL_USERS_ONE_ADMINISTRATOR_CONFIRMATION_AREG_BACKUP_FIRST            3300
 #define IDS_YOUR_USER_ONLY_NO_ADMIN_NEEDED_AREG_BACKUP_FIRST_UNDO_ANY_TIME               3301
@@ -2116,9 +2116,9 @@
 #define IDS_YOUR_USER_ONLY_NO_ADMIN_NEEDED                                               3323
 #define IDS_ENABLED_IN_WINDOWS                                                           3324
 #define IDS_FILE_EXPLORER_AND_EVERY_APP                                                  3325
-#define IDS_SHOWN_IN_PULSE_SMENU                                                         3326
-#define IDS_PULSE_ONLY_WINDOWS_IS_UNCHANGED                                              3327
-#define IDS_HIDDEN_IN_PULSE                                                              3328
+#define IDS_SHOWN_IN_KEEL_SMENU                                                          3326
+#define IDS_KEEL_ONLY_WINDOWS_IS_UNCHANGED                                               3327
+#define IDS_HIDDEN_IN_KEEL                                                               3328
 #define IDS_OPEN_FOLDER_2                                                                3329
 #define IDS_PICK_AN_ENTRY_IN_THE_LIST_TO_SEE_ITS_DETAILS                                 3330
 #define IDS_FILES_2                                                                      3331
@@ -2146,12 +2146,12 @@
 #define IDS_SWITCHED_OFF                                                                 3353
 #define IDS_OFF_BY_CONTEXT_MENU_MANAGER                                                  3354
 #define IDS_EXTENSIONS_SLOWING_THE_MENU150_MS                                            3355
-#define IDS_CHANGES_MADE_BY_PULSE                                                        3356
+#define IDS_CHANGES_MADE_BY_KEEL                                                         3356
 #define IDS_SLOWEST_EXTENSIONS                                                           3357
-#define IDS_MEASURED_WHILE_PULSE_BUILT_ITS_OWN_MENU_THE_LAST_QUERY_PER_SCENE_SWITCHI     3358
-#define IDS_NO_DATA_YET_RIGHT_CLICK_AFEW_FILES_OR_FOLDERS_IN_PULSE_AND_THE_TIMES_SHOW_U  3359
-#define IDS_SKIP_IN_PULSE                                                                3360
-#define IDS_SKIPPED_IN_PULSE                                                             3361
+#define IDS_MEASURED_WHILE_KEEL_BUILT_ITS_OWN_MENU_THE_LAST_QUERY_PER_SCENE_SWITCHI      3358
+#define IDS_NO_DATA_YET_RIGHT_CLICK_AFEW_FILES_OR_FOLDERS_IN_KEEL_AND_THE_TIMES_SHOW_U   3359
+#define IDS_SKIP_IN_KEEL                                                                 3360
+#define IDS_SKIPPED_IN_KEEL                                                              3361
 #define IDS_TURN_OFF                                                                     3362
 #define IDS_MARKS_LEFT_BY_OTHER_TOOLS                                                    3363
 #define IDS_MARKS_WRITTEN_BY_CONTEXT_MENU_MANAGER_SHOW_IN_THEIR_SCENES_AND_CAN_BE_RES    3364
@@ -2161,7 +2161,7 @@
 #define IDS_NO_CHANGES_YET_PICK_ASCENE_ON_THE_LEFT_TO_START                              3368
 #define IDS_UNDONE_2                                                                     3369
 #define IDS_PICK_ASCENE_ON_THE_LEFT_TO_SEE_ITS_MENU_HERE_LIVE_WITH_YOUR_CHANGES          3370
-#define IDS_THE_OVERVIEW_USES_WHAT_PULSE_MEASURED_ON_REAL_RIGHT_CLICKS_NOTHING_ELSE      3371
+#define IDS_THE_OVERVIEW_USES_WHAT_KEEL_MEASURED_ON_REAL_RIGHT_CLICKS_NOTHING_ELSE       3371
 #define IDS_ENTER_DOUBLE_CLICK                                                           3372
 #define IDS_TAB                                                                          3373
 #define IDS_SEMICOLON                                                                    3374
@@ -2989,7 +2989,7 @@
 #define IDS_AI_ASST_RESULT_TITLE                                                         4197
 #define IDS_AI_ASST_RESULT_SUB                                                           4198
 #define IDS_AI_ASST_UNDO                                                                 4199
-#define IDS_AI_ASST_SHOW_IN_PULSE                                                        4200
+#define IDS_AI_ASST_SHOW_IN_KEEL                                                         4200
 #define IDS_AI_ASST_UNDONE                                                               4201
 #define IDS_AI_ASST_UNDONE_SUB                                                           4202
 #define IDS_AI_ASST_UNDO_NOTE                                                            4203
@@ -4740,7 +4740,7 @@
 #define IDS_ARRANGE_HINT                                                                 6142
 #define IDS_ARRANGE_SINGLE_HINT                                                          6143
 #define IDS_ARRANGE_COUNT                                                                6144
-#define IDS_SETTINGS_OPEN_PULSE_ICON                                                     6145
+#define IDS_SETTINGS_OPEN_KEEL_ICON                                                      6145
 #define IDS_SETTINGS_NEW_WINDOW_SHOWS                                                    6146
 #define IDS_SETTINGS_SEC_OPEN_WINDOWS                                                    6147
 #define IDS_SETTINGS_SEC_ARRANGE_WINDOWS                                                 6148
@@ -4753,8 +4753,8 @@
 #define IDS_ARRANGE_GAP_SIX                                                              6155
 #define IDS_OPEN_BUSY_NEW_WINDOW                                                         6156
 #define IDS_INTEGRATION_HANDLER_EXPLORER                                                 6157
-#define IDS_INTEGRATION_HANDLER_PULSE                                                    6158
-#define IDS_SETTINGS_OPEN_PULSE_ICON_DESC                                                6159
+#define IDS_INTEGRATION_HANDLER_KEEL                                                     6158
+#define IDS_SETTINGS_OPEN_KEEL_ICON_DESC                                                 6159
 #define IDS_SETTINGS_NEW_WINDOW_SHOWS_DESC                                               6160
 #define IDS_SETTINGS_ARRANGE_MINIMIZED_DESC                                              6161
 #define IDS_SETTINGS_ARRANGE_GAP_DESC                                                    6162
@@ -4793,7 +4793,7 @@
 #define IDS_DIALOG_AUTO_4                                                                6195
 #define IDS_PICKER_BACK_TO_EDIT                                                          6196
 #define IDS_PICKER_RENAME_SAVE                                                           6197
-#define IDS_PICKER_PULSE_OPEN_PLACES                                                     6198
+#define IDS_PICKER_KEEL_OPEN_PLACES                                                      6198
 #define IDS_PICKER_APPLICATION_PLACES                                                    6199
 #define IDS_STARTUPINTEGRATIONLEAD                                                       6200
 #define IDS_STARTUPDIALOGSTITLE                                                          6201
@@ -5194,5 +5194,16 @@
 #define IDS_FTP_CONNECTION_MISSING                                                       6472
 #define IDS_FTP_VIA_THIS_PC                                                              6473
 #define IDS_FTP_DELETE_NO_RECYCLE                                                        6474
+#define IDS_COPY_TO_OTHER_PANE                                                           6475
+#define IDS_MOVE_TO_OTHER_PANE                                                           6476
+#define IDS_SYNC_BROWSE                                                                  6477
+#define IDS_ACT_SYNC_BROWSE                                                              6478
+#define IDS_SYNC_NEEDS_TWO                                                               6479
+#define IDS_ACT_FAST_RECYCLE                                                             6480
+#define IDS_ACT_VERIFY_COPIES                                                            6481
+#define IDS_SPACE_NEEDS_FOLDER                                                           6482
+#define IDS_ACT_SPACE_BREAKDOWN                                                          6483
+#define IDS_SPACE_UNKNOWN                                                                6484
+#define IDS_FAVORITES_ITEM_NAME                                                          6485
 
-#endif  // PULSE_STRING_IDS_H
+#endif  // KEEL_STRING_IDS_H

@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring Trim(std::wstring_view text) {
@@ -333,4 +333,4 @@ std::wstring UncShareRoot(std::wstring_view input) {
     return root;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

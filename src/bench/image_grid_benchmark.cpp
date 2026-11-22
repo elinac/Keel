@@ -9,7 +9,7 @@
 #include <map>
 #include <thread>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct ThumbnailCacheTestAccess {
     static int Run(const std::filesystem::path& folder) {
         std::vector<std::filesystem::path> files;
@@ -106,10 +106,10 @@ struct ThumbnailCacheTestAccess {
 }
 int wmain(int argc, wchar_t** argv) {
     if (argc != 2) return 2;
-    SetEnvironmentVariableW(L"PULSE_TEST_THUMB_CACHE", L"off");
-    SetEnvironmentVariableW(L"PULSE_THUMBNAIL_BOOST", L"0");
+    SetEnvironmentVariableW(L"KEEL_TEST_THUMB_CACHE", L"off");
+    SetEnvironmentVariableW(L"KEEL_THUMBNAIL_BOOST", L"0");
     const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    const int result = pulse::ui::ThumbnailCacheTestAccess::Run(std::filesystem::absolute(argv[1]));
+    const int result = keel::ui::ThumbnailCacheTestAccess::Run(std::filesystem::absolute(argv[1]));
     if (SUCCEEDED(com)) CoUninitialize();
     return result;
 }

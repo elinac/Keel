@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <cstring>
 namespace fs = std::filesystem;
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace {
 int failures = 0;
 void Check(bool value, const char* name) {

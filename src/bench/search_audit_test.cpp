@@ -9,7 +9,7 @@
 #include <fstream>
 #include <set>
 
-using namespace pulse;
+using namespace keel;
 namespace {
 int failed = 0;
 void Check(bool ok, const char* label) {
@@ -83,9 +83,9 @@ void FilenamePredicates(const std::filesystem::path& base) {
 void Handoff() {
     for (const std::wstring query : {L"ext:pdf", L"size:>1mb", L"a|b", L"\"exact name\"", L"folder:", L"path:\"C:\\original folder\" ext:pdf"}) {
         const auto original = app::SplitSearchQueryText(query);
-        for (const std::wstring folder : {L"", L"pulse:recycle", L"\\\\server\\share with spaces"}) {
+        for (const std::wstring folder : {L"", L"keel:recycle", L"\\\\server\\share with spaces"}) {
             const auto path = GlobalSearchHandoffPath({query, false, folder});
-            const auto transferred = app::SplitSearchQueryText(path.substr(std::wstring(L"pulse:search:").size()));
+            const auto transferred = app::SplitSearchQueryText(path.substr(std::wstring(L"keel:search:").size()));
             Check(original.filename_needle == transferred.filename_needle &&
                   transferred.path_prefix == (folder.empty() ? original.path_prefix : folder),
                   "handoff retains raw filename operators, OR, quotes, and scope");

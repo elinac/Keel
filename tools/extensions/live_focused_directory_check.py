@@ -1,4 +1,4 @@
-"""Verify focused selection/sort capabilities in an isolated actual Pulse instance."""
+"""Verify focused selection/sort capabilities in an isolated actual Keel instance."""
 import argparse
 import hashlib
 import json
@@ -10,7 +10,7 @@ from live_dev_check import child_process
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
@@ -29,16 +29,16 @@ def main():
     files = list(folder.iterdir()) + [profile / 'other' / 'unchanged.txt']
     before = {str(path): hashlib.sha256(path.read_bytes()).hexdigest() for path in files}
     manifest = root / 'examples/extensions/selection-sort-panel/manifest.json'
-    env = {key: value for key, value in os.environ.items() if not key.startswith('PULSE_')}
-    env.update(LOCALAPPDATA=str(output / 'local-app-data'), PULSE_TEST_DATA_DIR=str(profile),
-               PULSE_TEST_EXTENSION_CAPTURE=str(output / 'capture'))
-    validation = subprocess.run([str(args.pulse.resolve()), '--extension-validate-json', str(manifest)],
+    env = {key: value for key, value in os.environ.items() if not key.startswith('KEEL_')}
+    env.update(LOCALAPPDATA=str(output / 'local-app-data'), KEEL_TEST_DATA_DIR=str(profile),
+               KEEL_TEST_EXTENSION_CAPTURE=str(output / 'capture'))
+    validation = subprocess.run([str(args.keel.resolve()), '--extension-validate-json', str(manifest)],
                                 env=env, capture_output=True, timeout=30)
     (output / 'validation.json').write_bytes(validation.stdout)
     if validation.returncode or not json.loads(validation.stdout).get('valid'):
         raise RuntimeError('Native template validation failed')
     with (output / 'process.log').open('wb') as log:
-        process = subprocess.Popen([str(args.pulse.resolve()), '--test-instance', '--extension-manifest',
+        process = subprocess.Popen([str(args.keel.resolve()), '--test-instance', '--extension-manifest',
                                     str(manifest), str(folder)], env=env, stdout=log, stderr=subprocess.STDOUT)
         try:
             code = process.wait(timeout=240)
@@ -51,7 +51,7 @@ def main():
     images = sorted((output / 'capture').glob('*.png'))
     image_ok = len(images) == 6 and all(image.read_bytes()[:8] == b'\x89PNG\r\n\x1a\n' for image in images)
     unchanged = all(path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == before[str(path)] for path in files)
-    no_helpers = child_process(process.pid, ('pulse.index.exe', 'pulse.content.exe')) is None
+    no_helpers = child_process(process.pid, ('keel.index.exe', 'keel.content.exe')) is None
     result = dict(exitCode=code, passes=report.count('[PASS]'), failures=report.count('[FAIL]'),
                   screenshots=len(images), validScreenshotInventory=image_ok, fixtureUnchanged=unchanged,
                   noSearchHelpers=no_helpers)

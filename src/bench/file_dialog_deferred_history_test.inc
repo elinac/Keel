@@ -16,16 +16,16 @@ void DeferredHistoryTrace(const std::wstring& input_folder, bool explicit_folder
     api.Initialize = Initialize; api.ValidateConfig = Validate; api.Show = Show;
     api.Query = Query; api.GetWindow = Window; api.Close = Close;
     api.Shutdown = Shutdown; api.UpdateControl = UpdateControl;
-    api.implemented_features = PULSE_PICKER_UI_V2_FEATURE_MULTI_SELECT | PULSE_PICKER_UI_V2_FEATURE_CUSTOM_LABELS;
+    api.implemented_features = KEEL_PICKER_UI_V2_FEATURE_MULTI_SELECT | KEEL_PICKER_UI_V2_FEATURE_CUSTOM_LABELS;
     unsigned native_calls = 0, loads = 0;
     FileDialogBridgeServices services;
     services.access_policy = AccessPolicy::LocalOpenV1;
     services.prefer_bridge = true;
-    services.executable = L"C:\\not-used\\pulse.exe";
+    services.executable = L"C:\\not-used\\keel.exe";
     services.load_inprocess_provider = [&] { ++loads; return provider; };
     services.validation_verified = [](const ContractDecision& decision) { return RuntimeContractCertified(decision); };
     services.show_native = [&](IFileDialog*, HWND) { ++native_calls; return E_UNEXPECTED; };
-    const auto registry_root = L"Software\\PulseTestFixtures\\DeferredHistory-" + std::to_wstring(GetCurrentProcessId());
+    const auto registry_root = L"Software\\KeelTestFixtures\\DeferredHistory-" + std::to_wstring(GetCurrentProcessId());
     services.client_state = std::make_shared<FileDialogClientState>(L"deferred-history-test", registry_root);
     GUID client{};
     CoCreateGuid(&client);
@@ -33,7 +33,7 @@ void DeferredHistoryTrace(const std::wstring& input_folder, bool explicit_folder
     Check(seeded && services.client_state->Read(client) == remembered, "seed deferred client history and read exact value");
     if (!seeded) {
         std::printf("DEFERRED_FIXTURE seed_failed path_units=%zu\n", remembered.size());
-#if !defined(PULSE_DEFERRED_HISTORY_MEMORY)
+#if !defined(KEEL_DEFERRED_HISTORY_MEMORY)
         RegDeleteTreeW(HKEY_CURRENT_USER, registry_root.c_str());
 #endif
         Check(RemoveDirectoryW(remembered.c_str()) != FALSE, "remove fixture after seed failure");
@@ -60,7 +60,7 @@ void DeferredHistoryTrace(const std::wstring& input_folder, bool explicit_folder
     open->Unadvise(sink_state.cookie);
     open.Reset(); sink.Reset();
     Check(services.client_state->Clear(client) && !services.client_state->Read(client), "clear isolated remembered state");
-#if !defined(PULSE_DEFERRED_HISTORY_MEMORY)
+#if !defined(KEEL_DEFERRED_HISTORY_MEMORY)
     Check(RegDeleteTreeW(HKEY_CURRENT_USER, registry_root.c_str()) == ERROR_SUCCESS, "remove deferred registry fixture");
 #endif
     Check(RemoveDirectoryW(remembered.c_str()) != FALSE, "remove deferred folder fixture");

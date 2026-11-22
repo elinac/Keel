@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <wrl/client.h>
-using namespace pulse;
+using namespace keel;
 using Microsoft::WRL::ComPtr;
 namespace {
 int failures = 0;
@@ -136,7 +136,7 @@ void Render(const std::filesystem::path& output, bool dark, float scale) {
     {
         ui::Compositor compositor;
         const bool ready = window && compositor.Init(window);
-        Check(ready, "data view uses actual Pulse compositor");
+        Check(ready, "data view uses actual Keel compositor");
         if (ready) {
             compositor.Resize(width, height);
             compositor.RecreateTextFormats(scale);

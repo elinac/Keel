@@ -2,7 +2,7 @@
 #include "app_model.h"
 #include "../ui/ui_renderer.h"
 
-namespace pulse::app {
+namespace keel::app {
 inline void ResizePaneColumn(Tab& tab, const ui::PaneViewModel& view,
                              const ui::MainRenderer& renderer, const D2D1_RECT_F& bounds,
                              int divider, float cursor_x) {

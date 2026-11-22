@@ -27,7 +27,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::recycle_empty {
+namespace keel::recycle_empty {
 
 struct Progress {
     uint64_t total_items = 0;    // items the Recycle Bin shows ($I with a payload)
@@ -87,7 +87,7 @@ inline void NotifyShell() {
 }
 
 namespace detail {
-#ifdef PULSE_RESOURCE_REUSE_TEST
+#ifdef KEEL_RESOURCE_REUSE_TEST
 inline size_t metadata_entry_limit = 262144;
 inline size_t file_capacity_growths = 0;
 inline bool reuse_scratch = true;
@@ -103,7 +103,7 @@ struct MetadataBudget {
         if (characters > (kMaxBytes - overhead) / sizeof(wchar_t)) return false;
         const size_t cost = characters * sizeof(wchar_t) + overhead;
         size_t limit = kMaxEntries;
-#ifdef PULSE_RESOURCE_REUSE_TEST
+#ifdef KEEL_RESOURCE_REUSE_TEST
         limit = metadata_entry_limit;
 #endif
         if (entries >= limit || cost > kMaxBytes - bytes) return false;
@@ -177,7 +177,7 @@ inline DWORD ListPayload(size_t item_index, Item& item, std::vector<File>& files
     }
     if (!budget.Admit(item.payload.size() * 2)) return ERROR_NOT_ENOUGH_MEMORY;
     if (!(root.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
-#ifdef PULSE_RESOURCE_REUSE_TEST
+#ifdef KEEL_RESOURCE_REUSE_TEST
         if (files.size() == files.capacity()) ++file_capacity_growths;
 #endif
         files.push_back({item.payload,
@@ -211,7 +211,7 @@ inline DWORD ListPayload(size_t item_index, Item& item, std::vector<File>& files
                 if (!(data.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT))
                     pending.push_back(std::move(child));
             } else {
-#ifdef PULSE_RESOURCE_REUSE_TEST
+#ifdef KEEL_RESOURCE_REUSE_TEST
                 if (files.size() == files.capacity()) ++file_capacity_growths;
 #endif
                 files.push_back({std::move(child), SizeOf(data), item_index});
@@ -298,7 +298,7 @@ inline Result EmptyFolders(const std::vector<std::wstring>& bin_folders, const C
     size_t begin = 0;
     std::vector<File> scratch;
     while (begin < items.size() && !should_stop()) {
-#ifdef PULSE_RESOURCE_REUSE_TEST
+#ifdef KEEL_RESOURCE_REUSE_TEST
         std::vector<File> fresh;
         auto& files = reuse_scratch ? scratch : fresh;
 #else
@@ -477,4 +477,4 @@ inline HRESULT FinalizeResult(const Result& native, HRESULT shell_result,
         ? native.first_error : remaining);
 }
 
-} // namespace pulse::recycle_empty
+} // namespace keel::recycle_empty

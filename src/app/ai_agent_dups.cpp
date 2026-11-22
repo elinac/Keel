@@ -1,8 +1,8 @@
-// ai_agent_dups.cpp - Pulse 助手's find_duplicates (E): the scan, the groups and the moves.
+// ai_agent_dups.cpp - Keel 助手's find_duplicates (E): the scan, the groups and the moves.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 // ------------------------------------------------- find_duplicates (E) --
@@ -160,7 +160,7 @@ void PutDupList(const DupRun& run) {
                        Text(I::AiDupColumn));
 }
 
-std::wstring DupListPath(const DupRun& run) { return L"pulse:ai-list:" + std::to_wstring(run.list_id); }
+std::wstring DupListPath(const DupRun& run) { return L"keel:ai-list:" + std::to_wstring(run.list_id); }
 
 // Reloads the open tab in place (keeps its scroll).
 void RefreshDupList(AppState& s, const DupRun& run) {
@@ -384,12 +384,12 @@ void SettleDupRecycle(AppState& s, std::shared_ptr<DupRun> run, std::shared_ptr<
                              "\xE6\xB0\xB8\xE4\xB9\x85\xE5\x88\xA0\xE9\x99\xA4\xE8\xBF\x99\xE4\xBA\x9B button, which deletes "
                              "only this batch. Say so briefly and name a group where all copies stayed, if any."
                              + std::string(run->skipped ? " groups_skipped_because_files_changed: a file in those groups "
-                                                          "changed after the compare, so Pulse left the whole group "
+                                                          "changed after the compare, so Keel left the whole group "
                                                           "untouched; say that plainly (not that its copies were kept on "
                                                           "purpose) and offer to compare again."
                                                         : ""));
     } else {
-        out.data.set("note", "Pulse moved nothing: files changed after the compare, so the guard stopped. Suggest running "
+        out.data.set("note", "Keel moved nothing: files changed after the compare, so the guard stopped. Suggest running "
                              "find_duplicates again.");
     }
     if (run->skipped) out.data.set("groups_skipped_because_files_changed", static_cast<uint64_t>(run->skipped));
@@ -620,7 +620,7 @@ void ShowDupGroups(AppState& s, std::shared_ptr<DupRun> run) {
             if (!accept) {
                 if (AiBlockView* db = c3.Find(run->card_id)) db->collapsed = true;
                 ToolOutcome out = ToolOutcome::Fail("user_denied", "The user declined moving the duplicate copies in "
-                                                                   "Pulse; nothing was moved. Do not offer it again; ask "
+                                                                   "Keel; nothing was moved. Do not offer it again; ask "
                                                                    "what they would like instead.");
                 AddToolResult(a3, run->call_id, out);
                 ++a3.call_index;
@@ -818,4 +818,4 @@ void ToolFindDuplicates(AppState& s, const app::ai::ModelToolCall& call, const j
 }
 } // namespace ai_agent
 
-} // namespace pulse
+} // namespace keel

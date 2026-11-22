@@ -1,6 +1,6 @@
 # 缩略图过期任务清理（2026-10-30）
 
-基线：用户指定的 pulse58-integrated-fixes/pulse，版本1.0.58，保留已有更改。
+基线：用户指定的 keel58-integrated-fixes/keel，版本1.0.58，保留已有更改。
 
 ## 已实施
 
@@ -12,10 +12,10 @@
 - 新版相同场景保留8项、清除112项（93.3%的该场景排队项）。这是确定性队列测试，非真实滚动耗时或内存基准，不能宣称整体提速93%。
 - 新增 --queue 的10项检查通过：回滚余量、可见任务保留、元数据清理、可重新请求、预加载转换、双窗格优先级、预加载/显式预览保留、显式预览优先、运行中去重、非网格生命周期。
 - 既有缩略图缓存/绘制回归26项通过，包括缓存记账、旧代际结果、不同尺寸加载时保留旧图、动画首帧、真实软件绘制与像素读回。
-- 构建pulse和pulse_thumbnail_cache_unit_test成功，最终构建无新警告。中间新增测试误用非静态Key成员函数导致编译失败，已更正并重新构建、运行全部上述相关检查。
+- 构建keel和keel_thumbnail_cache_unit_test成功，最终构建无新警告。中间新增测试误用非静态Key成员函数导致编译失败，已更正并重新构建、运行全部上述相关检查。
 - 未进行人工快速滚动视觉验收，未测常驻内存下降或整体滚动延迟；未运行无关完整回归。
 
-日志：build/thumbnail_queue_after.log、thumbnail_queue_cache_regression.log、thumbnail_queue_final_build.log。修改前源码对照在build/thumbnail_batch_before，修改前主程序为build/pulse_thumbnail_batch_before.exe。
+日志：build/thumbnail_queue_after.log、thumbnail_queue_cache_regression.log、thumbnail_queue_final_build.log。修改前源码对照在build/thumbnail_batch_before，修改前主程序为build/keel_thumbnail_batch_before.exe。
 
 ## 审计边界
 

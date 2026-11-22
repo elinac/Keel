@@ -12,8 +12,8 @@
 #include <ostream>
 #include <windowsx.h>
 
-namespace pulse::ui { bool SaveFileConflictDialogFrame(HWND, const std::wstring&); }
-namespace pulse::extensions::native {
+namespace keel::ui { bool SaveFileConflictDialogFrame(HWND, const std::wstring&); }
+namespace keel::extensions::native {
 namespace {
 std::function<void(HWND)> conflict_action;
 std::function<void(HWND)> confirm_action;
@@ -24,7 +24,7 @@ void CALLBACK ConfirmTimer(HWND window, UINT, UINT_PTR timer, DWORD) {
 void CALLBACK DialogTimer(HWND, UINT, UINT_PTR, DWORD) {
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM) -> BOOL {
         wchar_t name[64]{}; GetClassNameW(window, name, 64);
-        if (!wcscmp(name, L"PulseFileConflictWindow") && IsWindowVisible(window) && conflict_action) conflict_action(window);
+        if (!wcscmp(name, L"KeelFileConflictWindow") && IsWindowVisible(window) && conflict_action) conflict_action(window);
         return TRUE;
     }, 0);
 }
@@ -54,7 +54,7 @@ bool RunArchiveCompressionProbe(AppState& owner, const std::wstring& directory, 
     const auto check = [&](bool ok, const char* text) { report << (ok ? "[PASS] " : "[FAIL] ") << text << '\n'; report.flush(); passed &= ok; return ok; };
     const auto clean = [&] {
         for (const auto& entry : std::filesystem::directory_iterator(fixture))
-            if (entry.path().filename().wstring().starts_with(L".pulse-stage-")) return false;
+            if (entry.path().filename().wstring().starts_with(L".keel-stage-")) return false;
         return !owner.ops.HasPendingOperations();
     };
     bool picker_shown = false;
@@ -97,7 +97,7 @@ bool RunArchiveCompressionProbe(AppState& owner, const std::wstring& directory, 
         picker_shown = true;
         const auto snapshot = (output / "compression-destination.png").wstring();
         const ATOM path = GlobalAddAtomW(snapshot.c_str());
-        if (path) SetPropW(window, L"Pulse.PickerTestSnapshot", reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(path)));
+        if (path) SetPropW(window, L"Keel.PickerTestSnapshot", reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(path)));
         InvalidateRect(window, nullptr, FALSE);
         UpdateWindow(window);
         if (!picker_approve) PostMessageW(window, WM_CLOSE, 0, 0);
@@ -115,10 +115,10 @@ bool RunArchiveCompressionProbe(AppState& owner, const std::wstring& directory, 
     if (!check(!std::filesystem::exists(hello), "publication fixture starts without output")) return false;
     auto* pages = PackageSettings(owner.hwnd, 0);
     if (!pages || !pages->Page()) return false;
-    PulseUiModelV1 model{}; pages->Ui().QueryModel(1, &model, sizeof(model));
+    KeelUiModelV1 model{}; pages->Ui().QueryModel(1, &model, sizeof(model));
     if (!check(Wait([&] {
         char buffer[2048]{}; uint32_t needed = 0;
-        return model.get_state(model.context, pages->Page()->id, {"status", 6}, buffer, sizeof(buffer), &needed) == PULSE_OK &&
+        return model.get_state(model.context, pages->Page()->id, {"status", 6}, buffer, sizeof(buffer), &needed) == KEEL_OK &&
             std::string(buffer, needed).starts_with("Loaded settings revision ");
     }), "saved compression preferences finish loading")) return false;
     check(invoke(L"native:sample.native-archive:compress") && picker_shown && clean(), "cancel destination picker starts no compression");
@@ -160,13 +160,13 @@ bool RunArchiveCompressionProbe(AppState& owner, const std::wstring& directory, 
         Wait([&] { return Read(hello).starts_with(std::string("7z\xbc\xaf\x27\x1c", 6)) && clean(); }), "accepted native folder picker publishes to chosen directory");
     owner.ops.Undo();
     check(Wait([&] { return !std::filesystem::exists(hello) && clean(); }), "final output undo leaves no staging directories");
-    const PulseUiState preferences[]{{{"format", 6}, {"1", 1}}, {{"level", 5}, {"3", 1}}};
-    check(model.set_states(model.context, pages->Page()->id, preferences, 2) == PULSE_OK,
+    const KeelUiState preferences[]{{{"format", 6}, {"1", 1}}, {{"level", 5}, {"3", 1}}};
+    check(model.set_states(model.context, pages->Page()->id, preferences, 2) == KEEL_OK,
         "settings page accepts ZIP and compression level draft");
     SendMessageW(pages->Ui().NodeWindow("save"), BM_CLICK, 0, 0);
     if (!check(Wait([&] {
         char buffer[2048]{}; uint32_t needed = 0;
-        return model.get_state(model.context, pages->Page()->id, {"status", 6}, buffer, sizeof(buffer), &needed) == PULSE_OK &&
+        return model.get_state(model.context, pages->Page()->id, {"status", 6}, buffer, sizeof(buffer), &needed) == KEEL_OK &&
             std::string(buffer, needed).starts_with("Saved settings revision ");
     }), "existing settings Save persists ZIP preferences")) return false;
     const auto zip = fixture / "notes.txt.zip";

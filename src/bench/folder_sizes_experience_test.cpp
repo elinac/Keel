@@ -13,7 +13,7 @@
 #include <thread>
 
 namespace fs = std::filesystem;
-using namespace pulse::app;
+using namespace keel::app;
 namespace {
 unsigned checks = 0, failures = 0;
 void Check(bool ok, const char* message) {
@@ -203,10 +203,10 @@ void CacheWrites(const fs::path& root) {
         sizes.Stop();
     }
     Check(!fs::exists(cache.wstring() + L".tmp"), "no temporary cache file is left behind");
-    // The folder holding Pulse's data folder (%LOCALAPPDATA%) on screen: each
+    // The folder holding Keel's data folder (%LOCALAPPDATA%) on screen: each
     // save changed the data folder, whose size was recalculated and saved
     // again, every 3 s for as long as the folder stayed open.
-    const auto parent = root / L"loop", data = parent / L"Pulse";
+    const auto parent = root / L"loop", data = parent / L"Keel";
     fs::create_directories(data); File(data / L"session.json", 300);
     const auto looped = data / L"folder_sizes.json";
     FolderSizes sizes; sizes.SetIndexEnabled(false);
@@ -303,8 +303,8 @@ void RealMachine() {
     if (!GetEnvironmentVariableW(L"ProgramFiles(x86)", buffer, ARRAYSIZE(buffer))) throw std::runtime_error("ProgramFiles(x86) not configured");
     const std::wstring programs = buffer;
     const auto root_rows = Children(volume), program_rows = Children(programs);
-    pulse::index::IndexFeedConnection diagnostic(nullptr);
-    std::vector<pulse::index::IndexedFolderSize> diagnostic_values;
+    keel::index::IndexFeedConnection diagnostic(nullptr);
+    std::vector<keel::index::IndexedFolderSize> diagnostic_values;
     const bool index_reply = diagnostic.FolderSizes({programs}, diagnostic_values);
     std::printf("[REAL-INDEX] protocol_reply=%d available=%d\n", index_reply,
         !diagnostic_values.empty() && diagnostic_values[0].available);

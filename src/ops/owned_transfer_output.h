@@ -4,7 +4,7 @@
 #include <cstring>
 #include <vector>
 
-namespace pulse::ops {
+namespace keel::ops {
 // Capture from the actual CopyFile2 destination handle, never by reopening its name.
 inline bool CaptureOwnedOutputStamp(HANDLE file, VerificationStamp& stamp) {
     BY_HANDLE_FILE_INFORMATION info{};
@@ -88,4 +88,4 @@ inline bool DeleteVerifiedOutput(const std::wstring& path, const VerificationSta
     CloseHandle(file);
     return error == ERROR_SUCCESS;
 }
-} // namespace pulse::ops
+} // namespace keel::ops

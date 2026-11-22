@@ -3,9 +3,9 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 
-// 下载并预览 (C4b): the one explicit "bring this cloud file here" in Pulse.
+// 下载并预览 (C4b): the one explicit "bring this cloud file here" in Keel.
 // One download at a time for the whole process; starting another cancels the
 // running one. The work is fs::HydrateByReading on its own thread.
 enum CloudDownloadEvent : WPARAM {
@@ -23,4 +23,4 @@ int CloudDownloadPercent(const std::wstring& path);
 std::wstring CloudDownloadPathFor(LPARAM job);
 void CancelCloudDownloads();
 
-} // namespace pulse::app
+} // namespace keel::app

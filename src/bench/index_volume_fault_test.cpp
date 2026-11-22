@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <unordered_set>
 
-namespace pulse::index::volume_fault_test {
+namespace keel::index::volume_fault_test {
 enum class Mode { Fallback, Stopped, Cancelled, UsnFailure, BadPage, CancelUsn, Complete, SecondVolumeFails,
     OpenFailure, LargeMft, LargeUsn, WriteFailure, RetireFailure, ReplaceFailure, RollbackFailure, ConfigFailure };
 constexpr size_t kLargeRecordCount = 5000001;
@@ -124,7 +124,7 @@ BOOL DeviceIoControl(HANDLE, DWORD code, LPVOID input, DWORD, LPVOID output, DWO
 }
 }
 
-namespace pulse::index {
+namespace keel::index {
 struct EngineTestAccess {
     static bool Volume(Engine& engine) {
         engine.running_ = true;
@@ -167,7 +167,7 @@ struct EngineTestAccess {
 }
 
 int main(int argc, char** argv) {
-    using namespace pulse::index;
+    using namespace keel::index;
     namespace vf = volume_fault_test;
     namespace fs = std::filesystem;
     int failures = 0;
@@ -179,7 +179,7 @@ int main(int argc, char** argv) {
     SetEnvironmentVariableW(L"LOCALAPPDATA", root.c_str());
     SetMachineIndexScope(false);
     SetActiveIndexDirectory(root.wstring());
-    check(pulse::diagnostics::runtime::Initialize(root.wstring(), "index"), "enable isolated scan failure diagnostics");
+    check(keel::diagnostics::runtime::Initialize(root.wstring(), "index"), "enable isolated scan failure diagnostics");
     {
         Engine engine;
         const auto candidate = (root / L"diagnostic-snapshot.bin").wstring();
@@ -283,7 +283,7 @@ int main(int argc, char** argv) {
             "all-success control replaces real disk snapshot and clears gap");
         EngineTestAccess::Stop(engine);
     }
-    pulse::diagnostics::runtime::Shutdown();
+    keel::diagnostics::runtime::Shutdown();
     const auto log_path = root / L"Diagnostics" / L"Runtime" / (L"index-" + std::to_wstring(GetCurrentProcessId()) + L".jsonl");
     std::ifstream log_file(log_path);
     bool scan_error = false, rebuild_error = false, write_error = false, rollback_error = false;
@@ -297,7 +297,7 @@ int main(int argc, char** argv) {
     };
     for (std::string line; std::getline(log_file, line);) {
         const auto operation = number(line, "operation");
-        const bool is_error = number(line, "severity") == static_cast<uint64_t>(pulse::diagnostics::runtime::Level::Error);
+        const bool is_error = number(line, "severity") == static_cast<uint64_t>(keel::diagnostics::runtime::Level::Error);
         if (line.find("\"event\":\"index_rebuild_begin\"") != std::string::npos) {
             all_rebuilds.insert(operation);
             balanced = rebuilds.insert(operation).second && balanced;

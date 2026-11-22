@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline float NavigationStep(float available, float scale) {
     return (available < 500 * scale ? 26.0f : 34.0f) * scale;
 }
@@ -55,7 +55,8 @@ inline ToolbarLayout MakeToolbarLayout(float width, float scale, float top, floa
                                       float group_width = 0.0f, float sort_width = 0.0f,
                                       float filter_width = 0.0f, int pin_count = 0,
                                       float selection_span = 0.0f, const ToolbarPinOptions& pin_options = {},
-                                      bool can_forward = true) {
+                                      bool can_forward = true, bool merge_nav = false,
+                                      float right_inset = 0.0f) {
     ToolbarLayout out;
     const float available = width - left;
     const auto navigation = MakeResponsiveNavigation(width, left, top, margin, scale, can_forward, search_min_dip);
@@ -66,14 +67,43 @@ inline ToolbarLayout MakeToolbarLayout(float width, float scale, float top, floa
     out.navigation_tier = navigation.tier;
     out.refresh_inside = navigation.refresh_inside;
     out.merged_search = navigation.merged;
+    // One row: New is the leftmost control, then back/forward/up/refresh.
+    // Search keeps the right end. right_inset is the favorites star that sits
+    // just left of search; the command cluster stops before that star.
+    const float command_top = top + (merge_nav ? 6.0f : 50.0f) * scale;
+    const float command_bottom = top + (merge_nav ? 38.0f : 82.0f) * scale;
+    const float origin = left + margin;
+    out.create = {origin, command_top, origin + create_width, command_bottom};
+    if (merge_nav) {
+        float first = origin;
+        bool any = false;
+        for (const auto& button : out.navigation)
+            if (button.right > button.left) { first = button.left; any = true; break; }
+        if (any) {
+            const float delta = out.create.right + 8.0f * scale - first;
+            for (auto& button : out.navigation)
+                if (button.right > button.left) { button.left += delta; button.right += delta; }
+        }
+        float nav_right = out.create.right;
+        for (const auto& button : out.navigation)
+            if (button.right > button.left) nav_right = std::max(nav_right, button.right);
+        if (out.search.right - out.search.left > 1.0f && out.search.left < nav_right + 8.0f * scale)
+            out.search.left = std::min(out.search.right, nav_right + 8.0f * scale);
+    }
+    const float edge = out.search.right - out.search.left > 1.0f ? out.search.left : out.search.right;
+    float row_right = merge_nav ? edge - 8.0f * scale - right_inset : width - margin;
+    if (row_right < out.create.right + 40.0f * scale) row_right = width - margin;
     const bool overflow = available < 540*scale;
-    float x = left + margin;
-    out.create = {left+margin,top+50*scale,left+margin+create_width,top+82*scale};
     out.narrow = overflow;
     // Toolbar picker T3d: cut .. delete and split / details / columns are
     // tools like any other now (toolbar_tools), drawn as pins; `commands`
-    // stays empty.
-    x = out.create.right;
+    // stays empty. Navigation, when it shares this row, sits between New and
+    // those pins.
+    float x = out.create.right;
+    if (merge_nav) {
+        for (const auto& button : out.navigation)
+            if (button.right > button.left) x = std::max(x, button.right);
+    }
     // Left cluster ends here: 新建 + file commands ("act on files"), plus the
     // pinned commands placed below.
     float left_end = x + 8*scale;
@@ -81,7 +111,7 @@ inline ToolbarLayout MakeToolbarLayout(float width, float scale, float top, floa
     // [排序][筛选][分组] | [layout][preview][columns] [more]; narrow: ... [more].
     // More is always there (prototype note 5): select all, terminal,
     // properties, 自定义工具栏, plus the folded commands when narrow.
-    out.overflow = {width-margin-32*scale,top+50*scale,width-margin,top+82*scale};
+    out.overflow = {row_right-32*scale,command_top,row_right,command_bottom};
     const float view_end = out.overflow.left-8*scale;
     // Pinned commands and apps (自定义工具栏) follow the file commands after a
     // divider, as many as leave the view group its icon-only minimum. The rest,
@@ -121,7 +151,7 @@ inline ToolbarLayout MakeToolbarLayout(float width, float scale, float top, floa
         if (drop_mode && pin_options.label_width > 0.0f) {
             const float all = pin_options.label_width + 4*scale + static_cast<float>(count)*34*scale;
             if (px+all+8*scale+view_min <= view_end) {
-                out.pin_label = {px,top+50*scale,px+pin_options.label_width,top+82*scale};
+                out.pin_label = {px,command_top,px+pin_options.label_width,command_bottom};
                 px = out.pin_label.right + 4*scale;
                 left_end = px + 4*scale;
             }
@@ -131,7 +161,7 @@ inline ToolbarLayout MakeToolbarLayout(float width, float scale, float top, floa
                 if(view<0 || view>=3 || !left_view[view] || std::min(pin_options.view_slots[view],count)!=slot)continue;
                 const float w=left_width[view];
                 if(px+w+8*scale+view_min>view_end)continue;
-                left_rects[view]={px,top+50*scale,px+w,top+82*scale};
+                left_rects[view]={px,command_top,px+w,command_bottom};
                 px+=w+6*scale;left_end=px+8*scale;
             }
         };
@@ -143,7 +173,7 @@ inline ToolbarLayout MakeToolbarLayout(float width, float scale, float top, floa
             if (px+lead+30*scale+8*scale+view_min > view_end) break;
             px += lead;
             if (divider) out.pin_dividers |= uint64_t{1} << i;
-            out.pins[i] = {px,top+50*scale,px+30*scale,top+82*scale};
+            out.pins[i] = {px,command_top,px+30*scale,command_bottom};
             px += 34*scale;
             left_end = px + 8*scale;
         }
@@ -194,7 +224,7 @@ inline ToolbarLayout MakeToolbarLayout(float width, float scale, float top, floa
         placed[index] = true;
         const float w = widths[index];
         if (w > 0.0f && shown) x += 6*scale;
-        *rects[index] = {x, top+50*scale, x+w, top+82*scale};
+        *rects[index] = {x, command_top, x+w, command_bottom};
         x += w;
         shown = shown || w > 0.0f;
     };
@@ -218,7 +248,7 @@ inline ToolbarLayout MakeToolbarLayout(float width, float scale, float top, floa
 }
 
 // Selection context (prototype note 4): up to kSelChipMaxActions commands of
-// the Pulse item menu in prototype priority (标签, 复制路径, ...; not filtered
+// the Keel item menu in prototype priority (标签, 复制路径, ...; not filtered
 // by the right-click menu's visibility settings), then "more" (the full item
 // menu) and "clear".
 // Priority collapse: the label goes first, then trailing quick actions;

@@ -1,5 +1,5 @@
 #include "../shell_bridge/file_dialog_wrapper.h"
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
 #include "../shell_bridge/file_dialog_remote_provider.h"
 #else
 #include "../shell_bridge/file_dialog_ui_provider.h"
@@ -13,7 +13,7 @@
 #include <thread>
 
 namespace {
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 using Microsoft::WRL::ComPtr;
 constexpr DWORD group_id = 45127, button_id = 57291;
 constexpr HRESULT close_result = MAKE_HRESULT(SEVERITY_ERROR, FACILITY_ITF, 0x629);
@@ -53,7 +53,7 @@ LRESULT CALLBACK ObserveInput(int code, WPARAM wp, LPARAM lp) {
 }
 bool Owned(HWND window, DWORD thread) {
     DWORD pid = 0;
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
     (void)thread;
     return window && IsWindow(window) && GetWindowThreadProcessId(window, &pid) && pid != GetCurrentProcessId();
 #else
@@ -203,7 +203,7 @@ int wmain(int argc, wchar_t** argv) {
         Check(SUCCEEDED(com), "calling STA initialized");
         if (SUCCEEDED(com) && created != INVALID_HANDLE_VALUE) {
             std::shared_ptr<const FileDialogInprocessProvider> provider;
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
             const HRESULT loaded = LoadFileDialogRemoteProvider(argv[1], provider, true);
 #else
             const HRESULT loaded = LoadFileDialogUiProvider(argv[1], provider, true);
@@ -212,7 +212,7 @@ int wmain(int argc, wchar_t** argv) {
             Check(loaded == S_OK && provider, "real proof provider loaded with explicit test gate");
             if (loaded == S_OK && provider) {
                 Check(provider->allow_unverified_proof && provider->api.capabilities == 0, "real cap-zero UI is explicitly test-only");
-                HWND owner = CreateWindowW(L"STATIC", L"Pulse custom button live verification", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                HWND owner = CreateWindowW(L"STATIC", L"Keel custom button live verification", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                     100, 100, 640, 480, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
                 Check(owner != nullptr, "owned visible caller window");
                 State state; Handle ready(CreateEventW(nullptr, TRUE, FALSE, nullptr)), finished(CreateEventW(nullptr, TRUE, FALSE, nullptr));
@@ -240,7 +240,7 @@ int wmain(int argc, wchar_t** argv) {
                     };
                 }
                 ComPtr<IFileDialog> dialog;
-                HRESULT hr = CreatePulseFileDialog(DialogFactory::Open, services, IID_PPV_ARGS(dialog.GetAddressOf()));
+                HRESULT hr = CreateKeelFileDialog(DialogFactory::Open, services, IID_PPV_ARGS(dialog.GetAddressOf()));
                 Check(hr == S_OK && dialog, "explicit real COM wrapper created");
                 if (hr == S_OK && dialog && owner && ready.value && finished.value) {
                     ComPtr<IUnknown> identity; hr = dialog.As(&identity); state.identity = identity.Get();

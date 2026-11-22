@@ -40,6 +40,6 @@ duplicate_superscript	0	invalid	x^2^3+y=0	0		KaTeX parse error: Double superscri
 missing_radicand	0	invalid	a+\sqrt	0		KaTeX parse error: Expected group as argument to '\sqrt' at end of input: a+\sqrt
 mismatched_environment	1	invalid	\begin{pmatrix}a&b\\c&d\end{bmatrix}	0		KaTeX parse error: Mismatch: \begin{pmatrix} matched by \end{bmatrix} at position 24: …matrix}a&b\\c&d\̲e̲n̲d̲{bmatrix}
 missing_right_fence	1	invalid	\left(\frac{a}{b}+c	0		KaTeX parse error: Expected '\right', got 'EOF' at end of input: …t(\frac{a}{b}+c
-unknown_command	0	invalid	a+\pulseunknown{b}=c	0		KaTeX parse error: Undefined control sequence: \pulseunknown at position 3: a+\̲p̲u̲l̲s̲e̲u̲n̲k̲n̲o̲w̲n̲{b}=c
+unknown_command	0	invalid	a+\keelunknown{b}=c	0		KaTeX parse error: Undefined control sequence: \keelunknown at position 3: a+\̲p̲u̲l̲s̲e̲u̲n̲k̲n̲o̲w̲n̲{b}=c
 stray_alignment	0	invalid	x&=y	0		KaTeX parse error: Expected 'EOF', got '&' at position 2: x&̲=y
 array_column_overflow	1	invalid	\begin{array}{cc}a&b&c\end{array}	0		KaTeX parse error: LaTeX-incompatible input and strict mode is set to 'error': Too few columns specified in the {array} column argument. [textEnv]

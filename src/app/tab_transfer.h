@@ -7,7 +7,7 @@
 
 #include "pane_drop.h"
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 // What happens to the window a tab leaves.
@@ -50,4 +50,4 @@ bool ReturnTabAsPane(AppState& src, size_t index, AppState& dst, const app::Layo
 // DPI, scales them by `ratio` (new scale / old scale) so the same rows stay
 // in view. The moves above do this themselves.
 void RescaleLayoutTabScroll(app::LayoutTab& tab, float ratio);
-}  // namespace pulse
+}  // namespace keel

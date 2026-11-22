@@ -1,6 +1,6 @@
 #pragma once
 #include "extension_tree_controls.h"
-namespace pulse::ui {
+namespace keel::ui {
 bool DrawExtensionExtraControl(const extensions::UiNode& node, const ExtensionControlVisual& visual,
     Compositor& compositor, fluent::Painter& painter, const Theme& theme);
 float MeasureExtensionExtraControl(const extensions::UiNode& node, float width, float scale,

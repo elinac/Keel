@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 #include <windows.h>
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 constexpr size_t kMaximumFileBytes = 16 * 1024;
 constexpr uint64_t kMaximumVersion = (uint64_t{1} << 53) - 1;
@@ -417,4 +417,4 @@ json::Value WriteOwnSetting(const std::wstring &root_directory, std::string_view
     }
     return Success(std::move(data));
 }
-} // namespace pulse::extensions
+} // namespace keel::extensions

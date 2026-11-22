@@ -2,7 +2,7 @@
 #include "view_layout.h"
 #include <algorithm>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct IconZoomTarget {
     ViewMode mode;
     float dip;

@@ -36,7 +36,7 @@ int main() {
     };
     const auto check = [&](const wchar_t* path, bool remote, unsigned expected_queries, const char* label) {
         queries = 0;
-        const bool actual = pulse::fs::NeedsBoundedEnumeration(path, query);
+        const bool actual = keel::fs::NeedsBoundedEnumeration(path, query);
         const bool ok = actual == remote && queries == expected_queries;
         printf("[%s] %s queries=%u\n", ok ? "PASS" : "FAIL", label, queries);
         failures += !ok;

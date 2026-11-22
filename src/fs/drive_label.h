@@ -2,7 +2,7 @@
 #pragma once
 #include <string>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 // A mapped network drive shows the label it was renamed to (the Shell keeps it
 // under MountPoints2\_LabelFromReg), else "share (\\server)" like File

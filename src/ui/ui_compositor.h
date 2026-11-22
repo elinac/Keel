@@ -24,7 +24,7 @@
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class LumaTextRenderer;
 struct LumaTextStats;
@@ -65,9 +65,9 @@ public:
     // Reports swap-chain/DirectComposition submission status; S_OK alone means
     // both succeeded. Existing callers may deliberately ignore the status.
     HRESULT Present(const RECT* dirty = nullptr);
-    // Partial redraw (plans/Pulse_局部重绘方案.md): the swap chain keeps its
+    // Partial redraw (plans/Keel_局部重绘方案.md): the swap chain keeps its
     // buffers (FLIP_SEQUENTIAL) and the last frame reached the screen whole,
-    // so the next one may redraw part of it. PULSE_PARTIAL_REDRAW=0 turns it off.
+    // so the next one may redraw part of it. KEEL_PARTIAL_REDRAW=0 turns it off.
     static bool PartialRedrawEnabled();
     bool CanPresentPartial() const { return partial_swap_ && !full_next_ && !device_lost_; }
     void ForceFullFrame() { full_next_ = true; }
@@ -139,7 +139,7 @@ public:
     // Counts the copies, so a reader can tell the frame has changed.
     unsigned long long FrameCopySerial() const { return frameCopySerial_; }
 
-    // Dialog acrylic (window_helpers BeginSurface): the Pulse window right
+    // Dialog acrylic (window_helpers BeginSurface): the Keel window right
     // under a dialog, blurred like menu acrylic. window_material registers
     // the builder; targets built without it keep the plain dialog surface.
     using AcrylicPlateBuilder = bool (*)(ID2D1DeviceContext* dc, ID2D1Bitmap1* frame, POINT frame_origin,
@@ -213,4 +213,4 @@ private:
     bool full_next_ = true;       // new buffers, a skipped or occluded present
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

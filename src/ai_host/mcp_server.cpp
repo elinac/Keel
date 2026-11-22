@@ -10,7 +10,7 @@
 #include <string_view>
 #include <thread>
 
-namespace pulse::ai_host {
+namespace keel::ai_host {
 namespace {
 
 // Newest first. Modern versions take per-request _meta; legacy ones use initialize.
@@ -28,8 +28,8 @@ constexpr int kInvalidParams = -32602;
 constexpr int kUnsupportedVersion = -32022;
 
 constexpr char kInstructions[] =
-    "Pulse is the file manager on this PC. These tools find, list and describe files and folders, show them to "
-    "the user in Pulse, pack them into a zip archive (the user confirms in Pulse) and undo what an AI client "
+    "Keel is the file manager on this PC. These tools find, list and describe files and folders, show them to "
+    "the user in Keel, pack them into a zip archive (the user confirms in Keel) and undo what an AI client "
     "changed. They return names, paths and properties only; file contents are never read.";
 
 bool KnownVersion(std::string_view v) {
@@ -101,7 +101,7 @@ public:
         : options_(options), broker_(options.pipe_name, options.server_image, options.version) {}
 
     int Run() {
-        Diagnostic("Pulse.AI: MCP server ready");
+        Diagnostic("Keel.AI: MCP server ready");
         std::string buffer;
         std::string chunk(64 * 1024, '\0');
         bool discarding = false;   // inside a line that was too long
@@ -127,7 +127,7 @@ public:
             if (output_broken_) break;
         }
         if (!discarding && !output_broken_) HandleLine(buffer);   // a last line without newline
-        Diagnostic("Pulse.AI: input closed");
+        Diagnostic("Keel.AI: input closed");
         Reap(true);
         return 0;
     }
@@ -168,8 +168,8 @@ private:
 
     json::Value ServerInfo() const {
         json::Value info = json::Value::Object();
-        info.set("name", "pulse");
-        info.set("title", "Pulse");
+        info.set("name", "keel");
+        info.set("title", "Keel");
         info.set("version", options_.version);
         return info;
     }
@@ -368,7 +368,7 @@ private:
                 json::Value progress = json::Value::Object();
                 progress.set("progressToken", token);
                 progress.set("progress", 0);
-                progress.set("message", "Waiting for the user to confirm in Pulse");
+                progress.set("message", "Waiting for the user to confirm in Keel");
                 json::Value m = json::Value::Object();
                 m.set("jsonrpc", "2.0");
                 m.set("method", "notifications/progress");
@@ -421,4 +421,4 @@ int RunMcpServer(const McpServerOptions& options) {
     return server.Run();
 }
 
-} // namespace pulse::ai_host
+} // namespace keel::ai_host

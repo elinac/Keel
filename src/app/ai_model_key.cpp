@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 // One stored key: its file under AiDirectory() and its DPAPI entropy, which
@@ -22,16 +22,16 @@ struct Slot {
     std::string entropy;
     const wchar_t* description;
 };
-const Slot kVoiceSlot{L"voice_key.bin", "Pulse.AI.VoiceKey.v1", L"Pulse voice key"};
+const Slot kVoiceSlot{L"voice_key.bin", "Keel.AI.VoiceKey.v1", L"Keel voice key"};
 
 // DeepSeek keeps the file every earlier version wrote; each other service
 // has its own (model_key_qwen.bin …), so switching back needs no new paste.
 Slot ServiceSlot(std::string_view id) {
     if (id.empty() || IsDefaultProvider(ProviderById(id)) || !KnownProvider(id))
-        return Slot{L"model_key.bin", "Pulse.AI.ModelKey.v1", L"Pulse model key"};
+        return Slot{L"model_key.bin", "Keel.AI.ModelKey.v1", L"Keel model key"};
     const std::string name(id);
     return Slot{L"model_key_" + std::wstring(name.begin(), name.end()) + L".bin",
-                "Pulse.AI.ModelKey." + name + ".v1", L"Pulse model key"};
+                "Keel.AI.ModelKey." + name + ".v1", L"Keel model key"};
 }
 
 std::wstring KeyPath(const Slot& slot) {
@@ -148,4 +148,4 @@ std::wstring MaskModelKey(std::wstring_view key) {
     return head + L"\u2026" + std::wstring(key.substr(key.size() - tail));
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

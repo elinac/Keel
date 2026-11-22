@@ -31,7 +31,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse {
+namespace keel {
 
 namespace {
 constexpr DWORD kLanBudgetMs = 2500;
@@ -73,7 +73,7 @@ NetworkPageLoad& Page(AppState& s) {
 }
 
 std::wstring RecentFile() {
-    const std::wstring dir = app::GetPulseDataDir();
+    const std::wstring dir = app::GetKeelDataDir();
     return dir.empty() ? std::wstring() : dir + L"\\network_recent.json";
 }
 
@@ -98,13 +98,13 @@ void SaveRecent(AppState& s) {
 ULONGLONG LanCacheMs(const AppState& s) {
     switch (s.appPrefs.lan_cache_mode) {
     case 1: return 60ull * 60 * 1000;
-    case 2: return ~0ull;  // until Pulse closes
+    case 2: return ~0ull;  // until Keel closes
     default: return 10ull * 60 * 1000;
     }
 }
 
 std::wstring SeenFile() {
-    const std::wstring dir = app::GetPulseDataDir();
+    const std::wstring dir = app::GetKeelDataDir();
     return dir.empty() ? std::wstring() : dir + L"\\network_seen.txt";
 }
 
@@ -341,7 +341,7 @@ namespace {
 
 uint16_t FtpDefaultPort(app::FtpSecurity security) { return security == app::FtpSecurity::Implicit ? 990 : 21; }
 
-// Remote folder text ("/photos/2026") as pulse:ftp:<id>\photos\2026; bad segments are dropped.
+// Remote folder text ("/photos/2026") as keel:ftp:<id>\photos\2026; bad segments are dropped.
 std::wstring FtpLocation(const std::wstring& id, const std::wstring& remote_folder) {
     fs::FtpPath path;
     path.id = id;
@@ -457,7 +457,7 @@ void FillFtpDialogSpec(ui::ConnectServerDialogSpec& spec, const ui::ConnectServe
 }
 
 // Saves what the dialog returned (record, password, pin) and optionally opens it.
-// `target` is the pulse:ftp: location to open when the connection kept its identity.
+// `target` is the keel:ftp: location to open when the connection kept its identity.
 void CompleteFtpConnect(AppState& s, const ui::ConnectServerDialogResult& result, bool navigate,
                         const std::wstring& target) {
     const ui::ConnectServerFtpForm& form = result.ftp_form;
@@ -541,6 +541,7 @@ void RemoveFtpConnection(AppState& s, const std::wstring& id) {
     spec.default_choice = ui::ConfirmChoice::Cancel;
     if (!ui::ShowConfirmDialog(s.hwnd, spec, s.darkMode, s.accentColor)) return;
     registry.Remove(id);  // record, saved password and certificate pin
+    s.places.RemoveFtpConnectionPlaces(id);  // starred / quick access / workspaces under this id
     RefreshNetworkPages(s);
 }
 
@@ -552,27 +553,6 @@ std::wstring FtpStatusText(app::FtpStatus status) {
     }
 }
 }  // namespace
-
-std::wstring FtpAddressBarText(const std::wstring& pulse_path) {
-    const auto parsed = fs::ParseFtpPath(pulse_path);
-    if (!parsed) return {};
-    const auto conn = app::FtpRegistry::Instance().Find(parsed->id);
-    if (!conn) return {};
-    std::wstring url = conn->security == app::FtpSecurity::None ? L"ftp://" : L"ftps://";
-    if (!conn->anonymous && !conn->user.empty()) url += conn->user + L"@";
-    url += conn->host;
-    const uint16_t def = conn->security == app::FtpSecurity::Implicit ? 990 : 21;
-    if (conn->port && conn->port != def) url += L":" + std::to_wstring(conn->port);
-    if (parsed->parts.empty()) {
-        url += L"/";
-        return url;
-    }
-    for (const auto& part : parsed->parts) {
-        url += L'/';
-        url += part;
-    }
-    return url;
-}
 
 std::wstring SelectedFtpConnectionId(AppState& s) {
     const app::Tab* tab = ActiveTab(s);
@@ -1156,4 +1136,4 @@ void RefreshNetworkPages(AppState& s) {
     });
 }
 
-} // namespace pulse
+} // namespace keel

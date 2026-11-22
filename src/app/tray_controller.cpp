@@ -6,7 +6,7 @@
 
 #include <shellapi.h>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 void LogPlacement(const char* event, HWND window, bool snapshot, bool applied = false) {
     if (!diagnostics::runtime::Enabled()) return;
@@ -63,10 +63,10 @@ NOTIFYICONDATAW TrayController::IconData(UINT flags) const {
     data.uFlags = flags;
     data.uCallbackMessage = kCallbackMessage;
     if (flags & NIF_ICON) {
-        data.hIcon = LoadIconW(instance_, MAKEINTRESOURCEW(IDI_PULSE));
+        data.hIcon = LoadIconW(instance_, MAKEINTRESOURCEW(IDI_KEEL));
         if (!data.hIcon) data.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
     }
-    if (flags & NIF_TIP) wcscpy_s(data.szTip, L"Pulse");
+    if (flags & NIF_TIP) wcscpy_s(data.szTip, L"Keel");
     return data;
 }
 
@@ -174,4 +174,4 @@ TrayController::CallbackResult TrayController::HandleCallback(
     }
 }
 
-} // namespace pulse::app
+} // namespace keel::app

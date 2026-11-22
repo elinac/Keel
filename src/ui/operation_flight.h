@@ -6,7 +6,7 @@
 #include <cstring>
 #include <wincodec.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline float OperationFlightEase(float progress, bool opening) {
     if (progress <= 0) return 0;
     if (progress >= 1) return 1;
@@ -72,7 +72,7 @@ public:
         if(!source_)return false;
         source_bits_=static_cast<BYTE*>(bits);
         const bool opaque=target->GetPixelFormat().alphaMode==D2D1_ALPHA_MODE_IGNORE;
-        const float radius=8.0f*static_cast<float>(pulse::compat::WindowDpi(compositor.Hwnd()))/96.0f;
+        const float radius=8.0f*static_cast<float>(keel::compat::WindowDpi(compositor.Hwnd()))/96.0f;
         for(int y=0;y<source_h_;++y)for(int x=0;x<source_w_;++x) {
             BYTE* pixel=source_bits_+(static_cast<size_t>(y)*source_w_+x)*4;
             // Acrylic is premultiplied over the live desktop in the real
@@ -97,7 +97,7 @@ public:
         from_alpha_=initial?initial_alpha:(opening?.2f:1.0f);to_alpha_=opening?1.0f:.2f;
         opening_=opening;duration_=duration;started_=GetTickCount64();
         static const bool registered=[] {
-            WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"PulseOperationFlight";
+            WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"KeelOperationFlight";
             wc.lpfnWndProc=[](HWND hwnd,UINT msg,WPARAM wp,LPARAM lp)->LRESULT {
                 if(msg==WM_NCHITTEST)return HTTRANSPARENT;
                 if(msg==WM_MOUSEACTIVATE)return MA_NOACTIVATE;
@@ -107,7 +107,7 @@ public:
         }();
         if(!registered){Stop();return false;}
         window_=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,
-            L"PulseOperationFlight",L"",WS_POPUP,0,0,1,1,owner,nullptr,GetModuleHandleW(nullptr),nullptr);
+            L"KeelOperationFlight",L"",WS_POPUP,0,0,1,1,owner,nullptr,GetModuleHandleW(nullptr),nullptr);
         if(!window_){Stop();return false;}
         Sample(0);
         if(!frame_valid_){Stop();return false;}

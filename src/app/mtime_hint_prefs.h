@@ -3,7 +3,7 @@
 #include "app_prefs.h"
 #include "../ui/mtime_hint.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 inline ui::MtimeHint MtimeHintFromPrefs(const AppPrefs& p) {
     ui::MtimeHint hint;
@@ -19,4 +19,4 @@ inline ui::MtimeHint MtimeHintFromPrefs(const AppPrefs& p) {
     return hint;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

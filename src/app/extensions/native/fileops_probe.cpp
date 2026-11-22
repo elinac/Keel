@@ -11,7 +11,7 @@
 #include <functional>
 #include <iterator>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::function<void(HWND)> dialog_action;
 void CALLBACK DialogTimer(HWND window, UINT, UINT_PTR timer, DWORD) {
@@ -46,11 +46,11 @@ std::string Bytes(const std::filesystem::path& path) {
 bool RunFileOpsProbe(AppState& owner, const std::wstring& directory) {
     namespace fs = std::filesystem;
     wchar_t profile[32768]{};
-    const auto length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", profile, 32768);
+    const auto length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", profile, 32768);
     const fs::path output(directory), root = fs::path(profile) / L"fixture";
     const auto relative = output.lexically_normal().lexically_relative(fs::path(profile).lexically_normal());
     if (!owner.isolatedTest || !length || length >= 32768 || relative.empty() || relative.is_absolute() ||
-        *relative.begin() == L".." || relative == L"." || !GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0))
+        *relative.begin() == L".." || relative == L"." || !GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0))
         return false;
     auto* ui = OwnerUi(owner.hwnd);
     if (!ui || !OwnerActive(owner.hwnd)) return false;
@@ -73,7 +73,7 @@ bool RunFileOpsProbe(AppState& owner, const std::wstring& directory) {
     };
     const auto finish = [&] {
         dialog_action = {};
-        SetEnvironmentVariableW(L"PULSE_TEST_DELETE_PREFLIGHT_DELAY_MS", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DELETE_PREFLIGHT_DELAY_MS", nullptr);
         StopOwner(owner.hwnd);
         report << "Result: " << (failures ? "FAIL" : "PASS") << '\n';
         return failures == 0;
@@ -157,7 +157,7 @@ bool RunFileOpsProbe(AppState& owner, const std::wstring& directory) {
     check(select(L"cancel-confirm.txt") && click("recycle-selection") && observe(), "second confirmation cancellation fixture begins");
     check(status(L"cancelled") && fs::exists(root / L"cancel-confirm.txt"), "SDK cancellation closes confirmation without mutation");
 
-    SetEnvironmentVariableW(L"PULSE_TEST_DELETE_PREFLIGHT_DELAY_MS", L"600");
+    SetEnvironmentVariableW(L"KEEL_TEST_DELETE_PREFLIGHT_DELAY_MS", L"600");
     check(select(L"cancel.txt") && click("recycle-selection") && owner.delete_preflight && click("cancel-request"),
         "DLL cancels its exact pending preparation");
     check(status(L"cancelled") && fs::exists(root / L"cancel.txt") && !owner.delete_preflight,

@@ -16,7 +16,7 @@
 #include <string_view>
 #include <unordered_set>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -40,7 +40,7 @@ constexpr const wchar_t* kGlyphSettings = L"\xE713";
 constexpr const wchar_t* kGlyphRecycle = L"\xE75C";
 constexpr const wchar_t* kGlyphSelectAll = L"\xE8B3";
 constexpr const wchar_t* kGlyphInvert = L"\xE7A1";
-// One shape per command (pulse_toolbar_redesign §7).
+// One shape per command (keel_toolbar_redesign §7).
 using ui::command_icons::kGlyphAdvSearch;
 using ui::command_icons::kGlyphBatchRename;
 using ui::command_icons::kGlyphCopyPath;
@@ -610,7 +610,7 @@ std::vector<ui::FluentMenuItem> BuildViewMenu(ui::ViewMode current_mode, bool de
 }
 
 static std::wstring DisplayPath(const std::wstring& path) {
-    return pulse::path::FriendlyPathText(path);
+    return keel::path::FriendlyPathText(path);
 }
 
 static std::wstring FolderTitle(const std::wstring& path) {
@@ -743,4 +743,4 @@ std::vector<ui::FluentMenuItem> BuildCommandPalette(const std::wstring& query,
 }
 
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -34,8 +34,8 @@ bool Owned(HWND window, DWORD thread) {
     return window && IsWindow(window) && GetWindowThreadProcessId(window, &pid) == thread && pid == GetCurrentProcessId();
 }
 struct State {
-    PulsePickerUiV2Api* api = nullptr;
-    PulsePickerUiV2Session session = 0;
+    KeelPickerUiV2Api* api = nullptr;
+    KeelPickerUiV2Session session = 0;
     DWORD thread = 0;
     std::wstring expected, expected_second;
     bool manual = false;
@@ -56,7 +56,7 @@ LRESULT CALLBACK Observe(int code, WPARAM wp, LPARAM lp) {
     }
     return CallNextHookEx(nullptr, code, wp, lp);
 }
-HRESULT WINAPI Event(void* opaque, const PulsePickerUiV2Event* event) {
+HRESULT WINAPI Event(void* opaque, const KeelPickerUiV2Event* event) {
     auto& state = *static_cast<State*>(opaque);
     try {
         if (!event || event->size != sizeof(*event)) { state.valid = false; return E_INVALIDARG; }
@@ -68,22 +68,22 @@ HRESULT WINAPI Event(void* opaque, const PulsePickerUiV2Event* event) {
         if (window_hr != S_OK || actual != event->window) state.valid = false;
         std::printf("EVENT kind=%u show=%llu generation=%llu thread=%lu hwnd=%p identity=%d\n", event->kind,
             event->show_id, event->generation, GetCurrentThreadId(), static_cast<void*>(event->window), identity);
-        if (event->kind == PULSE_PICKER_UI_V2_EVENT_READY) {
+        if (event->kind == KEEL_PICKER_UI_V2_EVENT_READY) {
             if (state.window.load()) state.valid = false;
             state.show = event->show_id; state.window = event->window; SetEvent(state.ready);
             return S_OK;
         }
-        if (event->kind != PULSE_PICKER_UI_V2_EVENT_FILE_OK) return S_OK;
+        if (event->kind != KEEL_PICKER_UI_V2_EVENT_FILE_OK) return S_OK;
         if (event->show_id != state.show || event->window != state.window.load()) state.valid = false;
-        PulsePickerUiV2Snapshot size{}; size.size = sizeof(size);
+        KeelPickerUiV2Snapshot size{}; size.size = sizeof(size);
         HRESULT hr = state.api->Query(state.session, event->show_id, event->generation, &size);
-        const bool lengths = size.folder.units <= PULSE_PICKER_UI_V2_MAX_UNITS && size.filename.units <= PULSE_PICKER_UI_V2_MAX_UNITS &&
-            size.selection.units <= PULSE_PICKER_UI_V2_MAX_UNITS && size.candidate.units <= PULSE_PICKER_UI_V2_MAX_UNITS;
+        const bool lengths = size.folder.units <= KEEL_PICKER_UI_V2_MAX_UNITS && size.filename.units <= KEEL_PICKER_UI_V2_MAX_UNITS &&
+            size.selection.units <= KEEL_PICKER_UI_V2_MAX_UNITS && size.candidate.units <= KEEL_PICKER_UI_V2_MAX_UNITS;
         if (hr != HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER) || !lengths) { state.valid = false; return E_UNEXPECTED; }
         std::vector<wchar_t> folder(size.folder.units + 1), filename(size.filename.units + 1),
             selection(size.selection.units + 1), candidate(size.candidate.units + 1);
         std::vector<wchar_t> selections(size.selection_paths.units + 1), candidates(size.candidate_paths.units + 1);
-        PulsePickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
+        KeelPickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
         snapshot.selection_paths = {selections.data(), static_cast<uint32_t>(selections.size()), 0};
         snapshot.candidate_paths = {candidates.data(), static_cast<uint32_t>(candidates.size()), 0};
         snapshot.folder = {folder.data(), static_cast<uint32_t>(folder.size()), 0};
@@ -92,7 +92,7 @@ HRESULT WINAPI Event(void* opaque, const PulsePickerUiV2Event* event) {
         snapshot.candidate = {candidate.data(), static_cast<uint32_t>(candidate.size()), 0};
         hr = state.api->Query(state.session, event->show_id, event->generation, &snapshot);
         const bool candidate_ok = hr == S_OK && snapshot.show_id == event->show_id && snapshot.generation == event->generation &&
-            snapshot.window == event->window && (snapshot.flags & PULSE_PICKER_UI_V2_STATE_CANDIDATE_READY) &&
+            snapshot.window == event->window && (snapshot.flags & KEEL_PICKER_UI_V2_STATE_CANDIDATE_READY) &&
             std::wstring(candidate.data()) == state.expected;
         if (!candidate_ok) state.valid = false;
         if (state.manual && snapshot.candidate_count != state.expected_count) state.valid = false;
@@ -176,22 +176,22 @@ int Run(const wchar_t* dll, bool folders, bool manual, bool multiple) {
     if (SUCCEEDED(com)) {
         HMODULE module = LoadLibraryExW(dll, nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
         Check(module != nullptr, "load explicit absolute UI DLL");
-        using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, PulsePickerUiV2Api*);
-        auto get = module ? reinterpret_cast<GetApi>(GetProcAddress(module, "PulsePickerUiGetApiV2")) : nullptr;
-        PulsePickerUiV2Api api{};
+        using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, KeelPickerUiV2Api*);
+        auto get = module ? reinterpret_cast<GetApi>(GetProcAddress(module, "KeelPickerUiGetApiV2")) : nullptr;
+        KeelPickerUiV2Api api{};
         const HRESULT api_hr = get ? get(2, sizeof(api), &api) : E_NOINTERFACE;
         const bool valid = api_hr == S_OK && api.size == sizeof(api) && api.version == 2 && api.Initialize && api.ValidateConfig &&
             api.Show && api.Query && api.GetWindow && api.Close && api.Shutdown;
         Check(valid, "v2 table; internal proof only, required_capabilities=0");
         bool unload_safe = true;
         if (valid) {
-            PulsePickerUiV2Initialize init{}; init.size = sizeof(init); init.version = 2;
-            PulsePickerUiV2Session session = 0;
+            KeelPickerUiV2Initialize init{}; init.size = sizeof(init); init.version = 2;
+            KeelPickerUiV2Session session = 0;
             const HRESULT initialized = api.Initialize(&init, &session);
             Check(initialized == S_OK && session, "initialize session");
             if (initialized == S_OK && session) {
                 unload_safe = false;
-                HWND owner = CreateWindowExW(0, L"STATIC", L"Pulse owned v2 input proof", WS_OVERLAPPEDWINDOW,
+                HWND owner = CreateWindowExW(0, L"STATIC", L"Keel owned v2 input proof", WS_OVERLAPPEDWINDOW,
                     CW_USEDEFAULT, CW_USEDEFAULT, 400, 180, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
                 Check(owner != nullptr, "own test owner");
                 if (owner) {
@@ -201,10 +201,10 @@ int Run(const wchar_t* dll, bool folders, bool manual, bool multiple) {
                     state.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr); state.veto = CreateEventW(nullptr, TRUE, FALSE, nullptr);
                     state.ended = CreateEventW(nullptr, TRUE, FALSE, nullptr);
                     Check(state.ready && state.veto && state.ended, "owned driver synchronization");
-                    const std::wstring folder = directory.wstring(), filename = L"selection.txt", title = L"Pulse v2 real input proof";
-                    PulsePickerUiV2Config config{}; config.size = sizeof(config); config.version = 2; config.owner = owner;
-                    if (folders && manual) config.open_options = PULSE_PICKER_UI_V2_OPEN_ALLOW_MULTI_SELECT;
-                    config.required_capabilities = 0; config.access_policy = folders ? PULSE_PICKER_UI_V2_ACCESS_FOLDER_V1 : PULSE_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
+                    const std::wstring folder = directory.wstring(), filename = L"selection.txt", title = L"Keel v2 real input proof";
+                    KeelPickerUiV2Config config{}; config.size = sizeof(config); config.version = 2; config.owner = owner;
+                    if (folders && manual) config.open_options = KEEL_PICKER_UI_V2_OPEN_ALLOW_MULTI_SELECT;
+                    config.required_capabilities = 0; config.access_policy = folders ? KEEL_PICKER_UI_V2_ACCESS_FOLDER_V1 : KEEL_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
                     config.initial_folder = {folder.c_str(), static_cast<uint32_t>(folder.size())};
                     config.filename = {filename.c_str(), static_cast<uint32_t>(filename.size())};
                     config.title = {title.c_str(), static_cast<uint32_t>(title.size())};
@@ -215,10 +215,10 @@ int Run(const wchar_t* dll, bool folders, bool manual, bool multiple) {
                         HHOOK hook = SetWindowsHookExW(WH_GETMESSAGE, Observe, nullptr, state.thread);
                         Check(hook != nullptr, "observe genuine marker Return key releases on Show STA");
                         if (hook) {
-                            PulsePickerUiV2Callbacks callbacks{}; callbacks.size = sizeof(callbacks); callbacks.callback = Event; callbacks.context = &state;
-                            std::vector<wchar_t> buffer(PULSE_PICKER_UI_V2_MAX_UNITS + 1);
-                            std::vector<wchar_t> packed(PULSE_PICKER_UI_V2_MAX_PACKED_UNITS + 1);
-                            PulsePickerUiV2Result result{}; result.size = sizeof(result); result.paths = {packed.data(), static_cast<uint32_t>(packed.size()), 0}; result.path = {buffer.data(), static_cast<uint32_t>(buffer.size()), 0};
+                            KeelPickerUiV2Callbacks callbacks{}; callbacks.size = sizeof(callbacks); callbacks.callback = Event; callbacks.context = &state;
+                            std::vector<wchar_t> buffer(KEEL_PICKER_UI_V2_MAX_UNITS + 1);
+                            std::vector<wchar_t> packed(KEEL_PICKER_UI_V2_MAX_PACKED_UNITS + 1);
+                            KeelPickerUiV2Result result{}; result.size = sizeof(result); result.paths = {packed.data(), static_cast<uint32_t>(packed.size()), 0}; result.path = {buffer.data(), static_cast<uint32_t>(buffer.size()), 0};
                             std::thread driver([&] { if (!manual) Drive(state); else if (WaitForSingleObject(state.ended, 120000) != WAIT_OBJECT_0 && Owned(state.window.load(), state.thread)) PostMessageW(state.window.load(), WM_CLOSE, 0, 0); });
                             const HRESULT shown = api.Show(session, &config, &callbacks, &result);
                             std::printf("RESULT path_count=%u packed_units=%u\n", result.path_count, result.paths.units);
@@ -245,10 +245,10 @@ int Run(const wchar_t* dll, bool folders, bool manual, bool multiple) {
                             }
                             Check(state.same_veto && state.accepts.load() == 2, "S_FALSE retains same own window until second input");
                             Check(state.valid, "callback candidate exact fixture, snapshot generation HWND and caller DPI valid");
-                            Check(shown == S_OK && result.terminal_hr == S_OK && result.status == PULSE_PICKER_UI_V2_ACCEPTED &&
+                            Check(shown == S_OK && result.terminal_hr == S_OK && result.status == KEEL_PICKER_UI_V2_ACCEPTED &&
                                 result.show_id == state.show && result.generation == state.accepted_generation &&
                                 std::wstring(buffer.data()) == state.expected, "second FileOk commits precise validated generation and fixture");
-                            Check((result.flags & PULSE_PICKER_UI_V2_UI_SHOWN) != 0, "actual UI_SHOWN");
+                            Check((result.flags & KEEL_PICKER_UI_V2_UI_SHOWN) != 0, "actual UI_SHOWN");
                             Check(IsWindowEnabled(owner) && !IsWindow(state.window.load()), "owner restored and own picker destroyed");
                             Check(dpi.equal(dpi.get_thread(), state.caller_dpi), "caller DPI restored after Show");
                         }

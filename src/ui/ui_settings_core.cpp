@@ -8,7 +8,7 @@
 #include "../common/text_format.h"
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 void MainRenderer::DrawSettingsSegmentPlate(int key, int selected, D2D1_RECT_F bounds, bool enabled) {
     auto& transition = settings_segment_motion_[key];
     if (!enabled || !motion::SystemAnimationsEnabled()) transition = {};
@@ -407,11 +407,11 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
             : lay.wallpaper_choose.left - 12.0f * scale_;
         MakeBrush(dc, theme.text, brText_);
         DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                     pulse::l10n::Get(pulse::l10n::StringId::SettingsWallpaper),
+                     keel::l10n::Get(keel::l10n::StringId::SettingsWallpaper),
                      text_left, lay.wallpaper_card.top + 18.0f * scale_,
                      (std::max)(40.0f * scale_, text_right - text_left), 22.0f * scale_);
         const std::wstring wallpaper_desc = vm.background_image.empty()
-            ? pulse::l10n::Get(pulse::l10n::StringId::SettingsWallpaperDesc)
+            ? keel::l10n::Get(keel::l10n::StringId::SettingsWallpaperDesc)
             : FileNameOf(vm.background_image);
         MakeBrush(dc, theme.text_secondary, brTextSecondary_);
         DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(), wallpaper_desc,
@@ -420,13 +420,13 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
         fluent::ControlState choose{};
         choose.hovered = IsHovered(vm, HitTestResult::SettingsWallpaper, 0);
         painter_.DrawButton({ lay.wallpaper_choose,
-                              pulse::l10n::Get(pulse::l10n::StringId::ChooseImage), {},
+                              keel::l10n::Get(keel::l10n::StringId::ChooseImage), {},
                               fluent::ButtonKind::Standard, choose });
         fluent::ControlState clear{};
         clear.enabled = !vm.background_image.empty();
         clear.hovered = clear.enabled && IsHovered(vm, HitTestResult::SettingsWallpaper, 1);
         painter_.DrawButton({ lay.wallpaper_clear,
-                              pulse::l10n::Get(pulse::l10n::StringId::Clear), {},
+                              keel::l10n::Get(keel::l10n::StringId::Clear), {},
                               fluent::ButtonKind::Standard, clear });
 
 
@@ -519,7 +519,7 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
                 painter_.DrawWrappedCaption(l10n::Get(cover_desc[i]),D2D1::Point2F(r.left+54*scale_,r.top+34*scale_),text_right-r.left-54*scale_,theme.text_secondary);
                 const bool on=i==0 ? vm.settings_integration_folders : i==1 ? vm.settings_integration_this_pc : vm.settings_integration_win_e;
                 const int current=!on ? 0 : i==0 ? 1 : 1+(i==1 ? vm.settings_open_this_pc : vm.settings_open_win_e);
-                const I labels[]={I::SettingsSecExplorer,i==0 ? I::IntegrationHandlerPulse : I::ExternalOpenWindow,I::ExternalOpenTab,I::OpenWindowActivate};
+                const I labels[]={I::SettingsSecExplorer,i==0 ? I::IntegrationHandlerKeel : I::ExternalOpenWindow,I::ExternalOpenTab,I::OpenWindowActivate};
                 const int count=IntegrationChoiceCount(i);
                 const bool wrapped=count==4 && lay.integration_segments[i][2].top>lay.integration_segments[i][0].top;
                 const int columns=wrapped ? 2 : count;
@@ -679,8 +679,8 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
         segmented(lay.new_tab_open_card,lay.new_tab_open_row,new_tab_open,two_values,vm.settings_new_tab_open,H::SettingsNewTabOpen,I::SettingsNewTabOpen,I::SettingsNewTabOpenDesc,2,L"\xECCD");
         const I external_open[]={I::ExternalOpenSmart,I::ExternalOpenTab,I::ExternalOpenWindow};const int external_values[]={0,1,2};
         segmented(lay.external_open_card,lay.external_open_row,external_open,external_values,vm.settings_external_open,H::SettingsExternalOpen,I::SettingsExternalOpen,I::SettingsExternalOpenDesc,3,L"\xE8AD");
-        const I open_pulse_icon_labels[]={I::ExternalOpenWindow,I::ExternalOpenTab,I::OpenWindowActivate}; const int open_pulse_icon_values[]={0,1,2};
-        segmented(lay.open_pulse_icon_card,lay.open_pulse_icon_row,open_pulse_icon_labels,open_pulse_icon_values,vm.settings_open_pulse_icon,H::SettingsOpenPulseIcon,I::SettingsOpenPulseIcon,I::SettingsOpenPulseIconDesc,3);
+        const I open_keel_icon_labels[]={I::ExternalOpenWindow,I::ExternalOpenTab,I::OpenWindowActivate}; const int open_keel_icon_values[]={0,1,2};
+        segmented(lay.open_keel_icon_card,lay.open_keel_icon_row,open_keel_icon_labels,open_keel_icon_values,vm.settings_open_keel_icon,H::SettingsOpenKeelIcon,I::SettingsOpenKeelIcon,I::SettingsOpenKeelIconDesc,3);
         const I new_window_shows_labels[]={I::OpenWindowStartup,I::OpenWindowThisPc,I::NewTabOpenCurrent}; const int new_window_shows_values[]={0,1,2};
         segmented(lay.new_window_shows_card,lay.new_window_shows_row,new_window_shows_labels,new_window_shows_values,vm.settings_new_window_shows,H::SettingsNewWindowShows,I::SettingsNewWindowShows,I::SettingsNewWindowShowsDesc,3);
         toggle(lay.arrange_minimized_row,I::SettingsArrangeMinimized,I::SettingsArrangeMinimizedDesc,L"\xE921",vm.settings_arrange_include_minimized,81);
@@ -788,11 +788,11 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
             else if(phase==0) usage=l10n::Get(I::ThumbCacheCounting);
             else if(phase==2) usage=l10n::Get(I::ThumbCacheClearing);
             else if(phase==3) {
-                swprintf_s(buffer,l10n::Get(I::ThumbCacheCleared).c_str(),pulse::format::ByteSize(vm.settings_thumb_cache_cleared).c_str());
+                swprintf_s(buffer,l10n::Get(I::ThumbCacheCleared).c_str(),keel::format::ByteSize(vm.settings_thumb_cache_cleared).c_str());
                 usage=buffer;
             } else if(vm.settings_thumb_cache_bytes==0) usage=l10n::Get(I::ThumbCacheEmpty);
             else {
-                swprintf_s(buffer,l10n::Get(I::ThumbCacheUsage).c_str(),pulse::format::ByteSize(vm.settings_thumb_cache_bytes).c_str());
+                swprintf_s(buffer,l10n::Get(I::ThumbCacheUsage).c_str(),keel::format::ByteSize(vm.settings_thumb_cache_bytes).c_str());
                 usage=buffer;
             }
             float usage_left=x;
@@ -958,4 +958,4 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
         }
     }
 }
-} // namespace pulse::ui
+} // namespace keel::ui

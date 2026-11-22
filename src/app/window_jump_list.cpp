@@ -15,7 +15,7 @@
 #include <thread>
 #include <wrl/client.h>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 using Microsoft::WRL::ComPtr;
 
@@ -79,4 +79,4 @@ void UpdateWindowJumpList() {
         CoUninitialize();
     });
 }
-} // namespace pulse::app
+} // namespace keel::app

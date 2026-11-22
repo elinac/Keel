@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // The icon tile and its colour. Auto picks Danger for `danger` specs and
 // Question otherwise.
@@ -70,4 +70,4 @@ bool ShowConfirmDialog(HWND owner, const ConfirmDialogSpec& spec, bool dark,
 // Live controls on an opaque host-theme surface; DWM acrylic is not captured.
 bool SaveConfirmDialogFrame(HWND window, const std::wstring& path);
 
-} // namespace pulse::ui
+} // namespace keel::ui

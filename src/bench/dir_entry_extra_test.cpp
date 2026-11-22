@@ -11,7 +11,7 @@ void Check(bool value, const wchar_t* name) {
     value ? ++passed : ++failed;
 }
 
-using pulse::fs::DirEntry;
+using keel::fs::DirEntry;
 
 // Returned by value, as Tab::EntryAt does.
 __declspec(noinline) DirEntry Row(const std::vector<DirEntry>& rows, size_t index) {

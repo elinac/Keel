@@ -11,7 +11,7 @@
 #include <objbase.h>
 #include <array>
 
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace {
 int failures = 0;
 std::wstring ExtendedPath(const std::filesystem::path& path) {
@@ -249,7 +249,7 @@ int CompatibilityOnly() {
                     &format, sizeof(format), nullptr, 0, &returned, nullptr);
                 if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
             }
-            if (fixture_ok && kind == 2) fixture_ok = Write(source + L":pulse_compatibility", 8193);
+            if (fixture_ok && kind == 2) fixture_ok = Write(source + L":keel_compatibility", 8193);
         }
         printf("[CASE] %ls\n", label);
         Check(fixture_ok, "prepare advertised filesystem feature");
@@ -258,7 +258,7 @@ int CompatibilityOnly() {
         const DWORD feature_attribute = kind == 0 ? FILE_ATTRIBUTE_SPARSE_FILE : kind == 1 ? FILE_ATTRIBUTE_COMPRESSED : 0;
         Check(attributes != INVALID_FILE_ATTRIBUTES && (!feature_attribute || (attributes & feature_attribute)), "source feature is present");
         std::array<unsigned char, 32> before{}, after{}, copied{}, ads_before{}, ads_after{}, ads_copied{};
-        const bool baseline_ok = ShaDigest(source, before) && (kind != 2 || ShaDigest(source + L":pulse_compatibility", ads_before));
+        const bool baseline_ok = ShaDigest(source, before) && (kind != 2 || ShaDigest(source + L":keel_compatibility", ads_before));
         Check(baseline_ok, "capture source and optional ADS SHA256 before copy");
         if (!baseline_ok) continue;
         Control control;
@@ -278,9 +278,9 @@ int CompatibilityOnly() {
         if (!committed) { printf("[DIAG] commit=%lu\n", commit_error); continue; }
         Check(ShaDigest(source, after) && ShaDigest(final, copied) && before == after && before == copied &&
             ExactLength(final, logical_bytes), "source unchanged and final complete SHA256 match");
-        if (kind == 2) Check(ShaDigest(source + L":pulse_compatibility", ads_after) &&
-            ShaDigest(final + L":pulse_compatibility", ads_copied) && ads_before == ads_after && ads_before == ads_copied &&
-            ExactLength(final + L":pulse_compatibility", 8193), "ADS retained with exact length and SHA256; source ADS unchanged");
+        if (kind == 2) Check(ShaDigest(source + L":keel_compatibility", ads_after) &&
+            ShaDigest(final + L":keel_compatibility", ads_copied) && ads_before == ads_after && ads_before == ads_copied &&
+            ExactLength(final + L":keel_compatibility", 8193), "ADS retained with exact length and SHA256; source ADS unchanged");
         const DWORD source_after = GetFileAttributesW(source.c_str());
         const DWORD target_after = GetFileAttributesW(final.c_str());
         Check(source_after != INVALID_FILE_ATTRIBUTES && (!feature_attribute || (source_after & feature_attribute)), "source feature attribute unchanged");
@@ -300,10 +300,10 @@ int CompatibilityOnly() {
             std::array<unsigned char, 32> baseline_hash{}, baseline_ads{};
             Check(ShaDigest(baseline, baseline_hash) && baseline_hash == before && ExactLength(baseline, logical_bytes),
                 "direct baseline complete SHA256 matches original source");
-            if (kind == 2) Check(ShaDigest(baseline + L":pulse_compatibility", baseline_ads) && baseline_ads == ads_before &&
-                ExactLength(baseline + L":pulse_compatibility", 8193), "direct baseline ADS content and length match");
+            if (kind == 2) Check(ShaDigest(baseline + L":keel_compatibility", baseline_ads) && baseline_ads == ads_before &&
+                ExactLength(baseline + L":keel_compatibility", 8193), "direct baseline ADS content and length match");
             Check(ShaDigest(source, after) && after == before &&
-                (kind != 2 || (ShaDigest(source + L":pulse_compatibility", ads_after) && ads_after == ads_before)),
+                (kind != 2 || (ShaDigest(source + L":keel_compatibility", ads_after) && ads_after == ads_before)),
                 "source unchanged after both pool and direct baseline");
             printf("[DIAG] %ls source_attributes=0x%08lx pool_attributes=0x%08lx baseline_attributes=0x%08lx\n",
                 label, source_after, target_after, baseline_attributes);
@@ -340,15 +340,15 @@ int BudgetWakeBench() {
         std::wstring previous;
         bool existed = false;
         WakeEnvironment() {
-            const DWORD size = GetEnvironmentVariableW(L"PULSE_TRANSFER_BUDGET_WAKE", nullptr, 0);
+            const DWORD size = GetEnvironmentVariableW(L"KEEL_TRANSFER_BUDGET_WAKE", nullptr, 0);
             existed = size != 0;
             if (existed) {
                 previous.resize(size);
-                previous.resize(GetEnvironmentVariableW(L"PULSE_TRANSFER_BUDGET_WAKE", previous.data(), size));
+                previous.resize(GetEnvironmentVariableW(L"KEEL_TRANSFER_BUDGET_WAKE", previous.data(), size));
             }
         }
         ~WakeEnvironment() {
-            SetEnvironmentVariableW(L"PULSE_TRANSFER_BUDGET_WAKE", existed ? previous.c_str() : nullptr);
+            SetEnvironmentVariableW(L"KEEL_TRANSFER_BUDGET_WAKE", existed ? previous.c_str() : nullptr);
         }
     } wake_environment;
     GUID guid{};
@@ -370,7 +370,7 @@ int BudgetWakeBench() {
     // Three pairs, reverse the middle pair to avoid a fixed winner by run order.
     constexpr std::array<unsigned, 6> modes{0, 1, 1, 0, 0, 1};
     for (size_t round = 0; round < modes.size() && !failures; ++round) {
-        Check(SetEnvironmentVariableW(L"PULSE_TRANSFER_BUDGET_WAKE", modes[round] ? L"1" : L"0") != 0,
+        Check(SetEnvironmentVariableW(L"KEEL_TRANSFER_BUDGET_WAKE", modes[round] ? L"1" : L"0") != 0,
             "set wake mode before constructing shared budget");
         const auto destination = root / (L"round-" + std::to_wstring(round));
         Check(fs::create_directory(destination, error) && !error, "create round destination");
@@ -469,17 +469,17 @@ int wmain(int argc, wchar_t** argv) {
         std::wstring previous;
         bool existed = false;
         FairEnvironment() {
-            const DWORD size = GetEnvironmentVariableW(L"PULSE_FAIR_TRANSFER_BUDGET", nullptr, 0);
+            const DWORD size = GetEnvironmentVariableW(L"KEEL_FAIR_TRANSFER_BUDGET", nullptr, 0);
             existed = size != 0;
             if (existed) {
                 previous.resize(size);
-                const DWORD used = GetEnvironmentVariableW(L"PULSE_FAIR_TRANSFER_BUDGET", previous.data(), size);
+                const DWORD used = GetEnvironmentVariableW(L"KEEL_FAIR_TRANSFER_BUDGET", previous.data(), size);
                 previous.resize(used);
             }
-            SetEnvironmentVariableW(L"PULSE_FAIR_TRANSFER_BUDGET", L"1");
+            SetEnvironmentVariableW(L"KEEL_FAIR_TRANSFER_BUDGET", L"1");
         }
         ~FairEnvironment() {
-            SetEnvironmentVariableW(L"PULSE_FAIR_TRANSFER_BUDGET", existed ? previous.c_str() : nullptr);
+            SetEnvironmentVariableW(L"KEEL_FAIR_TRANSFER_BUDGET", existed ? previous.c_str() : nullptr);
         }
     } fair_environment;
     if (argc == 2 && wcscmp(argv[1], L"--budget-wake-bench") == 0) return BudgetWakeBench();

@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <limits>
 
-namespace pulse::ipc::picker::legacy {
+namespace keel::ipc::picker::legacy {
 namespace {
 // Contract references: Microsoft OPENFILENAMEW, GetOpenFileNameW, and
 // CommDlgExtendedError documentation. No ANSI or old-style output emulation.

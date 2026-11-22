@@ -4,7 +4,7 @@
 #include <fstream>
 #include <cwctype>
 #include <string_view>
-namespace pulse::ui {
+namespace keel::ui {
 void ThumbnailCache::SetGridStore(ThumbnailStore*) {}
 struct ThumbnailWriterTest {
     static std::wstring LegacyEntryPath(ThumbnailDiskCache& store, const ThumbnailStoreKey& key) {
@@ -83,28 +83,28 @@ struct ThumbnailWriterTest {
 int wmain(int argc, wchar_t** argv) {
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     wchar_t temp[MAX_PATH]{}; GetTempPathW(MAX_PATH, temp);
-    const auto root = std::filesystem::path(temp) / (L"pulse-writer-test-" + std::to_wstring(GetCurrentProcessId()));
-    SetEnvironmentVariableW(L"PULSE_TEST_THUMB_CACHE", root.c_str());
-    auto& store = pulse::ui::ThumbnailDiskCache::Shared();
+    const auto root = std::filesystem::path(temp) / (L"keel-writer-test-" + std::to_wstring(GetCurrentProcessId()));
+    SetEnvironmentVariableW(L"KEEL_TEST_THUMB_CACHE", root.c_str());
+    auto& store = keel::ui::ThumbnailDiskCache::Shared();
     if (argc == 2 && std::wstring_view(argv[1]) == L"--icon-cache-version") {
-        const bool ok = pulse::ui::ThumbnailWriterTest::IconPolicy(store, root);
+        const bool ok = keel::ui::ThumbnailWriterTest::IconPolicy(store, root);
         store.Clear(); std::filesystem::remove_all(root);
         CoUninitialize();
         return ok ? 0 : 1;
     }
-    pulse::ui::StoredThumbnail image; image.width = image.height = 32; image.pixels.assign(4096, 255);
+    keel::ui::StoredThumbnail image; image.width = image.height = 32; image.pixels.assign(4096, 255);
     const std::wstring path = root.wstring() + L"\\fixture.png";
-    pulse::ui::ThumbnailStoreKey key{path, 0, 32, 123, 456, true};
+    keel::ui::ThumbnailStoreKey key{path, 0, 32, 123, 456, true};
     { std::wstring short_lived = path;
       store.Save({short_lived, 0, 32, 123, 456, true}, 100, image); }
     bool ok = store.FlushForTesting(10000);
-    pulse::ui::StoredThumbnail read;
+    keel::ui::StoredThumbnail read;
     ok = ok && store.Load(key, read) && read.width == 32 && read.pixels.size() == 4096;
     std::printf("[%s] asynchronous writer round trip\n", ok ? "PASS" : "FAIL");
-    const bool bounded = pulse::ui::ThumbnailWriterTest::Bounds(store, key, image);
+    const bool bounded = keel::ui::ThumbnailWriterTest::Bounds(store, key, image);
     std::printf("[%s] writer queue remains bounded without waiting for blocked maintenance\n", bounded ? "PASS" : "FAIL");
     ok = ok && bounded;
-    pulse::ui::StoredThumbnail oversized; oversized.width = oversized.height = 4096;
+    keel::ui::StoredThumbnail oversized; oversized.width = oversized.height = 4096;
     oversized.pixels.resize((16u << 20) + 1);
     store.Save(key, 100, oversized);
     ok = store.FlushForTesting(1000) && ok;

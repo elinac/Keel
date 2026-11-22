@@ -6,7 +6,7 @@
 
 - 进程内设备预算加入按任务轮转的等待队列。一个任务的多个 worker 不能连续绕过已登记的其他任务；非冲突设备仅在全局条数/字节预算仍给旧等待者留有余量时前进。
 - 复制池与串行执行使用同一任务标识。暂停、取消、停止时注销等待票据，避免暂停任务阻塞后续工作。已运行的 I/O 不被强行抢占；公平性依赖等待线程能继续获调度，不承诺固定时限。
-- `PULSE_FAIR_TRANSFER_BUDGET=0` 可单独回退排队策略，不撤销设备容量、UNC 策略或大文件校验重叠预算。
+- `KEEL_FAIR_TRANSFER_BUDGET=0` 可单独回退排队策略，不撤销设备容量、UNC 策略或大文件校验重叠预算。
 - 异类覆盖备份创建和清理支持进入操作前取消；保留身份绑定的文件/空目录处理，非空备份继续保留并报告。
 
 ## 已取得的功能证据
@@ -36,7 +36,7 @@
 
 ## 本轮定向功能及构建
 
-- `build/copy_completion_release_build.log`：正式 pulse（含依赖的提权执行器）与 pulse_ops_test 构建完成。
+- `build/copy_completion_release_build.log`：正式 keel（含依赖的提权执行器）与 keel_ops_test 构建完成。
 - `build/copy_completion_alias.log`：硬链接、junction 别名的双向 Copy/Move Replace 保护通过；源 junction 的重解析数据保持，引用目标及子文件身份、SHA 不变。文件 symlink 创建 Win32=1314，明确跳过，未算通过。
 - `build/copy_completion_backup-file.log`、`copy_completion_backup-nonempty.log`、`copy_completion_backup-restore.log`：正常异类覆盖完成；非空备份以准确路径报告 ERROR_DIR_NOT_EMPTY，原子项内容/属性保持；源共享冲突导致复制失败时原目录恢复完整且不残留备份。
 - 本轮未运行完整历史回归，也未改动用户真实文件、偏好或实际安装。
@@ -61,9 +61,9 @@
 
 ## 当前安装包及实际交付
 
-- 安装包：`dist/PulseSetup-1.0.58-copy-completion.exe`，10,186,944 字节，9.72 MiB。保留之前 copy-recovery 等包，未替代用户安装。
+- 安装包：`dist/KeelSetup-1.0.58-copy-completion.exe`，10,186,944 字节，9.72 MiB。保留之前 copy-recovery 等包，未替代用户安装。
 - 包 SHA256：`e8c1f50fbd5872b617b625dd6e0b804745639c10dddc7399f5010a39af94fcd6`。
-- pulse.exe SHA256：`227e5595c46ff6ec07321bd7f3c553f5dbf0c838012cbe69010db7d161db1984`。
+- keel.exe SHA256：`227e5595c46ff6ec07321bd7f3c553f5dbf0c838012cbe69010db7d161db1984`。
 - `build/copy_completion_package_verified.json`：压缩包、清单、安装器 stub 和全部 33 个载荷文件逐字节及 SHA 校验通过。本轮涉及源码哈希在 `build/copy_completion_source_hashes.json`。
-- `bench_data/setup_isolated_fb59ab9c9a1941e38b81acd0903e2681/evidence.json`：copy-recovery 安装 1.590 秒，升级当前包 5.772 秒，卸载 0.249 秒；均退出 0。两版各 33 文件核验通过，实际替换 pulse.exe 和 pulse_elevated.exe；隔离目录/测试注册/快捷方式清理通过，真实安装/用户偏好/服务/启动项前后快照一致。
+- `bench_data/setup_isolated_fb59ab9c9a1941e38b81acd0903e2681/evidence.json`：copy-recovery 安装 1.590 秒，升级当前包 5.772 秒，卸载 0.249 秒；均退出 0。两版各 33 文件核验通过，实际替换 keel.exe 和 keel_elevated.exe；隔离目录/测试注册/快捷方式清理通过，真实安装/用户偏好/服务/启动项前后快照一致。
 - 包名仅标识本轮，不代表整个原始方案已全部完成；剩余安全、流式性能、外部设备及机器级验收边界以上述清单为准。

@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 struct PackageFile { std::string name, bytes; };
 
 // Immutable, memory-only verification result. Default constructed values are invalid.
@@ -16,7 +16,7 @@ class VerifiedPackage {
 public:
     VerifiedPackage() = default;
     explicit operator bool() const noexcept { return static_cast<bool>(data_); }
-    const pulse::extensions::Manifest& Declaration() const;
+    const keel::extensions::Manifest& Declaration() const;
     const std::string& Revision() const;
     const std::string& ManifestBytes() const;
     const std::string& SignatureBytes() const;
@@ -39,4 +39,4 @@ private:
 bool VerifyCatalogPackage(std::string_view archive, std::string_view signature,
     const Extension& extension, const Release& release, const Publisher& publisher,
     const std::atomic<bool>& cancelled, VerifiedPackage& out, std::string& error);
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

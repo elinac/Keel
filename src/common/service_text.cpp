@@ -1,5 +1,5 @@
-// service_text.cpp — Display-time localization of text produced by Pulse's
-// helper processes (index service, network agent, pulse_shell, preview host).
+// service_text.cpp — Display-time localization of text produced by Keel's
+// helper processes (index service, network agent, keel_shell, preview host).
 //
 // Those processes do not know the signed-in user's UI language, so they report
 // Simplified Chinese as the canonical protocol text. The UI converts it here:
@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::l10n {
+namespace keel::l10n {
 namespace {
 
 struct ServicePhrase {
@@ -31,9 +31,9 @@ constexpr ServicePhrase kServiceExact[] = {
      L"Choose a separate index folder. It can't contain or be inside the current location, and it can't be a "
      L"linked folder. If you choose a drive root, its Index folder is used."},
     {L"正在等待索引服务…", L"Waiting for the index service…"},
-    {L"找不到 Pulse.Index.exe", L"Pulse.Index.exe not found"},
-    {L"索引进程版本过旧，请重启 Pulse 和索引服务以启用实时搜索",
-     L"The index service is out of date. Restart Pulse and the index service to enable live search"},
+    {L"找不到 Keel.Index.exe", L"Keel.Index.exe not found"},
+    {L"索引进程版本过旧，请重启 Keel 和索引服务以启用实时搜索",
+     L"The index service is out of date. Restart Keel and the index service to enable live search"},
     {L"索引连接已断开，正在重新连接…", L"Index connection lost, reconnecting…"},
     {L"已取消索引迁移，原位置保持不变。", L"Index move canceled. The original location is unchanged."},
     {L"另一项索引设置正在处理，请完成后重试。",
@@ -123,7 +123,7 @@ constexpr ServicePhrase kServiceExact[] = {
     {L"已保留索引", L"Index kept"},
     {L"无法访问", L"Not accessible"},
 
-    // pulse_shell (shell host) and its client
+    // keel_shell (shell host) and its client
     {L"没有权限在此位置新建", L"You don't have permission to create items here"},
     {L"目标文件夹不存在", L"The target folder doesn't exist"},
     {L"已存在同名项目", L"An item with the same name already exists"},
@@ -136,11 +136,11 @@ constexpr ServicePhrase kServiceExact[] = {
     {L"还原失败", L"Restore failed"},
     {L"回收站中未找到该项", L"The item was not found in the Recycle Bin"},
     {L"部分项目未能还原", L"Some items could not be restored"},
-    {L"找不到 pulse_shell.exe（需与 Pulse 放在同一目录）",
-     L"pulse_shell.exe not found (it must be in the same folder as Pulse)"},
-    {L"pulse_shell.exe 管道忙碌", L"pulse_shell.exe pipe is busy"},
-    {L"pulse_shell.exe 启动后立即退出", L"pulse_shell.exe exited right after starting"},
-    {L"pulse_shell.exe 未响应管道", L"pulse_shell.exe did not respond on its pipe"},
+    {L"找不到 keel_shell.exe（需与 Keel 放在同一目录）",
+     L"keel_shell.exe not found (it must be in the same folder as Keel)"},
+    {L"keel_shell.exe 管道忙碌", L"keel_shell.exe pipe is busy"},
+    {L"keel_shell.exe 启动后立即退出", L"keel_shell.exe exited right after starting"},
+    {L"keel_shell.exe 未响应管道", L"keel_shell.exe did not respond on its pipe"},
 
     // preview host property labels
     {L"尺寸", L"Dimensions"},
@@ -166,8 +166,8 @@ constexpr ServicePhrase kServiceExact[] = {
     {L"年份", L"Year"},
 
     // index service, network agent and Recycle Bin verbs
-    {L"索引位置里有不属于 Pulse 的文件或链接，为保护隐私，索引服务不会使用它。请改选一个空文件夹。",
-     L"The index folder contains files or links that aren't Pulse's. To protect your privacy the index "
+    {L"索引位置里有不属于 Keel 的文件或链接，为保护隐私，索引服务不会使用它。请改选一个空文件夹。",
+     L"The index folder contains files or links that aren't Keel's. To protect your privacy the index "
      L"service won't use them. Choose an empty folder."},
     {L"索引配置读取失败，禁止覆盖",
      L"Could not read the index configuration; overwriting it is blocked"},
@@ -194,15 +194,15 @@ constexpr ServicePhrase kServiceExact[] = {
     {L"无法唯一确定回收站版本，请在回收站中选择具体条目",
      L"Couldn't identify the Recycle Bin version; select a specific item in the Recycle Bin"},
 
-    // pulse.exe --mcp-stdio (ai_launcher.cpp), written to the AI client's log
-    {L"未安装 AI 增强包。请在 Pulse 的“设置 › 增强包”中安装后重试。",
-     L"The AI pack is not installed. Install it in Pulse under Settings › Enhancement packs, then try again."},
-    {L"AI 增强包需要更新。请在 Pulse 的“设置 › 增强包”中更新后重试。",
-     L"The AI pack needs an update. Update it in Pulse under Settings › Enhancement packs, then try again."},
-    {L"AI 增强包已损坏。请在 Pulse 的“设置 › 增强包”中修复后重试。",
-     L"The AI pack is damaged. Repair it in Pulse under Settings › Enhancement packs, then try again."},
-    {L"这个版本的 Pulse 没有可用的 AI 增强包。", L"No AI pack is available for this version of Pulse."},
-    {L"无法启动 Pulse.AI.exe", L"Could not start Pulse.AI.exe"},
+    // keel.exe --mcp-stdio (ai_launcher.cpp), written to the AI client's log
+    {L"未安装 AI 增强包。请在 Keel 的“设置 › 增强包”中安装后重试。",
+     L"The AI pack is not installed. Install it in Keel under Settings › Enhancement packs, then try again."},
+    {L"AI 增强包需要更新。请在 Keel 的“设置 › 增强包”中更新后重试。",
+     L"The AI pack needs an update. Update it in Keel under Settings › Enhancement packs, then try again."},
+    {L"AI 增强包已损坏。请在 Keel 的“设置 › 增强包”中修复后重试。",
+     L"The AI pack is damaged. Repair it in Keel under Settings › Enhancement packs, then try again."},
+    {L"这个版本的 Keel 没有可用的 AI 增强包。", L"No AI pack is available for this version of Keel."},
+    {L"无法启动 Keel.AI.exe", L"Could not start Keel.AI.exe"},
 };
 
 // Segments with captures: {n} = digits/commas only, {} = any non-empty text.
@@ -220,7 +220,7 @@ constexpr ServicePhrase kServicePatterns[] = {
     {L"保存索引配置失败（{n}）", L"Could not save the index configuration ({n})"},
     {L"无法创建索引目录（{n}）：{}", L"Could not create the index folder ({n}): {}"},
     {L"无法创建索引目录（{n}）", L"Could not create the index folder ({n})"},
-    {L"无法启动 pulse_shell.exe（错误 {n}）", L"Could not start pulse_shell.exe (error {n})"},
+    {L"无法启动 keel_shell.exe（错误 {n}）", L"Could not start keel_shell.exe (error {n})"},
     {L"错误 {n}：{}", L"Error {n}: {}"},
     {L"错误 {n}", L"Error {n}"},
     {L"{n} 项", L"{n} items"},
@@ -371,4 +371,4 @@ std::wstring ServiceErrorText(std::wstring_view text) {
     return out;
 }
 
-} // namespace pulse::l10n
+} // namespace keel::l10n

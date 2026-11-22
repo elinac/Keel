@@ -1,7 +1,7 @@
 #pragma once
 #include "../fs/device_source.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 inline void AppendThisPcDevices(std::vector<fs::DirEntry>& entries,
                                const std::vector<fs::DeviceInfo>& devices) {
@@ -15,4 +15,4 @@ inline void AppendThisPcDevices(std::vector<fs::DirEntry>& entries,
     }
 }
 
-} // namespace pulse::app
+} // namespace keel::app

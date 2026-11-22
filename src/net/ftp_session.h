@@ -10,18 +10,18 @@
 #include "../app/ftp_connections.h"
 #include "../fs/fs_enum.h"
 
-namespace pulse::net {
+namespace keel::net {
 
 enum class FtpError : uint8_t { None, NotFound, AuthFailed, Cancelled, Failed, TimedOut };
 
-using FtpBatchSink = std::function<bool(std::vector<pulse::fs::DirEntry>&& batch)>;
+using FtpBatchSink = std::function<bool(std::vector<keel::fs::DirEntry>&& batch)>;
 // total == 0 means unknown.
 using FtpProgressSink = std::function<void(uint64_t done, uint64_t total)>;
 
 class FtpSession {
 public:
     virtual ~FtpSession() = default;
-    // folder is a pulse:ftp: path; DirEntry::full_path uses FormatFtpPath.
+    // folder is a keel:ftp: path; DirEntry::full_path uses FormatFtpPath.
     virtual FtpError Enumerate(const std::wstring& folder, const FtpBatchSink& sink,
                                const std::atomic_bool& cancel) = 0;
     // Future transfer/quote hooks (default: not implemented yet).
@@ -46,8 +46,8 @@ public:
                            const std::atomic_bool& /*cancel*/) {
         return FtpError::Failed;
     }
-    // Fake backend maps RNFR paths to root\\<id>; set from a pulse:ftp: anchor path.
-    virtual void SetQuoteContext(const std::wstring& /*pulse_anchor*/) {}
+    // Fake backend maps RNFR paths to root\\<id>; set from a keel:ftp: anchor path.
+    virtual void SetQuoteContext(const std::wstring& /*keel_anchor*/) {}
 };
 
 // One login + PWD against a connection record (the connect dialog's 测试连接 and sign-in check).
@@ -62,11 +62,11 @@ struct FtpProbeResult {
     std::wstring server_reply;  // last 4xx/5xx reply, else libcurl's message
     std::wstring current_dir;   // PWD on success
 };
-FtpProbeResult ProbeFtpConnection(const pulse::app::FtpConnection& conn, const std::wstring& password,
+FtpProbeResult ProbeFtpConnection(const keel::app::FtpConnection& conn, const std::wstring& password,
                                   const std::atomic_bool& cancel);
 
 std::unique_ptr<FtpSession> MakeFakeFtpSession(const std::wstring& root);
-std::unique_ptr<FtpSession> MakeCurlFtpSession(const pulse::app::FtpConnection& conn,
+std::unique_ptr<FtpSession> MakeCurlFtpSession(const keel::app::FtpConnection& conn,
                                                const std::wstring& password);
 
-} // namespace pulse::net
+} // namespace keel::net

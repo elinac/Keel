@@ -9,7 +9,7 @@
 #include <thread>
 #include <unordered_map>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 using ui::GitMark;
@@ -384,4 +384,4 @@ void ReceiveGitResult(AppState& s, LPARAM lparam) {
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
 
-}  // namespace pulse
+}  // namespace keel

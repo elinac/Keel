@@ -1,7 +1,7 @@
 #pragma once
 #include "../app/blank_pane_click.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 enum class PickerBlankAction { None, Back, Up };
 inline PickerBlankAction PickerBlankNavigation(int preference, bool can_back, bool can_up) {
     if (app::NormalizeBlankClickAction(preference) == app::kBlankClickOff) return PickerBlankAction::None;
@@ -41,4 +41,4 @@ private:
     uint64_t generation_ = 0;
     int x_ = 0, y_ = 0;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

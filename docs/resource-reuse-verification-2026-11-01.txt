@@ -1,8 +1,8 @@
-Pulse 资源复用优化与验证记录（2026-11-01）
+Keel 资源复用优化与验证记录（2026-11-01）
 
-依据：Downloads/Pulse-资源复用与代码减负审查-2026-11-01.md。
+依据：Downloads/Keel-资源复用与代码减负审查-2026-11-01.md。
 工作区已有大量未提交修改，本次保留；未提交、未打包或安装。
-构建：Windows x64 Release，PULSE_WITH_TEST_HOOKS=ON，SELFTEST=OFF。
+构建：Windows x64 Release，KEEL_WITH_TEST_HOOKS=ON，SELFTEST=OFF。
 测试优先使用命令行、隔离目录和实际 Win32/DirectWrite/Direct2D 窗口，没有使用 computer use。
 
 已落地
@@ -50,35 +50,35 @@ R6：This PC自然列宽有界缓存，按容量/类型/字体/语言/scale失�
 
 实际验证
 
-1. pulse_resource_thread_test：第1/2/4线程失败、同步降级取消、预算超限保留全部文件、
+1. keel_resource_thread_test：第1/2/4线程失败、同步降级取消、预算超限保留全部文件、
    可重试、枚举中取消、单payload 20001真实文件、文件占用部分失败保留$I。
-2. pulse_runtime_log_test：并发、轮转、首末错误证据、Flush、暂时/永久旋转锁及写失败。
+2. keel_runtime_log_test：并发、轮转、首末错误证据、Flush、暂时/永久旋转锁及写失败。
    最新诊断/握手版本连续12轮通过。一次样本407次写仅5次打开；不是吞吐倍率承诺。
-3. pulse_transport_reuse_test：1000个空/有数据交替帧，一次接收容量增长；超时取消排空。
-4. pulse_deadline_pipe_test：空帧、分片event复用、读写超时、取消、独立健康连接。
-5. pulse_batch_rename_reuse_test：1/1000/10000文件、字面$、非法正则、多步骤、
+3. keel_transport_reuse_test：1000个空/有数据交替帧，一次接收容量增长；超时取消排空。
+4. keel_deadline_pipe_test：空帧、分片event复用、读写超时、取消、独立健康连接。
+5. keel_batch_rename_reuse_test：1/1000/10000文件、字面$、非法正则、多步骤、
    编译次数只随步骤增长、Unicode同目录冲突及跨目录独立。
-6. pulse_ai_assistant_settings_cache_test：1000次fill、2秒边界、epoch、provider切换；
+6. keel_ai_assistant_settings_cache_test：1000次fill、2秒边界、epoch、provider切换；
    隔离真实ai.json外改/损坏/删除，以及隔离exe目录setup-defaults.ini开关回退。
-7. pulse_background_provider_test：不返回provider退休仍占配额、100次重试不扩张、
+7. keel_background_provider_test：不返回provider退休仍占配额、100次重试不扩张、
    本地/网络隔离、退出回收；流式统计空目录/隐藏system/10000文件/取消/错误。
-8. pulse_tag_rule_roots_test：根排列、路径段边界、父根移除、1024队列去重与排空重试。
-9. pulse_worker_enum_cancel_test：旧provider阻塞下导航与关闭、过期结果、单订阅取消、
+8. keel_tag_rule_roots_test：根排列、路径段边界、父根移除、1024队列去重与排空重试。
+9. keel_worker_enum_cancel_test：旧provider阻塞下导航与关闭、过期结果、单订阅取消、
    同批不同展示仅一次枚举、同key刷新新代、单窗不创建共享批。
-10. pulse_entry_sort_key_test：10万条top48与完整排序对比，12种排序组合一致。
+10. keel_entry_sort_key_test：10万条top48与完整排序对比，12种排序组合一致。
     完整排序工作tick约152万—275万，部分排序约20万—77万（包含key准备，不是毫秒）。
-11. pulse_folder_thumbnail_cache_test：共享帧预算、锁外上传、epoch失效、CPU恢复副本、
+11. keel_folder_thumbnail_cache_test：共享帧预算、锁外上传、epoch失效、CPU恢复副本、
     暖态零上传、取消/尺寸/TTL/容量/负缓存及设备恢复。
-12. pulse_render_cache_sharing_test：实际D2D设备和窗口资源域、重绑与跨窗口bitmap。
-13. PULSE_TEST_CHROME_CACHE=1 pulse --quick-preview-audit：真实隐藏桌面窗口，
+12. keel_render_cache_sharing_test：实际D2D设备和窗口资源域、重绑与跨窗口bitmap。
+13. KEEL_TEST_CHROME_CACHE=1 keel --quick-preview-audit：真实隐藏桌面窗口，
     100次暖命中零新layout、动态文本/sign、字体失效、brush、棋盘主题、网格effect、
     4200名称淘汰、照片墙渐变、This PC宽窄与容量更新，退出码0。
     bench_data/render-resource-20261101-47056 的亮暗窄名称截图已人工查看，无裁切或重叠。
-14. pulse --tag-rule-reuse-test：真实watcher同根保留、根增删、1200真实文件通知、
+14. keel --tag-rule-reuse-test：真实watcher同根保留、根增删、1200真实文件通知、
     队列背压与实际补偿扫描，退出码0。
-15. pulse_folder_statistics_test：真实递归计数、A→B→A、稳定订阅不重扫、嵌套变更、
+15. keel_folder_statistics_test：真实递归计数、A→B→A、稳定订阅不重扫、嵌套变更、
     根rename/recreate、双订阅单取消、partial不缓存、未armed、缺失根、退出及退休配额。
-16. pulse_breadcrumb_cache_test：在途合并、订阅释放、迟到退休、TTL/revision/错误失效、
+16. keel_breadcrumb_cache_test：在途合并、订阅释放、迟到退休、TTL/revision/错误失效、
     条目及字节上限、并发订阅、真实目录新增子项和删除失效。
 
 已确认的验证边界与保留策略

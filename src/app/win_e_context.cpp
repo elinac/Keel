@@ -4,7 +4,7 @@
 #include <string>
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 namespace log = diagnostics::runtime;
 // The logger accepts initializer_list but caps numeric fields at twelve.

@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 using Microsoft::WRL::ComPtr;
-namespace pulse::ui {
+namespace keel::ui {
 struct MarkdownScrollbarTest {
     static auto Bar(const MarkdownView& view, bool horizontal) { return view.Scrollbar(horizontal); }
     static float Position(const MarkdownView& view, bool horizontal) { return horizontal ? view.scroll_x_ : view.scroll_; }
@@ -87,17 +87,17 @@ struct Canvas {
     }
 };
 void MarkdownScrollbars(Canvas& c, float scale, bool dark) {
-    using pulse::ui::MarkdownScrollbarTest;
+    using keel::ui::MarkdownScrollbarTest;
     const auto rect = D2D1::RectF(0, 0, 600 * scale, 300 * scale);
-    const auto theme = pulse::ui::MakeTheme(dark, pulse::ui::HexColor(0x0078d4));
+    const auto theme = keel::ui::MakeTheme(dark, keel::ui::HexColor(0x0078d4));
     std::wstring source = L"# Scrollbar regression\n\n";
     for (int row = 0; row < 40; ++row) {
         for (int col = 0; col < 16; ++col) source += row == 1 ? L"| --- " : L"| Long column value ";
         source += L"|\n";
     }
     std::wstring payload;
-    Check(pulse::preview::MakeMarkdownDocument(source, payload), "parse wide and tall Markdown fixture");
-    pulse::ui::MarkdownView view;
+    Check(keel::preview::MakeMarkdownDocument(source, payload), "parse wide and tall Markdown fixture");
+    keel::ui::MarkdownView view;
     Check(view.SetPayload(payload, L""), "load scrollbar fixture");
     auto draw = [&](const D2D1_RECT_F& bounds) {
         c.Begin(dark);
@@ -139,7 +139,7 @@ void MarkdownScrollbars(Canvas& c, float scale, bool dark) {
     view.Clear();
     Check(!view.DraggingScrollbar() && !view.ScrollbarMouseDown(598 * scale, 20 * scale),
         "clearing selection cancels drag and removes stale hit lanes");
-    pulse::preview::MakeMarkdownDocument(L"short", payload);
+    keel::preview::MakeMarkdownDocument(L"short", payload);
     view.SetPayload(payload, L"");
     draw(rect);
     Check(!view.OverScrollbar(598 * scale, 20 * scale) && !view.OverScrollbar(20 * scale, 298 * scale),
@@ -148,7 +148,7 @@ void MarkdownScrollbars(Canvas& c, float scale, bool dark) {
 
 void Markdown(Canvas& c, float scale, bool dark) {
     const auto rect = D2D1::RectF(0, 0, 600 * scale, 300 * scale);
-    const auto theme = pulse::ui::MakeTheme(dark, pulse::ui::HexColor(0x0078d4));
+    const auto theme = keel::ui::MakeTheme(dark, keel::ui::HexColor(0x0078d4));
     for (int columns : {2, 8, 16, 64}) {
         std::wstring source, separator, body;
         for (int i = 0; i < columns; ++i) {
@@ -158,8 +158,8 @@ void Markdown(Canvas& c, float scale, bool dark) {
         }
         source += L"|\n" + separator + L"|\n" + body + L"|\n";
         std::wstring payload;
-        Check(pulse::preview::MakeMarkdownDocument(source, payload), "parse real Markdown table");
-        pulse::ui::MarkdownView view;
+        Check(keel::preview::MakeMarkdownDocument(source, payload), "parse real Markdown table");
+        keel::ui::MarkdownView view;
         Check(view.SetPayload(payload, L""), "load Markdown payload");
         auto draw = [&] { c.Begin(dark); view.Draw(c.dc.Get(), c.factory.Get(), rect, theme, dark, scale, nullptr, 1, 0, 0, {}); c.End(); };
         draw();
@@ -198,8 +198,8 @@ void Markdown(Canvas& c, float scale, bool dark) {
     }
     const std::wstring source = L"emoji \U0001F600 \U00020000 e\u0301 العربية $x^2$ end";
     std::wstring payload;
-    pulse::preview::MakeMarkdownDocument(source, payload);
-    pulse::ui::MarkdownView view;
+    keel::preview::MakeMarkdownDocument(source, payload);
+    keel::ui::MarkdownView view;
     view.SetPayload(payload, L"");
     c.Begin(dark); view.Draw(c.dc.Get(), c.factory.Get(), rect, theme, dark, scale, nullptr, 1, 0, 0, {}); c.End();
     bool valid = true, after_emoji = false;
@@ -218,11 +218,11 @@ void Markdown(Canvas& c, float scale, bool dark) {
     Check(valid && after_emoji, "real prose trailing hits preserve supplementary characters");
 }
 void SheetTabs(Canvas& c, float scale, bool dark) {
-    using pulse::ui::TableViewTestAccess;
-    pulse::ui::TableView view;
-    const auto theme = pulse::ui::MakeTheme(dark, pulse::ui::HexColor(0x0078d4));
+    using keel::ui::TableViewTestAccess;
+    keel::ui::TableView view;
+    const auto theme = keel::ui::MakeTheme(dark, keel::ui::HexColor(0x0078d4));
     const auto payload = [](unsigned selected) {
-        return std::wstring(L"PULSETBL\t1\n") +
+        return std::wstring(L"KEELTBL\t1\n") +
             (selected == 0 ? L"S\txlsx\tDates\t1\t1\t0\t\t0\nR\tDATE-CONTENT\n" :
                              L"S\txlsx\tDates\t0\t0\t0\tnot-loaded\t0\n") +
             (selected == 1 ? L"S\txlsx\tLongFields\t1\t1\t0\t\t0\nR\tLONG-CONTENT\n" :
@@ -272,12 +272,12 @@ void SheetTabs(Canvas& c, float scale, bool dark) {
 }
 void Headers(Canvas& c, float scale, bool dark) {
     const auto rect = D2D1::RectF(0, 0, 600 * scale, 300 * scale);
-    const auto theme = pulse::ui::MakeTheme(dark, pulse::ui::HexColor(0x0078d4));
+    const auto theme = keel::ui::MakeTheme(dark, keel::ui::HexColor(0x0078d4));
     for (bool body : {false, true}) {
-        pulse::ui::TableView view;
-        Check(view.SetPayload(L"PULSETBL\t1\nS\tcsv\tCSV\t2\t" + std::wstring(body ? L"2" : L"1") +
+        keel::ui::TableView view;
+        Check(view.SetPayload(L"KEELTBL\t1\nS\tcsv\tCSV\t2\t" + std::wstring(body ? L"2" : L"1") +
             L"\t0\t\t1\nR\tNeedle\tOther\n" + (body ? L"R\tNeedle\t2\n" : L"")), "load CSV header fixture");
-        auto draw = [&](const std::vector<pulse::ui::TableView::Highlight>& matches) {
+        auto draw = [&](const std::vector<keel::ui::TableView::Highlight>& matches) {
             c.Begin(dark);
             view.Draw(c.dc.Get(), c.factory.Get(), rect, theme, dark, scale, D2D1::ColorF(dark ? 0x17191c : 0xffffff), matches);
             c.End(); return c.Pixels();
@@ -291,8 +291,8 @@ void Headers(Canvas& c, float scale, bool dark) {
             (L"m16-header-" + std::to_wstring(static_cast<int>(scale * 100)) + (body ? L"-body" : L"-empty") +
              (dark ? L"-dark.png" : L"-light.png"))), "save fixed-header screenshot");
     }
-    pulse::ui::TableView wide;
-    std::wstring payload = L"PULSETBL\t1\nS\tcsv\tCSV\t16\t1\t0\t\t1\nR";
+    keel::ui::TableView wide;
+    std::wstring payload = L"KEELTBL\t1\nS\tcsv\tCSV\t16\t1\t0\t\t1\nR";
     for (int i = 0; i < 16; ++i) payload += i == 15 ? L"\tNeedle" : L"\tOther";
     payload += L"\n";
     Check(wide.SetPayload(payload), "load horizontally clipped header");
@@ -300,7 +300,7 @@ void Headers(Canvas& c, float scale, bool dark) {
         c.Begin(dark);
         const auto offset = static_cast<uint32_t>(wide.PlainText().find(L"Needle"));
         wide.Draw(c.dc.Get(), c.factory.Get(), rect, theme, dark, scale, D2D1::ColorF(0xffffff),
-            mark ? std::vector<pulse::ui::TableView::Highlight>{{offset, 6, true}} : std::vector<pulse::ui::TableView::Highlight>{});
+            mark ? std::vector<keel::ui::TableView::Highlight>{{offset, 6, true}} : std::vector<keel::ui::TableView::Highlight>{});
         c.End(); return c.Pixels();
     };
     draw(false);

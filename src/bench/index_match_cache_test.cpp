@@ -17,7 +17,7 @@ void Check(bool ok, const char* label) {
     failures += !ok;
 }
 }
-namespace pulse::index {
+namespace keel::index {
 struct EngineTestAccess {
     static bool Fixture(Engine& engine, const std::wstring& path, int files) {
         Engine::Store store;
@@ -75,7 +75,7 @@ struct EngineTestAccess {
 };
 }
 namespace {
-using namespace pulse::index;
+using namespace keel::index;
 bool Same(const SearchResult& a, const SearchResult& b) {
     return a.total == b.total && a.partial == b.partial && a.error == b.error &&
         a.unchecked_dirs == b.unchecked_dirs &&
@@ -215,8 +215,8 @@ int main(int argc, char** argv) {
         (L"match_cache_" + std::to_wstring(GetCurrentProcessId()) + L"_" + std::to_wstring(GetTickCount64())));
     if (!fs::create_directory(root)) return 2;
     for (int files : perf ? std::vector<int>{50000, 200000} : std::vector<int>{4096, 70000}) {
-        pulse::index::Engine engine;
-        const bool ready = pulse::index::EngineTestAccess::Fixture(engine, (root / (std::to_wstring(files) + L".bin")).wstring(), files);
+        keel::index::Engine engine;
+        const bool ready = keel::index::EngineTestAccess::Fixture(engine, (root / (std::to_wstring(files) + L".bin")).wstring(), files);
         Check(ready, "owned mapped index fixture ready with pinyin settled, no service");
         if (ready) {
             if (perf) Performance(engine, files);

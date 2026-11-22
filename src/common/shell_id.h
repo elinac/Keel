@@ -4,10 +4,10 @@
 // Their parsing names (SIGDN_DESKTOPABSOLUTEPARSING) do not parse back below
 // the device: SHParseDisplayName gives E_INVALIDARG for an MTP folder or file
 // (a user's Xiaomi phone, Windows 11 25H2), so every copy, paste, open and
-// context menu of such an item failed with 参数错误. Pulse carries the item's
+// context menu of such an item failed with 参数错误. Keel carries the item's
 // ID list instead, as Explorer does on the clipboard and in Quick access:
 // "::pidl:" + the absolute ID list in hex. Anything else parses as before.
-// Header-only: pulse, pulse_shell and the preview host share it.
+// Header-only: keel, keel_shell and the preview host share it.
 #pragma once
 #include <windows.h>
 #include <shlobj.h>
@@ -16,7 +16,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::shell_id {
+namespace keel::shell_id {
 
 inline constexpr std::wstring_view kPidlPrefix = L"::pidl:";
 
@@ -109,4 +109,4 @@ inline HRESULT CreateItem(const std::wstring& id, REFIID riid, void** out) {
     return hr;
 }
 
-} // namespace pulse::shell_id
+} // namespace keel::shell_id

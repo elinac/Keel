@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <thread>
 
-namespace pulse {
+namespace keel {
 // Two clean Ctrl taps: each held briefly, the second starting soon after the
 // first ends, with no other key or mouse button in between. The logic is kept
 // apart from the listener so it can be tested with synthetic timings.

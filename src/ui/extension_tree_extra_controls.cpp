@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <charconv>
 
-namespace pulse::ui {
+namespace keel::ui {
 using extensions::UiNodeType;
 namespace {
 std::wstring WideExtra(const std::string& value) {

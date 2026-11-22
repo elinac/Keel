@@ -5,7 +5,7 @@
 #include <emmintrin.h>
 #endif
 
-namespace pulse::preview {
+namespace keel::preview {
 inline void BlendPbgraPixel(uint8_t* dst, const uint8_t* src) noexcept {
     const uint32_t alpha = src[3];
     if (alpha == 255) {
@@ -56,4 +56,4 @@ inline void BlendPbgraSpan(uint8_t* dst, const uint8_t* src, size_t pixels) noex
         src += 4; dst += 4;
     }
 }
-} // namespace pulse::preview
+} // namespace keel::preview

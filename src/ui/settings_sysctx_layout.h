@@ -12,14 +12,14 @@
 namespace sysctx_text {
 inline const wchar_t* Title() { return l10n::Get(l10n::StringId::SystemContextMenu).c_str(); }
 // One sidebar entry for both context-menu pages; the layer cards under the intro
-// switch between Pulse's own menu (page 2) and the system handlers (page 6).
+// switch between Keel's own menu (page 2) and the system handlers (page 6).
 inline const wchar_t* PageTitle() { return l10n::Get(l10n::StringId::ContextMenu).c_str(); }
 inline const wchar_t* Intro() { return l10n::Get(l10n::StringId::ChangesApplyToTheContextMenuInFileExplorerAndEveryAppSwitche).c_str(); }
 inline const wchar_t* Undo() { return l10n::Get(l10n::StringId::SnackUndo).c_str(); }
 inline const wchar_t* Log() { return l10n::Get(l10n::StringId::ActivityLog).c_str(); }
 inline const wchar_t* RestoreAll() { return l10n::Get(l10n::StringId::RestoreAll_2).c_str(); }
 inline const wchar_t* LocalTitle() { return l10n::Get(l10n::StringId::SettingsContextMenu).c_str(); }
-inline const wchar_t* LocalCaption() { return l10n::Get(l10n::StringId::OnlyInsidePulseNoPermissionNeededAlwaysReversible).c_str(); }
+inline const wchar_t* LocalCaption() { return l10n::Get(l10n::StringId::OnlyInsideKeelNoPermissionNeededAlwaysReversible).c_str(); }
 inline const wchar_t* LocalTag() { return l10n::Get(l10n::StringId::Switch).c_str(); }
 inline const wchar_t* SystemTitle() { return l10n::Get(l10n::StringId::SystemContextMenu).c_str(); }
 inline const wchar_t* SystemCaption() { return l10n::Get(l10n::StringId::FileExplorerAndEveryAppWrittenWhenYouApplyAllUserChangesNeed).c_str(); }
@@ -50,8 +50,8 @@ inline std::wstring PendingTitle(int n) {
     return l10n::Get(l10n::StringId::Text3296).c_str() + std::to_wstring(n) + l10n::Get(l10n::StringId::ChangeSWaiting).c_str();
 }
 inline std::wstring PendingCaption(const SysCtxView& v) {
-    if (v.pending_pulse == v.pending)  // nothing for the registry: no backup, no admin
-        return l10n::Get(l10n::StringId::PulseSOwnMenuOnlyWindowsIsUnchanged).c_str();
+    if (v.pending_keel == v.pending)  // nothing for the registry: no backup, no admin
+        return l10n::Get(l10n::StringId::KeelSOwnMenuOnlyWindowsIsUnchanged).c_str();
     if (v.pending_admin > 0)
         return l10n::Get(l10n::StringId::Text3299).c_str() + std::to_wstring(v.pending_admin) +
                l10n::Get(l10n::StringId::AffectAllUsersOneAdministratorConfirmationARegBackupFirst).c_str();
@@ -95,9 +95,9 @@ inline std::wstring Permission(const SysCtxRowView& r) {
 }
 inline const wchar_t* EnabledTitle() { return l10n::Get(l10n::StringId::EnabledInWindows).c_str(); }
 inline const wchar_t* EnabledCaption() { return l10n::Get(l10n::StringId::FileExplorerAndEveryApp).c_str(); }
-inline const wchar_t* PulseShownTitle() { return l10n::Get(l10n::StringId::ShownInPulseSMenu).c_str(); }
-inline const wchar_t* PulseShownCaption() { return l10n::Get(l10n::StringId::PulseOnlyWindowsIsUnchanged).c_str(); }
-inline const wchar_t* PulseHidden() { return l10n::Get(l10n::StringId::HiddenInPulse).c_str(); }
+inline const wchar_t* KeelShownTitle() { return l10n::Get(l10n::StringId::ShownInKeelSMenu).c_str(); }
+inline const wchar_t* KeelShownCaption() { return l10n::Get(l10n::StringId::KeelOnlyWindowsIsUnchanged).c_str(); }
+inline const wchar_t* KeelHidden() { return l10n::Get(l10n::StringId::HiddenInKeel).c_str(); }
 inline const wchar_t* CopyKey() { return l10n::Get(l10n::StringId::CopyRegistryPath).c_str(); }
 inline const wchar_t* OpenFolder() { return l10n::Get(l10n::StringId::OpenFolder_2).c_str(); }
 inline const wchar_t* NoSelection() { return l10n::Get(l10n::StringId::PickAnEntryInTheListToSeeItsDetails).c_str(); }
@@ -143,18 +143,18 @@ inline const wchar_t* Stat(int i) {
     case 0: return l10n::Get(l10n::StringId::SwitchedOff).c_str();
     case 1: return l10n::Get(l10n::StringId::OffByContextMenuManager).c_str();
     case 2: return l10n::Get(l10n::StringId::ExtensionsSlowingTheMenu150Ms).c_str();
-    default: return l10n::Get(l10n::StringId::ChangesMadeByPulse).c_str();
+    default: return l10n::Get(l10n::StringId::ChangesMadeByKeel).c_str();
     }
 }
 inline const wchar_t* SlowTitle() { return l10n::Get(l10n::StringId::SlowestExtensions).c_str(); }
 inline const wchar_t* SlowCaption() {
-    return l10n::Get(l10n::StringId::MeasuredWhilePulseBuiltItsOwnMenuTheLastQueryPerSceneSwitchi).c_str();
+    return l10n::Get(l10n::StringId::MeasuredWhileKeelBuiltItsOwnMenuTheLastQueryPerSceneSwitchi).c_str();
 }
 inline const wchar_t* SlowEmpty() {
-    return l10n::Get(l10n::StringId::NoDataYetRightClickAFewFilesOrFoldersInPulseAndTheTimesShowU).c_str();
+    return l10n::Get(l10n::StringId::NoDataYetRightClickAFewFilesOrFoldersInKeelAndTheTimesShowU).c_str();
 }
-inline const wchar_t* PulseSkip() { return l10n::Get(l10n::StringId::SkipInPulse).c_str(); }
-inline const wchar_t* PulseSkipped() { return l10n::Get(l10n::StringId::SkippedInPulse).c_str(); }
+inline const wchar_t* KeelSkip() { return l10n::Get(l10n::StringId::SkipInKeel).c_str(); }
+inline const wchar_t* KeelSkipped() { return l10n::Get(l10n::StringId::SkippedInKeel).c_str(); }
 inline const wchar_t* TurnOff() { return l10n::Get(l10n::StringId::TurnOff).c_str(); }
 inline const wchar_t* Off() { return l10n::Get(l10n::StringId::Off_2).c_str(); }
 inline const wchar_t* MarksTitle() { return l10n::Get(l10n::StringId::MarksLeftByOtherTools).c_str(); }
@@ -175,7 +175,7 @@ inline const wchar_t* OverviewSideHint() {
     return l10n::Get(l10n::StringId::PickASceneOnTheLeftToSeeItsMenuHereLiveWithYourChanges).c_str();
 }
 inline const wchar_t* OverviewSideNote() {
-    return l10n::Get(l10n::StringId::TheOverviewUsesWhatPulseMeasuredOnRealRightClicksNothingElse).c_str();
+    return l10n::Get(l10n::StringId::TheOverviewUsesWhatKeelMeasuredOnRealRightClicksNothingElse).c_str();
 }
 inline std::wstring Ms(uint32_t ms) { return std::to_wstring(ms) + L" ms"; }
 } // namespace sysctx_text
@@ -238,12 +238,12 @@ inline float LayoutSysCtxDetail(SysCtxDetailLayout& d, const SysCtxRowView& row,
     const float method_h = SysCtxWrappedHeight(painter, row.method, right - left - 20 * s, s) + 16 * s;
     d.method = D2D1::RectF(left, y, right, y + method_h);
     y = d.method.bottom + 4 * s;
-    if (row.pulse != 0) {
-        // 只在 Pulse 隐藏: ContextMenuPrefs, whatever Windows does with the entry.
-        d.pulse_row = D2D1::RectF(left, y, right, y + 44 * s);
-        const float mid = (d.pulse_row.top + d.pulse_row.bottom) * 0.5f;
-        d.pulse_toggle = D2D1::RectF(right - 44 * s, mid - 11 * s, right, mid + 11 * s);
-        y = d.pulse_row.bottom;
+    if (row.keel != 0) {
+        // 只在 Keel 隐藏: ContextMenuPrefs, whatever Windows does with the entry.
+        d.keel_row = D2D1::RectF(left, y, right, y + 44 * s);
+        const float mid = (d.keel_row.top + d.keel_row.bottom) * 0.5f;
+        d.keel_toggle = D2D1::RectF(right - 44 * s, mid - 11 * s, right, mid + 11 * s);
+        y = d.keel_row.bottom;
     }
     y += 6 * s;
     const float bh = 28 * s;
@@ -271,7 +271,7 @@ inline float LayoutSysCtxDetail(SysCtxDetailLayout& d, const SysCtxRowView& row,
 
 // Live preview geometry. With a live drag every landing zone the item may
 // take is tried and the one whose slot is nearest the floating item wins; the
-// other items are laid out as that drop would leave them (as on the Pulse
+// other items are laid out as that drop would leave them (as on the Keel
 // menu page). `with_drag` false: the resting layout (hit testing, grab offset).
 inline SysCtxPreviewLayout LayoutSysCtxPreview(const SysCtxView& v, const D2D1_RECT_F& body, float s,
                                                bool with_drag = true) {
@@ -464,7 +464,7 @@ inline float LayoutSysCtxOverview(SysCtxOverviewLayout& ov, const SysCtxView& v,
             cy = ov.slow_empty.bottom;
         }
         const float rh = 42 * s, bh = 26 * s;
-        const float skip_w = button_w(sysctx_text::PulseSkip()), off_w = button_w(sysctx_text::TurnOff());
+        const float skip_w = button_w(sysctx_text::KeelSkip()), off_w = button_w(sysctx_text::TurnOff());
         for (const auto& row : data.slow_rows) {
             const auto r = D2D1::RectF(left + pad, cy, right - pad, cy + rh);
             const float mid = (r.top + r.bottom) * 0.5f;
@@ -474,7 +474,7 @@ inline float LayoutSysCtxOverview(SysCtxOverviewLayout& ov, const SysCtxView& v,
                 toggle = D2D1::RectF(bx - off_w, mid - bh * 0.5f, bx, mid + bh * 0.5f);
                 bx -= off_w + 6 * s;
             }
-            if (row.on && !row.pulse_skipped) skip = D2D1::RectF(bx - skip_w, mid - bh * 0.5f, bx, mid + bh * 0.5f);
+            if (row.on && !row.keel_skipped) skip = D2D1::RectF(bx - skip_w, mid - bh * 0.5f, bx, mid + bh * 0.5f);
             ov.slow_rows.push_back(r);
             ov.slow_toggle.push_back(toggle);
             ov.slow_skip.push_back(skip);
@@ -748,7 +748,7 @@ inline int HitTestSettingsSysCtx(const SettingsLayout& l, const WindowViewModel&
     if (SysCtxContains(o.overview_row, x, y)) return kSysCtxOverview;
     auto detail_hit = [&]() -> int {
         if (SysCtxContains(o.detail.toggle, x, y)) return kSysCtxDetailSwitch;
-        if (SysCtxContains(o.detail.pulse_toggle, x, y)) return kSysCtxDetailPulse;
+        if (SysCtxContains(o.detail.keel_toggle, x, y)) return kSysCtxDetailKeel;
         if (SysCtxContains(o.detail.copy, x, y)) return v->selected >= 0 &&
             static_cast<size_t>(v->selected) < v->rows.size() && v->rows[v->selected].registry_copyable ? kSysCtxDetailCopy : -1;
         if (SysCtxContains(o.detail.folder, x, y)) return v->selected >= 0 &&

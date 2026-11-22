@@ -5,7 +5,7 @@
 #include <windows.h>
 #include <cstdint>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 // Older SDKs lack some of these names; the values are fixed by the file system.
 inline constexpr DWORD kAttrRecallOnOpen = 0x00040000;       // FILE_ATTRIBUTE_RECALL_ON_OPEN
@@ -55,4 +55,4 @@ constexpr CloudSync CloudSyncFromProviderState(uint32_t state) noexcept {
     }
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

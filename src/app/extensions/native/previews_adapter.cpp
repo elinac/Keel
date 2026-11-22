@@ -10,10 +10,10 @@
 #include <string_view>
 #include <limits>
 #include "../../../preview_host/archive_serialization.h"
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::atomic<uint64_t> next_id{0};
-std::wstring Wide(PulseStringView text, size_t limit) {
+std::wstring Wide(KeelStringView text, size_t limit) {
     if (text.length > limit || (text.length && !text.data)) throw std::invalid_argument("text");
     if (!text.length) return {};
     if (std::memchr(text.data, 0, text.length)) throw std::invalid_argument("nul");
@@ -51,7 +51,7 @@ std::string Utf8(const std::wstring& text) {
 }
 }
 struct PreviewsAdapter::State : std::enable_shared_from_this<State> {
-    struct Provider { uint64_t id; std::wstring extension; PulsePreviewFn callback; void* user; bool retiring = false; };
+    struct Provider { uint64_t id; std::wstring extension; KeelPreviewFn callback; void* user; bool retiring = false; };
     struct Job {
         std::wstring path;
         std::string utf8;
@@ -64,26 +64,26 @@ struct PreviewsAdapter::State : std::enable_shared_from_this<State> {
         DWORD worker = 0;
         std::mutex mutex;
         std::shared_ptr<PreviewResult> result;
-        PulseStatus error = PULSE_ERROR_STATE;
-        static uint32_t PULSE_CALL Cancelled(void* context) { return static_cast<Job*>(context)->cancelled.load() ? 1u : 0u; }
-        static PulseStatus PULSE_CALL Publish(void* context, const PulsePreviewResult* source) {
+        KeelStatus error = KEEL_ERROR_STATE;
+        static uint32_t KEEL_CALL Cancelled(void* context) { return static_cast<Job*>(context)->cancelled.load() ? 1u : 0u; }
+        static KeelStatus KEEL_CALL Publish(void* context, const KeelPreviewResult* source) {
             auto& job = *static_cast<Job*>(context);
-            if (job.cancelled || GetCurrentThreadId() != job.worker) return PULSE_ERROR_STATE;
-            if (!source || source->size < sizeof(*source)) return PULSE_ERROR_ARGUMENT;
+            if (job.cancelled || GetCurrentThreadId() != job.worker) return KEEL_ERROR_STATE;
+            if (!source || source->size < sizeof(*source)) return KEEL_ERROR_ARGUMENT;
             try {
                 auto result = std::make_shared<PreviewResult>(); result->kind = source->kind;
-                if (source->kind == PULSE_PREVIEW_ARCHIVE) {
-                    if (source->entry_count > 4096 || (source->entry_count && !source->entries) || source->incomplete > 1) return PULSE_ERROR_ARGUMENT;
+                if (source->kind == KEEL_PREVIEW_ARCHIVE) {
+                    if (source->entry_count > 4096 || (source->entry_count && !source->entries) || source->incomplete > 1) return KEEL_ERROR_ARGUMENT;
                     result->format = Wide(source->format, 128);
                     if (result->format.empty() || std::any_of(result->format.begin(), result->format.end(), [](wchar_t c) { return c <= 31 || c == 127; }))
-                        return PULSE_ERROR_ARGUMENT;
+                        return KEEL_ERROR_ARGUMENT;
                     result->incomplete = source->incomplete != 0;
                     size_t bytes = source->format.length;
                     for (uint32_t i = 0; i < source->entry_count; ++i) {
                         const auto& entry = source->entries[i]; bytes += entry.path.length;
-                        if (bytes > 4 * 1024 * 1024 || !entry.path.length || (entry.flags & ~3u)) return PULSE_ERROR_ARGUMENT;
+                        if (bytes > 4 * 1024 * 1024 || !entry.path.length || (entry.flags & ~3u)) return KEEL_ERROR_ARGUMENT;
                         result->entries.push_back({Wide(entry.path, 32768), entry.size_bytes, entry.packed_bytes, entry.modified_ticks,
-                            (entry.flags & PULSE_PREVIEW_ENTRY_DIRECTORY) != 0, (entry.flags & PULSE_PREVIEW_ENTRY_ENCRYPTED) != 0});
+                            (entry.flags & KEEL_PREVIEW_ENTRY_DIRECTORY) != 0, (entry.flags & KEEL_PREVIEW_ENTRY_ENCRYPTED) != 0});
                     }
                     std::vector<preview::ArchiveListingEntry> archive;
                     uint64_t packed = 0;
@@ -101,31 +101,31 @@ struct PreviewsAdapter::State : std::enable_shared_from_this<State> {
                     listing.incomplete = result->incomplete; listing.packed_total = packed; listing.has_packed = true;
                     result->archive_text = std::make_shared<const std::wstring>(preview::archive_serialization::Serialize(listing));
                     result->incomplete = listing.incomplete;
-                } else if (source->kind == PULSE_PREVIEW_BITMAP) {
+                } else if (source->kind == KEEL_PREVIEW_BITMAP) {
                     if (!source->width || !source->height || source->width > 4096 || source->height > 4096 ||
                         source->stride < source->width * 4 || !source->pixels || source->byte_count > 16 * 1024 * 1024 ||
-                        static_cast<uint64_t>(source->stride) * source->height != source->byte_count) return PULSE_ERROR_ARGUMENT;
+                        static_cast<uint64_t>(source->stride) * source->height != source->byte_count) return KEEL_ERROR_ARGUMENT;
                     result->width = source->width; result->height = source->height; result->stride = source->stride;
                     result->pixels.assign(source->pixels, source->pixels + source->byte_count);
                     for (uint32_t y = 0; y < source->height; ++y) for (uint32_t x = 0; x < source->width; ++x) {
                         const auto* pixel = result->pixels.data() + static_cast<size_t>(y) * source->stride + x * 4;
-                        if (pixel[0] > pixel[3] || pixel[1] > pixel[3] || pixel[2] > pixel[3]) return PULSE_ERROR_ARGUMENT;
+                        if (pixel[0] > pixel[3] || pixel[1] > pixel[3] || pixel[2] > pixel[3]) return KEEL_ERROR_ARGUMENT;
                     }
-                } else if (source->kind == PULSE_PREVIEW_UI_MODEL) {
-                    if (!source->model || source->model->size < sizeof(PulseUiModelTree)) return PULSE_ERROR_ARGUMENT;
-                    if (source->model->command_count) return PULSE_ERROR_UNAVAILABLE;
+                } else if (source->kind == KEEL_PREVIEW_UI_MODEL) {
+                    if (!source->model || source->model->size < sizeof(KeelUiModelTree)) return KEEL_ERROR_ARGUMENT;
+                    if (source->model->command_count) return KEEL_ERROR_UNAVAILABLE;
                     auto model = std::make_shared<UiTree>();
                     std::set<std::string> commands;
                     std::string error;
                     const auto status = ConvertUiModel(source->model, *model, commands, error);
-                    if (status != PULSE_OK) return status;
-                    if (!commands.empty()) return PULSE_ERROR_UNAVAILABLE;
+                    if (status != KEEL_OK) return status;
+                    if (!commands.empty()) return KEEL_ERROR_UNAVAILABLE;
                     result->model = std::move(model);
-                } else return PULSE_ERROR_UNAVAILABLE;
+                } else return KEEL_ERROR_UNAVAILABLE;
                 std::lock_guard lock(job.mutex);
-                if (job.cancelled || job.result) return PULSE_ERROR_STATE;
-                job.result = std::move(result); return PULSE_OK;
-            } catch (...) { return PULSE_ERROR_ARGUMENT; }
+                if (job.cancelled || job.result) return KEEL_ERROR_STATE;
+                job.result = std::move(result); return KEEL_OK;
+            } catch (...) { return KEEL_ERROR_ARGUMENT; }
         }
     };
     static inline thread_local std::vector<std::weak_ptr<State>> registry;
@@ -159,46 +159,46 @@ struct PreviewsAdapter::State : std::enable_shared_from_this<State> {
         try {
             std::thread([self, job] {
                 job->worker = GetCurrentThreadId();
-                PulseStatus status = PULSE_ERROR_STATE;
+                KeelStatus status = KEEL_ERROR_STATE;
                 try {
                     if (!job->cancelled) {
-                        PulsePreviewRequest request{sizeof(request), {job->utf8.data(), static_cast<uint32_t>(job->utf8.size())},
+                        KeelPreviewRequest request{sizeof(request), {job->utf8.data(), static_cast<uint32_t>(job->utf8.size())},
                             job->modified, job->size, job->pixels, job.get(), Job::Cancelled, Job::Publish};
                         status = job->provider.callback(job->provider.user, &request);
                     }
-                } catch (...) { status = PULSE_ERROR_STATE; }
-                { std::lock_guard lock(job->mutex); job->error = status == PULSE_OK && !job->result ? PULSE_ERROR_STATE : status;
-                  if (job->error != PULSE_OK || job->cancelled) job->result.reset(); }
+                } catch (...) { status = KEEL_ERROR_STATE; }
+                { std::lock_guard lock(job->mutex); job->error = status == KEEL_OK && !job->result ? KEEL_ERROR_STATE : status;
+                  if (job->error != KEEL_OK || job->cancelled) job->result.reset(); }
                 job->done = true;
                 --self->workers;
                 InvalidateRect(job->notify, nullptr, FALSE);
             }).detach();
-        } catch (...) { --workers; job->error = PULSE_ERROR_INITIALIZATION; job->done = true; }
+        } catch (...) { --workers; job->error = KEEL_ERROR_INITIALIZATION; job->done = true; }
     }
-    static PulseStatus PULSE_CALL Register(void* context, const PulsePreviewProvider* source, PulsePreviewProviderId* out) {
+    static KeelStatus KEEL_CALL Register(void* context, const KeelPreviewProvider* source, KeelPreviewProviderId* out) {
         if (out) *out = 0;
         try {
             auto* self = static_cast<State*>(context);
-            if (!self || !source || source->size < sizeof(*source) || !source->callback || !out) return PULSE_ERROR_ARGUMENT;
-            if (!self->Ready()) return PULSE_ERROR_STATE;
-            if (self->providers.size() >= 16) return PULSE_ERROR_UNAVAILABLE;
+            if (!self || !source || source->size < sizeof(*source) || !source->callback || !out) return KEEL_ERROR_ARGUMENT;
+            if (!self->Ready()) return KEEL_ERROR_STATE;
+            if (self->providers.size() >= 16) return KEEL_ERROR_UNAVAILABLE;
             auto extension = Wide(source->extension, 32);
             if (extension.size() < 2 || extension[0] != L'.' || !std::all_of(extension.begin() + 1, extension.end(), [](wchar_t c) {
-                return (c >= L'a' && c <= L'z') || (c >= L'0' && c <= L'9'); })) return PULSE_ERROR_ARGUMENT;
+                return (c >= L'a' && c <= L'z') || (c >= L'0' && c <= L'9'); })) return KEEL_ERROR_ARGUMENT;
             for (const auto& weak : registry) if (auto state = weak.lock(); state && state->owner == self->owner && state->Ready())
-                for (const auto& [id, provider] : state->providers) { (void)id; if (provider.extension == extension) return PULSE_ERROR_STATE; }
+                for (const auto& [id, provider] : state->providers) { (void)id; if (provider.extension == extension) return KEEL_ERROR_STATE; }
             auto id = next_id.load();
-            do { if (id == UINT64_MAX) return PULSE_ERROR_UNAVAILABLE; } while (!next_id.compare_exchange_weak(id, id + 1));
+            do { if (id == UINT64_MAX) return KEEL_ERROR_UNAVAILABLE; } while (!next_id.compare_exchange_weak(id, id + 1));
             self->providers.emplace(id + 1, Provider{id + 1, std::move(extension), source->callback, source->user});
-            *out = id + 1; return PULSE_OK;
-        } catch (...) { return PULSE_ERROR_ARGUMENT; }
+            *out = id + 1; return KEEL_OK;
+        } catch (...) { return KEEL_ERROR_ARGUMENT; }
     }
-    static PulseStatus PULSE_CALL Unregister(void* context, PulsePreviewProviderId id) {
+    static KeelStatus KEEL_CALL Unregister(void* context, KeelPreviewProviderId id) {
         auto* self = static_cast<State*>(context);
-        if (!self || !id) return PULSE_ERROR_ARGUMENT;
-        if (GetCurrentThreadId() != self->thread || self->closed) return PULSE_ERROR_STATE;
+        if (!self || !id) return KEEL_ERROR_ARGUMENT;
+        if (GetCurrentThreadId() != self->thread || self->closed) return KEEL_ERROR_STATE;
         const auto provider = self->providers.find(id);
-        if (provider == self->providers.end()) return PULSE_ERROR_STATE;
+        if (provider == self->providers.end()) return KEEL_ERROR_STATE;
         provider->second.retiring = true;
         for (auto it = self->surfaces.begin(); it != self->surfaces.end();) {
             if (it->second->provider.id == id) {
@@ -210,9 +210,9 @@ struct PreviewsAdapter::State : std::enable_shared_from_this<State> {
         for (auto& weak : self->running) if (auto job = weak.lock(); job && job->provider.id == id) {
             job->cancelled = true; active = active || !job->done;
         }
-        if (active) return PULSE_ERROR_STATE;
+        if (active) return KEEL_ERROR_STATE;
         self->providers.erase(provider);
-        return PULSE_OK;
+        return KEEL_OK;
     }
 };
 PreviewsAdapter::PreviewsAdapter(HWND owner, std::function<bool()> live) : state_(std::make_shared<State>(owner, std::move(live))) {
@@ -234,11 +234,11 @@ void PreviewsAdapter::Poll() noexcept {
     } catch (...) { state_->Close(); }
 }
 bool PreviewsAdapter::CallbackActive() const noexcept { return state_->workers != 0; }
-PulseStatus PreviewsAdapter::Query(uint32_t version, void* out, uint32_t size) const noexcept {
-    if (version != PULSE_PREVIEW_VERSION_1) return PULSE_ERROR_ABI;
-    if (!out || size < sizeof(PulsePreviewV1)) return PULSE_ERROR_ARGUMENT;
-    PulsePreviewV1 table{sizeof(table), PULSE_PREVIEW_VERSION_1, state_.get(), State::Register, State::Unregister};
-    std::memcpy(out, &table, sizeof(table)); return PULSE_OK;
+KeelStatus PreviewsAdapter::Query(uint32_t version, void* out, uint32_t size) const noexcept {
+    if (version != KEEL_PREVIEW_VERSION_1) return KEEL_ERROR_ABI;
+    if (!out || size < sizeof(KeelPreviewV1)) return KEEL_ERROR_ARGUMENT;
+    KeelPreviewV1 table{sizeof(table), KEEL_PREVIEW_VERSION_1, state_.get(), State::Register, State::Unregister};
+    std::memcpy(out, &table, sizeof(table)); return KEEL_OK;
 }
 bool PreviewsAdapter::Available(HWND owner, const std::wstring& path) {
     if (!AbsoluteFilePath(path)) return false;
@@ -255,8 +255,8 @@ void PreviewsAdapter::Cancel(HWND owner, uint64_t surface) {
 }
 PreviewResponse PreviewsAdapter::Request(HWND owner, const std::wstring& path, uint64_t modified, uint64_t size, uint32_t pixels, uint64_t surface, HWND notify) {
     try {
-        if (!surface || !pixels || pixels > 4096) { Cancel(owner, surface); return {PreviewStatus::Failed, {}, PULSE_ERROR_ARGUMENT}; }
-        if (!AbsoluteFilePath(path)) { Cancel(owner, surface); return {PreviewStatus::Failed, {}, PULSE_ERROR_ARGUMENT}; }
+        if (!surface || !pixels || pixels > 4096) { Cancel(owner, surface); return {PreviewStatus::Failed, {}, KEEL_ERROR_ARGUMENT}; }
+        if (!AbsoluteFilePath(path)) { Cancel(owner, surface); return {PreviewStatus::Failed, {}, KEEL_ERROR_ARGUMENT}; }
         const auto utf8 = Utf8(path);
         const auto dot = path.find_last_of(L'.');
         auto extension = dot == std::wstring::npos ? L"" : path.substr(dot);
@@ -272,17 +272,17 @@ PreviewResponse PreviewsAdapter::Request(HWND owner, const std::wstring& path, u
                     size_t surface_count = 0;
                     for (const auto& registered : State::registry) if (auto peer = registered.lock(); peer && peer->owner == owner)
                         surface_count += peer->surfaces.size();
-                    if (surface_count >= 16) return {PreviewStatus::Failed, {}, PULSE_ERROR_UNAVAILABLE};
+                    if (surface_count >= 16) return {PreviewStatus::Failed, {}, KEEL_ERROR_UNAVAILABLE};
                     job = std::make_shared<State::Job>(); job->path = path; job->utf8 = utf8; job->modified = modified; job->size = size;
                     job->pixels = pixels; job->sequence = ++state->next_sequence; job->provider = provider; job->notify = notify ? notify : owner; state->surfaces[surface] = job;
                 }
                 state->Start(job);
-                if (!job->done) return {PreviewStatus::Pending, {}, PULSE_OK};
+                if (!job->done) return {PreviewStatus::Pending, {}, KEEL_OK};
                 std::lock_guard lock(job->mutex);
-                return {job->error == PULSE_OK ? PreviewStatus::Ready : PreviewStatus::Failed, job->result, job->error};
+                return {job->error == KEEL_OK ? PreviewStatus::Ready : PreviewStatus::Failed, job->result, job->error};
             }
         }
         Cancel(owner, surface); return {};
-    } catch (...) { Cancel(owner, surface); return {PreviewStatus::Failed, {}, PULSE_ERROR_ARGUMENT}; }
+    } catch (...) { Cancel(owner, surface); return {PreviewStatus::Failed, {}, KEEL_ERROR_ARGUMENT}; }
 }
 }

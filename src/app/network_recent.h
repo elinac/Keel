@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct NetworkRecentItem {
     std::wstring path;      // \\host or \\host\share, as first typed (case kept)
@@ -34,4 +34,4 @@ private:
     std::vector<NetworkRecentItem> items_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

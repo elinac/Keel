@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 constexpr size_t kCardTabs = 3;
@@ -246,4 +246,4 @@ bool WindowSwitcherMessage(AppState& s, HWND hwnd, UINT msg, WPARAM wParam, LPAR
     }
 }
 
-}  // namespace pulse
+}  // namespace keel

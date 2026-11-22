@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="360" viewBox="0 0 512 360" fill="none">
   <title>No starred items</title>
-  <desc>A star card standing in an open Pulse folder.</desc>
+  <desc>A star card standing in an open Keel folder.</desc>
   <defs>
     <linearGradient id="folderBack" x1="0" y1="50" x2="0" y2="214" gradientUnits="userSpaceOnUse">
       <stop stop-color="#E9AE2B"/><stop offset="1" stop-color="#D2930F"/>

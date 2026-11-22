@@ -9,7 +9,7 @@
 #include <thread>
 #include <chrono>
 
-namespace pulse {
+namespace keel {
 struct DriveEjectTask {
     std::wstring root;
     uint8_t type = 0;
@@ -25,7 +25,7 @@ void PostFailure(const std::shared_ptr<DriveEjectTask>& task, DWORD error, bool 
     auto result = std::make_unique<app::DriveVerbResult>();
     result->root = task->root;
     result->error = error;
-    if (own_resources) result->veto_name = L"Pulse";
+    if (own_resources) result->veto_name = L"Keel";
     if (PostMessageW(task->notify, WM_DRIVE_VERB, 0, reinterpret_cast<LPARAM>(result.get()))) result.release();
 }
 void Append(std::vector<std::shared_future<void>>& to, std::vector<std::shared_future<void>> from) {

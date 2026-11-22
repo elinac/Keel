@@ -10,7 +10,7 @@ int main() {
         if (!value)
             ++failures;
     };
-    pulse::app::ShellCacheReaders readers;
+    keel::app::ShellCacheReaders readers;
     std::binary_semaphore entered(0), cancel_seen(0), release(0);
     std::atomic<bool> returned = false, finished = false;
     readers.Start([&](std::stop_token stop) {
@@ -38,7 +38,7 @@ int main() {
     auto cancellation = destruction_cancelled.get_future();
     std::atomic<bool> destruction_finished = false;
     {
-        pulse::app::ShellCacheReaders scope;
+        keel::app::ShellCacheReaders scope;
         std::binary_semaphore ready(0);
         scope.Start([&](std::stop_token stop) {
             std::stop_callback cancelled(stop, [&] { destruction_cancelled.set_value(); });

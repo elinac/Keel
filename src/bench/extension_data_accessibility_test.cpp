@@ -3,7 +3,7 @@
 #include <memory>
 #include <wrl/client.h>
 using Microsoft::WRL::ComPtr;
-using namespace pulse::ui;
+using namespace keel::ui;
 namespace {
 int failures = 0;
 void Check(bool result, const char* name) {
@@ -102,7 +102,7 @@ int main() {
     VARIANT result{};
     Check(accessible->get_accRole(Child(0), &result) == S_OK && result.lVal == ROLE_SYSTEM_LIST,
           "virtual list root role");
-    owner->snapshot.type = pulse::extensions::UiNodeType::Tree;
+    owner->snapshot.type = keel::extensions::UiNodeType::Tree;
     Check(accessible->get_accRole(Child(1), &result) == S_OK && result.lVal == ROLE_SYSTEM_OUTLINEITEM,
           "tree child role");
     Check(accessible->get_accState(Child(1), &result) == S_OK && (result.lVal & STATE_SYSTEM_EXPANDED) &&
@@ -111,7 +111,7 @@ int main() {
     owner->snapshot.rows[0].expanded = false;
     Check(accessible->get_accState(Child(1), &result) == S_OK && (result.lVal & STATE_SYSTEM_COLLAPSED),
           "tree collapsed state");
-    owner->snapshot.type = pulse::extensions::UiNodeType::DataTable;
+    owner->snapshot.type = keel::extensions::UiNodeType::DataTable;
     Check(accessible->get_accRole(Child(0), &result) == S_OK && result.lVal == ROLE_SYSTEM_TABLE,
           "table root role");
     Check(accessible->get_accRole(Child(1), &result) == S_OK && result.lVal == ROLE_SYSTEM_ROW,

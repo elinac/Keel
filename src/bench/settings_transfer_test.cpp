@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <string>
 
-using namespace pulse::app::settings_transfer;
+using namespace keel::app::settings_transfer;
 namespace fs = std::filesystem;
 
 namespace {
@@ -22,11 +22,11 @@ void Check(bool condition, const wchar_t* name) {
 }
 
 void Write(const fs::path& dir, const wchar_t* name, const std::wstring& text) {
-    pulse::WriteUtf8FileAtomic((dir / name).wstring(), text);
+    keel::WriteUtf8FileAtomic((dir / name).wstring(), text);
 }
 std::wstring Read(const fs::path& dir, const wchar_t* name) {
     std::wstring text;
-    pulse::ReadUtf8File((dir / name).wstring(), text);
+    keel::ReadUtf8File((dir / name).wstring(), text);
     return text;
 }
 bool Has(const fs::path& dir, const wchar_t* name) { return fs::exists(dir / name); }
@@ -77,7 +77,7 @@ std::wstring Member(const std::wstring& object, const wchar_t* key) {
     std::wstring found;
     const size_t open = object.find(L'{');
     if (open == std::wstring::npos) return found;
-    pulse::json::ForEachMember(object.substr(open), [&](const std::wstring& name,
+    keel::json::ForEachMember(object.substr(open), [&](const std::wstring& name,
                                                                     const std::wstring& raw) {
         if (name == key) found = raw;
     });
@@ -105,7 +105,7 @@ int wmain() {
     Check(!Contains(bundle_text, L"secret.txt"), L"export leaves recent items out");
     Check(Contains(bundle_text, L"\"theme_mode\":2") && Contains(bundle_text, L"copy_path|Ctrl+Shift+C"),
           L"export keeps preferences and shortcuts");
-    Check(pulse::json::ValidConfigObject(bundle_text), L"bundle is strict JSON despite legacy colours");
+    Check(keel::json::ValidConfigObject(bundle_text), L"bundle is strict JSON despite legacy colours");
     std::wstring prefs_only;
     Check(BuildBundle(source.wstring(), kPrefs, {L"1.0.57", L"x"}, prefs_only, &included) &&
           included == kPrefs && !Contains(prefs_only, L"aliases.json") &&
@@ -130,13 +130,13 @@ int wmain() {
     Bundle rejected;
     Check(ParseBundle(L"{\"aliases\":{}}", rejected) == ParseResult::Invalid, L"a plain aliases file is rejected");
     Check(ParseBundle(L"not json", rejected) == ParseResult::Invalid, L"garbage is rejected");
-    Check(ParseBundle(L"{\"format\":\"pulse-settings\",\"format_version\":2,\"files\":{}}", rejected) ==
+    Check(ParseBundle(L"{\"format\":\"keel-settings\",\"format_version\":2,\"files\":{}}", rejected) ==
           ParseResult::Newer, L"a newer format is reported as newer");
-    Check(ParseBundle(L"{\"format\":\"pulse-settings\",\"format_version\":1,\"files\":{"
+    Check(ParseBundle(L"{\"format\":\"keel-settings\",\"format_version\":1,\"files\":{"
                       L"\"session.json\":{\"left\":1},\"aliases.json\":{\"aliases\":{}}}}", rejected) ==
           ParseResult::Ok && !rejected.File(L"session.json") && rejected.categories == kAliases,
           L"unknown files are ignored, categories follow the files");
-    Check(ParseBundle(L"{\"format\":\"pulse-settings\",\"format_version\":1,\"files\":{"
+    Check(ParseBundle(L"{\"format\":\"keel-settings\",\"format_version\":1,\"files\":{"
                       L"\"aliases.json\":\"{broken\"}}", rejected) == ParseResult::Invalid,
           L"a damaged embedded file is rejected");
 
@@ -155,7 +155,7 @@ int wmain() {
           Contains(app, L"E:\\\\mine"),
           L"this PC's integration and picker history stay");
     Check(Member(app, L"newer_key") == L"7", L"preferences the bundle lacks stay");
-    Check(pulse::json::ValidConfigObject(app), L"merged app.json is strict JSON");
+    Check(keel::json::ValidConfigObject(app), L"merged app.json is strict JSON");
     Check(Member(Read(target, L"context_menu.json"), L"builtin_hidden") == L"12",
           L"context menu layout arrives with the settings");
     const std::wstring places = Read(target, L"places.json");

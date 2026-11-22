@@ -6,7 +6,7 @@
 #include <vector>
 #include "manifest.h"
 
-namespace pulse::extensions {
+namespace keel::extensions {
 inline constexpr size_t kMaxNativeImageBytes = 64 * 1024 * 1024;
 
 // Pure bounded structural validation, shared by memory-only package verification

@@ -13,8 +13,8 @@
 #include <mutex>
 #include <thread>
 #include <array>
-namespace pulse::app {
-std::wstring GetPulseDataDir();
+namespace keel::app {
+std::wstring GetKeelDataDir();
 bool DialogAutoPathMismatch(bool enabled, const std::wstring& registered, const std::wstring& bundle_root) {
     if (!enabled || bundle_root.empty()) return false;
     const auto expected = (std::filesystem::path(bundle_root) / dialog_auto::DllName).lexically_normal().wstring();
@@ -120,7 +120,7 @@ struct DialogManagementController::State {
     bool Current(uint64_t value){std::lock_guard lock(mutex);return !stopping && generation==value;}
     DWORD Initialize() {
         if(initialized) return ERROR_SUCCESS;
-        const auto requested=requested_root.empty()?GetPulseDataDir()+L"\\DialogManagement":requested_root;
+        const auto requested=requested_root.empty()?GetKeelDataDir()+L"\\DialogManagement":requested_root;
         fs::path path(requested);if(!path.is_absolute()) return ERROR_BAD_PATHNAME;
         auto ancestor=path;while(!fs::exists(ancestor) && ancestor!=ancestor.parent_path()) ancestor=ancestor.parent_path();
         if(const DWORD error=NoReparse(ancestor)) return error;
@@ -259,7 +259,7 @@ struct DialogManagementController::State {
             const auto nonce=Unique();
             if(nonce.empty()) { result.error=ERROR_GEN_FAILURE; return result; }
             const auto path=root/(L"diagnostics-"+nonce+L".txt");
-            const std::string report="Pulse dialog integration diagnostics v1\r\nScope: status only; no raw logs, paths, filenames or file contents.\r\n"
+            const std::string report="Keel dialog integration diagnostics v1\r\nScope: status only; no raw logs, paths, filenames or file contents.\r\n"
                 "auto_enabled="+std::to_string(result.auto_enabled)+"\r\nauto_conflict="+std::to_string(result.auto_conflict)
                 +"\r\nauto_error="+std::to_string(result.auto_error)+"\r\nbundle_verified="+std::to_string(result.bundle_verified)
                 +"\r\nbundle_error="+std::to_string(result.bundle_error)+"\r\n";

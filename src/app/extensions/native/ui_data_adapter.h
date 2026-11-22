@@ -1,11 +1,11 @@
 #pragma once
-#include "../../../../sdk/native/include/pulse/ui_data.h"
+#include "../../../../sdk/native/include/keel/ui_data.h"
 #include "../../../ui/extension_data_controller.h"
 #include <functional>
 #include <memory>
 #include <optional>
 #include <set>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 struct UiDataBackend {
     std::function<bool()> alive;
     std::function<bool(uint64_t)> valid;
@@ -19,7 +19,7 @@ class UiDataAdapter {
   public:
     explicit UiDataAdapter(UiDataBackend backend);
     ~UiDataAdapter();
-    PulseStatus Query(uint32_t version, void *table, uint32_t size);
+    KeelStatus Query(uint32_t version, void *table, uint32_t size);
     ui::UiDataCancel Request(const ui::UiDataRequest &request, ui::UiDataCompletion completion);
     void ResetBindings();
     void Pause(bool value);
@@ -29,4 +29,4 @@ class UiDataAdapter {
     struct State;
     std::shared_ptr<State> state_;
 };
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

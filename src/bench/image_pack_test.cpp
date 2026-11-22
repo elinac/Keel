@@ -1,9 +1,9 @@
 // image_pack_test - image preview pack: parsing units, pack resolution and an
-// end-to-end run of pulse-imgpack.exe, directly and through Pulse.Preview.exe.
+// end-to-end run of keel-imgpack.exe, directly and through Keel.Preview.exe.
 //
-// Integration needs a built pack (PULSE_TEST_IMGPACK=<folder holding
-// pulse-imgpack.exe>) and FFmpeg to generate fixtures (PULSE_TEST_FFMPEG, else
-// C:\ffmpeg\bin). HEIC fixtures are optional: PULSE_TEST_HEIC_DIR with
+// Integration needs a built pack (KEEL_TEST_IMGPACK=<folder holding
+// keel-imgpack.exe>) and FFmpeg to generate fixtures (KEEL_TEST_FFMPEG, else
+// C:\ffmpeg\bin). HEIC fixtures are optional: KEEL_TEST_HEIC_DIR with
 // photo.heic (1600x1200, a 320 px thumbnail), alpha.heic, pq10.heic (10-bit
 // PQ). Missing pieces are skipped (reported, not failed). Everything runs
 // under a private LOCALAPPDATA, so the user's packs and settings are untouched.
@@ -23,8 +23,8 @@
 #include <thread>
 #include <vector>
 
-namespace fs = std::filesystem;
-using namespace pulse;
+namespace stdfs = std::filesystem;
+using namespace keel;
 
 static int g_failures = 0;
 static int g_checks = 0;
@@ -40,12 +40,12 @@ static std::wstring Env(const wchar_t* name) {
     return n && n < ARRAYSIZE(buffer) ? std::wstring(buffer, n) : std::wstring{};
 }
 
-static void WriteBytes(const fs::path& file, const std::string& bytes) {
-    fs::create_directories(file.parent_path());
+static void WriteBytes(const stdfs::path& file, const std::string& bytes) {
+    stdfs::create_directories(file.parent_path());
     std::ofstream(file, std::ios::binary) << bytes;
 }
 
-static std::string ReadBytes(const fs::path& file) {
+static std::string ReadBytes(const stdfs::path& file) {
     std::ifstream in(file, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(in), {});
 }
@@ -178,14 +178,14 @@ static void UnitTests() {
     Check(ParseImagePackProbe("garbage\n=\nwidth=0\n").empty(), "probe garbage gives no rows");
 }
 
-static void ResolutionTests(const fs::path& profile) {
+static void ResolutionTests(const stdfs::path& profile) {
     using namespace packs;
     SetEnvironmentVariableW(L"LOCALAPPDATA", profile.c_str());
     Check(ResolvePackUncached(PackId::Images).source == ToolSource::None, "no image pack -> unavailable");
-    const fs::path base = profile / L"Pulse" / L"packs" / L"images";
+    const stdfs::path base = profile / L"Keel" / L"packs" / L"images";
     WriteBytes(base / L"installed.json", "{\"version\":\"1\",\"dir\":\"1\"}");
-    Check(!ReadInstalledPack(PackId::Images).present, "installed.json without pulse-imgpack.exe is not present");
-    WriteBytes(base / L"1" / L"pulse-imgpack.exe", "MZ");
+    Check(!ReadInstalledPack(PackId::Images).present, "installed.json without keel-imgpack.exe is not present");
+    WriteBytes(base / L"1" / L"keel-imgpack.exe", "MZ");
     Check(ResolvePackUncached(PackId::Images).source == ToolSource::Pack, "installed image pack resolves");
     PackSettings settings;
     settings.enabled[static_cast<uint32_t>(PackId::Images)] = false;
@@ -196,32 +196,32 @@ static void ResolutionTests(const fs::path& profile) {
     settings.enabled[static_cast<uint32_t>(PackId::Images)] = true;
     SavePackSettings(settings);
     Check(ResolvePackUncached(PackId::Images).directory == (base / L"1").wstring(), "custom FFmpeg does not redirect images");
-    fs::remove_all(profile / L"Pulse");
+    stdfs::remove_all(profile / L"Keel");
 }
 
 int wmain() {
     SetConsoleOutputCP(CP_UTF8);
-    const fs::path root = fs::temp_directory_path() / (L"pulse_image_pack_" + std::to_wstring(GetCurrentProcessId()));
-    fs::create_directories(root);
+    const stdfs::path root = stdfs::temp_directory_path() / (L"keel_image_pack_" + std::to_wstring(GetCurrentProcessId()));
+    stdfs::create_directories(root);
     const std::wstring saved_profile = Env(L"LOCALAPPDATA");
 
     UnitTests();
     ResolutionTests(root / L"profile_units");
 
-    const std::wstring pack_dir = Env(L"PULSE_TEST_IMGPACK");
-    std::wstring ffmpeg = Env(L"PULSE_TEST_FFMPEG");
+    const std::wstring pack_dir = Env(L"KEEL_TEST_IMGPACK");
+    std::wstring ffmpeg = Env(L"KEEL_TEST_FFMPEG");
     if (ffmpeg.empty() && packs::IsRegularFile(L"C:\\ffmpeg\\bin\\ffmpeg.exe")) ffmpeg = L"C:\\ffmpeg\\bin\\ffmpeg.exe";
-    if (pack_dir.empty() || !packs::IsRegularFile(pack_dir + L"\\pulse-imgpack.exe") || ffmpeg.empty()) {
-        printf("SKIP integration: set PULSE_TEST_IMGPACK (and PULSE_TEST_FFMPEG)\n");
+    if (pack_dir.empty() || !packs::IsRegularFile(pack_dir + L"\\keel-imgpack.exe") || ffmpeg.empty()) {
+        printf("SKIP integration: set KEEL_TEST_IMGPACK (and KEEL_TEST_FFMPEG)\n");
     } else {
         // Fixtures. A space and CJK in the folder name on purpose.
-        const fs::path images = root / L"图片 dir";
-        fs::create_directories(images);
-        auto gen = [&](const std::wstring& args, const fs::path& out) {
+        const stdfs::path images = root / L"图片 dir";
+        stdfs::create_directories(images);
+        auto gen = [&](const std::wstring& args, const stdfs::path& out) {
             return RunWait(Quote(ffmpeg) + L" -hide_banner -loglevel error -y " + args + L" " + Quote(out.wstring()));
         };
         const std::wstring src = L"-f lavfi -i testsrc2=size=1280x720:rate=1 -frames:v 1 ";
-        const fs::path qoi = images / L"frame.qoi", hdr = images / L"sky.hdr", exr = images / L"render.exr",
+        const stdfs::path qoi = images / L"frame.qoi", hdr = images / L"sky.hdr", exr = images / L"render.exr",
             avif = images / L"photo.avif", jxl = images / L"photo.jxl", big_exr = images / L"big.exr",
             dark_exr = images / L"dark.exr", junk = images / L"junk.exr", envi = images / L"envi.hdr",
             truncated = images / L"cut.qoi";
@@ -242,28 +242,28 @@ int wmain() {
         WriteBytes(truncated, q.substr(0, q.size() / 3));
 
         // The pack, installed into the private profile like the installer does.
-        const fs::path profile = root / L"profile";
+        const stdfs::path profile = root / L"profile";
         SetEnvironmentVariableW(L"LOCALAPPDATA", profile.c_str());
-        const fs::path installed = profile / L"Pulse" / L"packs" / L"images" / L"test";
-        fs::create_directories(installed);
-        for (const auto& entry : fs::directory_iterator(pack_dir))
-            if (entry.is_regular_file()) fs::copy_file(entry.path(), installed / entry.path().filename());
+        const stdfs::path installed = profile / L"Keel" / L"packs" / L"images" / L"test";
+        stdfs::create_directories(installed);
+        for (const auto& entry : stdfs::directory_iterator(pack_dir))
+            if (entry.is_regular_file()) stdfs::copy_file(entry.path(), installed / entry.path().filename());
         WriteBytes(installed.parent_path() / L"installed.json", "{\"version\":\"test\",\"dir\":\"test\"}");
         Check(preview::ImagePackAvailable(), "ImagePackAvailable");
 
-        struct Case { const char* name; fs::path file; UINT w, h; bool tonemapped; };
+        struct Case { const char* name; stdfs::path file; UINT w, h; bool tonemapped; };
         std::vector<Case> cases = {
             {"qoi", qoi, 1280, 720, false}, {"hdr", hdr, 1280, 720, true}, {"exr", exr, 1280, 720, true}};
         if (have_avif) cases.push_back({"avif", avif, 1280, 720, false});
         if (have_jxl) cases.push_back({"jxl", jxl, 1280, 720, false});
-        const std::wstring heic_dir = Env(L"PULSE_TEST_HEIC_DIR");
+        const std::wstring heic_dir = Env(L"KEEL_TEST_HEIC_DIR");
         const bool have_heic = !heic_dir.empty() && packs::IsRegularFile(heic_dir + L"\\photo.heic");
         if (have_heic) {
-            cases.push_back({"heic", fs::path(heic_dir) / L"photo.heic", 1600, 1200, false});
-            cases.push_back({"heic alpha", fs::path(heic_dir) / L"alpha.heic", 640, 480, false});
-            cases.push_back({"heic pq", fs::path(heic_dir) / L"pq10.heic", 960, 540, true});
+            cases.push_back({"heic", stdfs::path(heic_dir) / L"photo.heic", 1600, 1200, false});
+            cases.push_back({"heic alpha", stdfs::path(heic_dir) / L"alpha.heic", 640, 480, false});
+            cases.push_back({"heic pq", stdfs::path(heic_dir) / L"pq10.heic", 960, 540, true});
         } else {
-            printf("SKIP heic: set PULSE_TEST_HEIC_DIR\n");
+            printf("SKIP heic: set KEEL_TEST_HEIC_DIR\n");
         }
         char what[160];
         for (const Case& c : cases) {
@@ -339,7 +339,7 @@ int wmain() {
                                    "#?PFSTOOLS\nFORMAT=32-bit_rle_xyze\n\n+X 16 -Y 8\n"};
             int n = 0;
             for (const char* head : heads) {
-                const fs::path file = images / (L"variant" + std::to_wstring(n++) + L".hdr");
+                const stdfs::path file = images / (L"variant" + std::to_wstring(n++) + L".hdr");
                 WriteBytes(file, head + px);
                 preview::ImagePackFrame frame;
                 snprintf(what, sizeof(what), "radiance variant %d previews", n);
@@ -357,7 +357,7 @@ int wmain() {
             ffmpeg::LaunchOptions options;
             options.memory_limit = 2u * 1024 * 1024;
             options.discard_stderr = true;
-            const bool started = process.Start((installed / L"pulse-imgpack.exe").wstring(), L"version", options);
+            const bool started = process.Start((installed / L"keel-imgpack.exe").wstring(), L"version", options);
             Check(started && process.Wait(10000), "starved decoder exits by itself (no error box)");
             Check(started && ffmpeg::StartupFailed(process.ExitCode()), "starved decoder reports a start-up failure");
             Check((GetErrorMode() & SEM_FAILCRITICALERRORS) != 0, "launcher turns on SEM_FAILCRITICALERRORS");
@@ -371,7 +371,7 @@ int wmain() {
             for (int i = 0; i < 12; ++i)
                 threads.emplace_back([&, i] {
                     preview::ImagePackFrame frame;
-                    const fs::path& file = i % 3 == 0 ? qoi : i % 3 == 1 ? exr : hdr;
+                    const stdfs::path& file = i % 3 == 0 ? qoi : i % 3 == 1 ? exr : hdr;
                     if (preview::ImagePackDecode(file.wstring(), 256, true, frame)) ++ok;
                 });
             for (auto& t : threads) t.join();
@@ -380,7 +380,7 @@ int wmain() {
         }
 
         // Big still PNG / WebP: the pack takes them; small and animated ones stay on WIC.
-        const fs::path big_png = images / L"big.png", small_png = images / L"small.png",
+        const stdfs::path big_png = images / L"big.png", small_png = images / L"small.png",
             big_webp = images / L"big.webp", anim_webp = images / L"anim.webp";
         const std::wstring big_src = L"-f lavfi -i testsrc2=size=5000x4000:rate=1 -frames:v 1 ";
         Check(gen(big_src + L"-c:v png", big_png), "fixture: 5000x4000 png");
@@ -390,7 +390,7 @@ int wmain() {
             gen(L"-f lavfi -i testsrc2=size=5000x4000:rate=2 -frames:v 2 -c:v libwebp -loop 0", anim_webp);
         if (!have_webp) printf("SKIP webp: this FFmpeg has no libwebp\n");
         {
-            std::vector<std::pair<const char*, fs::path>> big = {{"png", big_png}};
+            std::vector<std::pair<const char*, stdfs::path>> big = {{"png", big_png}};
             if (have_webp) big.push_back({"webp", big_webp});
             for (const auto& [name, file] : big) {
                 preview::ImagePackFrame frame;
@@ -411,32 +411,32 @@ int wmain() {
 
         // End to end through the preview host and its decoder table.
         {
-            pulse_test::Host host;
+            keel_test::Host host;
             Check(host.Start(), "preview host starts with the image pack");
             const uint32_t grid = ipc::kPreviewRequestFlagGrid;
-            for (const fs::path& file : {qoi, exr, hdr}) {
-                pulse_test::Result r;
+            for (const stdfs::path& file : {qoi, exr, hdr}) {
+                keel_test::Result r;
                 snprintf(what, sizeof(what), "host: %ls grid thumbnail", file.filename().c_str());
                 Check(host.Request(file.wstring(), r, MAXDWORD, 256, ipc::PreviewRequestKind::Content, grid) &&
                       r.response.kind == ipc::PreviewContentKind::Bitmap && r.response.width == 256, what);
             }
-            for (const fs::path& file : {big_png, have_webp ? big_webp : big_png}) {
-                pulse_test::Result r;
+            for (const stdfs::path& file : {big_png, have_webp ? big_webp : big_png}) {
+                keel_test::Result r;
                 snprintf(what, sizeof(what), "host: %ls grid thumbnail through the pack", file.filename().c_str());
                 Check(host.Request(file.wstring(), r, MAXDWORD, 256, ipc::PreviewRequestKind::Content, grid) &&
                       r.response.kind == ipc::PreviewContentKind::Bitmap && r.response.width == 256, what);
             }
             if (have_jxl) {
-                pulse_test::Result r;
+                keel_test::Result r;
                 Check(host.Request(jxl.wstring(), r, MAXDWORD, 1024, ipc::PreviewRequestKind::Content, 0) &&
                       r.response.kind == ipc::PreviewContentKind::Bitmap, "host: jxl quick look (WIC or pack)");
             }
             if (have_heic) {
-                pulse_test::Result r;
+                keel_test::Result r;
                 Check(host.Request(heic_dir + L"\\photo.heic", r, MAXDWORD, 256, ipc::PreviewRequestKind::Content, grid) &&
                       r.response.kind == ipc::PreviewContentKind::Bitmap, "host: heic grid thumbnail (WIC or pack)");
             }
-            pulse_test::Result r;
+            keel_test::Result r;
             Check(host.Request(exr.wstring(), r, MAXDWORD, 256, ipc::PreviewRequestKind::Properties) &&
                   std::any_of(r.properties.begin(), r.properties.end(), [](const auto& p) { return p.first == L"压缩"; }),
                   "host: exr details from the pack");
@@ -446,11 +446,11 @@ int wmain() {
                   "host: ENVI .hdr keeps the text preview");
         }
         // Without the pack: Quick Look learns which pack would read the file.
-        fs::remove(installed.parent_path() / L"installed.json");
+        stdfs::remove(installed.parent_path() / L"installed.json");
         {
-            pulse_test::Host host;
+            keel_test::Host host;
             Check(host.Start(), "preview host starts without the image pack");
-            pulse_test::Result r;
+            keel_test::Result r;
             host.Request(exr.wstring(), r, MAXDWORD, 1024, ipc::PreviewRequestKind::Content, 0);
             Check(r.response.kind != ipc::PreviewContentKind::Bitmap && r.error == L"image-pack-missing",
                   "host: exr without the pack names the pack");
@@ -468,7 +468,7 @@ int wmain() {
 
     SetEnvironmentVariableW(L"LOCALAPPDATA", saved_profile.empty() ? nullptr : saved_profile.c_str());
     std::error_code ec;
-    fs::remove_all(root, ec);
+    stdfs::remove_all(root, ec);
     printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
 }

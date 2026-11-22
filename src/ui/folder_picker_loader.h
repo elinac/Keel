@@ -6,7 +6,7 @@
 #include "file_save_access_policy.h"
 #include <memory>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Admission is independent of enumeration: no entries or snapshot are copied.
 struct PickerFolderCommit {
@@ -54,4 +54,4 @@ private:
 
 PickerListing ReadPickerListing(const std::wstring& path, PickerMode mode, const PickerOptions& options = {});
 
-} // namespace pulse::ui
+} // namespace keel::ui

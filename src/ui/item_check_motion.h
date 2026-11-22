@@ -4,7 +4,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 class ItemCheckMotion {
 public:
     struct Sample { float progress; bool active; };
@@ -35,4 +35,4 @@ private:
     std::wstring path_;
     std::unordered_map<std::wstring, Transition> rows_;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

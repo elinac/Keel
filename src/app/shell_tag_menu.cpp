@@ -1,5 +1,5 @@
 #include "../common/app_runtime_paths.h"
-// shell_tag_menu.cpp - File Explorer "Pulse tags >" submenu (see header).
+// shell_tag_menu.cpp - File Explorer "Keel tags >" submenu (see header).
 #include "shell_tag_menu.h"
 #include "shell_tag_registry.h"
 #include "shell_tag_com.h"
@@ -21,14 +21,14 @@
 
 #pragma comment(lib, "shlwapi.lib")
 
-namespace pulse {
+namespace keel {
 bool ToggleTagForSelection(AppState& s, const app::TagId& tag_id,
                            const std::vector<std::wstring>& paths);
 }
 
 
 
-namespace pulse {
+namespace keel {
 namespace {
 
 constexpr ULONGLONG kHeadlessExitDelayMs = 1500; // let ADS writes drain
@@ -56,7 +56,7 @@ std::wstring IconDirectory() {
     PWSTR base = nullptr;
     std::wstring dir;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base)) && base)
-        dir = std::wstring(base) + L"\\Pulse\\tagicons";
+        dir = std::wstring(base) + L"\\Keel\\tagicons";
     CoTaskMemFree(base);
     return dir;
 }
@@ -183,4 +183,4 @@ void TickShellTagMenu(AppState& s, ULONGLONG now) {
     }
 }
 
-} // namespace pulse
+} // namespace keel

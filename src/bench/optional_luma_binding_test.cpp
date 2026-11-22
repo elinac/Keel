@@ -28,8 +28,8 @@ int wmain(int argc, wchar_t** argv) {
         }
         HMODULE fixture = LoadLibraryExW(argv[3], nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
         Check(fixture != nullptr, "load UI-like fixture from directory different from caller EXE");
-        const auto probe = fixture ? reinterpret_cast<Probe>(GetProcAddress(fixture, "PulseLumaBindingProbe")) : nullptr;
-        const auto touch = fixture ? reinterpret_cast<Value>(GetProcAddress(fixture, "PulseLumaBindingTouch")) : nullptr;
+        const auto probe = fixture ? reinterpret_cast<Probe>(GetProcAddress(fixture, "KeelLumaBindingProbe")) : nullptr;
+        const auto touch = fixture ? reinterpret_cast<Value>(GetProcAddress(fixture, "KeelLumaBindingTouch")) : nullptr;
         Check(probe && touch, "obtain owned fixture entry points");
         if (scenario == L"prebound") Check(touch && touch() == 93, "fixture starts with delay imports bound to foreign module");
         int observed = -1;
@@ -37,7 +37,7 @@ int wmain(int argc, wchar_t** argv) {
         if (scenario == L"module-relative") Check(available && observed == 71, "module-relative sibling loads and exact delay binding is usable");
         else {
             Check(!available && observed == 0, "foreign delay module is rejected before renderer export use");
-            const auto foreign_value = foreign ? reinterpret_cast<Value>(GetProcAddress(foreign, "PulseLumaFixtureValue")) : nullptr;
+            const auto foreign_value = foreign ? reinterpret_cast<Value>(GetProcAddress(foreign, "KeelLumaFixtureValue")) : nullptr;
             Check(foreign_value && foreign_value() == 93, "preexisting foreign module remains loaded and unchanged");
         }
         // Process exit releases fixture modules; do not unload borrowed imports.
@@ -48,7 +48,7 @@ int wmain(int argc, wchar_t** argv) {
         if (!std::filesystem::create_directory(root, error)) return 2;
         const auto ui = root / L"ui", foreign = root / L"foreign";
         if (!std::filesystem::create_directory(ui, error) || !std::filesystem::create_directory(foreign, error)) return 2;
-        const auto importer = ui / L"PulseLumaBindingFixture.dll";
+        const auto importer = ui / L"KeelLumaBindingFixture.dll";
         const auto expected_dll = ui / L"lumatext.dll", foreign_dll = foreign / L"lumatext.dll";
         if (!CopyFileW(argv[1], importer.c_str(), TRUE) || !CopyFileW(argv[2], expected_dll.c_str(), TRUE) ||
             !CopyFileW(argv[3], foreign_dll.c_str(), TRUE)) return 2;

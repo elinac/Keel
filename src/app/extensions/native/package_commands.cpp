@@ -7,7 +7,7 @@
 #include <windows.h>
 #include <limits>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 constexpr int kDevelopmentCommandBase = 0x40000000;
 int CurrentCommandBase(size_t package) {

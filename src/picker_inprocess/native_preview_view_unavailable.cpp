@@ -3,7 +3,7 @@
 
 // The in-process picker runs inside third-party processes and never hosts the
 // extension runtime. Quick Look falls back to its built-in preview paths.
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 std::atomic<uint64_t> next_surface{1};
 }

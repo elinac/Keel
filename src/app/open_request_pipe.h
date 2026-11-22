@@ -7,7 +7,7 @@
 #include <span>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 // Local RawV2 byte transport. Payload is EncodeOpenRequest's unchanged v2 bytes;
 // this layer neither routes paths nor claims dispatch/presentation completion.
 class OpenRequestPipe {

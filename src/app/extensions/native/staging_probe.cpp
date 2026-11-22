@@ -10,8 +10,8 @@
 #include <ostream>
 #include <windowsx.h>
 
-namespace pulse::ui { bool SaveFileConflictDialogFrame(HWND, const std::wstring&); }
-namespace pulse::extensions::native {
+namespace keel::ui { bool SaveFileConflictDialogFrame(HWND, const std::wstring&); }
+namespace keel::extensions::native {
 namespace {
 std::function<void(HWND)> conflict_action;
 std::function<void(HWND)> confirm_action;
@@ -22,7 +22,7 @@ void CALLBACK ConfirmTimer(HWND window, UINT, UINT_PTR timer, DWORD) {
 void CALLBACK DialogTimer(HWND, UINT, UINT_PTR, DWORD) {
     EnumThreadWindows(GetCurrentThreadId(), [](HWND window, LPARAM) -> BOOL {
         wchar_t name[64]{}; GetClassNameW(window, name, 64);
-        if (!wcscmp(name, L"PulseFileConflictWindow") && IsWindowVisible(window) && conflict_action) conflict_action(window);
+        if (!wcscmp(name, L"KeelFileConflictWindow") && IsWindowVisible(window) && conflict_action) conflict_action(window);
         return TRUE;
     }, 0);
 }
@@ -51,7 +51,7 @@ bool RunArchiveStagingProbe(AppState& owner, const std::wstring& directory, std:
     const auto check = [&](bool ok, const char* text) { report << (ok ? "[PASS] " : "[FAIL] ") << text << '\n'; report.flush(); passed &= ok; return ok; };
     const auto clean = [&] {
         for (const auto& entry : std::filesystem::directory_iterator(fixture))
-            if (entry.path().filename().wstring().starts_with(L".pulse-stage-")) return false;
+            if (entry.path().filename().wstring().starts_with(L".keel-stage-")) return false;
         return !owner.ops.HasPendingOperations();
     };
     const auto invoke = [&](const wchar_t* identity) {
@@ -119,7 +119,7 @@ bool RunArchiveStagingProbe(AppState& owner, const std::wstring& directory, std:
     const auto published = task();
     check(published && owner.ops.CanUndoTask(published), "published task has host undo history");
     check(Wait(output_selected), "extracted output is automatically selected without locate action");
-    if (GetEnvironmentVariableW(L"PULSE_TEST_STAGING_SELECTION_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_STAGING_SELECTION_ONLY", nullptr, 0)) {
         check(invoke(L"native:sample.native-archive:extract-here") &&
             Wait([&] { return conflicts > 0 && Read(hello) == "Hello archive" && clean(); }),
             "second real extraction replaces output after reselecting archive");

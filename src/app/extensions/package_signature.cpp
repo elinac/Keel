@@ -9,7 +9,7 @@
 #include <set>
 #include <vector>
 #pragma comment(lib, "bcrypt.lib")
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 struct Algorithm { BCRYPT_ALG_HANDLE value{}; ~Algorithm(){if(value)BCryptCloseAlgorithmProvider(value,0);} };
 struct Key { BCRYPT_KEY_HANDLE value{}; ~Key(){if(value)BCryptDestroyKey(value);} };
@@ -59,7 +59,7 @@ bool VerifyPackageSignature(std::string_view manifest,std::string_view signature
     if(signature.empty())return required?fail("signature_required"):true;
     if(public_key.empty())return fail("unknown_publisher");
     std::vector<UCHAR> sig;if(!Hex(signed_value.get_string("signature"),sig))return fail("invalid_signature_format");
-    constexpr char prefix[]="Pulse.Extension.Manifest.Signature\0v1\0";
+    constexpr char prefix[]="Keel.Extension.Manifest.Signature\0v1\0";
     std::string payload(prefix,sizeof(prefix)-1);payload.append(manifest);
     std::vector<UCHAR> hash;if(!Hex(PackageRevision(payload),hash)||hash.size()!=32)return fail("signature_hash_failed");
     Algorithm algorithm;Key key;

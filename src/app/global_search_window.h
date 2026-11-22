@@ -7,7 +7,7 @@
 #include <vector>
 #include "../ui/window_material.h"
 
-namespace pulse {
+namespace keel {
 namespace app { class JumpHistory; }
 // What the quick search window hands to the main window when the user asks to
 // continue there (Shift+Enter or the footer link). folder is empty when the
@@ -32,7 +32,7 @@ struct GlobalSearchContext {
     std::vector<std::wstring> pinned_folders;   // Quick access pins (first few become scopes)
     std::vector<std::wstring> recent_queries;
     std::vector<GlobalSearchRecentFile> recent_files;
-    // Folders Pulse already knows, most relevant first: open tabs, Quick
+    // Folders Keel already knows, most relevant first: open tabs, Quick
     // access, recently opened folders. Typed text matches them instantly
     // (跳转 group, above the index results).
     struct JumpFolder { std::wstring path, label; };  // label: shown name when not the folder name

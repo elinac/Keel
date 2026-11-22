@@ -3,9 +3,9 @@
 #include "recycle_restore_index.h"
 #include "../common/recycle_restore.h"
 #include "../common/windows_compat.h"
-// main.cpp — pulse_shell.exe: windowless STA+COM shell-operation proxy.
+// main.cpp — keel_shell.exe: windowless STA+COM shell-operation proxy.
 //
-// Pipe server on \\.\pipe\pulse_shell_<ui-pid> (ui-pid passed as argv[1],
+// Pipe server on \\.\pipe\keel_shell_<ui-pid> (ui-pid passed as argv[1],
 // defaults to own pid for standalone runs). Requests are read on a dedicated
 // thread and marshalled to the STA main thread (message-only window), where
 // IFileOperation executes synchronously with an IFileOperationProgressSink
@@ -43,7 +43,7 @@
 #pragma comment(lib, "shell32.lib")
 #pragma comment(lib, "uuid.lib")
 
-using namespace pulse::ipc;
+using namespace keel::ipc;
 
 namespace {
 
@@ -86,10 +86,10 @@ struct HostState {
 } g;
 
 // Crash-only diagnostics (plan §11: crashes are a normal design case).
-// Log under %LOCALAPPDATA%\Pulse: an installed copy lives in Program Files,
+// Log under %LOCALAPPDATA%\Keel: an installed copy lives in Program Files,
 // where the exe directory is not writable for a non-admin user.
 // The path is resolved once; past 1 MiB the log moves to .log.1 (one
-// generation kept, like pulse-index-timing.jsonl).
+// generation kept, like keel-index-timing.jsonl).
 constexpr LONGLONG kHostLogMaxBytes = 1024 * 1024;
 const std::wstring& HostLogPath() {
     static const std::wstring path = [] {
@@ -98,9 +98,9 @@ const std::wstring& HostLogPath() {
         if ((!n || n >= ARRAYSIZE(dir)) &&
             FAILED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, dir)))
             return std::wstring();
-        std::wstring p = std::wstring(dir) + L"\\Pulse";
+        std::wstring p = std::wstring(dir) + L"\\Keel";
         CreateDirectoryW(p.c_str(), nullptr);
-        return p + L"\\pulse_shell_host.log";
+        return p + L"\\keel_shell_host.log";
     }();
     return path;
 }
@@ -155,7 +155,7 @@ bool ContextDiagnosticsEnabled() {
         const auto slash = path.find_last_of(L"\\/");
         if (slash == std::wstring::npos) return false;
         path.resize(slash + 1);
-        path += L"pulse-context-diagnostics.flag";
+        path += L"keel-context-diagnostics.flag";
         const DWORD attrs = GetFileAttributesW(path.c_str());
         return attrs != INVALID_FILE_ATTRIBUTES && !(attrs & FILE_ATTRIBUTE_DIRECTORY);
     }();
@@ -383,7 +383,7 @@ private:
 std::wstring ToParsingPath(std::wstring path) {
     // IFileOperation / SHCreateItemFromParsingName reject \\?\ prefixes
     // (ERROR_INVALID_PARAMETER) even for short paths.
-    return pulse::path::StripExtendedPathPrefix(path);
+    return keel::path::StripExtendedPathPrefix(path);
 }
 
 // "::{CLSID}\..." parsing names: shell items with no filesystem path (a
@@ -394,7 +394,7 @@ bool IsShellNamespacePath(const std::wstring& path) {
 }
 
 HRESULT MakeItem(const std::wstring& path, IShellItem** out) {
-    if (pulse::shell_id::IsPidlId(path)) return pulse::shell_id::CreateItem(path, IID_PPV_ARGS(out));
+    if (keel::shell_id::IsPidlId(path)) return keel::shell_id::CreateItem(path, IID_PPV_ARGS(out));
     const std::wstring parsed = ToParsingPath(path);
     HRESULT hr = SHCreateItemFromParsingName(parsed.c_str(), nullptr, IID_PPV_ARGS(out));
     if (FAILED(hr) && parsed != path)
@@ -482,19 +482,19 @@ HRESULT ExecuteCreate(const uint32_t type, const std::wstring& path) {
     return S_OK;
 }
 
-using pulse::recycle::CanonPath;
-using pulse::recycle::ReadRecycleOriginal;
-using pulse::recycle::ExtendedPath;
-using pulse::recycle::ExtendedRootLength;
-using pulse::recycle::EnsureParentFolder;
-using pulse::recycle::FreeSiblingName;
-using pulse::recycle::RestoreSelectedRecyclePayload;
-using pulse::recycle::RestoreOneFromRecycle;
+using keel::recycle::CanonPath;
+using keel::recycle::ReadRecycleOriginal;
+using keel::recycle::ExtendedPath;
+using keel::recycle::ExtendedRootLength;
+using keel::recycle::EnsureParentFolder;
+using keel::recycle::FreeSiblingName;
+using keel::recycle::RestoreSelectedRecyclePayload;
+using keel::recycle::RestoreOneFromRecycle;
 
 HRESULT ExecuteRestore(const std::vector<std::wstring>& paths, std::wstring& error) {
     if (paths.empty()) return E_INVALIDARG;
     size_t ok = 0;
-    pulse::shell::RecycleRestoreIndex lookup;
+    keel::shell::RecycleRestoreIndex lookup;
     for (const auto& src : paths) {
         std::wstring one_error;
         if (RestoreOneFromRecycle(src, one_error, lookup)) {
@@ -549,7 +549,7 @@ HRESULT ShellVerbMenu(const std::vector<std::wstring>& paths, bool background, H
     std::vector<PIDLIST_ABSOLUTE> pidls;
     for (const auto& p : paths) {
         PIDLIST_ABSOLUTE pidl = nullptr;
-        hr = pulse::shell_id::ParseId(ToParsingPath(p), &pidl);
+        hr = keel::shell_id::ParseId(ToParsingPath(p), &pidl);
         if (FAILED(hr) || !pidl) {
             if (SUCCEEDED(hr)) hr = HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
             break;
@@ -627,7 +627,7 @@ HRESULT PasteClipboardInto(const std::wstring& dir) {
     return hr;
 }
 
-// A drag released in Pulse that the shell must carry out: files dropped on a
+// A drag released in Keel that the shell must carry out: files dropped on a
 // phone folder, or a phone's items dropped on a PC folder. `items` are paths
 // or "::{CLSID}\..." parsing names.
 HRESULT DropItemsInto(const std::wstring& dir, const std::vector<std::wstring>& items, bool move) {
@@ -636,7 +636,7 @@ HRESULT DropItemsInto(const std::wstring& dir, const std::vector<std::wstring>& 
     HRESULT hr = S_OK;
     for (const auto& item : items) {
         PIDLIST_ABSOLUTE pidl = nullptr;
-        hr = pulse::shell_id::ParseId(ToParsingPath(item), &pidl);
+        hr = keel::shell_id::ParseId(ToParsingPath(item), &pidl);
         if (FAILED(hr) || !pidl) {
             if (SUCCEEDED(hr)) hr = HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
             break;
@@ -699,7 +699,7 @@ void ExecuteShellVerb(Request* req) {
             for (wchar_t c : verb) verb_a.push_back(c < 0x80 ? static_cast<char>(c) : '?');
         }
         if (SUCCEEDED(hr)) {
-            const auto dir = pulse::shell::ContextWorkingDirectory(ToParsingPath(req->sources.front()), background);
+            const auto dir = keel::shell::ContextWorkingDirectory(ToParsingPath(req->sources.front()), background);
             CMINVOKECOMMANDINFOEX info{};
             info.cbSize = sizeof(info);
             info.fMask = CMIC_MASK_UNICODE;
@@ -905,7 +905,7 @@ bool ClientIsExpected() {
 // REQ_SHELL_TRANSFER: one IFileOperation on its own STA thread, so a long
 // copy off (or onto) a phone never holds the main thread's requests (open,
 // properties, rename). Explorer's own engine: the same WPD path, the same
-// speed. Conflicts were settled by Pulse before the request (its dialog);
+// speed. Conflicts were settled by Keel before the request (its dialog);
 // what still collides is overwritten, or renamed with STF_RENAME_ON_COLLISION.
 void ExecuteShellTransfer(const Request& req) {
     const bool create = req.op == STO_NEW_FOLDER || req.op == STO_NEW_FILE;
@@ -922,7 +922,7 @@ void ExecuteShellTransfer(const Request& req) {
     sink.set_work_progress(true);
     DWORD sink_cookie = 0;
     if (SUCCEEDED(hr)) {
-        // No UI of the shell's: Pulse asked about conflicts and deletes, and
+        // No UI of the shell's: Keel asked about conflicts and deletes, and
         // shows the progress and the errors itself.
         DWORD flags = FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_NOCONFIRMMKDIR;
         if (req.flags & STF_RENAME_ON_COLLISION) flags |= FOF_RENAMEONCOLLISION;
@@ -1018,7 +1018,7 @@ void StartShellTransfer(uint32_t id, const uint8_t* payload, size_t size) {
 DWORD WINAPI ReaderThread(LPVOID) {
     __try {
         return ReaderThreadImpl();
-    } __except (pulse::crash::ReportFatal(GetExceptionInformation(), "shell-reader")) {
+    } __except (keel::crash::ReportFatal(GetExceptionInformation(), "shell-reader")) {
         TerminateProcess(GetCurrentProcess(), GetExceptionCode());
         return 0;
     }
@@ -1190,26 +1190,26 @@ std::map<uint32_t, CtxSlot> g_ctx_sessions;
 int g_ctx_threads = 0;
 std::vector<HANDLE> g_abandoned_threads;
 
-// Test hook (#65): PULSE_SHELL_TEST_STUCK_HANDLER=<file name> adds, to menus
+// Test hook (#65): KEEL_SHELL_TEST_STUCK_HANDLER=<file name> adds, to menus
 // for that file only, a handler whose QueryContextMenu never returns, like a
 // third-party extension that hangs.
 constexpr wchar_t kTestStuckHandler[] = L"{50554C53-4500-4D41-4E47-000000000065}";
 
 bool TestStuckHandlerFor(const std::wstring& path) {
     wchar_t name[MAX_PATH]{};
-    const DWORD length = GetEnvironmentVariableW(L"PULSE_SHELL_TEST_STUCK_HANDLER", name,
+    const DWORD length = GetEnvironmentVariableW(L"KEEL_SHELL_TEST_STUCK_HANDLER", name,
                                                  ARRAYSIZE(name));
     if (length == 0 || length >= ARRAYSIZE(name) || path.size() <= length) return false;
     return path[path.size() - length - 1] == L'\\' &&
            _wcsicmp(path.c_str() + path.size() - length, name) == 0;
 }
 
-using pulse::shell::CtxItemOut;
+using keel::shell::CtxItemOut;
 
 void SendCtxItems(uint32_t session_id, const std::vector<CtxItemOut>& items,
                   uint32_t flags = 0,
                   const std::vector<std::wstring>& slow_clsids = {},
-                  const std::vector<pulse::ipc::CtxHandlerStatus>& handlers = {}) {
+                  const std::vector<keel::ipc::CtxHandlerStatus>& handlers = {}) {
     PayloadWriter w;
     w.PutU32(session_id);
     w.PutU32(flags);
@@ -1222,7 +1222,7 @@ void SendCtxItems(uint32_t session_id, const std::vector<CtxItemOut>& items,
         if (it.has_children) item_flags |= CTX_ITEM_HAS_CHILDREN;
         if (it.child) item_flags |= CTX_ITEM_CHILD;
         item_flags |= PackCtxItemDepth(it.depth);
-        item_flags |= pulse::ipc::PackCtxItemMnemonic(it.mnemonic);
+        item_flags |= keel::ipc::PackCtxItemMnemonic(it.mnemonic);
         w.PutU32(item_flags);
         w.PutString(it.verb);
         w.PutString(it.text);
@@ -1230,8 +1230,8 @@ void SendCtxItems(uint32_t session_id, const std::vector<CtxItemOut>& items,
         w.PutString(it.handler);
     }
     w.PutStringArray(slow_clsids);
-    pulse::ipc::PutCtxHandlerStatuses(w, handlers);
-    pulse::ipc::PutCtxItemIcons(w, items);
+    keel::ipc::PutCtxHandlerStatuses(w, handlers);
+    keel::ipc::PutCtxItemIcons(w, items);
     SendMsg(RSP_CTX_ITEMS, session_id, w.data());
 }
 
@@ -1262,7 +1262,7 @@ UINT QueryContextMenuFlags(const CtxSessionData& d) {
 void CollectCtxItems(IContextMenu* menu, IContextMenu2* menu2, HMENU hmenu,
                      bool background, std::vector<CtxItemOut>& out,
                      bool shell_namespace = false) {
-    pulse::shell::CtxHandlerSlot slot;
+    keel::shell::CtxHandlerSlot slot;
     slot.shell_namespace = shell_namespace;
     slot.menu = menu;
     slot.menu2 = menu2;
@@ -1270,7 +1270,7 @@ void CollectCtxItems(IContextMenu* menu, IContextMenu2* menu2, HMENU hmenu,
     slot.id_first = kCtxIdFirst;
     slot.id_last = kCtxIdLast;
     if (menu) menu->QueryInterface(IID_PPV_ARGS(&slot.menu3));
-    pulse::shell::CollectHandlerItems(slot, background, out);
+    keel::shell::CollectHandlerItems(slot, background, out);
     if (slot.menu3) slot.menu3->Release();
     slot.menu = nullptr;
     slot.menu2 = nullptr;
@@ -1278,11 +1278,11 @@ void CollectCtxItems(IContextMenu* menu, IContextMenu2* menu2, HMENU hmenu,
     slot.hmenu = nullptr;
 }
 
-// A phone item's menu, as the shell gave it (before Pulse drops the rows it
+// A phone item's menu, as the shell gave it (before Keel drops the rows it
 // draws itself): one host log line per row, so a user's log tells whether a
 // row Explorer shows never came or was lost on the way to the app.
 void LogShellMenuRows(IContextMenu* menu, HMENU hmenu) {
-    pulse::shell::HostLogBatch log(HostLogPath(), nullptr, 64, kHostLogMaxBytes, &HostLogMutex());
+    keel::shell::HostLogBatch log(HostLogPath(), nullptr, 64, kHostLogMaxBytes, &HostLogMutex());
     const int count = GetMenuItemCount(hmenu);
     wchar_t head[64];
     swprintf_s(head, L"phone ctx: %d native rows", count);
@@ -1337,7 +1337,7 @@ HRESULT BuildCtxMenu(const CtxSessionData& d, IContextMenu** out_menu, HMENU* ou
         std::vector<PIDLIST_ABSOLUTE> pidls;
         for (const auto& p : d.paths) {
             PIDLIST_ABSOLUTE pidl = nullptr;
-            if (SUCCEEDED(pulse::shell_id::ParseId(ToParsingPath(p), &pidl)))
+            if (SUCCEEDED(keel::shell_id::ParseId(ToParsingPath(p), &pidl)))
                 pidls.push_back(pidl);
         }
         if (pidls.empty()) return E_INVALIDARG;
@@ -1380,7 +1380,7 @@ HRESULT BuildCtxMenu(const CtxSessionData& d, IContextMenu** out_menu, HMENU* ou
 HRESULT InvokeStartPinPaths(const std::vector<std::wstring>& paths, bool pin) {
     if (paths.empty()) return E_INVALIDARG;
     for (const auto& path : paths) {
-        const HRESULT hr = pulse::start_pin::Invoke(ToParsingPath(path), pin);
+        const HRESULT hr = keel::start_pin::Invoke(ToParsingPath(path), pin);
         if (FAILED(hr)) return hr;
     }
     return S_OK;
@@ -1408,7 +1408,7 @@ void CtxInvoke(const CtxSessionData& d, IContextMenu* menu, UINT id_first,
         }
         HRESULT pin_hr = E_FAIL;
         if (_wcsicmp(verb_buf, L"taskbarpin") == 0) {
-            if (pulse::shell::InvokeTaskbandPin(d.paths, pin_hr)) {
+            if (keel::shell::InvokeTaskbandPin(d.paths, pin_hr)) {
                 if (FAILED(pin_hr)) {
                     wchar_t line[96];
                     swprintf_s(line, L"taskbarpin via TaskbarPinManager failed hr=0x%08lX",
@@ -1422,7 +1422,7 @@ void CtxInvoke(const CtxSessionData& d, IContextMenu* menu, UINT id_first,
             HostLog(L"taskbarpin: TaskbarPinManager unavailable, using InvokeCommand");
         }
     }
-    const auto dir = pulse::shell::ContextWorkingDirectory(ToParsingPath(d.paths.front()), d.background);
+    const auto dir = keel::shell::ContextWorkingDirectory(ToParsingPath(d.paths.front()), d.background);
     CMINVOKECOMMANDINFOEX info{};
     info.cbSize = sizeof(info);
     info.fMask = CMIC_MASK_UNICODE;
@@ -1454,17 +1454,17 @@ struct HandlerWorker {
         if (thread) CloseHandle(thread);
     }
     uint32_t session_id = 0;
-    pulse::shell::CtxHandlerDesc desc;
+    keel::shell::CtxHandlerDesc desc;
     std::vector<std::wstring> paths;
     bool background = false;
     HWND owner = nullptr;
     UINT id_first = 0;
     UINT id_last = 0;
     UINT qcm_flags = 0;
-    pulse::shell::CtxHandlerSlot slot;
-    std::unique_ptr<pulse::shell::IsolatedStartPinSession> isolated_start_pin;
+    keel::shell::CtxHandlerSlot slot;
+    std::unique_ptr<keel::shell::IsolatedStartPinSession> isolated_start_pin;
     std::vector<CtxItemOut> items;
-    std::vector<pulse::shell::SendToTarget> send_to;   // native 发送到 only
+    std::vector<keel::shell::SendToTarget> send_to;   // native 发送到 only
     HANDLE done_event = nullptr;
     HANDLE exit_event = nullptr;
     HANDLE thread = nullptr;
@@ -1480,9 +1480,9 @@ struct HandlerWorker {
 void InvokeNativeSendTo(const HandlerWorker& w, uint32_t invoke_req_id, uint32_t item_id) {
     HRESULT hr = E_INVALIDARG;
     if (item_id > w.id_first && item_id - w.id_first - 1 < w.send_to.size()) {
-        pulse::shell::CtxBind bind;
-        hr = pulse::shell::BindCtxSelection(w.paths, false, bind) && bind.data
-            ? pulse::shell::DropOnSendToTarget(w.send_to[item_id - w.id_first - 1].pidl, bind.data)
+        keel::shell::CtxBind bind;
+        hr = keel::shell::BindCtxSelection(w.paths, false, bind) && bind.data
+            ? keel::shell::DropOnSendToTarget(w.send_to[item_id - w.id_first - 1].pidl, bind.data)
             : E_FAIL;
     }
     SendDone(invoke_req_id, hr, false, FAILED(hr) ? L"send to failed" : L"");
@@ -1500,19 +1500,19 @@ DWORD HandlerWorkerThreadImpl(LPVOID param) {
 
     const ULONGLONG t0 = GetTickCount64();
     if (w->desc.clsid_text == kTestStuckHandler) Sleep(INFINITE);
-    pulse::shell::CtxBind bind;
+    keel::shell::CtxBind bind;
     if (IsNativeSendToClsid(w->desc.clsid_text)) {
         w->phase = 1;
-        w->send_to = pulse::shell::EnumerateSendToTargets();
+        w->send_to = keel::shell::EnumerateSendToTargets();
         wchar_t mnemonic = 0;
-        const std::wstring title = pulse::shell::NativeSendToTitle(&mnemonic);
-        pulse::shell::NativeSendToItems(w->send_to, title, mnemonic, w->id_first, w->id_last,
+        const std::wstring title = keel::shell::NativeSendToTitle(&mnemonic);
+        keel::shell::NativeSendToItems(w->send_to, title, mnemonic, w->id_first, w->id_last,
                                         w->items);
     } else if (_wcsicmp(w->desc.clsid_text.c_str(),
                        L"{470c0ebd-5d73-4d58-9ced-e91e22e23282}") == 0) {
         // Keep native menu enumeration isolated. Invocation is delegated to
         // the Explorer extension because Windows checks the caller identity.
-        w->isolated_start_pin = std::make_unique<pulse::shell::IsolatedStartPinSession>();
+        w->isolated_start_pin = std::make_unique<keel::shell::IsolatedStartPinSession>();
         const HRESULT hr = w->isolated_start_pin->Query(w->paths, w->owner,
             w->id_first, w->id_last, w->qcm_flags, w->exit_event, w->items);
         w->phase = 1;
@@ -1522,16 +1522,16 @@ DWORD HandlerWorkerThreadImpl(LPVOID param) {
             w->items.clear();
             w->isolated_start_pin.reset();
         }
-    } else if (pulse::shell::BindCtxSelection(w->paths, w->background, bind)) {
-        const HRESULT hr = pulse::shell::QueryOneHandler(
+    } else if (keel::shell::BindCtxSelection(w->paths, w->background, bind)) {
+        const HRESULT hr = keel::shell::QueryOneHandler(
             w->desc, bind, w->owner, w->id_first, w->id_last, w->qcm_flags, w->slot, &w->phase);
         ContextDiagnostic(w->session_id, L"handler=" + DiagnosticText(w->desc.clsid_text) +
             L" hr=" + std::to_wstring(static_cast<unsigned long>(hr)));
         DiagnosticRawRows(w->session_id, w->slot.hmenu, w->desc.clsid_text);
         if (SUCCEEDED(hr) && w->slot.menu)
-            pulse::shell::CollectHandlerItems(w->slot, w->background, w->items);
+            keel::shell::CollectHandlerItems(w->slot, w->background, w->items);
         else
-            pulse::shell::ReleaseHandlerSlot(w->slot);
+            keel::shell::ReleaseHandlerSlot(w->slot);
     }
     ContextDiagnostic(w->session_id, L"worker completed handler=" + DiagnosticText(w->desc.clsid_text) +
         L" phase=" + std::to_wstring(w->phase.load()) + L" rows=" + std::to_wstring(w->items.size()));
@@ -1581,9 +1581,9 @@ DWORD HandlerWorkerThreadImpl(LPVOID param) {
         }
         if (invoked || exiting) break;
     }
-    pulse::shell::ReleaseHandlerSlot(w->slot);
+    keel::shell::ReleaseHandlerSlot(w->slot);
     w->isolated_start_pin.reset();
-    pulse::shell::FreeSendToTargets(w->send_to);
+    keel::shell::FreeSendToTargets(w->send_to);
     CoUninitialize();
     return 0;
 }
@@ -1658,7 +1658,7 @@ void JoinHandlerWorkers(std::vector<std::unique_ptr<HandlerWorker>>& workers) {
 // The coordinator can be tested with one controlled worker, without loading
 // installed providers or writing the user's host diagnostic log.
 struct CtxSessionApi {
-    decltype(&pulse::shell::EnumerateCtxHandlers) enumerate = pulse::shell::EnumerateCtxHandlers;
+    decltype(&keel::shell::EnumerateCtxHandlers) enumerate = keel::shell::EnumerateCtxHandlers;
     decltype(&BuildCtxMenu) fallback = BuildCtxMenu;
     decltype(&HostLog) log = HostLog;
     HandlerWorkerApi worker;
@@ -1720,7 +1720,7 @@ DWORD CtxSessionThreadImpl(LPVOID param, const CtxSessionApi& api = {}) {
 
     std::vector<std::unique_ptr<HandlerWorker>> workers;
     std::vector<CtxItemOut> items;
-    std::vector<pulse::ipc::CtxHandlerStatus> statuses;
+    std::vector<keel::ipc::CtxHandlerStatus> statuses;
     IContextMenu* fallback_menu = nullptr;
     HMENU fallback_hmenu = nullptr;
     std::unique_ptr<CtxInvokeMsg> pending_invoke;
@@ -1755,7 +1755,7 @@ DWORD CtxSessionThreadImpl(LPVOID param, const CtxSessionApi& api = {}) {
     if (TestStuckHandlerFor(data->paths.front()) &&
         std::find(data->disabled_clsids.begin(), data->disabled_clsids.end(),
                   kTestStuckHandler) == data->disabled_clsids.end()) {
-        pulse::shell::CtxHandlerDesc stuck;
+        keel::shell::CtxHandlerDesc stuck;
         stuck.clsid_text = kTestStuckHandler;
         handlers.insert(handlers.begin(), std::move(stuck));
     }
@@ -1765,11 +1765,11 @@ DWORD CtxSessionThreadImpl(LPVOID param, const CtxSessionApi& api = {}) {
     if (!data->background &&
         !IsDisabledHandler(kNativeSendToClsid, data->disabled_clsids)) {
         const auto slot = std::find_if(handlers.begin(), handlers.end(),
-            [](const pulse::shell::CtxHandlerDesc& h) {
+            [](const keel::shell::CtxHandlerDesc& h) {
                 return IsSendToHandlerClsid(h.clsid_text) && !h.default_menu_only;
             });
         if (slot != handlers.end()) {
-            pulse::shell::CtxHandlerDesc native;
+            keel::shell::CtxHandlerDesc native;
             native.clsid_text = kNativeSendToClsid;
             handlers.insert(slot, std::move(native));
         }
@@ -1830,7 +1830,7 @@ DWORD CtxSessionThreadImpl(LPVOID param, const CtxSessionApi& api = {}) {
         for (const auto& t : native_only) line += L" [" + t + L"]";
         HostLog(line.c_str());
     };
-    auto collect_items = [&](std::vector<pulse::ipc::CtxHandlerStatus>& statuses) {
+    auto collect_items = [&](std::vector<keel::ipc::CtxHandlerStatus>& statuses) {
         const HandlerWorker* native_send_to = nullptr;
         for (const auto& w : workers)
             if (w && IsNativeSendToClsid(w->desc.clsid_text) && worker_done(*w) &&
@@ -1845,21 +1845,21 @@ DWORD CtxSessionThreadImpl(LPVOID param, const CtxSessionApi& api = {}) {
         std::vector<CtxItemOut> out;
         for (const auto& w : workers) {
             if (!w) continue;
-            pulse::ipc::CtxHandlerStatus status;
+            keel::ipc::CtxHandlerStatus status;
             status.clsid = w->desc.clsid_text;
             const bool done = worker_done(*w);
             status.elapsed_ms = done ? w->elapsed_ms : so_far;
             if (done) {
-                status.flags |= pulse::ipc::CTX_HANDLER_DONE;
+                status.flags |= keel::ipc::CTX_HANDLER_DONE;
                 std::vector<std::wstring> rows;
                 if (w->desc.explorer_command) invokable_texts(w->items, rows);
                 if (w->desc.explorer_command &&
-                    pulse::shell::PackagedRowsDuplicate(rows, classic_rows)) {
-                    status.flags |= pulse::ipc::CTX_HANDLER_DUPLICATE;
+                    keel::shell::PackagedRowsDuplicate(rows, classic_rows)) {
+                    status.flags |= keel::ipc::CTX_HANDLER_DUPLICATE;
                 } else if (native_send_to && IsSendToHandlerClsid(w->desc.clsid_text)) {
                     std::vector<std::wstring> slot_only;
                     std::vector<std::wstring> native_only;
-                    const auto merged = pulse::shell::MergeNativeSendTo(
+                    const auto merged = keel::shell::MergeNativeSendTo(
                         native_send_to->items, w->items, &slot_only, &native_only);
                     check_send_to(slot_only, native_only);
                     out.insert(out.end(), merged.begin(), merged.end());
@@ -1995,7 +1995,7 @@ DWORD CtxSessionThreadImpl(LPVOID param, const CtxSessionApi& api = {}) {
 
     auto dispatch_invoke = [&](std::unique_ptr<CtxInvokeMsg> inv) {
         if (!inv) return;
-        uint32_t live = pulse::shell::FindItemId(
+        uint32_t live = keel::shell::FindItemId(
             items, inv->item_id, inv->verb, inv->text);
         if (!workers.empty()) {
             HandlerWorker* target = nullptr;
@@ -2090,7 +2090,7 @@ int CtxCrashFilter(EXCEPTION_POINTERS* ep) {
                ep->ExceptionRecord->ExceptionCode,
                ep->ExceptionRecord->ExceptionAddress, hm ? mod : L"?");
     HostLog(buf);
-    pulse::crash::ReportRecoverable(ep, "shell-context-menu");
+    keel::crash::ReportRecoverable(ep, "shell-context-menu");
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
@@ -2203,9 +2203,9 @@ DWORD WINAPI ParentWatchdog(LPVOID param) {
 // cached in PackagedContextMenuVerbs() behind its own lock.
 DWORD WINAPI PackagedVerbsPrewarm(LPVOID) {
     const HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    pulse::shell::IsolatedStartPinSession::Prewarm();
+    keel::shell::IsolatedStartPinSession::Prewarm();
     const ULONGLONG start = GetTickCount64();
-    const size_t count = pulse::shell::PackagedContextMenuVerbs().size();
+    const size_t count = keel::shell::PackagedContextMenuVerbs().size();
     wchar_t buf[96];
     swprintf_s(buf, L"Packaged verbs prewarmed %llums count=%zu",
                GetTickCount64() - start, count);
@@ -2216,7 +2216,7 @@ DWORD WINAPI PackagedVerbsPrewarm(LPVOID) {
 
 // A handler thread that never returned cannot be stopped (#65). Once nothing
 // else runs in the host, end the process: that reclaims those threads, and
-// Pulse starts a fresh host on its next request.
+// Keel starts a fresh host on its next request.
 void MaybeRecycleHost() {
     if (g.requests_in_flight.load() != 0) return;
     std::lock_guard<std::mutex> lock(g_ctx_mutex); // keeps new sessions out
@@ -2259,13 +2259,13 @@ LRESULT CALLBACK HostWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
 } // namespace
 
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int) {
-    pulse::crash::Initialize({pulse::crash::ProcessRole::Shell, false, {}});
+    keel::crash::Initialize({keel::crash::ProcessRole::Shell, false, {}});
     // IFileOperation creates its conflict/confirmation UI in this process.
     // Declare PMv2 before COM or any HWND exists so Windows does not bitmap-scale
     // those dialogs on high-DPI displays.
-    pulse::compat::EnableDpiAwareness();
+    keel::compat::EnableDpiAwareness();
     if (__argc > 1 && wcscmp(__wargv[1], L"--isolated-start-pin") == 0)
-        return pulse::shell::RunIsolatedStartPin(__argc, __wargv);
+        return keel::shell::RunIsolatedStartPin(__argc, __wargv);
 
     DWORD ui_pid = GetCurrentProcessId();
     if (__argc > 1) {
@@ -2281,13 +2281,13 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int) {
     HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     if (FAILED(hr)) return 1;
     if (__argc == 3 && (!_wcsicmp(__wargv[1], L"--start-pin") || !_wcsicmp(__wargv[1], L"--start-unpin"))) {
-        hr = pulse::start_pin::Invoke(__wargv[2], !_wcsicmp(__wargv[1], L"--start-pin"));
+        hr = keel::start_pin::Invoke(__wargv[2], !_wcsicmp(__wargv[1], L"--start-pin"));
         CoUninitialize();
         return static_cast<int>(hr);
     }
 
     std::wstring pipe_name = PipeNameFor(ui_pid);
-    pulse::CurrentUserSecurityAttributes pipe_security;
+    keel::CurrentUserSecurityAttributes pipe_security;
     if (!pipe_security) {
         HostLog(L"Cannot create pipe security descriptor");
         CoUninitialize();
@@ -2307,9 +2307,9 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE, LPWSTR, int) {
     wc.cbSize = sizeof(wc);
     wc.lpfnWndProc = HostWndProc;
     wc.hInstance = hInstance;
-    wc.lpszClassName = L"PulseShellHost";
+    wc.lpszClassName = L"KeelShellHost";
     RegisterClassExW(&wc);
-    g.hwnd_msg = CreateWindowExW(0, wc.lpszClassName, L"PulseShellHost", 0,
+    g.hwnd_msg = CreateWindowExW(0, wc.lpszClassName, L"KeelShellHost", 0,
         0, 0, 0, 0, HWND_MESSAGE, nullptr, hInstance, nullptr);
     if (!g.hwnd_msg) {
         CloseHandle(g.pipe);

@@ -27,6 +27,7 @@
 #include "../ui/toolbar_layout.h"
 #include "../ui/command_icons.h"
 #include "app_internal.h"
+#include "pane_transfer_target.h"
 #include "app_sidebar_refresh.h"
 #include "favorites_bar.h"
 #include "tray_reveal.h"
@@ -88,6 +89,7 @@
 #include "bitlocker_unlock.h"
 #include "../fs/bitlocker_volume.h"
 #include "app_navigation.h"
+#include "space_breakdown.h"
 #include "app_network_locations.h"
 #include "app_network_page.h"
 #include "app_messages.h"
@@ -111,11 +113,11 @@
 #include <thread>
 #include <unordered_set>
 
-#include "pulse_version.h"
+#include "keel_version.h"
 
-using namespace pulse;
+using namespace keel;
 
-namespace pulse {
+namespace keel {
 app::ShellRegistryWatcher g_shell_watcher;
 std::atomic<uint32_t> g_shell_seed_generation{0};
 
@@ -182,7 +184,7 @@ void CopySelectedPath(AppState& s) {
 // snapshot) selects it and enters the rename overlay.
 // 新建文件夹 in a writable phone folder: named apart from the rows listed,
 // made by Explorer's engine, then renamed in place like a local one (the
-// completion names its pulse:device: path). A phone takes no empty files.
+// completion names its keel:device: path). A phone takes no empty files.
 static void CreateDeviceFolder(AppState& s, app::Tab& tab) {
     auto& devices = app::DeviceRegistry::Instance();
     if (!devices.FolderWritable(tab.current_path)) return;
@@ -598,7 +600,7 @@ void ShowTagPicker(AppState& s, POINT screen_pt, const std::vector<std::wstring>
         : ActiveTab(s) ? SelectedFullPaths(*ActiveTab(s)) : std::vector<std::wstring>{};
     constexpr int kTagPickerBase = 20000;
     constexpr int kCreateTag = app::kCreateTagCommand;
-    // The tag panel (pulse_tag_redesign §6): "给 3 项打标签"; typing filters
+    // The tag panel (keel_tag_redesign §6): "给 3 项打标签"; typing filters
     // and, without an exact match, offers 新建 first; otherwise 最近用过 →
     // 常用 (1-9, also typed into the empty filter) → each group. Each row is
     // three-state, a partial one showing "2/3".
@@ -1075,7 +1077,7 @@ void TrayShelfZip(AppState& s) {
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
 
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 static thread_local CreateTagPickerTestIo* create_tag_test_io = nullptr;
 CreateTagPickerTestIo* SetCreateTagPickerTestIo(CreateTagPickerTestIo* io) {
     auto* previous = create_tag_test_io; create_tag_test_io = io; return previous;
@@ -1126,7 +1128,7 @@ void ShowCreateTagPicker(AppState& s, POINT screen_pt) {
         s.menu->SetInitialFilterText(name);
         int command;
         bool committed;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
         if (create_tag_test_io) {
             const auto choice = create_tag_test_io->menu(rebuild(name), rebuild);
             command = choice.command; name = choice.name; committed = choice.committed;
@@ -1143,7 +1145,7 @@ void ShowCreateTagPicker(AppState& s, POINT screen_pt) {
         if (command == kCustomColor) {
             uint32_t picked = selected_rgb;
             bool accepted;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
             if (create_tag_test_io) accepted = create_tag_test_io->color(picked);
             else
 #endif
@@ -1417,7 +1419,7 @@ bool DeleteTagAndRefreshViews(AppState& s, const app::TagId& tag_id) {
         auto* tab = pane.ActiveTab();
         if (!tab) return;
         std::wstring kind, reference;
-        app::ParsePulsePath(tab->current_path, &kind, &reference);
+        app::ParseKeelPath(tab->current_path, &kind, &reference);
         if (kind == L"tag" && s.places.ResolveTagRef(reference) == tag_id)
             affected.push_back(tab);
         else if (kind == L"tags" && app::ParseTagQuery(reference).Contains(tag_id))
@@ -1429,7 +1431,7 @@ bool DeleteTagAndRefreshViews(AppState& s, const app::TagId& tag_id) {
     // Resolve legacy references before deletion changes the catalog indices.
     for (auto* tab : affected) {
         // A combined view drops the deleted term and keeps the others.
-        LoadVirtualView(s, *tab, tab->current_path.starts_with(L"pulse:tags:") ? tab->current_path : path);
+        LoadVirtualView(s, *tab, tab->current_path.starts_with(L"keel:tags:") ? tab->current_path : path);
     }
     InvalidateRect(s.hwnd, nullptr, FALSE);
     return true;
@@ -1468,7 +1470,7 @@ std::wstring DriveDisplay(const std::wstring& root) {
     return root.size() >= 2 ? root.substr(0, 2) : root;
 }
 
-// The selected Pulse network pins (Network view).
+// The selected Keel network pins (Network view).
 std::vector<std::wstring> SelectedNetworkPins(AppState& s) {
     std::vector<std::wstring> pins;
     const app::Tab* tab = ActiveTab(s);
@@ -1488,7 +1490,7 @@ std::wstring SelectedShare(AppState& s) {
     return app::IsUncShareRoot(path) ? ClipboardPath(path) : std::wstring{};
 }
 
-// 在终端打开 in This PC / a server / a Pulse view opens the selected folder;
+// 在终端打开 in This PC / a server / a Keel view opens the selected folder;
 // in a real folder it opens that folder, as before.
 std::wstring TerminalTarget(AppState& s) {
     const app::Tab* tab = ActiveTab(s);
@@ -1786,6 +1788,29 @@ void DispatchMenuCommand(AppState& s, int cmd) {
         SetFolderCompare(s, !(lt && lt->compare));
         break;
     }
+    case app::CmdSyncBrowse: {
+        const app::LayoutTab* lt = s.window_tabs.Active();
+        SetSyncBrowse(s, !(lt && lt->sync_browse));
+        break;
+    }
+    case app::CmdFastRecycle:
+        s.appPrefs.fast_recycle = !s.appPrefs.fast_recycle;
+        s.ops.SetFastRecycle(s.appPrefs.fast_recycle);
+        if (!s.isolatedTest) s.appPrefs.Save();
+        break;
+    case app::CmdVerifyCopies:
+        s.appPrefs.verify_copies = !s.appPrefs.verify_copies;
+        s.ops.SetVerifyCopies(s.appPrefs.verify_copies);
+        if (!s.isolatedTest) s.appPrefs.Save();
+        break;
+    case app::CmdSpaceBreakdown: {
+        const app::Tab* tab = ActiveTab(s);
+        const bool searching = tab && (tab->content_results || tab->search_entries || tab->search_content_active);
+        if (!tab || !SpaceBreakdownAllowed(SpaceFactsFor(tab->current_path, searching))) break;
+        StartSpaceBreakdown(s.hwnd, tab->current_path, l10n::Get(l10n::StringId::ActSpaceBreakdown),
+                            l10n::Get(l10n::StringId::SpaceUnknown));
+        break;
+    }
     case app::CmdCompareDiffOnly: ToggleCompareDiffOnly(s); break;
     case app::CmdOpenInNewTab: {
         app::Tab* tab = ActiveTab(s);
@@ -1795,7 +1820,7 @@ void DispatchMenuCommand(AppState& s, int cmd) {
             const fs::DirEntry& entry = tab->EntryAt(static_cast<size_t>(index));
             if (!entry.is_dir) continue;
             const std::wstring path = EntryFullPath(*tab, index);
-            if (!path.empty()) OpenFolderTab(s, path);
+            if (!path.empty()) NewTab(s, path);
         }
         break;
     }
@@ -1958,7 +1983,7 @@ void DispatchMenuCommand(AppState& s, int cmd) {
     case app::CmdMoveToTarget: TransferToTarget(s, true); break;
     case app::CmdPinWorkspace: {
         std::wstring root = PinCandidate(s);
-        if (!root.empty() && !fs::IsVirtualPath(root)) {
+        if (fs::IsPlaceablePath(root)) {
             if (s.places.FindWorkspace(root) >= 0) {
                 s.places.UnpinWorkspace(root);
             } else {
@@ -1993,8 +2018,8 @@ void DispatchMenuCommand(AppState& s, int cmd) {
     case app::CmdSettings:
         OpenSettingsTab(s, 0);
         break;
-    case app::CmdExitPulse:
-        PostMessageW(s.hwnd, WM_EXIT_PULSE, 0, 0);
+    case app::CmdExitKeel:
+        PostMessageW(s.hwnd, WM_EXIT_KEEL, 0, 0);
         break;
     case app::CmdSettingsContextMenu:
         OpenSettingsTab(s, 2);
@@ -2027,14 +2052,43 @@ bool ClipboardHasFiles() {
 
 void ApplyWorkspacePinLabel(std::vector<ui::FluentMenuItem>& items, AppState& s) {
     const std::wstring root = PinCandidate(s);
-    const bool pinned = !root.empty() && !fs::IsVirtualPath(root) &&
-        s.places.FindWorkspace(root) >= 0;
+    const bool pinned = fs::IsPlaceablePath(root) && s.places.FindWorkspace(root) >= 0;
     for (auto& item : items) {
         if (item.command != app::CmdPinWorkspace) continue;
         item.text = pinned ? l10n::Get(l10n::StringId::UnpinWorkspace)
                            : l10n::Get(l10n::StringId::PinWorkspace);
         break;
     }
+}
+
+struct PaneTransferRows {
+    bool show = false;
+    bool copy_enabled = false;
+    bool move_enabled = false;
+    l10n::StringId copy_label = l10n::StringId::CopyToTarget;
+    l10n::StringId move_label = l10n::StringId::MoveToTarget;
+};
+
+PaneTransferRows PaneTransferRowsFor(AppState& s) {
+    PaneTransferRows rows;
+    const app::Tab* src = ActiveTab(s);
+    if (!src || IsRecycleTab(src) || src->SelectedCount() == 0) return rows;
+    const app::TransferOffer offer = app::ResolveTransferOffer(LiveLayout(s).VisiblePanes(), s.pane, s.targetPane);
+    if (offer.kind == app::TransferOfferKind::None || !offer.dest) return rows;
+    rows.show = true;
+    if (offer.kind == app::TransferOfferKind::Peer) {
+        rows.copy_label = l10n::StringId::CopyToOtherPane;
+        rows.move_label = l10n::StringId::MoveToOtherPane;
+    }
+    const app::Tab* dst = offer.dest->ActiveTab();
+    const bool writable = dst && !dst->current_path.empty() && !fs::IsVirtualPath(dst->current_path) &&
+        !dst->net_readonly && !app::IsUncServerRoot(dst->current_path);
+    const bool same = dst && _wcsicmp(fs::NormalizePath(src->current_path).c_str(),
+                                       fs::NormalizePath(dst->current_path).c_str()) == 0;
+    const app::SelectionCaps caps = SelectionCapsOf(s);
+    rows.copy_enabled = writable && !same && caps.copy;
+    rows.move_enabled = writable && !same && caps.cut;
+    return rows;
 }
 
 namespace {
@@ -2056,7 +2110,7 @@ bool HasCommand(const std::vector<ui::FluentMenuItem>& items, int command) {
 }
 
 // 固定到网络 pins what CmdPinNetwork would: a share or a folder on one that is
-// not pinned yet. Elsewhere (local folders, phones, Pulse views) it did
+// not pinned yet. Elsewhere (local folders, phones, Keel views) it did
 // nothing, so it is not offered.
 bool CanPinNetwork(AppState& s) {
     const std::wstring root = PinCandidate(s);
@@ -2098,7 +2152,7 @@ void AdaptItemMenu(AppState& s, std::vector<ui::FluentMenuItem>& items, const ap
     EraseCommand(items, app::CmdGroupIntoFolder);
     EraseCommand(items, app::CmdDissolveFolder);
     if (caps.kind == app::SelectionKind::Device) {
-        // A phone item: what Explorer offers for it. Pulse's own path-based
+        // A phone item: what Explorer offers for it. Keel's own path-based
         // features (pins, aliases, terminal, history, zip) need a real path.
         for (int command : {app::CmdOpenTerminal, app::CmdPinWorkspace, app::CmdPinQuickAccess,
                             app::CmdUnpinQuickAccess, app::CmdPinNetwork, app::CmdViewRecentChanges,
@@ -2143,7 +2197,7 @@ void AdaptItemMenu(AppState& s, std::vector<ui::FluentMenuItem>& items, const ap
         EraseCommand(items, app::CmdUnpinQuickAccess);
         if (caps.any_network_pin) {
             verbs.push_back(VerbRow(app::CmdUnpinNetwork, l10n::Get(l10n::StringId::Unpin), L"\xE77A"));
-            // 重命名: Pulse's name for one pin (the share itself is not renamed).
+            // 重命名: Keel's name for one pin (the share itself is not renamed).
             if (!SelectedNetworkPin(s).empty()) {
                 EraseCommand(items, app::CmdRename);
                 verbs.push_back(VerbRow(app::CmdRenameNetwork, l10n::Get(l10n::StringId::Rename), L"\xE8AC"));
@@ -2262,7 +2316,7 @@ std::vector<ui::FluentMenuItem> BuildFinderItemMenu(
     // right after 打开 (item menus only; pointless in a real folder view).
     const app::Tab* tab = ActiveTab(s);
     std::wstring view_kind;
-    if (tab && app::ParsePulsePath(tab->current_path, &view_kind, nullptr) &&
+    if (tab && app::ParseKeelPath(tab->current_path, &view_kind, nullptr) &&
         view_kind == L"search") {
         ui::FluentMenuItem open_path;
         open_path.command = app::CmdOpenPath;
@@ -2324,38 +2378,30 @@ std::vector<ui::FluentMenuItem> BuildFinderItemMenu(
         }
         items.insert(at == items.end() ? items.end() : std::next(at), std::move(stage));
     }
-    // 复制到 / 移动到目标栏 (#58-14, moved here from the layout menu): split
-    // only, right-clicked in a pane that is not the target; greyed when the
-    // target cannot take files, as TransferToTarget would refuse.
-    if (tab && tab->SelectedCount() > 0 && !IsRecycleTab(tab) && s.targetPane && s.targetPane != s.pane &&
-        LiveLayout(s).VisiblePanes().size() > 1) {
-        const app::SelectionCaps caps = SelectionCapsOf(s);
-        const app::Tab* dst = s.targetPane->ActiveTab();
-        const bool writable = dst && !dst->current_path.empty() && !fs::IsVirtualPath(dst->current_path) &&
-            !dst->net_readonly && !app::IsUncServerRoot(dst->current_path);
-        if (caps.copy || caps.cut) {
-            const struct { int command; l10n::StringId label; const wchar_t* glyph; const wchar_t* key; bool enabled; } kRows[] = {
-                {app::CmdCopyToTarget, l10n::StringId::CopyToTarget, ui::command_icons::kGlyphCopyToPane, L"Ctrl+Alt+C",
-                 writable && caps.copy},
-                {app::CmdMoveToTarget, l10n::StringId::MoveToTarget, ui::command_icons::kGlyphMoveToPane, L"Ctrl+Alt+X",
-                 writable && caps.cut},
-            };
-            // After 加入暂存区 / 设置别名 / 复制路径, whichever is last present.
-            auto at = items.end();
-            for (int command : {app::CmdCopyPath, app::CmdSetAlias, app::CmdStageToTray}) {
-                auto found = std::find_if(items.begin(), items.end(),
-                    [command](const ui::FluentMenuItem& item) { return item.command == command; });
-                if (found != items.end()) at = std::next(found);
-            }
-            for (const auto& row : kRows) {
-                ui::FluentMenuItem item;
-                item.command = row.command;
-                item.text = l10n::Get(row.label);
-                item.glyph = row.glyph;
-                item.shortcut = app::ShownShortcut(row.key);
-                item.enabled = row.enabled;
-                at = std::next(items.insert(at, std::move(item)));
-            }
+    // Two panes: always offer the other side, greyed when it cannot take the
+    // files. Three or more: only a marked target pane, under the target name.
+    if (const PaneTransferRows transfer = PaneTransferRowsFor(s); transfer.show) {
+        const struct { int command; l10n::StringId label; const wchar_t* glyph; const wchar_t* key; bool enabled; } kRows[] = {
+            {app::CmdCopyToTarget, transfer.copy_label, ui::command_icons::kGlyphCopyToPane, L"Ctrl+Alt+C",
+             transfer.copy_enabled},
+            {app::CmdMoveToTarget, transfer.move_label, ui::command_icons::kGlyphMoveToPane, L"Ctrl+Alt+X",
+             transfer.move_enabled},
+        };
+        // After 加入暂存区 / 设置别名 / 复制路径, whichever is last present.
+        auto at = items.end();
+        for (int command : {app::CmdCopyPath, app::CmdSetAlias, app::CmdStageToTray}) {
+            auto found = std::find_if(items.begin(), items.end(),
+                [command](const ui::FluentMenuItem& item) { return item.command == command; });
+            if (found != items.end()) at = std::next(found);
+        }
+        for (const auto& row : kRows) {
+            ui::FluentMenuItem item;
+            item.command = row.command;
+            item.text = l10n::Get(row.label);
+            item.glyph = row.glyph;
+            item.shortcut = app::ShownShortcut(row.key);
+            item.enabled = row.enabled;
+            at = std::next(items.insert(at, std::move(item)));
         }
     }
     if (tab && tab->SelectedCount() >= 2) {
@@ -2398,7 +2444,7 @@ std::wstring CommonExtension(const app::Tab& tab,
 }
 
 bool IsDriveRootPath(std::wstring path) {
-    path = pulse::path::StripExtendedPathPrefix(path);
+    path = keel::path::StripExtendedPathPrefix(path);
     if (path.size() >= 2 && path[1] == L':') {
         if (path.size() == 2) return true;
         if (path.size() == 3 && (path[2] == L'\\' || path[2] == L'/')) return true;
@@ -2519,7 +2565,7 @@ void ApplyShellVerbSeed(AppState& s, ShellVerbSeed& seed) {
 namespace {
 
 std::wstring CtxLayoutBuild() {
-    return std::wstring(PULSE_VERSION_STRING) + L"+" + PULSE_BUILD_ID;
+    return std::wstring(KEEL_VERSION_STRING) + L"+" + KEEL_BUILD_ID;
 }
 
 // Writes ctx_layout.bin off the UI thread, 1.5 s after the last change, so a
@@ -2600,10 +2646,10 @@ CtxLayoutSaver g_ctx_layout_saver;
 
 // A test instance keeps out of the user's profile: it reads and writes the
 // layout only when its persistence is redirected (selftest builds) or
-// PULSE_CTX_LAYOUT_PATH names a file.
+// KEEL_CTX_LAYOUT_PATH names a file.
 static bool CtxLayoutPersists(const AppState& s) {
     if (!s.isolatedTest || s.isolatedTestPersist) return true;
-    return GetEnvironmentVariableW(L"PULSE_CTX_LAYOUT_PATH", nullptr, 0) > 0;
+    return GetEnvironmentVariableW(L"KEEL_CTX_LAYOUT_PATH", nullptr, 0) > 0;
 }
 
 void SeedCtxLayout(AppState& s) {
@@ -2641,7 +2687,7 @@ void SaveCtxLayoutIfDirty(AppState& s) {
 void DiscardCtxLayoutSave() { g_ctx_layout_saver.Discard(); }
 
 // Fired on WM_RBUTTONDOWN (prefetch) and again on menu open (no-op when the
-// target is unchanged): pulse_shell starts building the COM menu while the
+// target is unchanged): keel_shell starts building the COM menu while the
 // Fluent menu fades in.
 void StartCtxQuery(AppState& s, std::vector<std::wstring> paths,
                           bool background, const std::wstring& ext) {
@@ -2783,8 +2829,8 @@ static void LogCtxTiming(AppState& s, int cmd) {
     app::CtxMenuTiming timing;
     if (!s.context_menu.TakeTiming(cmd >= app::CmdShellStaticBase, timing)) return;
     try {
-        // %LOCALAPPDATA%\Pulse\logs\ctx-menu-<pid>.jsonl, written off the UI thread.
-        static SearchRefreshLog sink(L"ctx-menu-", L"PULSE_CTX_TIMING_DIR");
+        // %LOCALAPPDATA%\Keel\logs\ctx-menu-<pid>.jsonl, written off the UI thread.
+        static SearchRefreshLog sink(L"ctx-menu-", L"KEEL_CTX_TIMING_DIR");
         sink.Push(app::FormatCtxMenuTiming(timing, GetTickCount64()));
     } catch (...) {}
 }
@@ -2810,7 +2856,7 @@ void ShowSidebarDriveMenu(AppState& s, std::wstring path, POINT screen_pt) {
     // Sidebar commands belong to the clicked drive, never the active selection.
     switch (cmd) {
     case app::CmdOpen: NavigateTo(s, path); break;
-    case app::CmdOpenInNewTab: OpenFolderTab(s, path); break;
+    case app::CmdOpenInNewTab: NewTab(s, path); break;
     case app::CmdCopyPath: ops::WriteClipboardText(path); break;
     case app::CmdCopy: ops::WriteClipboard({path}, false); break;
     case app::CmdOpenTerminal: s.ops.OpenTerminal(path); break;
@@ -2906,7 +2952,7 @@ void ShowBackgroundContextMenu(AppState& s, POINT screen_pt) {
     app::Tab* tab = ActiveTab(s);
     if (!tab) return;
     std::wstring kind;
-    app::ParsePulsePath(tab->current_path, &kind, nullptr);
+    app::ParseKeelPath(tab->current_path, &kind, nullptr);
     app::BackgroundViewOptions view_options;
     view_options.view_mode = tab->view_mode;
     view_options.wall = tab->wall;
@@ -2946,7 +2992,7 @@ void ShowBackgroundContextMenu(AppState& s, POINT screen_pt) {
         StartCtxQuery(s, { tab->current_path }, true, ipc::kBackgroundVerbKey);
         s.context_menu.SeedComItemsFromCache();
     } else {
-        // This PC and Pulse views have no shell folder to ask: drop the last
+        // This PC and Keel views have no shell folder to ask: drop the last
         // item's Explorer rows (格式化 under This PC's background otherwise).
         s.context_menu.Close();
     }
@@ -2970,7 +3016,7 @@ void ShowBackgroundContextMenu(AppState& s, POINT screen_pt) {
     if (can_create_here) AppendBackgroundNewMenu(base_items, new_templates);
     if (!tab->current_path.empty() && !fs::IsVirtualPath(tab->current_path) && !app::IsUncServerRoot(tab->current_path))
         AppendFolderTools(base_items);
-    // This PC, a server's share list, the Network view and other Pulse views
+    // This PC, a server's share list, the Network view and other Keel views
     // take no new items or pastes, and have no folder of their own to open a
     // terminal in or pin as a workspace.
     if (!can_create_here) {
@@ -3302,14 +3348,14 @@ void CreateFromNewTemplate(AppState& s, const app::sysctx::NewTemplate& t) {
     CreateNewFileItem(s, stem, t.ext, t.template_file, t.data);
 }
 
-// Explorer's 新建 entries as menu rows: 快捷方式… joins Pulse's own rows, the
+// Explorer's 新建 entries as menu rows: 快捷方式… joins Keel's own rows, the
 // file types (with the icons Explorer shows) follow after a separator.
 void AppendShellNewRows(std::vector<ui::FluentMenuItem>& items,
                         const std::vector<app::sysctx::NewTemplate>& templates, bool can_create) {
     std::vector<ui::FluentMenuItem> system_rows;
     for (size_t i = 0; i < templates.size() && i < static_cast<size_t>(app::kMaxShellNewItems); ++i) {
         const auto& t = templates[i];
-        // Pulse's own rows already cover these.
+        // Keel's own rows already cover these.
         if (_wcsicmp(t.ext.c_str(), L".txt") == 0 || _wcsicmp(t.ext.c_str(), L".md") == 0) continue;
         ui::FluentMenuItem row;
         row.command = app::CmdShellNewBase + static_cast<int>(i);
@@ -3398,7 +3444,7 @@ void ShowNewDropdown(AppState& s) {
     const auto anchor = s.renderer.NewCommandRect((float)s.compositor.Width()); POINT pt{(LONG)anchor.left, (LONG)anchor.bottom};
     ClientToScreen(s.hwnd, &pt);
     auto items = app::BuildNewMenu();
-    // Prototype: Pulse's types, 快捷方式…, then what the system 新建 menu
+    // Prototype: Keel's types, 快捷方式…, then what the system 新建 menu
     // offers (with the file type icons Explorer shows), then 自定义工具栏.
     const auto templates = NewTemplatesForMenu(s);
     const app::Tab* active = ActiveTab(s);
@@ -3468,6 +3514,13 @@ void ShowSplitDropdown(AppState& s) {
     compare.checked = lt && lt->compare;
     compare.enabled = FolderCompareAvailable(s);
     items.push_back(std::move(compare));
+    ui::FluentMenuItem sync;
+    sync.command = app::CmdSyncBrowse;
+    sync.text = l10n::Get(l10n::StringId::SyncBrowse);
+    sync.glyph = L"\xE895";
+    sync.checked = lt && lt->sync_browse;
+    sync.enabled = FolderCompareAvailable(s);
+    items.push_back(std::move(sync));
     if (lt && lt->compare) {
         ui::FluentMenuItem diff;
         diff.command = app::CmdCompareDiffOnly;
@@ -3589,7 +3642,7 @@ void ShowStarredBadgeEditor(AppState& s, const std::wstring& path,
 }
 
 void ShowCuratedItemMenu(AppState& s, const std::wstring& path,
-                                bool recent, POINT screen_pt) {
+                                bool recent, POINT screen_pt, bool favorite_name) {
     if (path.empty() || !EnsureMenu(s)) return;
     constexpr int kCustomColor = 30100;
     // 收藏夹分组与分隔线: 放进分组 › (each group, 新建分组…, 移出分组) and the
@@ -3705,7 +3758,25 @@ void ShowCuratedItemMenu(AppState& s, const std::wstring& path,
         (!fs::IsVirtualPath(path) && QuickAccessEntryForPath(s, path));
     if (known_folder) AppendQuickAccessCommand(s, items, {path});
     app::ApplyBuiltinMenuPrefs(items, s.ctxMenuPrefs, app::BuiltinMenuSurface::Item);
-    const int cmd = s.menu->TrackPopup(screen_pt, std::move(items));
+    const app::StarredItem* naming = favorite_name && !recent ? s.places.FindStarred(path) : nullptr;
+    std::wstring name_fallback;
+    if (naming) {
+        // 收藏名称: the field at the top of this menu, same as a group's name.
+        // Quick access and recent rows share the menu and do not get it.
+        name_fallback = app::TabTitle(path);
+        s.menu->SetFilterPlaceholder(l10n::Get(l10n::StringId::FavoritesItemName));
+        s.menu->SetInitialFilterText(naming->label.empty() ? name_fallback : naming->label);
+        s.menu->SetFilterMinWidth(260.0f);
+    }
+    std::vector<ui::FluentMenuItem> shown = items;
+    const int cmd = naming
+        ? s.menu->TrackPopup(screen_pt, std::move(shown), [&](const std::wstring& query) {
+            s.places.SetStarredLabel(path, app::NormalizeStarredLabel(query, name_fallback));
+            InvalidateRect(s.hwnd, nullptr, FALSE);
+            return items;
+        })
+        : s.menu->TrackPopup(screen_pt, std::move(items));
+    if (naming) s.menu->SetFilterPlaceholder(l10n::Get(l10n::StringId::TabMenuSearch));
     if (HandleQuickAccessCommand(s, cmd, known_folder ? std::vector<std::wstring>{path}
                                                                    : std::vector<std::wstring>{})) return;
     if (cmd >= kGroupBase && cmd < kGroupBase + static_cast<int>(group_ids.size())) {
@@ -3728,7 +3799,7 @@ void ShowCuratedItemMenu(AppState& s, const std::wstring& path,
         return;
     }
     if (cmd == kOpenNewTab) {
-        OpenFolderTab(s, path);
+        NewTab(s, path);
         return;
     }
     if (cmd == app::CmdOpen) {
@@ -4062,7 +4133,7 @@ void ShowSortDropdown(AppState& s) {
     auto* tab = ActiveTab(s);
     if (!tab) return;
     std::wstring kind;
-    app::ParsePulsePath(tab->current_path, &kind, nullptr);
+    app::ParseKeelPath(tab->current_path, &kind, nullptr);
     app::BackgroundViewOptions options;
     options.sort_column = tab->sort_column;
     options.sort_direction = tab->sort_direction;
@@ -4105,7 +4176,7 @@ void ShowGroupDropdown(AppState& s) {
     options.group_by = tab->group_by;
     {
         std::wstring kind;
-        app::ParsePulsePath(tab->current_path, &kind, nullptr);
+        app::ParseKeelPath(tab->current_path, &kind, nullptr);
         options.group_virtual = kind == L"search" || kind == L"saved-search" || app::IsTagViewKind(kind) || kind == L"recycle";
         options.can_apply_group_all = !tab->content_results && !tab->current_path.empty() &&
                                       !fs::IsVirtualPath(tab->current_path);
@@ -4126,7 +4197,7 @@ void ShowGroupDropdown(AppState& s) {
 }
 
 std::vector<ui::SelectionChipAction> SelectionChipActions(AppState& s) {
-    // Rebuilt only when the selection or the Pulse menu settings change: the
+    // Rebuilt only when the selection or the Keel menu settings change: the
     // item menu reads tag states and Quick Access targets of the selection.
     struct Cache {
         const AppState* state = nullptr;
@@ -4167,7 +4238,7 @@ std::vector<ui::SelectionChipAction> SelectionChipActions(AppState& s) {
     }
     cache.actions.clear();
     // The chip is its own surface: rows hidden from the right-click menu
-    // (Settings > Pulse menu) still belong here, so it reads the full item menu.
+    // (Settings > Keel menu) still belong here, so it reads the full item menu.
     auto items = BuildFinderItemMenu(s, false, L"");
     for (const auto& item : items) {
         if (!item.enabled || item.command == app::CmdNone || !item.children.empty() ||
@@ -4209,13 +4280,15 @@ std::vector<ui::SelectionChipAction> SelectionChipActions(AppState& s) {
         action.situational = SituationalSelectionCommand(item.command);
         cache.actions.push_back(std::move(action));
     }
-    // Split: copy / move to the other pane (new rule, toolbar redesign §5).
-    if (LiveLayout(s).VisiblePanes().size() > 1 && !IsRecycleTab(tab) && SelectionCapsOf(s).copy) {
-        const struct { int command; l10n::StringId label; const wchar_t* glyph; const wchar_t* key; } kTransfer[] = {
-            {app::CmdCopyToTarget, l10n::StringId::CopyToTarget, ui::command_icons::kGlyphCopyToPane, L"Ctrl+Alt+C"},
-            {app::CmdMoveToTarget, l10n::StringId::MoveToTarget, ui::command_icons::kGlyphMoveToPane, L"Ctrl+Alt+X"},
+    // Same offer as the item menu: the other side, or a marked pane when there
+    // are more than two. A greyed command stays off the chip.
+    if (const PaneTransferRows transfer = PaneTransferRowsFor(s); transfer.show) {
+        const struct { int command; l10n::StringId label; const wchar_t* glyph; const wchar_t* key; bool enabled; } kTransfer[] = {
+            {app::CmdCopyToTarget, transfer.copy_label, ui::command_icons::kGlyphCopyToPane, L"Ctrl+Alt+C", transfer.copy_enabled},
+            {app::CmdMoveToTarget, transfer.move_label, ui::command_icons::kGlyphMoveToPane, L"Ctrl+Alt+X", transfer.move_enabled},
         };
         for (const auto& t : kTransfer) {
+            if (!t.enabled) continue;
             ui::SelectionChipAction action;
             action.command = t.command;
             action.glyph = t.glyph;
@@ -4462,7 +4535,7 @@ void RunToolbarSelectionAction(AppState& s, int action) {
         ShowItemContextMenu(s, anchor, true);
         return;
     }
-    if (action >= static_cast<int>(actions.size())) return;
+    if (action >= static_cast<int>(actions.size()) || !actions[static_cast<size_t>(action)].enabled) return;
     const int cmd = actions[static_cast<size_t>(action)].command;
     if (HandleQuickAccessCommand(s, cmd, QuickAccessTargets(tab, false))) return;
     if (cmd == app::CmdTags) ShowTagPicker(s, anchor);
@@ -5516,7 +5589,7 @@ void ShowAdvancedSearch(AppState& s, bool require_scope) {
     std::wstring rest;
     if (tab) {
         std::wstring kind;
-        app::ParsePulsePath(tab->current_path, &kind, &rest);
+        app::ParseKeelPath(tab->current_path, &kind, &rest);
         if (kind != L"search") rest.clear();
     }
     app::AdvancedSearchSpec spec = app::ParseSearchQuery(rest, current);
@@ -5565,7 +5638,7 @@ void ShowSearchFilterMenu(AppState& s, int chip, RECT control_rect) {
     app::Tab* tab = ActiveTab(s);
     if (!tab) return;
     std::wstring kind, rest;
-    app::ParsePulsePath(tab->current_path, &kind, &rest);
+    app::ParseKeelPath(tab->current_path, &kind, &rest);
     if (kind != L"search") return;
     app::AdvancedSearchSpec spec = app::ParseSearchQuery(rest, {});
     constexpr int kTypeCustomCmd = 9;
@@ -5722,7 +5795,8 @@ void ShowAliasManager(AppState& s) {
             items.push_back(std::move(in));
             return items;
         };
-        D2D1_RECT_F addr = s.renderer.AddressBarRect(static_cast<float>(s.compositor.Width()));
+        D2D1_RECT_F addr = s.renderer.FocusedPaneAddress(BuildVm(s, false));
+        if (addr.right <= addr.left) addr = s.renderer.AddressBarRect(static_cast<float>(s.compositor.Width()));
         POINT pt{ static_cast<LONG>(std::lround(addr.left)), static_cast<LONG>(std::lround(addr.bottom)) };
         ClientToScreen(s.hwnd, &pt);
         s.menu->SetFilterPlaceholder(l10n::Get(l10n::StringId::FilterAliasesPlaceholder));
@@ -5760,7 +5834,7 @@ void ShowAliasManager(AppState& s) {
         }
         if (cmd == app::CmdExportAliases) {
             std::wstring file;
-            if (PickJsonFile(s.hwnd, true, L"pulse-aliases.json", file) && !app::AliasStore::Instance().ExportTo(file))
+            if (PickJsonFile(s.hwnd, true, L"keel-aliases.json", file) && !app::AliasStore::Instance().ExportTo(file))
                 MessageBeep(MB_ICONWARNING);
             return;
         }
@@ -5820,7 +5894,8 @@ void ShowOmnibar(AppState& s, OmnibarMode mode) {
     s.addressEditing = true;
     InvalidateRect(s.hwnd, nullptr, FALSE);
 
-    D2D1_RECT_F addr = s.renderer.AddressBarRect(static_cast<float>(s.compositor.Width()));
+    D2D1_RECT_F addr = s.renderer.FocusedPaneAddress(BuildVm(s, false));
+    if (addr.right <= addr.left) addr = s.renderer.AddressBarRect(static_cast<float>(s.compositor.Width()));
     POINT tl{ static_cast<LONG>(std::lround(addr.left)),
               static_cast<LONG>(std::lround(addr.top)) };
     POINT br{ static_cast<LONG>(std::lround(addr.right)),
@@ -6454,4 +6529,4 @@ void SetThemeMode(AppState& s, int mode) {
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
 
-} // namespace pulse
+} // namespace keel

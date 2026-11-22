@@ -6,7 +6,7 @@
 #include <cwchar>
 #include <limits>
 
-namespace pulse::index {
+namespace keel::index {
 namespace {
 constexpr size_t kChunk = 64 * 1024;
 constexpr size_t kContext = 160;
@@ -199,7 +199,7 @@ bool TaskTextLiteralReader::Read(const std::wstring& path, uint64_t maximum_byte
         return fail(GetLastError());
     const uint64_t size = (uint64_t(before.nFileSizeHigh) << 32) | before.nFileSizeLow;
     constexpr DWORD unsafe = FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT |
-        FILE_ATTRIBUTE_DEVICE | ::pulse::fs::kCloudPlaceholderAttrs;
+        FILE_ATTRIBUTE_DEVICE | ::keel::fs::kCloudPlaceholderAttrs;
     if (before.dwFileAttributes & unsafe) return fail(ERROR_ACCESS_DENIED);
     if (size > maximum_bytes) return fail(ERROR_FILE_TOO_LARGE);
     wchar_t version[64]{};

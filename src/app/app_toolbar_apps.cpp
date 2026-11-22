@@ -18,7 +18,7 @@
 #include <algorithm>
 #include <map>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 constexpr size_t kFitScanCap = 256;        // items looked at for the hints
@@ -466,4 +466,4 @@ bool ApplyToolbarAppRows(AppState& s, const std::vector<ui::ToolbarPickerTile>& 
     return true;
 }
 
-}  // namespace pulse
+}  // namespace keel

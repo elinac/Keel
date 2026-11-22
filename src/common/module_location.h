@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <cwchar>
-namespace pulse::module_location {
+namespace keel::module_location {
 // Resolve only the code's containing module. Never consult CWD/PATH or the
 // calling process EXE when the code lives in a separately loaded UI DLL.
 inline DWORD DirectoryFromAddress(const void* address, wchar_t* directory, DWORD capacity) noexcept {

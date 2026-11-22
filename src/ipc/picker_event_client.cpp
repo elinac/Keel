@@ -3,7 +3,7 @@
 #include <objbase.h>
 #include <thread>
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 namespace {
 uint32_t Error(DWORD error) { return static_cast<uint32_t>(HRESULT_FROM_WIN32(error)); }
 constexpr uint32_t kUnexpected = 0x8000ffff;
@@ -186,4 +186,4 @@ SessionTerminal RunPickerEventClient(Channel channel, RequestId request_id, DWOR
     }
 }
 
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

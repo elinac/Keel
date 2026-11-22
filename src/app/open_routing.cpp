@@ -1,4 +1,4 @@
-// open_routing.cpp - Folders from outside Pulse, plan §6 (see open_routing.h).
+// open_routing.cpp - Folders from outside Keel, plan §6 (see open_routing.h).
 #include "open_routing.h"
 
 #include "app_internal.h"
@@ -16,12 +16,12 @@
 #include <algorithm>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 // Interrupting this window would cost the user something: a rename or an
 // address being typed, a dialog it owns, or mouse capture anywhere on the UI
-// thread (every Pulse window shares it): a tab, splitter or file drag (OLE
+// thread (every Keel window shares it): a tab, splitter or file drag (OLE
 // captures too), an open menu, the move loop of a dragged-out tab.
 bool IsBusy(const AppState& s) {
     if (s.renameIndex >= 0 || s.addressEditing) return true;
@@ -70,15 +70,15 @@ void ForgetOpenToast(AppCore& core) {
 bool ExternalOpenWindowBusy(const AppState& state) { return IsBusy(state); }
 
 ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& raw, bool reveal) {
-    const bool activate = raw == L"pulse:activate";
+    const bool activate = raw == L"keel:activate";
     const bool icon = raw.empty();
-    const bool win_e = raw == L"pulse:win-e";
-    const bool explicit_window = raw == L"pulse:new-window" || raw == L"pulse:this-pc";
-    const bool explicit_tab = raw == L"pulse:new-tab";
+    const bool win_e = raw == L"keel:win-e";
+    const bool explicit_window = raw == L"keel:new-window" || raw == L"keel:this-pc";
+    const bool explicit_tab = raw == L"keel:new-tab";
     const bool launch = activate || icon || win_e || explicit_window || explicit_tab || app::IsThisPcArgument(raw);
     const bool this_pc = launch;
     const auto* current = ActiveTab(mru);
-    const std::wstring path = icon || win_e || raw == L"pulse:new-window" || explicit_tab
+    const std::wstring path = icon || win_e || raw == L"keel:new-window" || explicit_tab
         ? (mru.appPrefs.new_window_shows == 0 ? mru.appPrefs.home_folder :
            mru.appPrefs.new_window_shows == 1 ? std::wstring() :
            current ? current->current_path : std::wstring())
@@ -90,7 +90,7 @@ ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& raw, bo
     }
     AppCore& core = mru.core;
     const uint64_t now = GetTickCount64();
-    // Read before any Pulse window comes forward: where the request came from.
+    // Read before any Keel window comes forward: where the request came from.
     const HWND foreground = GetForegroundWindow();
 
     std::vector<AppState*> windows;
@@ -120,7 +120,7 @@ ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& raw, bo
     request.new_window = false;
     request.can_dedupe = !this_pc;
     request.tick = now;
-    const int launch_mode = activate ? 2 : explicit_tab ? 1 : icon ? mru.appPrefs.open_pulse_icon :
+    const int launch_mode = activate ? 2 : explicit_tab ? 1 : icon ? mru.appPrefs.open_keel_icon :
         win_e ? mru.appPrefs.open_win_e : mru.appPrefs.open_this_pc;
     const app::ExternalOpenDecision decision = activate ? app::DecideActivationTarget(snapshot) : launch
         ? app::DecideLaunchTarget(launch_mode, snapshot, explicit_window)
@@ -144,7 +144,7 @@ ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& raw, bo
         POINT cursor{};
         init.monitor = launch && GetCursorPos(&cursor) ? MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST) :
             foreground ? MonitorFromWindow(foreground, MONITOR_DEFAULTTONULL) : nullptr;
-        const HWND hwnd = OpenPulseWindow(from, init);
+        const HWND hwnd = OpenKeelWindow(from, init);
         return hwnd ? core.windows.Lookup(hwnd) : nullptr;
     };
     switch (decision.action) {
@@ -269,7 +269,7 @@ void ConvertExternalOpen(AppState& s) {
             init.path = view->current_path;
         init.adopt_from = &s;
         init.adopt_index = static_cast<size_t>(index);
-        const HWND hwnd = OpenPulseWindow(s, init);
+        const HWND hwnd = OpenKeelWindow(s, init);
         if (!hwnd || !(shown = core.windows.Lookup(hwnd))) return;
         SetForegroundWindow(hwnd);
     }
@@ -314,4 +314,4 @@ void NoteUserInput(AppState& any, const MSG& msg) {
     }
 }
 
-}  // namespace pulse
+}  // namespace keel

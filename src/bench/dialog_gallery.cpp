@@ -1,10 +1,10 @@
-// Visual contract for Pulse's own confirm dialogs. The open dialog hosts the
-// main window's renderer and is exercised with pulse.exe --picker-live.
+// Visual contract for Keel's own confirm dialogs. The open dialog hosts the
+// main window's renderer and is exercised with keel.exe --picker-live.
 //
-//   pulse_dialog_gallery.exe [--lang zh-CN|en-US] [out_dir]
+//   keel_dialog_gallery.exe [--lang zh-CN|en-US] [out_dir]
 //       Renders every scene offscreen in light, dark and high contrast at 100%
 //       and 150% scale into out_dir (default build-dialog-verify).
-//   pulse_dialog_gallery.exe --live <kind> [--dark] [--out <file>]
+//   keel_dialog_gallery.exe --live <kind> [--dark] [--out <file>]
 //       Opens the real window. kind: confirm-warning, confirm-danger,
 //       confirm-three, confirm-items. The choice is written to --out (UTF-8).
 
@@ -26,8 +26,8 @@
 
 namespace {
 
-using namespace pulse::ui;
-using pulse::l10n::StringId;
+using namespace keel::ui;
+using keel::l10n::StringId;
 
 LRESULT CALLBACK GalleryWndProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
     return DefWindowProcW(hwnd, message, wparam, lparam);
@@ -80,7 +80,7 @@ struct ConfirmScene {
 std::vector<ConfirmScene> ConfirmScenes(bool transfer_only = false) {
     std::vector<ConfirmScene> scenes;
     if (transfer_only) {
-        using namespace pulse::extensions;
+        using namespace keel::extensions;
         for (const bool move : {false, true}) {
             transfer_plan::Plan plan;
             plan.transfer.operation = move ? transfer_plan::Operation::Move : transfer_plan::Operation::Copy;
@@ -102,7 +102,7 @@ std::vector<ConfirmScene> ConfirmScenes(bool transfer_only = false) {
         ConfirmScene s{L"confirm_warning", {}, {}};
         s.spec.title = L"继续导出诊断信息？";
         s.spec.message = L"诊断包可能包含文件路径和最近打开的位置。只在需要排查问题时发送给开发者。";
-        s.spec.confirm_text = pulse::l10n::Get(StringId::ConfirmContinue);
+        s.spec.confirm_text = keel::l10n::Get(StringId::ConfirmContinue);
         s.spec.tone = ConfirmTone::Warning;
         s.spec.default_choice = ConfirmChoice::Cancel;
         s.visual.focus = kConfirmCancel;
@@ -128,8 +128,8 @@ std::vector<ConfirmScene> ConfirmScenes(bool transfer_only = false) {
         ConfirmScene s{L"confirm_three", {}, {}};
         s.spec.title = L"同时导出索引服务的诊断信息？";
         s.spec.message = L"索引服务的日志能帮助排查搜索问题，但会让诊断包更大。";
-        s.spec.confirm_text = pulse::l10n::Get(StringId::DiagnosticsIncludeServiceYes);
-        s.spec.secondary_text = pulse::l10n::Get(StringId::DiagnosticsIncludeServiceNo);
+        s.spec.confirm_text = keel::l10n::Get(StringId::DiagnosticsIncludeServiceYes);
+        s.spec.secondary_text = keel::l10n::Get(StringId::DiagnosticsIncludeServiceNo);
         s.spec.tone = ConfirmTone::Question;
         s.spec.default_choice = ConfirmChoice::Secondary;
         s.visual.focus = kConfirmSecondary;
@@ -140,7 +140,7 @@ std::vector<ConfirmScene> ConfirmScenes(bool transfer_only = false) {
         ConfirmScene s{L"confirm_items", {}, {}};
         s.spec.title = L"文件正在被其他程序使用";
         s.spec.message = L"「季度报告.docx」已在下列程序中打开。关闭它们后重试。";
-        s.spec.confirm_text = pulse::l10n::Get(StringId::RecoveryRetry);
+        s.spec.confirm_text = keel::l10n::Get(StringId::RecoveryRetry);
         s.spec.items = {L"Microsoft Word（WINWORD.EXE）", L"Windows 资源管理器（explorer.exe）"};
         s.spec.item_glyph = L"\xE7C4";
         s.spec.note = L"关闭程序前请先保存它里面的改动。";
@@ -149,7 +149,7 @@ std::vector<ConfirmScene> ConfirmScenes(bool transfer_only = false) {
     }
     {
         // AI pack: an MCP client's first connection (只允许这次 is the default).
-        ConfirmScene s{L"ai_connect", pulse::app::ai::ConnectQuestionSpec(L"Claude"), {}};
+        ConfirmScene s{L"ai_connect", keel::app::ai::ConnectQuestionSpec(L"Claude"), {}};
         s.visual.focus = kConfirmSecondary;
         s.visual.show_focus = true;
         scenes.push_back(std::move(s));
@@ -157,7 +157,7 @@ std::vector<ConfirmScene> ConfirmScenes(bool transfer_only = false) {
     {
         // AI pack: create_zip asks first; five names, then "and 4 more".
         ConfirmScene s{L"ai_create_zip",
-                       pulse::app::ai::CreateZipQuestionSpec(
+                       keel::app::ai::CreateZipQuestionSpec(
                            L"Claude", {L"报告 2026.docx", L"预算.xlsx", L"照片", L"notes.md", L"demo.mp4"}, 9,
                            L"Reports.zip", L"D:\\Projects\\Reports"),
                        {}};
@@ -172,9 +172,9 @@ int RunGallery(const std::wstring& out_dir, bool transfer_only = false) {
     WNDCLASSW window_class{};
     window_class.hInstance = GetModuleHandleW(nullptr);
     window_class.lpfnWndProc = GalleryWndProc;
-    window_class.lpszClassName = L"PulseDialogGallery";
+    window_class.lpszClassName = L"KeelDialogGallery";
     RegisterClassW(&window_class);
-    HWND hwnd = CreateWindowExW(0, window_class.lpszClassName, L"Pulse Dialog Gallery",
+    HWND hwnd = CreateWindowExW(0, window_class.lpszClassName, L"Keel Dialog Gallery",
                                 WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, 800, 600,
                                 nullptr, nullptr, window_class.hInstance, nullptr);
     if (!hwnd) return 1;
@@ -270,7 +270,7 @@ int RunLive(const std::wstring& kind, bool dark, const std::wstring& out, bool c
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 3;
-    pulse::compat::EnableDpiAwareness();
+    keel::compat::EnableDpiAwareness();
     int argc = 0;
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     std::vector<std::wstring> args;
@@ -280,7 +280,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         else args.emplace_back(argv[i]);
     }
     if (argv) LocalFree(argv);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), language);
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), language);
 
     int result = 0;
     if (!args.empty() && args[0] == L"--live" && args.size() >= 2) {

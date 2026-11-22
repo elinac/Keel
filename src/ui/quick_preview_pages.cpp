@@ -16,7 +16,7 @@
 #include <cwchar>
 #include <cwctype>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 constexpr float kStripWidth = 104.0f;       // DIP
 constexpr float kStripMinWindow = 560.0f;   // narrower windows hide the strip
@@ -401,13 +401,13 @@ void QuickPreviewWindow::DrawPages(ID2D1DeviceContext* dc, ID2D1SolidColorBrush*
         }
         if (!ext.empty()) parts.push_back(std::move(ext));
         wchar_t label[96];
-        swprintf_s(label, pulse::l10n::Get(pulse::l10n::StringId::PreviewPageOf).c_str(), current + 1, pages_count_);
+        swprintf_s(label, keel::l10n::Get(keel::l10n::StringId::PreviewPageOf).c_str(), current + 1, pages_count_);
         parts.push_back(label);
-        if (item_.size) parts.push_back(pulse::format::ByteSize(item_.size, true));
+        if (item_.size) parts.push_back(keel::format::ByteSize(item_.size, true));
         SetFooterParts(std::move(parts));
         std::wstring zoom;
         if (pages_zoom_ == 1.0f) {
-            zoom = pulse::l10n::Get(pulse::l10n::StringId::PreviewFit).c_str();
+            zoom = keel::l10n::Get(keel::l10n::StringId::PreviewFit).c_str();
         } else {
             wchar_t percent[16];
             swprintf_s(percent, L"%d%%", static_cast<int>(std::lround(pages_zoom_ * 100.0f)));
@@ -420,4 +420,4 @@ void QuickPreviewWindow::DrawPages(ID2D1DeviceContext* dc, ID2D1SolidColorBrush*
     dc->PopAxisAlignedClip();
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

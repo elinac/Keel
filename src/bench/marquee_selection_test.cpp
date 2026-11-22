@@ -12,7 +12,7 @@ thread_local bool counting = false;
 thread_local size_t allocations = 0, allocated_bytes = 0;
 int failures = 0;
 using Set = std::unordered_set<int>;
-using Delta = pulse::app::MarqueeSelection;
+using Delta = keel::app::MarqueeSelection;
 void Check(bool ok, const char* label) {
     std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);
     if (!ok) ++failures;
@@ -43,7 +43,7 @@ bool Step(Delta& delta, Set& selected, bool& all, const Set& base,
 }
 void Regression() {
     {
-        pulse::ui::PickerMarquee gesture;
+        keel::ui::PickerMarquee gesture;
         Set selected{0, 1};
         gesture.Begin(selected, 1, 0, 100, 100, 0, true, false);
         Check(!gesture.Move(102, 102, 4, 4) && gesture.Move(110, 120, 4, 4), "picker respects drag threshold");
@@ -105,7 +105,7 @@ void Regression() {
     }
     Check(boundary, "replace/union/xor expand shrink reverse empty all reset and rollback reuse");
     int identities[8]{};
-    const pulse::app::MarqueeContext owner{&identities[0], &identities[1], &identities[2], &identities[3], 7};
+    const keel::app::MarqueeContext owner{&identities[0], &identities[1], &identities[2], &identities[3], 7};
     bool isolation = owner == owner;
     auto other = owner; other.pane = &identities[4]; isolation &= other != owner;
     other = owner; other.tab = &identities[4]; isolation &= other != owner;
@@ -119,9 +119,9 @@ void Regression() {
         std::vector<int> hit_scratch;
         for (int i = 0; i < size; ++i) { scratch.insert(i); hit_scratch.push_back(i); }
         const size_t buckets = scratch.bucket_count(), capacity = hit_scratch.capacity();
-        pulse::app::ClearMarqueeScratch(scratch);
-        pulse::app::ClearMarqueeScratch(hit_scratch);
-        if (size > 1024) released &= scratch.bucket_count() <= pulse::app::kMarqueeRetainedBucketCount && hit_scratch.capacity() == 0;
+        keel::app::ClearMarqueeScratch(scratch);
+        keel::app::ClearMarqueeScratch(hit_scratch);
+        if (size > 1024) released &= scratch.bucket_count() <= keel::app::kMarqueeRetainedBucketCount && hit_scratch.capacity() == 0;
         else reused &= scratch.bucket_count() == buckets && hit_scratch.capacity() == capacity;
         released &= scratch.empty() && hit_scratch.empty();
         Delta gesture;
@@ -131,7 +131,7 @@ void Regression() {
         gesture.Apply(current, compact, original, false, false, size, hit_scratch);
         const size_t prior_hits = gesture.RetainedHitCapacity(), prior_buckets = gesture.RetainedBucketCount();
         gesture.Reset();
-        if (size > 1024) released &= gesture.RetainedHitCapacity() == 0 && gesture.RetainedBucketCount() <= pulse::app::kMarqueeRetainedBucketCount;
+        if (size > 1024) released &= gesture.RetainedHitCapacity() == 0 && gesture.RetainedBucketCount() <= keel::app::kMarqueeRetainedBucketCount;
         else reused &= gesture.RetainedHitCapacity() == prior_hits && gesture.RetainedBucketCount() == prior_buckets;
         // Reset leaves a compact all-selection intact on its owning tab.
         released &= compact && current.empty();

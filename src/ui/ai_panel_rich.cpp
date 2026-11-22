@@ -1,4 +1,4 @@
-// ai_panel_rich.cpp — the Pulse 助手 panel's rich text: answers rendered from
+// ai_panel_rich.cpp — the Keel 助手 panel's rich text: answers rendered from
 // Markdown (headings, lists, quotes, inline code, links, rules, code blocks
 // with a copy button, scrolling tables, local path chips), messages, and the
 // selection across them with its mini toolbar; the composer's quote chip.
@@ -13,7 +13,7 @@
 #include <cstdio>
 #include <cwctype>
 
-namespace pulse::ui {
+namespace keel::ui {
 using namespace ai_draw;
 namespace wrl = Microsoft::WRL;   // ui has a ComPtr of its own
 
@@ -1149,7 +1149,7 @@ void AiPanelView::EndSelect() {
     // Ctrl+A takes its answer. Only chosen text gets the bar.
     rc.bar = rc.active && ComparePos(rc.anchor, rc.focus) != 0;
     if (rc.bar) {
-        // 在 Pulse 中搜索 only for a short, one-line choice.
+        // 在 Keel 中搜索 only for a short, one-line choice.
         const std::wstring text = SelectionText(false);
         rc.bar_search_on = !text.empty() && text.size() <= 80 && text.find(L'\n') == std::wstring::npos;
     }
@@ -1457,4 +1457,4 @@ void AiPanelView::DrawQuoteChip(Compositor* compositor, const AiPanelViewModel& 
     y += rich_->quote_h;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 // Right before the tabs at `indices` close by hand: remembers those that will
@@ -23,4 +23,4 @@ void ReopenClosedTabs(AppState& s);
 // or WM_REOPEN_CLOSED_WINDOW): what it offered came back, or a later close
 // would be what it brings back.
 void DismissReopenToasts(AppState& s, unsigned message);
-}  // namespace pulse
+}  // namespace keel

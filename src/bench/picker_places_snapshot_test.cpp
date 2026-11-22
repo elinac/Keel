@@ -4,7 +4,7 @@
 #include <memory>
 
 int main() {
-    using namespace pulse::picker_places;
+    using namespace keel::picker_places;
     int failed = 0;
     auto check = [&](bool ok, const char* name) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << '\n';
@@ -60,7 +60,7 @@ int main() {
     *changed = *valid;
     changed->count = 0; changed->current_length = 0;
     check(detail::Valid(*changed), "empty snapshot");
-    const auto isolated_name = L"Local\\Pulse.PickerPlaces.Test." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    const auto isolated_name = L"Local\\Keel.PickerPlaces.Test." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
     detail::Writer writer(isolated_name);
     check(writer.blob != nullptr && writer.mutex != nullptr, "isolated mapping creation");
     if (writer.blob) {
@@ -85,7 +85,7 @@ int main() {
     check(ValidAddStarred({L"\\\\server\\share\\file.txt", 1, {}}), "UNC favorite request");
     check(ValidAddStarred({L"\\\\?\\C:\\work", 2, {}}) &&
         ValidAddStarred({L"\\\\?\\UNC\\server\\share\\work", 2, {}}), "extended drive and UNC favorite request");
-    check(!ValidAddStarred({L"pulse:starred", 2, {}}), "reject virtual favorite");
+    check(!ValidAddStarred({L"keel:starred", 2, {}}), "reject virtual favorite");
     check(!ValidAddStarred({L"relative", 2, {}}), "reject relative favorite");
     check(!ValidAddStarred({L"C:\\file.txt", 1, L"group"}), "reject grouped file");
     check(!ValidAddStarred({L"C:\\work", 3, {}}), "reject unknown favorite kind");
@@ -130,7 +130,7 @@ int main() {
     shared->count = 0;
     if (endpoint) DestroyWindow(endpoint);
     check(!detail::ValidShared(*shared), "v2 rejects dead endpoint");
-    const auto saved = ParseSaved(LR"({"workspaces":[{"root":"C:\\项目","name":"项目","color_rgb":1122867}],"starred_groups":[{"id":"g","name":"组"}],"starred_items":[{"path":"C:\\folder","kind":"folder","group":"g"},{"path":"C:\\file.txt","kind":"file","group":"g"},{"path":"pulse:starred","kind":"folder"}]})");
+    const auto saved = ParseSaved(LR"({"workspaces":[{"root":"C:\\项目","name":"项目","color_rgb":1122867}],"starred_groups":[{"id":"g","name":"组"}],"starred_items":[{"path":"C:\\folder","kind":"folder","group":"g"},{"path":"C:\\file.txt","kind":"file","group":"g"},{"path":"keel:starred","kind":"folder"}]})");
     check(saved.workspaces.size() == 1 && saved.workspaces[0].color_rgb == 1122867 &&
         saved.starred_groups.size() == 1 && saved.starred_items.size() == 2 &&
         saved.starred_items[0].group == L"g" && saved.starred_items[1].group.empty() &&
@@ -140,7 +140,7 @@ int main() {
     using Action = ManagePlacesAction;
     check(ValidManagePlaces({Action::Remove, {L"C:\\one", L"\\\\server\\share\\two"}, {}, {}}), "management accepts bounded removal paths");
     check(ValidManagePlaces({Action::SetGroup, {L"C:\\one"}, {}, {}}), "management accepts leave group");
-    check(!ValidManagePlaces({Action::Remove, {L"pulse:starred"}, {}, {}}), "management rejects virtual removal");
+    check(!ValidManagePlaces({Action::Remove, {L"keel:starred"}, {}, {}}), "management rejects virtual removal");
     check(!ValidManagePlaces({Action::CreateGroup, {L"C:\\one"}, {}, L"  "}), "management rejects whitespace group name");
     check(!ValidManagePlaces({Action::SetGroup, std::vector<std::wstring>(65, L"C:\\one"), {}, {}}), "management rejects oversized batch");
     check(ValidManagePlaces({Action::PinWorkspace, {L"C:\\root"}, {}, {}}) &&

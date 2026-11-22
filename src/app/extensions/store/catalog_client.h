@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <functional>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 inline constexpr std::wstring_view kCatalogIndexUrl =
     L"https://github.com/jimmgreen/pulse-extensions/releases/download/catalog/index.json";
 inline constexpr std::wstring_view kCatalogSignatureUrl =
@@ -35,7 +35,7 @@ CatalogFetchStatus FetchCatalog(const std::filesystem::path& cache_file,
     const std::atomic<bool>& cancelled, CatalogSnapshot& out, std::string& error,
     const app::UpdateResponseReader& read = app::ReadUpdateResponse);
 
-#ifdef PULSE_EXTENSION_CATALOG_CLIENT_TESTING
+#ifdef KEEL_EXTENSION_CATALOG_CLIENT_TESTING
 namespace testing {
 using CatalogValidator = std::function<bool(std::string_view, std::string_view, Catalog&, std::string&)>;
 enum class CatalogCachePoint { BeforeRead, AfterRead, BeforeWrite, AfterWrite, BeforeCommit };
@@ -47,4 +47,4 @@ CatalogFetchStatus FetchCatalogWithValidator(const std::filesystem::path& cache_
     const CatalogCacheHook& hook = {});
 }
 #endif
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

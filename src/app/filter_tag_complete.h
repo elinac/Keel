@@ -1,10 +1,10 @@
-// filter_tag_complete.h — the filter box's # completion (pulse_tag_redesign
+// filter_tag_complete.h — the filter box's # completion (keel_tag_redesign
 // §7): typing # or -# (or | after one) lists the tags (color dot, name,
 // count); ↑↓ pick, Enter / Tab / a click insert the name, Esc closes.
 #pragma once
 #include "app_runtime.h"
 
-namespace pulse {
+namespace keel {
 // After the filter text or caret changed.
 void UpdateFilterTagSuggestions(AppState& s);
 void CloseFilterTagSuggestions(AppState& s);

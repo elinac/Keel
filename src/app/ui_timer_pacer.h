@@ -14,7 +14,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 
 class UiTimerPacer {
 public:
@@ -67,4 +67,4 @@ private:
     ULONGLONG last_tick_ = 0;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

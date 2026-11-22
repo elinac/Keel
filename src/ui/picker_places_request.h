@@ -3,7 +3,7 @@
 #include <future>
 #include <functional>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline bool RunPickerPlacesRequest(HWND owner, std::function<bool()> operation) {
     std::future<bool> request;
     try {
@@ -34,4 +34,4 @@ inline bool RunPickerFavoriteRequest(HWND owner, picker_places::Snapshot snapsho
         return mutate ? mutate(items, group) : picker_places::RequestAddStarredBatch(snapshot, items, group);
     });
 }
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -28,9 +28,9 @@ void Check(bool ok, const char* what) {
     ok ? ++g_passed : ++g_failed;
 }
 
-HWND Dialog() { return FindWindowW(L"PulseLockedItemWindow", nullptr); }
+HWND Dialog() { return FindWindowW(L"KeelLockedItemWindow", nullptr); }
 
-float Scale(HWND hwnd) { return static_cast<float>(pulse::compat::WindowDpi(hwnd)) / 96.0f; }
+float Scale(HWND hwnd) { return static_cast<float>(keel::compat::WindowDpi(hwnd)) / 96.0f; }
 
 POINT At(HWND hwnd, float x, float y) {
     const float scale = Scale(hwnd);
@@ -167,12 +167,12 @@ void CALLBACK Step(HWND, UINT, UINT_PTR timer, DWORD) {
     }
 }
 
-pulse::ui::LockedItemChoice Run(HWND owner, const pulse::ui::LockedItemInfo& info, bool dark) {
+keel::ui::LockedItemChoice Run(HWND owner, const keel::ui::LockedItemInfo& info, bool dark) {
     g_step = 0;
     g_wait = 0;
     g_dark = dark;
     SetTimer(nullptr, 0, 250, Step);
-    return pulse::ui::ShowLockedItemDialog(owner, info, dark, D2D1_COLOR_F{ 0.0f, 0.47f, 0.83f, 1.0f });
+    return keel::ui::ShowLockedItemDialog(owner, info, dark, D2D1_COLOR_F{ 0.0f, 0.47f, 0.83f, 1.0f });
 }
 
 PROCESS_INFORMATION Spawn() {
@@ -189,13 +189,13 @@ PROCESS_INFORMATION Spawn() {
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
-    pulse::compat::EnableDpiAwareness();
+    keel::compat::EnableDpiAwareness();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     Gdiplus::GdiplusStartupInput gdiplus_input;
     ULONG_PTR gdiplus = 0;
     Gdiplus::GdiplusStartup(&gdiplus, &gdiplus_input, nullptr);
     if (argc > 1 && argv[1][0]) { g_shots = argv[1]; CreateDirectoryW(g_shots.c_str(), nullptr); }
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), argc > 2 ? argv[2] : L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), argc > 2 ? argv[2] : L"zh-CN");
 
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
@@ -206,7 +206,7 @@ int wmain(int argc, wchar_t** argv) {
     WNDCLASSW owner_class{};
     owner_class.lpfnWndProc = DefWindowProcW;
     owner_class.hInstance = GetModuleHandleW(nullptr);
-    owner_class.lpszClassName = L"PulseLockedDialogTestOwner";
+    owner_class.lpszClassName = L"KeelLockedDialogTestOwner";
     // A real window-icon fixture exercises the borrowed class-icon path.
     owner_class.hIcon = LoadIconW(nullptr, IDI_INFORMATION);
     RegisterClassW(&owner_class);
@@ -216,25 +216,25 @@ int wmain(int argc, wchar_t** argv) {
     PROCESS_INFORMATION helper_process = Spawn();
     Check(helper_process.hProcess != nullptr, "a real Windows PowerShell process runs");
 
-    pulse::ui::LockedItemInfo info;
-    info.type = pulse::ops::OpType::RecycleDelete;
+    keel::ui::LockedItemInfo info;
+    info.type = keel::ops::OpType::RecycleDelete;
     info.path = g_file;
-    pulse::ops::LockOwner self;
+    keel::ops::LockOwner self;
     self.pid = GetCurrentProcessId();
-    self.app_name = L"Pulse dialog test (window icon fixture)";
-    self.image_name = L"pulse_locked_dialog_test.exe";
+    self.app_name = L"Keel dialog test (window icon fixture)";
+    self.image_name = L"keel_locked_dialog_test.exe";
     self.closable = false;
-    pulse::ops::LockOwner helper;
+    keel::ops::LockOwner helper;
     helper.pid = helper_process.dwProcessId;
     helper.app_name = L"Windows PowerShell";
     helper.image_name = L"powershell.exe";
     info.owners = { self, helper };
 
-    using pulse::ui::LockedItemChoice;
+    using keel::ui::LockedItemChoice;
     g_scenario = 0;
     Check(Run(owner, info, true) == LockedItemChoice::Cancel, "Escape cancels");
 
-    pulse::ui::LockedItemInfo closable = info;
+    keel::ui::LockedItemInfo closable = info;
     closable.owners = { helper };
     closable.can_end = true;
     closable.can_skip = true;
@@ -262,7 +262,7 @@ int wmain(int argc, wchar_t** argv) {
         g_step = 0;
         g_wait = 0;
         SetTimer(nullptr, 0, 250, Local::SkipStep);
-        Check(pulse::ui::ShowLockedItemDialog(owner, closable, false, D2D1_COLOR_F{ 0.0f, 0.47f, 0.83f, 1.0f }) ==
+        Check(keel::ui::ShowLockedItemDialog(owner, closable, false, D2D1_COLOR_F{ 0.0f, 0.47f, 0.83f, 1.0f }) ==
                   LockedItemChoice::Skip, "Skip clicks through");
     }
 

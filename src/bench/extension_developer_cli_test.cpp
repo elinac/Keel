@@ -12,14 +12,14 @@
 #include <vector>
 
 namespace {
-using namespace pulse::extensions;
+using namespace keel::extensions;
 int failures = 0;
 void Check(bool ok, const char* label) {
     std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);
     if (!ok) ++failures;
 }
 struct Arguments {
-    std::vector<std::wstring> values{L"pulse.exe"};
+    std::vector<std::wstring> values{L"keel.exe"};
     std::vector<wchar_t*> pointers;
     Arguments(std::initializer_list<std::wstring> args) {
         values.insert(values.end(), args);
@@ -81,11 +81,11 @@ int main() {
         Check(!Evaluate({}) && !Evaluate({L"--view", L"details"}) &&
             !Evaluate({L"--extension-check", valid.wstring()}), "old startup arguments remain unhandled");
         const auto api = Evaluate({L"--extension-api"});
-        Check(api && api->exit_code == 0 && pulse::json::Serialize(api->output) == pulse::json::Serialize(DescribeExtensionApi()),
+        Check(api && api->exit_code == 0 && keel::json::Serialize(api->output) == keel::json::Serialize(DescribeExtensionApi()),
             "API discovery exactly matches shared contract");
         const auto guarded_api = Evaluate({L"--extension-api", L"--extension-check"});
         Check(guarded_api && guarded_api->exit_code == 0 &&
-            pulse::json::Serialize(guarded_api->output) == pulse::json::Serialize(DescribeExtensionApi()),
+            keel::json::Serialize(guarded_api->output) == keel::json::Serialize(DescribeExtensionApi()),
             "final pathless compatibility guard preserves API discovery");
         const auto guarded_validation = Evaluate({L"--extension-validate-json", valid.wstring(), L"--extension-check"});
         Check(guarded_validation && guarded_validation->exit_code == 0 && guarded_validation->output.get_bool("valid"),
@@ -94,7 +94,7 @@ int main() {
             const auto result = Evaluate({L"--extension-validate-json", path.wstring()});
             Check(result && result->exit_code == 0 && result->output.get_bool("valid") &&
                 result->output.get_string("code").empty() && result->output.get_string("error").empty() &&
-                result->output.get_string("path") == pulse::json::Utf8(path.wstring()),
+                result->output.get_string("path") == keel::json::Utf8(path.wstring()),
                 "valid, Unicode and exact 64 KiB files validate with original path");
         }
         Reject({L"--extension-validate-json", oversized.wstring()}, "too_large", "65537-byte file rejects");
@@ -135,7 +135,7 @@ int main() {
             "developer startup exits without retaining or enabling runtime package");
         std::ifstream captured(capture_path, std::ios::binary);
         const std::string bytes((std::istreambuf_iterator<char>(captured)), std::istreambuf_iterator<char>());
-        Check(bytes == pulse::json::Serialize(DescribeExtensionApi()) + "\n", "inherited stdout receives exactly one UTF-8 contract JSON");
+        Check(bytes == keel::json::Serialize(DescribeExtensionApi()) + "\n", "inherited stdout receives exactly one UTF-8 contract JSON");
         std::optional<int> write_failure;
         {
             StdoutOverride redirected(INVALID_HANDLE_VALUE);

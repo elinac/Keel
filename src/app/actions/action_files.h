@@ -15,11 +15,11 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 }
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 enum class FileOp : uint8_t { None, Copy, Move, Rename, Group, Dissolve, Recycle, Purge, Restore, EmptyBin, Organize };
 
@@ -44,7 +44,7 @@ struct FileRow {
 // Organize: one folder the plan fills (the dialog lists these, in order).
 struct OrganizeDest {
     std::wstring path;
-    bool make = false;                  // not there yet: Pulse makes it first
+    bool make = false;                  // not there yet: Keel makes it first
     std::vector<std::wstring> sources;  // full paths, in the order given
 };
 
@@ -57,7 +57,7 @@ struct FilePlan {
     bool paste = false;                 // file.paste: Copy or Move of the clipboard's files
     std::vector<std::wstring> sources;  // full paths (Restore: the bin's payloads)
     std::wstring dest;                  // Copy / Move / Group: the folder items go to; Dissolve: the parent
-    bool dest_exists = true;            // Copy / Move: false = Pulse makes it first
+    bool dest_exists = true;            // Copy / Move: false = Keel makes it first
     std::wstring new_name;              // Rename: the new name; Group: the new folder's
     std::vector<FileRow> rows;          // every item, in order
     size_t count = 0;                   // items (EmptyBin: in the bin)
@@ -67,7 +67,7 @@ struct FilePlan {
     size_t inner = 0;                   // Dissolve: items that move up a level
     uint64_t bin_max = 0, bin_used = 0; // Recycle: the drive's bin
     // Organize (file.organize moves[{item, dest}]): the folders in order, and
-    // the ones Pulse makes first, parents before children. `dest` is the
+    // the ones Keel makes first, parents before children. `dest` is the
     // folder the items are in when they share one.
     std::vector<OrganizeDest> dests;
     std::vector<std::wstring> make_folders;
@@ -89,4 +89,4 @@ FilePlan PlanFileOp(AppState& s, std::string_view id, const json::Value& args, D
 std::vector<uint64_t> SubmitFilePlan(AppState& s, const FilePlan& plan, uint64_t undo_group,
                                      const std::wstring& undo_label);
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

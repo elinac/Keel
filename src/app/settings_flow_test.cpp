@@ -11,10 +11,10 @@
 #include <string_view>
 #include <objbase.h>
 
-namespace pulse { bool TestDialogManagementBackgroundVm(AppState&); }
+namespace keel { bool TestDialogManagementBackgroundVm(AppState&); }
 
-int RunDialogManagementUiTest(pulse::AppState& s,const wchar_t* output) {
-    using namespace pulse;
+int RunDialogManagementUiTest(keel::AppState& s,const wchar_t* output) {
+    using namespace keel;
     using I=l10n::StringId;using H=ui::HitTestResult;
     std::ofstream log{std::filesystem::path(output)};
     int failures=0;
@@ -132,14 +132,14 @@ int RunDialogManagementUiTest(pulse::AppState& s,const wchar_t* output) {
 }
 
 
-int RunGuardedDialogManagementUiTest(pulse::AppState& state) {
-    const bool workspace_test = GetEnvironmentVariableW(L"PULSE_TEST_WORKSPACE_UI", nullptr, 0) > 0;
+int RunGuardedDialogManagementUiTest(keel::AppState& state) {
+    const bool workspace_test = GetEnvironmentVariableW(L"KEEL_TEST_WORKSPACE_UI", nullptr, 0) > 0;
     struct DirectoryHandle { HANDLE value=INVALID_HANDLE_VALUE; ~DirectoryHandle(){if(value!=INVALID_HANDLE_VALUE) CloseHandle(value);} } held;
     try {
         wchar_t enabled[8]{},output[32768]{},executable[32768]{};
         if(!state.isolatedTest || __argc!=2 || !__wargv[1] || wcscmp(__wargv[1],L"--test-instance")!=0 ||
-            GetEnvironmentVariableW(workspace_test ? L"PULSE_TEST_WORKSPACE_UI" : L"PULSE_TEST_DIALOG_MANAGEMENT_UI",enabled,ARRAYSIZE(enabled))!=1 || enabled[0]!=L'1') return 2;
-        const DWORD length=GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_FLOW",output,ARRAYSIZE(output));
+            GetEnvironmentVariableW(workspace_test ? L"KEEL_TEST_WORKSPACE_UI" : L"KEEL_TEST_DIALOG_MANAGEMENT_UI",enabled,ARRAYSIZE(enabled))!=1 || enabled[0]!=L'1') return 2;
+        const DWORD length=GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_FLOW",output,ARRAYSIZE(output));
         const DWORD exe_length=GetModuleFileNameW(nullptr,executable,ARRAYSIZE(executable));
         if(!length || length>=ARRAYSIZE(output) || !exe_length || exe_length>=ARRAYSIZE(executable)) return 2;
         const std::filesystem::path requested(output);
@@ -172,15 +172,15 @@ int RunGuardedDialogManagementUiTest(pulse::AppState& state) {
             !(info.dwFileAttributes&FILE_ATTRIBUTE_DIRECTORY) || (info.dwFileAttributes&FILE_ATTRIBUTE_REPARSE_POINT) ||
             canonical(fixture)!=fixture.wstring()) return 2;
         if (workspace_test) {
-            extern int RunWorkspaceUiTest(pulse::AppState&, const wchar_t*);
+            extern int RunWorkspaceUiTest(keel::AppState&, const wchar_t*);
             return RunWorkspaceUiTest(state,(fixture/L"management.log").c_str());
         }
         return RunDialogManagementUiTest(state,(fixture/L"management.log").c_str());
     } catch(...) { return 2; }
 }
 
-int RunDoubleCtrlSettingsTest(pulse::AppState& s, const wchar_t* output) {
-    using namespace pulse;
+int RunDoubleCtrlSettingsTest(keel::AppState& s, const wchar_t* output) {
+    using namespace keel;
     std::ofstream log{std::filesystem::path(output)};
     int failures = 0;
     const auto check = [&](bool okay, const char* label) { log << (okay ? "[PASS] " : "[FAIL] ") << label << std::endl; if (!okay) ++failures; };
@@ -210,8 +210,8 @@ int RunDoubleCtrlSettingsTest(pulse::AppState& s, const wchar_t* output) {
     return failures ? 1 : 0;
 }
 
-int RunDialogJumpToggleTest(pulse::AppState& s, const wchar_t* output) {
-    using namespace pulse;
+int RunDialogJumpToggleTest(keel::AppState& s, const wchar_t* output) {
+    using namespace keel;
     std::ofstream log{std::filesystem::path(output)};
     int failures = 0;
     auto check = [&](bool ok, const char* label) {
@@ -277,7 +277,7 @@ int RunDialogJumpToggleTest(pulse::AppState& s, const wchar_t* output) {
 }
 
 int RunAssistantToggleHitTest(const wchar_t* output) {
-    using namespace pulse;
+    using namespace keel;
     std::ofstream log{std::filesystem::path(output)};
     int failures = 0;
     for (const auto stage : {ui::AsstStage::Pick, ui::AsstStage::Setup, ui::AsstStage::Connected}) {
@@ -294,10 +294,10 @@ int RunAssistantToggleHitTest(const wchar_t* output) {
     return failures ? 1 : 0;
 }
 
-#ifdef PULSE_WITH_SELFTEST
-namespace pulse { bool TestSettingsFilter(const std::wstring&,l10n::StringId); }
-int RunShortcutFlowTest(pulse::AppState& s, const wchar_t* output);
-using namespace pulse;
+#ifdef KEEL_WITH_SELFTEST
+namespace keel { bool TestSettingsFilter(const std::wstring&,l10n::StringId); }
+int RunShortcutFlowTest(keel::AppState& s, const wchar_t* output);
+using namespace keel;
 int RunSettingsWidthBorderTest(AppState& s, const wchar_t* output) {
     using H = ui::HitTestResult;
     std::ofstream log{std::filesystem::path(output)};
@@ -374,7 +374,7 @@ int RunSettingsWidthBorderTest(AppState& s, const wchar_t* output) {
     return failures ? 1 : 0;
 }
 
-void Render(pulse::AppState&);
+void Render(keel::AppState&);
 int RunSettingsDropdownTest(AppState& s,const wchar_t* output) {
     using H=ui::HitTestResult;
     std::ofstream log{std::filesystem::path(output)};int failures=0;
@@ -397,19 +397,19 @@ int RunSettingsDropdownTest(AppState& s,const wchar_t* output) {
         static RECT popup{};popup={};
         static int down=0;down=index;
         const auto png=base/(index==0 ? L"effect-menu.png" : L"language-menu.png");
-        SetEnvironmentVariableW(L"PULSE_TEST_DROPDOWN_SHOT",png.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_DROPDOWN_SHOT",png.c_str());
         SetTimer(s.hwnd,0x5347,350,[](HWND hwnd,UINT,UINT_PTR id,DWORD) {
             KillTimer(hwnd,id);
             EnumThreadWindows(GetCurrentThreadId(),[](HWND window,LPARAM)->BOOL {
                 wchar_t title[64]{};GetWindowTextW(window,title,64);
-                if(IsWindowVisible(window) && wcscmp(title,L"PulseMenu")==0) GetWindowRect(window,&popup);
+                if(IsWindowVisible(window) && wcscmp(title,L"KeelMenu")==0) GetWindowRect(window,&popup);
                 return TRUE;
             },0);
             for(int i=0;i<down;++i) PostThreadMessageW(GetCurrentThreadId(),WM_KEYDOWN,VK_DOWN,0);
             PostThreadMessageW(GetCurrentThreadId(),WM_KEYDOWN,VK_RETURN,0);
         });
         HandleSettingsControl(s,hit);
-        SetEnvironmentVariableW(L"PULSE_TEST_DROPDOWN_SHOT",nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DROPDOWN_SHOT",nullptr);
         log<<"control left="<<origin.x<<" bottom="<<origin.y<<" popup="<<popup.left<<","<<popup.top<<","<<popup.right<<","<<popup.bottom<<std::endl;
         check(popup.left+ui::FluentMenu::kShadowMargin==origin.x,"popup left edge aligns with control instead of click position");
         check(popup.top+ui::FluentMenu::kShadowMargin==origin.y+static_cast<int>(std::lround(4*s.scale)),"popup opens below control with a consistent gap");
@@ -469,7 +469,7 @@ int RunSearchColumnsTest(AppState& s,const wchar_t* output) {
     slot.pane.search_column_dividers=saved;
     for(int i=0;i<5;++i) {
         ui::ListEntryView row;row.name=L"setup-diagnostic-025d13-project-report-"+std::to_wstring(i)+L".log";
-        row.path=L"C:\\Program Files\\Pulse\\Diagnostics\\September\\"+row.name;
+        row.path=L"C:\\Program Files\\Keel\\Diagnostics\\September\\"+row.name;
         row.type_text=L"Text document";row.date_text=L"2026-09-11 12:50";row.size_text=L"539 B";
         slot.pane.entries.push_back(std::move(row));
     }
@@ -696,10 +696,10 @@ int RunAdaptiveColumnsTest(AppState& s, const wchar_t* output) {
 }
 
 #endif
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
-namespace pulse { bool TestSettingsFilter(const std::wstring&, l10n::StringId); }
-int RunSettingsIntegrationUiTest(pulse::AppState& s, const wchar_t* output) {
-    using namespace pulse;
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
+namespace keel { bool TestSettingsFilter(const std::wstring&, l10n::StringId); }
+int RunSettingsIntegrationUiTest(keel::AppState& s, const wchar_t* output) {
+    using namespace keel;
     using H = ui::HitTestResult;
     using I = l10n::StringId;
     std::ofstream log{std::filesystem::path(output)};
@@ -713,7 +713,7 @@ int RunSettingsIntegrationUiTest(pulse::AppState& s, const wchar_t* output) {
     const int original_width = s.compositor.Width(), original_height = s.compositor.Height();
     ui::fluent::Painter painter(&s.compositor);
     bool labels = true, separate = true, pill_fits = true, tiles = true, choices_hit = true;
-    if (GetEnvironmentVariableW(L"PULSE_TEST_WIN_E_ACTIVATE_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_WIN_E_ACTIVATE_ONLY", nullptr, 0)) {
         const auto saved_prefs = s.appPrefs;
         s.appPrefs.persist = false;
         s.appPrefs.integration_enabled = true;
@@ -774,7 +774,7 @@ int RunSettingsIntegrationUiTest(pulse::AppState& s, const wchar_t* output) {
     auto overlap = [](D2D1_RECT_F a, D2D1_RECT_F b) {
         return a.left < b.right-0.5f && b.left < a.right-0.5f && a.top < b.bottom-0.5f && b.top < a.bottom-0.5f;
     };
-    // Variants: 0 off, 1 on, 2 changed back, 3 failed, 4 another Pulse copy, 5 just turned on.
+    // Variants: 0 off, 1 on, 2 changed back, 3 failed, 4 another Keel copy, 5 just turned on.
     auto fixture = [&](int state) {
         auto vm = BuildVm(s, false);
         vm.settings_open = true; vm.settings_page = 11; vm.settings_scroll = 0;
@@ -792,11 +792,11 @@ int RunSettingsIntegrationUiTest(pulse::AppState& s, const wchar_t* output) {
         vm.settings_integration_can_retry = state == 2 || state == 3 || state == 4;
         vm.settings_integration_can_restore = state != 0;
         vm.settings_integration_just_enabled = state == 5;
-        vm.settings_integration_other_exe = state == 4 ? L"D:\\Tools\\Pulse\\pulse.exe" : L"";
+        vm.settings_integration_other_exe = state == 4 ? L"D:\\Tools\\Keel\\keel.exe" : L"";
         vm.settings_launch_on_startup = vm.settings_keep_running = false;
         vm.settings_integration_summary = state == 3 ? std::wstring(l10n::Pick(
-            L"没能设置：桌面上的「此电脑」（写入后被改回，可能被安全软件拦截）。详情见 %LOCALAPPDATA%\\Pulse\\logs\\integration.log。",
-            L"Could not apply: This PC on the desktop (it was undone right after writing, possibly by security software). Details: %LOCALAPPDATA%\\Pulse\\logs\\integration.log."))
+            L"没能设置：桌面上的「此电脑」（写入后被改回，可能被安全软件拦截）。详情见 %LOCALAPPDATA%\\Keel\\logs\\integration.log。",
+            L"Could not apply: This PC on the desktop (it was undone right after writing, possibly by security software). Details: %LOCALAPPDATA%\\Keel\\logs\\integration.log."))
             : std::wstring{};
         return vm;
     };
@@ -952,8 +952,8 @@ int RunSettingsIntegrationUiTest(pulse::AppState& s, const wchar_t* output) {
 }
 
 
-int RunSettingsSearchTest(pulse::AppState& s,const wchar_t* output) {
-        using namespace pulse;
+int RunSettingsSearchTest(keel::AppState& s,const wchar_t* output) {
+        using namespace keel;
         std::ofstream log{std::filesystem::path(output)};
         int failures = 0;
         auto check = [&](bool ok, const char* label) { log << (ok ? "[PASS] " : "[FAIL] ") << label << std::endl; if (!ok) ++failures; };
@@ -1043,9 +1043,9 @@ int RunSettingsSearchTest(pulse::AppState& s,const wchar_t* output) {
                 ui::fluent::Painter measured(&s.compositor);measured.SetScale(fixture_scale);
                 const auto layout=ui::MakeSettingsLayout(vm,window,fixture_scale,s.renderer.TitleBarHeight(),28*fixture_scale,&measured);
                 check(layout.tab_layout_card.top<layout.home_folder_card.top,"tab settings precede window settings");
-                check(layout.open_pulse_icon_row[0].right-layout.open_pulse_icon_row[0].left < 150*fixture_scale,"short segment is not stretched");
+                check(layout.open_keel_icon_row[0].right-layout.open_keel_icon_row[0].left < 150*fixture_scale,"short segment is not stretched");
                 for(int shot=0;shot<2;++shot) {
-                    vm.settings_scroll=shot==0 ? 0 : s.renderer.SettingsDestinationOffset(vm,static_cast<int>(I::SettingsOpenPulseIcon),width,height);
+                    vm.settings_scroll=shot==0 ? 0 : s.renderer.SettingsDestinationOffset(vm,static_cast<int>(I::SettingsOpenKeelIcon),width,height);
                     dc->BeginDraw();s.renderer.Render(vm,window,ui::MakeTheme(vm.dark,s.accentColor));
                     check(SUCCEEDED(dc->EndDraw()),"ordered settings and compact segments render");
                     const auto name=(shot==0 ? L"tabs-first-" : L"compact-segments-")+std::to_wstring(scenario)+L".png";
@@ -1096,12 +1096,12 @@ int RunSettingsSearchTest(pulse::AppState& s,const wchar_t* output) {
         return failures ? 1 : 0;
 }
 int RunStableEntryRegistrationTest(const wchar_t* output) {
-    using namespace pulse;
+    using namespace keel;
 
         std::ofstream log{std::filesystem::path(output)};
         int failures=0;
         auto check=[&](bool ok,const char* label){log<<(ok?"[PASS] ":"[FAIL] ")<<label<<'\n';if(!ok)++failures;};
-        const auto key_name=L"Software\\PulseStableEntryTest_"+std::to_wstring(GetCurrentProcessId())+L"_"+std::to_wstring(GetTickCount64());
+        const auto key_name=L"Software\\KeelStableEntryTest_"+std::to_wstring(GetCurrentProcessId())+L"_"+std::to_wstring(GetTickCount64());
         HKEY isolated=nullptr;
         const auto created=RegCreateKeyExW(HKEY_CURRENT_USER,key_name.c_str(),0,nullptr,0,KEY_ALL_ACCESS,nullptr,&isolated,nullptr);
         check(created==ERROR_SUCCESS,"create isolated registry fixture");
@@ -1118,7 +1118,7 @@ int RunStableEntryRegistrationTest(const wchar_t* output) {
             check(prefs.ApplyLaunchOnStartup(true),"write actual startup registration");
             HKEY run=nullptr;wchar_t value[32768]{};DWORD bytes=sizeof(value),type=0;
             const auto opened=RegOpenKeyExW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Run",0,KEY_QUERY_VALUE,&run);
-            const bool read=opened==ERROR_SUCCESS && RegQueryValueExW(run,L"Pulse",nullptr,&type,reinterpret_cast<BYTE*>(value),&bytes)==ERROR_SUCCESS;
+            const bool read=opened==ERROR_SUCCESS && RegQueryValueExW(run,L"Keel",nullptr,&type,reinterpret_cast<BYTE*>(value),&bytes)==ERROR_SUCCESS;
             if(run)RegCloseKey(run);
             const auto stable=app_runtime_paths::StableEntryPath();
             check(read && type==REG_SZ && std::wstring(value).starts_with(L"\""+stable+L"\""),"startup command uses stable entry");
@@ -1133,27 +1133,27 @@ int RunStableEntryRegistrationTest(const wchar_t* output) {
 }
 
 #endif
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 int RunSettingsFlowTest(AppState& s,const wchar_t* output) {
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_SEARCH", nullptr, 0)) return RunSettingsSearchTest(s, output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_ASSISTANT_TOGGLE_HIT", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_SEARCH", nullptr, 0)) return RunSettingsSearchTest(s, output);
+    if (GetEnvironmentVariableW(L"KEEL_TEST_ASSISTANT_TOGGLE_HIT", nullptr, 0))
         return RunAssistantToggleHitTest(output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DIALOG_JUMP_TOGGLES", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DIALOG_JUMP_TOGGLES", nullptr, 0))
         return RunDialogJumpToggleTest(s, output);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_DIALOG_MANAGEMENT_UI",nullptr,0))
+    if(GetEnvironmentVariableW(L"KEEL_TEST_DIALOG_MANAGEMENT_UI",nullptr,0))
         return RunDialogManagementUiTest(s,output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_INTEGRATION", nullptr, 0) ||
-        GetEnvironmentVariableW(L"PULSE_TEST_WIN_E_ACTIVATE_ONLY", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_INTEGRATION", nullptr, 0) ||
+        GetEnvironmentVariableW(L"KEEL_TEST_WIN_E_ACTIVATE_ONLY", nullptr, 0))
         return RunSettingsIntegrationUiTest(s, output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_ADAPTIVE_COLUMNS", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_ADAPTIVE_COLUMNS", nullptr, 0))
         return RunAdaptiveColumnsTest(s, output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SEARCH_COLUMNS", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SEARCH_COLUMNS", nullptr, 0))
         return RunSearchColumnsTest(s, output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_DROPDOWN", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_DROPDOWN", nullptr, 0))
         return RunSettingsDropdownTest(s, output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_WIDTH_BORDER", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_WIDTH_BORDER", nullptr, 0))
         return RunSettingsWidthBorderTest(s, output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SHORTCUTS", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SHORTCUTS", nullptr, 0))
         return RunShortcutFlowTest(s, output);
     using H=ui::HitTestResult;using I=l10n::StringId;
     std::ofstream log{std::filesystem::path(output)};int failures=0;
@@ -1248,15 +1248,15 @@ int RunSettingsFlowTest(AppState& s,const wchar_t* output) {
                 }
                 if(page==2) {
                     // No pivot: the 系统右键菜单 layer card and the hint row in the
-                    // left card both open page 6; the Pulse card is the page itself.
+                    // left card both open page 6; the Keel card is the page itself.
                     auto layer=hit(layout.ctx_layer[1]),hint=hit(layout.context_system_hint),own=hit(layout.ctx_layer[0]);
                     check(layer.region==H::SettingsCtxPivot && layer.index==6 &&
                           hint.region==H::SettingsNav && hint.index==6 &&
                           own.region!=H::SettingsCtxPivot && own.region!=H::SettingsNav &&
-                          layout.ctx_layer[0].top>=layout.ctx_intro.bottom && layout.pulse_card.top>=layout.ctx_layer[0].bottom &&
-                          layout.context_system_hint.top>=layout.pulse_tab[2].bottom &&
-                          layout.context_system_hint.bottom<=layout.pulse_tabs.bottom &&
-                          layout.pulse_tabs.right<=layout.pulse_card.left && layout.pulse_tabs.top==layout.pulse_card.top,
+                          layout.ctx_layer[0].top>=layout.ctx_intro.bottom && layout.keel_card.top>=layout.ctx_layer[0].bottom &&
+                          layout.context_system_hint.top>=layout.keel_tab[2].bottom &&
+                          layout.context_system_hint.bottom<=layout.keel_tabs.bottom &&
+                          layout.keel_tabs.right<=layout.keel_card.left && layout.keel_tabs.top==layout.keel_card.top,
                           "context page: layer cards above the columns, hint in the left card, both open the system page");
                     bool hidden=true;for(const auto& r:layout.context_rows) hidden &= r.bottom==0;
                     check(hidden,"collapsed context entries do not receive clicks");
@@ -1391,7 +1391,7 @@ int RunSettingsFlowTest(AppState& s,const wchar_t* output) {
     toggle.index=1;HandleSettingsControl(s,toggle);vm=BuildVm(s,false);
     const float offset=s.renderer.SettingsDestinationOffset(vm,static_cast<int>(I::IndexLocation),window.right,window.bottom);
     check(offset>0 && (s.settingsExpanded&2u),"search destination locates expanded index storage section");
-    // Pulse 右键菜单 in the 系统右键菜单 column style: three columns when wide,
+    // Keel 右键菜单 in the 系统右键菜单 column style: three columns when wide,
     // no preview column below 960 dip.
     for(int w:{1400,900}) {
         SetWindowPos(s.hwnd,nullptr,0,0,static_cast<int>(w*s.scale),static_cast<int>(900*s.scale),SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);

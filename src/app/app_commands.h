@@ -3,10 +3,10 @@
 #include "app_runtime.h"
 #include "../ui/quick_preview_command.h"
 
-namespace pulse::ui { struct ToolbarCustomizeSpec; struct ToolbarPickerTile; struct FluentMenuItem; }
-namespace pulse::app { struct SelectionCaps; struct DriveVerbResult; }
+namespace keel::ui { struct ToolbarCustomizeSpec; struct ToolbarPickerTile; struct FluentMenuItem; }
+namespace keel::app { struct SelectionCaps; struct DriveVerbResult; }
 
-namespace pulse {
+namespace keel {
 bool EnsureMenu(AppState& s);
 void CopySelectedPath(AppState& s);
 void CreateNewItem(AppState& s, bool folder);
@@ -40,7 +40,7 @@ void TrayStartContentCompare(AppState& s);
 // Opens the stand-alone text compare window for the two staged files.
 void TrayOpenTextDiff(AppState& s);
 void ShowCreateTagPicker(AppState& s, POINT screen_pt);
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 struct CreateTagPickerChoice { int command = 0; std::wstring name; bool committed = false; };
 struct CreateTagPickerTestIo {
     std::function<CreateTagPickerChoice(const std::vector<ui::FluentMenuItem>&,
@@ -67,7 +67,7 @@ bool ClipboardHasFiles();
 app::SelectionCaps SelectionCapsOf(AppState& s);
 // F2 / 重命名 when the selection has a name to change (a drive: its label).
 void RenameSelected(AppState& s);
-// Network view: removes the selected Pulse pins. False when none was selected.
+// Network view: removes the selected Keel pins. False when none was selected.
 bool UnpinSelectedNetworks(AppState& s);
 // WM_DRIVE_VERB: an eject / disconnect finished (drive_verbs.h).
 void ApplyDriveVerbResult(AppState& s, const app::DriveVerbResult& result);
@@ -121,7 +121,7 @@ app::SidebarEntry* QuickAccessEntryForPath(AppState& s,
 void ShowStarredBadgeEditor(AppState& s, const std::wstring& path,
                                     POINT screen_pt);
 void ShowCuratedItemMenu(AppState& s, const std::wstring& path,
-                                bool recent, POINT screen_pt);
+                                bool recent, POINT screen_pt, bool favorite_name = false);
 // anchor: client point of a zoom gesture (Ctrl+wheel); the item under it keeps
 // its place. Without one the focused item (if on screen) or the middle of the
 // visible range is kept in place.
@@ -157,9 +157,9 @@ void ShowToolbarViewMenu(AppState& s, ui::HitTestResult::Region region, POINT sc
 void ShowToolbarAppPinMenu(AppState& s, size_t app, POINT screen);
 std::vector<ui::FluentMenuItem> BuildToolbarMoreItems(AppState& s);
 void ShowToolbarMore(AppState& s);
-// Toolbar selection chip, linked to the Pulse item menu: the first plain
+// Toolbar selection chip, linked to the Keel item menu: the first plain
 // built-in commands of the item menu as the user configured it (order and
-// visibility from Settings > Pulse menu), cached per selection.
+// visibility from Settings > Keel menu), cached per selection.
 std::vector<ui::SelectionChipAction> SelectionChipActions(AppState& s);
 // 0-2 quick action, ui::kSelChipMore the full item menu, ui::kSelChipClear clear.
 void RunToolbarSelectionAction(AppState& s, int action);
@@ -212,7 +212,7 @@ bool RunToolbarAppMenuCommand(AppState& s, int command);
 // for this folder and 添加软件…; Apply returns true when the pins changed.
 void FillToolbarAppRows(AppState& s, ui::ToolbarCustomizeSpec& spec);
 bool ApplyToolbarAppRows(AppState& s, const std::vector<ui::ToolbarPickerTile>& apps);
-// Pulse's file picker for a program (.exe or shortcut), opening in the Start menu.
+// Keel's file picker for a program (.exe or shortcut), opening in the Start menu.
 bool PickToolbarAppFile(AppState& s, HWND owner, std::wstring& path);
 void ShowOmnibar(AppState& s, OmnibarMode mode);
 // 管理别名: list, open and remove aliases; export / import them.
@@ -236,7 +236,7 @@ void ShowCloudPlaceMenu(AppState& s, const std::wstring& path, POINT screen_pt);
 void ToggleSidebarSection(AppState& s, int group);
 void SetEverySidebarSectionCollapsed(AppState& s, bool collapsed);
 void ApplyAppWindowChrome(AppState& s);
-// Pulse's own pickers (ui/folder_picker_dialog), owned by the main window.
+// Keel's own pickers (ui/folder_picker_dialog), owned by the main window.
 bool PickImageFile(AppState& s, std::wstring& path);
 // `history_key` names the entry point (#58-9): the picker opens where that
 // entry point last picked, and remembers the new pick for it.
@@ -258,7 +258,7 @@ void HandleQuickPreviewCommand(AppState& s, const ui::QuickPreviewCommand& comma
 void HandleQuickPreviewCommand(AppState& s, ui::QuickPreviewWindow& preview,
                                const ui::QuickPreviewCommand& command);
 // Quick Look on `item` (the focused tab's selected row); activate false: the
-// press-and-hold peek, which leaves the focus and the mouse with Pulse.
+// press-and-hold peek, which leaves the focus and the mouse with Keel.
 void OpenQuickPreview(AppState& s, const ui::QuickPreviewItem& item, bool activate);
 // 按住预览 (Settings > 快速预览): a press on a file row arms it; the preview
 // opens if the button is still down after the delay and the pointer stayed
@@ -288,6 +288,6 @@ bool SysCtxPreviewDragMove(AppState& s, int x, int y, WPARAM buttons);
 bool SysCtxPreviewDragEnd(AppState& s, int x, int y);
 bool SysCtxPreviewDragCancel(AppState& s);
 void ToggleTheme(AppState& s);
-} // namespace pulse
+} // namespace keel
 
-namespace pulse { void SyncDetailsPreview(AppState& s); }
+namespace keel { void SyncDetailsPreview(AppState& s); }

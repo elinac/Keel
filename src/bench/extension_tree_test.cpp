@@ -10,7 +10,7 @@
 namespace {
 enum class PopupAction { SelectSecond, Cancel, CloseView, Recursive };
 struct PopupProbe {
-    pulse::ui::ExtensionTreeView *view{};
+    keel::ui::ExtensionTreeView *view{};
     HWND select{}, owner{}, root{};
     PopupAction action{};
     ULONGLONG started{}, last_step{};
@@ -27,7 +27,7 @@ BOOL CALLBACK FindOwnedFluentMenu(HWND window, LPARAM context) {
     wchar_t name[64]{};
     GetClassNameW(window, name, 64);
     HWND owner = GetWindow(window, GW_OWNER);
-    if (std::wcscmp(name, L"PulseFluentMenu") == 0 && active_popup &&
+    if (std::wcscmp(name, L"KeelFluentMenu") == 0 && active_popup &&
         (owner == active_popup->owner || owner == active_popup->root)) {
         *result = window;
         return FALSE;
@@ -73,7 +73,7 @@ void CALLBACK DrivePopup(HWND, UINT, UINT_PTR timer, DWORD) {
     PostMessageW(popup, WM_KEYDOWN, VK_DOWN, 0);
     PostMessageW(popup, WM_KEYDOWN, probe->action == PopupAction::Cancel ? VK_ESCAPE : VK_RETURN, 0);
 }
-PopupProbe ExercisePopup(pulse::ui::ExtensionTreeView &view, PopupAction action, const char *id = "select") {
+PopupProbe ExercisePopup(keel::ui::ExtensionTreeView &view, PopupAction action, const char *id = "select") {
     PopupProbe probe;
     probe.view = &view;
     probe.select = view.NodeWindow(id);
@@ -103,8 +103,8 @@ int main() {
                 CoUninitialize();
         }
     } com;
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en");
-    using namespace pulse;
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en");
+    using namespace keel;
     extensions::UiTree tree;
     tree.state.push_back({"name", "hello"});
     extensions::UiNode input;
@@ -191,7 +191,7 @@ int main() {
     void *capture_pixels = nullptr;
     HBITMAP bitmap = CreateDIBSection(capture, &bitmap_info, DIB_RGB_COLORS, &capture_pixels, nullptr, 0);
     auto previous = SelectObject(capture, bitmap);
-    Check(view.PaintTo(capture, 0, 0), "shared Painter and Pulse EditHost frame captured");
+    Check(view.PaintTo(capture, 0, 0), "shared Painter and Keel EditHost frame captured");
     unsigned min_channel = 255, max_channel = 0;
     if (capture_pixels) {
         auto *bytes = static_cast<unsigned char *>(capture_pixels);
@@ -885,9 +885,9 @@ int main() {
     frozen_view.Close();
 
     SendMessageW(view.NodeWindow("next"), BM_CLICK, 0, 0);
-    auto changed_revision = second;
-    changed_revision.revision = "snapshot2";
-    completions.back()(changed_revision);
+    auto changed_page = second;
+    changed_page.revision = "snapshot2";
+    completions.back()(changed_page);
     drain();
     Check(view.StateValue("status") == "error" && view.StateValue("error") == "revision_changed",
           "append rejects a different listing revision with an explicit reason");

@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
@@ -53,7 +53,7 @@ std::wstring ShellPath(const std::wstring& path) {
     }
     if (path.starts_with(L"::{"))
         return HasRegisteredIcon(path.substr(2)) ? path : std::wstring();
-    return pulse::path::StripExtendedPathPrefix(path);
+    return keel::path::StripExtendedPathPrefix(path);
 }
 
 constexpr size_t kReadyPixelsLimit = 256;
@@ -562,4 +562,4 @@ std::optional<uint64_t> ShellIconCache::CachedBitmapKey(const std::wstring& path
     }
     return std::nullopt;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

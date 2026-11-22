@@ -28,9 +28,9 @@ void Check(bool ok, const char* what) {
     ok ? ++g_passed : ++g_failed;
 }
 
-HWND Dialog() { return FindWindowW(L"PulsePermanentDeleteWindow", nullptr); }
+HWND Dialog() { return FindWindowW(L"KeelPermanentDeleteWindow", nullptr); }
 
-float Scale(HWND hwnd) { return static_cast<float>(pulse::compat::WindowDpi(hwnd)) / 96.0f; }
+float Scale(HWND hwnd) { return static_cast<float>(keel::compat::WindowDpi(hwnd)) / 96.0f; }
 
 POINT At(HWND hwnd, float x, float y) {
     const float scale = Scale(hwnd);
@@ -132,12 +132,12 @@ void CALLBACK Step(HWND, UINT, UINT_PTR timer, DWORD) {
     }
 }
 
-pulse::ui::PermanentDeleteChoice Run(HWND owner, const pulse::ui::PermanentDeleteInfo& info, bool dark) {
+keel::ui::PermanentDeleteChoice Run(HWND owner, const keel::ui::PermanentDeleteInfo& info, bool dark) {
     g_step = 0;
     g_wait = 0;
     g_dark = dark;
     SetTimer(nullptr, 0, 250, Step);
-    return pulse::ui::ShowPermanentDeleteDialog(owner, info, dark, D2D1_COLOR_F{ 0.0f, 0.47f, 0.83f, 1.0f });
+    return keel::ui::ShowPermanentDeleteDialog(owner, info, dark, D2D1_COLOR_F{ 0.0f, 0.47f, 0.83f, 1.0f });
 }
 
 std::wstring MakeFile(const std::wstring& dir, const wchar_t* name, DWORD bytes) {
@@ -156,22 +156,22 @@ std::wstring MakeFile(const std::wstring& dir, const wchar_t* name, DWORD bytes)
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
-    pulse::compat::EnableDpiAwareness();
+    keel::compat::EnableDpiAwareness();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     Gdiplus::GdiplusStartupInput gdiplus_input;
     ULONG_PTR gdiplus = 0;
     Gdiplus::GdiplusStartup(&gdiplus, &gdiplus_input, nullptr);
     if (argc > 1 && argv[1][0]) { g_shots = argv[1]; CreateDirectoryW(g_shots.c_str(), nullptr); }
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), argc > 2 ? argv[2] : L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), argc > 2 ? argv[2] : L"zh-CN");
 
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
-    const std::wstring dir = std::wstring(temp) + L"pulse_delete_dialog_test";
+    const std::wstring dir = std::wstring(temp) + L"keel_delete_dialog_test";
     CreateDirectoryW(dir.c_str(), nullptr);
     const std::wstring folder = dir + L"\\\x7D20\x6750\x5907\x4EFD"; // 素材备份
     CreateDirectoryW(folder.c_str(), nullptr);
 
-    pulse::ui::PermanentDeleteInfo many;
+    keel::ui::PermanentDeleteInfo many;
     many.paths.push_back(folder);
     many.paths.push_back(MakeFile(dir, L"\x4F1A\x8BAE\x7EAA\x8981.docx", 36 * 1024));        // 会议纪要.docx
     many.paths.push_back(MakeFile(dir, L"\x73B0\x573A\x5F55\x50CF_0817.mp4", 3 * 1024 * 1024)); // 现场录像_0817.mp4
@@ -182,17 +182,17 @@ int wmain(int argc, wchar_t** argv) {
     WNDCLASSW owner_class{};
     owner_class.lpfnWndProc = DefWindowProcW;
     owner_class.hInstance = GetModuleHandleW(nullptr);
-    owner_class.lpszClassName = L"PulseDeleteDialogTestOwner";
+    owner_class.lpszClassName = L"KeelDeleteDialogTestOwner";
     RegisterClassW(&owner_class);
     HWND owner = CreateWindowExW(0, owner_class.lpszClassName, L"owner", WS_OVERLAPPEDWINDOW,
                                  80, 80, 900, 700, nullptr, nullptr, owner_class.hInstance, nullptr);
 
-    using pulse::ui::PermanentDeleteChoice;
+    using keel::ui::PermanentDeleteChoice;
     g_scenario = 0;
     Check(Run(owner, many, false) == PermanentDeleteChoice::Delete, "Enter deletes (the delete button starts focused)");
     g_scenario = 1;
     Check(Run(owner, many, true) == PermanentDeleteChoice::Recycle, "Tab, Enter moves to the Recycle Bin");
-    pulse::ui::PermanentDeleteInfo one;
+    keel::ui::PermanentDeleteInfo one;
     one.paths.push_back(many.paths[2]);
     one.no_recycle_bin = true;
     g_scenario = 2;

@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr size_t kMaxChatBytes = 32u << 20;
@@ -214,4 +214,4 @@ int PurgeChats(const std::wstring& dir, int days, int64_t now_ms) {
     return removed;
 }
 
-}  // namespace pulse::app::ai
+}  // namespace keel::app::ai

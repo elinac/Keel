@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <psapi.h>
 #include <tlhelp32.h>
-using pulse::ui::QuickPreviewSizeProbe;
+using keel::ui::QuickPreviewSizeProbe;
 int failures = 0;
 void Check(bool ok, const char* label) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); if (!ok) ++failures; }
 DWORD Threads() {

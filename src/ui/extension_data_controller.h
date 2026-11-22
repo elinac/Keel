@@ -5,7 +5,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-namespace pulse::ui {
+namespace keel::ui {
 struct UiDataRequest {
     std::string node_id, source, filter, sort, cursor;
     std::string operation = "read";
@@ -47,4 +47,4 @@ class ExtensionDataController {
     bool append_ = false;
     bool has_snapshot_ = false;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

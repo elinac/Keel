@@ -39,13 +39,13 @@ def main():
     report = root / "results.tsv"
     env = os.environ.copy()
     for key in list(env):
-        if key.startswith("PULSE_BENCH_HOVER_"):
+        if key.startswith("KEEL_BENCH_HOVER_"):
             del env[key]
-    env.update(PULSE_TEST_DATA_DIR=str(root / "profile"),
-               PULSE_BENCH_HOVER_LIST=str(listing), PULSE_BENCH_HOVER_OUT=str(report),
-               PULSE_BENCH_HOVER_TIMEOUT="2000", PULSE_TEST_PREVIEW_TRACE=str(root / "trace.log"))
+    env.update(KEEL_TEST_DATA_DIR=str(root / "profile"),
+               KEEL_BENCH_HOVER_LIST=str(listing), KEEL_BENCH_HOVER_OUT=str(report),
+               KEEL_BENCH_HOVER_TIMEOUT="2000", KEEL_TEST_PREVIEW_TRACE=str(root / "trace.log"))
     if args.prefetch:
-        env.update(PULSE_BENCH_HOVER_PREFETCH="200", PULSE_BENCH_HOVER_PREFETCH_MODE="6")
+        env.update(KEEL_BENCH_HOVER_PREFETCH="200", KEEL_BENCH_HOVER_PREFETCH_MODE="6")
     command = [str(args.exe.resolve()), "--test-instance", "--shot", str(root / "hover.png"),
                "--shot-hover-preview", "1" if args.prefetch else "0", str(root / "fixtures")]
     print("COMMAND " + subprocess.list2cmdline(command), flush=True)

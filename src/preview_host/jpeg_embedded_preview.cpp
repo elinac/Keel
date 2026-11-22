@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 constexpr size_t kHeaderBytes = 128 * 1024;          // Exif is at most 64 KB
@@ -205,4 +205,4 @@ bool ReadJpegEmbeddedPreview(const std::wstring& path, uint32_t min_edge, JpegEm
     return true;
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

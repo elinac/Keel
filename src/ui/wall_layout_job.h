@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline float WallAnchorScroll(const WallRows& before, const WallRows& after, float scroll) {
     if (!before.RowCount() || !after.RowCount()) return scroll;
     const int old_row = std::max(0, before.RowAtY(scroll));

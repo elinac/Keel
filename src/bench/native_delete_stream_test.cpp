@@ -1,4 +1,4 @@
-#define PULSE_NATIVE_DELETE_TEST
+#define KEEL_NATIVE_DELETE_TEST
 #include <windows.h>
 namespace {
 unsigned work_attempts = 0, work_created = 0, work_closed = 0;
@@ -31,7 +31,7 @@ int wmain() {
     int failures = 0;
     auto check = [&](bool ok, const char* name) { std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << '\n'; failures += !ok; };
     std::atomic<bool> cancel{false};
-    auto run = [&](const fs::path& path) { return pulse::ops::native_delete::DeleteNative(path.wstring(), cancel, [](const auto&, float) {}); };
+    auto run = [&](const fs::path& path) { return keel::ops::native_delete::DeleteNative(path.wstring(), cancel, [](const auto&, float) {}); };
     auto tree = root / L"success";
     fs::create_directories(tree / L"nested");
     std::ofstream(tree / L"nested" / L"file") << "fixture";
@@ -40,7 +40,7 @@ int wmain() {
     check(run(tree).done && !fs::exists(tree), "empty tree");
     fs::create_directory(tree);
     for (int i = 0; i < 1024; ++i) std::ofstream(tree / std::to_wstring(i)) << "fixture";
-    auto stopped = pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel, [&](const auto&, float) { cancel.store(true); });
+    auto stopped = keel::ops::native_delete::DeleteNative(tree.wstring(), cancel, [&](const auto&, float) { cancel.store(true); });
     check(stopped.cancelled && stopped.mutated && !stopped.done && fs::exists(tree), "wide directory cancellation after first mutation");
     cancel.store(false);
     auto remaining = run(tree);
@@ -48,13 +48,13 @@ int wmain() {
     fs::create_directory(tree);
     std::ofstream(tree / L"first") << "fixture";
     std::ofstream(tree / L"second") << "fixture";
-    auto late_error = pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel, [&](const auto&, float) {
-        pulse::ops::native_delete::fail_next_enumeration = true;
+    auto late_error = keel::ops::native_delete::DeleteNative(tree.wstring(), cancel, [&](const auto&, float) {
+        keel::ops::native_delete::fail_next_enumeration = true;
     });
     check(!late_error.done && late_error.mutated && late_error.enumeration_failed &&
           late_error.error == ERROR_READ_FAULT && fs::exists(tree), "late enumeration failure preserves partial outcome");
     check(fs::directory_iterator(tree) != fs::directory_iterator{}, "late enumeration failure does not replay remaining root");
-    pulse::ops::native_delete::fail_next_enumeration = false;
+    keel::ops::native_delete::fail_next_enumeration = false;
     check(run(tree).done, "explicit cleanup after enumeration failure");
     fs::create_directories(tree / L"child");
     std::ofstream(tree / L"child" / L"file") << "fixture";
@@ -67,7 +67,7 @@ int wmain() {
     const auto duplicate = run(tree);
     check(!duplicate.mutated, "duplicate deleted root has no mutation");
     fs::create_directory(tree);
-    pulse::ops::native_delete::deny_first_enumeration = true;
+    keel::ops::native_delete::deny_first_enumeration = true;
     const auto denied = run(tree);
     check(!denied.done && !denied.mutated && !denied.enumeration_failed &&
           denied.error == ERROR_ACCESS_DENIED, "initial enumeration denial permits elevation fallback");
@@ -76,7 +76,7 @@ int wmain() {
     std::ofstream(tree / L"guarded") << "fixture";
     bool rename_attempted = false;
     bool rename_blocked = false;
-    const auto guarded = pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel, [&](const auto&, float) {
+    const auto guarded = keel::ops::native_delete::DeleteNative(tree.wstring(), cancel, [&](const auto&, float) {
         if (!rename_attempted) {
             rename_attempted = true;
             rename_blocked = !MoveFileExW(tree.c_str(), (root / L"renamed").c_str(), 0);
@@ -86,30 +86,30 @@ int wmain() {
     check(guarded.done && rename_attempted && rename_blocked, "active directory guard prevents replacement");
     fs::create_directory(tree);
     for (int i = 0; i < 8; ++i) std::ofstream(tree / std::to_wstring(i));
-    pulse::ops::native_delete::force_disposition_unsupported = true;
-    pulse::ops::native_delete::disposition_probes = 0;
-    check(run(tree).done && pulse::ops::native_delete::disposition_probes == 1,
+    keel::ops::native_delete::force_disposition_unsupported = true;
+    keel::ops::native_delete::disposition_probes = 0;
+    check(run(tree).done && keel::ops::native_delete::disposition_probes == 1,
           "unsupported disposition probes once per root");
     fs::create_directory(tree);
-    check(run(tree).done && pulse::ops::native_delete::disposition_probes == 2,
+    check(run(tree).done && keel::ops::native_delete::disposition_probes == 2,
           "next root probes disposition capability again");
-    pulse::ops::native_delete::force_disposition_unsupported = false;
+    keel::ops::native_delete::force_disposition_unsupported = false;
     ResetWorkCounts();
     fs::create_directory(tree);
     for (int i = 0; i < 96; ++i) std::ofstream(tree / std::to_wstring(i));
-    check(pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel, [](const auto&, float) {}, 4).done,
+    check(keel::ops::native_delete::DeleteNative(tree.wstring(), cancel, [](const auto&, float) {}, 4).done,
           "four worker bounded batches succeed");
     check(work_created == 1 && work_closed == 1, "one work object spans all drains and closes at traversal end");
     fs::create_directory(tree);
     std::ofstream(tree / L"single");
     ResetWorkCounts();
-    check(pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel, [](const auto&, float) {}, 4).done && work_attempts == 0,
+    check(keel::ops::native_delete::DeleteNative(tree.wstring(), cancel, [](const auto&, float) {}, 4).done && work_attempts == 0,
           "singleton batch does not create threadpool work");
     fs::create_directory(tree);
     for (int i = 0; i < 96; ++i) std::ofstream(tree / std::to_wstring(i));
     ResetWorkCounts();
     fail_work_creation = true;
-    const auto creation_failure = pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel, [](const auto&, float) {}, 4);
+    const auto creation_failure = keel::ops::native_delete::DeleteNative(tree.wstring(), cancel, [](const auto&, float) {}, 4);
     fail_work_creation = false;
     check(creation_failure.done && work_attempts == 1 && work_created == 0,
           "work creation failure uses synchronous fallback for the remaining traversal");
@@ -118,7 +118,7 @@ int wmain() {
     ResetWorkCounts();
     bool progress_threw = false;
     try {
-        pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel,
+        keel::ops::native_delete::DeleteNative(tree.wstring(), cancel,
             [](const auto&, float) { throw std::runtime_error("fixture progress exception"); }, 4);
     } catch (const std::runtime_error&) { progress_threw = true; }
     check(progress_threw && work_created == 1 && work_closed == 1,
@@ -126,7 +126,7 @@ int wmain() {
     check(run(tree).done, "exception fixture cleanup");
     fs::create_directory(tree);
     for (int i = 0; i < 96; ++i) std::ofstream(tree / std::to_wstring(i));
-    auto batch_cancel = pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel,
+    auto batch_cancel = keel::ops::native_delete::DeleteNative(tree.wstring(), cancel,
         [&](const auto&, float) { cancel.store(true); }, 4);
     check(batch_cancel.cancelled && batch_cancel.mutated && !batch_cancel.done && fs::exists(tree),
           "four worker cancellation retains partial outcome");
@@ -136,7 +136,7 @@ int wmain() {
     for (int i = 0; i < 96; ++i) std::ofstream(tree / std::to_wstring(i));
     HANDLE batch_lock = INVALID_HANDLE_VALUE;
     const auto locked_path = tree / L"locked";
-    const auto batch_failure = pulse::ops::native_delete::DeleteNative(tree.wstring(), cancel,
+    const auto batch_failure = keel::ops::native_delete::DeleteNative(tree.wstring(), cancel,
         [&](const auto&, float) {
             if (batch_lock == INVALID_HANDLE_VALUE) {
                 std::ofstream(locked_path) << "fixture";

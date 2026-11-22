@@ -1,4 +1,4 @@
 #pragma once
-namespace pulse::app { bool RunNameHighlightUiTest(); }
-namespace pulse::app { bool RunFilenameRenderTest(); }
-namespace pulse::app { bool RunDetailsListPerfTest(); }
+namespace keel::app { bool RunNameHighlightUiTest(); }
+namespace keel::app { bool RunFilenameRenderTest(); }
+namespace keel::app { bool RunDetailsListPerfTest(); }

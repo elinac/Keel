@@ -1,4 +1,4 @@
-// ai_assistant_chat.h - Pulse 助手's conversation: the blocks the panel shows,
+// ai_assistant_chat.h - Keel 助手's conversation: the blocks the panel shows,
 // the status chip's words, and the driver that fills them.
 //
 // A2 drives it with a local demo that plays the design's script on the open
@@ -17,7 +17,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 struct AiAgent;   // the DeepSeek agent loop (ai_assistant_agent.cpp)
 struct AiHistoryTail;   // model messages cut off the history (ai_agent_internal.h)
@@ -71,7 +71,7 @@ struct AiChat {
     // A paused task (flow C): its card and what its buttons do.
     uint32_t pause_id = 0;
     std::function<void(AppState&, ui::AiErrAct)> on_task_act;
-    // The latest result card's undo and 在 Pulse 中查看.
+    // The latest result card's undo and 在 Keel 中查看.
     uint32_t result_id = 0;
     std::function<void(AppState&)> on_undo;
     std::function<void(AppState&)> on_show;
@@ -229,7 +229,7 @@ int AiAgentToolCount(AppState& s);   // tool calls of the running (or last) turn
 std::shared_ptr<AiHistoryTail> AiAgentCutHistory(AppState& s, size_t from);
 void AiAgentRestoreHistory(AppState& s, size_t from, const std::shared_ptr<AiHistoryTail>& tail);
 void AiAgentStop(AppState& s);   // cancels the request and any tool still running
-// Flow A: the 搜索条件 card's chip × and + 条件 search again in Pulse without
+// Flow A: the 搜索条件 card's chip × and + 条件 search again in Keel without
 // the model; 接着做 fills the composer (复制路径 copies at once).
 void AiAgentQueryChip(AppState& s, int block, int chip);
 void AiAgentQueryAdd(AppState& s, int block);
@@ -243,4 +243,4 @@ void AiAssistantFillComposer(AppState& s, const std::wstring& text, size_t selec
 void AiAssistantAppendComposer(AppState& s, const std::wstring& words);
 void AiChatCopyText(HWND hwnd, const std::wstring& text);
 
-} // namespace pulse
+} // namespace keel

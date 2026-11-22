@@ -2,7 +2,7 @@
 #include <cstdio>
 
 int main() {
-    using pulse::ui::AnchoredPopupPosition;
+    using keel::ui::AnchoredPopupPosition;
     int failures = 0;
     const auto check = [&](bool ok, const char* label) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);

@@ -7,7 +7,7 @@
 #include <string>
 #include <unordered_set>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 constexpr ULONGLONG kShowMs = 9000;
@@ -52,7 +52,7 @@ void Hide(AppState& s) {
 bool ShotAllows(const AppState& s) {
     if (!s.shot.active) return true;
     wchar_t flag[4]{};
-    return GetEnvironmentVariableW(L"PULSE_SHOT_WALL_HINT", flag, 4) > 0 && flag[0] == L'1';
+    return GetEnvironmentVariableW(L"KEEL_SHOT_WALL_HINT", flag, 4) > 0 && flag[0] == L'1';
 }
 
 bool GridView(const app::Tab& tab) {
@@ -116,4 +116,4 @@ void WallHintNever(AppState& s) {
     if (!s.isolatedTest) s.appPrefs.Save();
 }
 
-}  // namespace pulse
+}  // namespace keel

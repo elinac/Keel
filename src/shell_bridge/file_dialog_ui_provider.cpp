@@ -5,9 +5,9 @@
 #include <string>
 #include <vector>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
-constexpr wchar_t ui_name[] = L"PulsePickerUiProof.dll";
+constexpr wchar_t ui_name[] = L"KeelPickerUiProof.dll";
 HRESULT LastFailure() noexcept {
     const DWORD error = GetLastError();
     return HRESULT_FROM_WIN32(error ? error : ERROR_GEN_FAILURE);
@@ -64,7 +64,7 @@ HRESULT Normalize(std::wstring_view input, std::wstring& result) {
     if (count >= buffer.size()) return HRESULT_FROM_WIN32(ERROR_FILENAME_EXCED_RANGE);
     result.assign(buffer.data(), count);
     const auto leaf = result.substr(result.find_last_of(L'\\') + 1);
-    if (!Equal(leaf, L"pulse.exe")) return E_INVALIDARG;
+    if (!Equal(leaf, L"keel.exe")) return E_INVALIDARG;
     return S_OK;
 }
 HRESULT Open(const std::wstring& path, bool directory, File& output) {
@@ -144,16 +144,16 @@ HRESULT Load(std::wstring_view input, std::shared_ptr<const FileDialogInprocessP
     std::wstring canonical_actual;
     hr = Canonical(actual, canonical_actual); if (FAILED(hr)) return hr;
     if (!Identity(actual, lifetime->ui_file) || !Equal(canonical_actual, canonical_ui)) return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
-    using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, PulsePickerUiV2Api*);
+    using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, KeelPickerUiV2Api*);
     SetLastError(ERROR_SUCCESS);
-    const auto get_api = reinterpret_cast<GetApi>(GetProcAddress(lifetime->module, "PulsePickerUiGetApiV2"));
+    const auto get_api = reinterpret_cast<GetApi>(GetProcAddress(lifetime->module, "KeelPickerUiGetApiV2"));
     if (!get_api) return HRESULT_FROM_WIN32(ERROR_PROC_NOT_FOUND);
     if (!InModule(lifetime->module, reinterpret_cast<const void*>(get_api))) return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
     auto provider = std::make_shared<FileDialogInprocessProvider>();
-    hr = get_api(PULSE_PICKER_UI_V2_VERSION, sizeof(provider->api), &provider->api);
+    hr = get_api(KEEL_PICKER_UI_V2_VERSION, sizeof(provider->api), &provider->api);
     if (hr != S_OK) return FAILED(hr) ? hr : E_UNEXPECTED;
     const auto& api = provider->api;
-    if (api.size != sizeof(api) || api.version != PULSE_PICKER_UI_V2_VERSION || api.reserved ||
+    if (api.size != sizeof(api) || api.version != KEEL_PICKER_UI_V2_VERSION || api.reserved ||
         !InModule(lifetime->module, reinterpret_cast<const void*>(api.Initialize)) ||
         !InModule(lifetime->module, reinterpret_cast<const void*>(api.ValidateConfig)) ||
         !InModule(lifetime->module, reinterpret_cast<const void*>(api.Show)) ||
@@ -162,18 +162,18 @@ HRESULT Load(std::wstring_view input, std::shared_ptr<const FileDialogInprocessP
         !InModule(lifetime->module, reinterpret_cast<const void*>(api.Close)) ||
         !InModule(lifetime->module, reinterpret_cast<const void*>(api.Shutdown)) ||
         !InModule(lifetime->module, reinterpret_cast<const void*>(api.UpdateControl)) ||
-        ((api.implemented_features & PULSE_PICKER_UI_V2_FEATURE_NAVIGATE) &&
+        ((api.implemented_features & KEEL_PICKER_UI_V2_FEATURE_NAVIGATE) &&
          !InModule(lifetime->module, reinterpret_cast<const void*>(api.Navigate)))) return HRESULT_FROM_WIN32(ERROR_INVALID_DATA);
     provider->module_lifetime = lifetime;
     provider->allow_unverified_proof = true;
     output = std::move(provider); return S_OK;
 }
 }
-HRESULT LoadFileDialogUiProvider(std::wstring_view absolute_pulse_executable,
+HRESULT LoadFileDialogUiProvider(std::wstring_view absolute_keel_executable,
     std::shared_ptr<const FileDialogInprocessProvider>& output, bool allow_unverified_proof) noexcept {
     output.reset();
     if (!allow_unverified_proof) return HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED);
-    try { return Load(absolute_pulse_executable, output); }
+    try { return Load(absolute_keel_executable, output); }
     catch (const std::bad_alloc&) { return E_OUTOFMEMORY; }
     catch (...) { return E_FAIL; }
 }

@@ -16,7 +16,7 @@
 #include <set>
 #include <thread>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr DWORD kConnectQuestionMs = 120000;
@@ -26,7 +26,7 @@ struct Service {
     std::unique_ptr<ToolBroker> broker;
     std::shared_ptr<const Settings> settings;    // what the broker's callbacks read
     AiToolsHost host;
-    std::set<std::wstring> session_clients;      // "只允许这次": until Pulse exits
+    std::set<std::wstring> session_clients;      // "只允许这次": until Keel exits
     std::atomic<bool> asking_stop{false};        // open questions give up
     std::mutex file_mu;                          // ai.json read-modify-write
     // Starts and stops run in order on one worker thread, so a quick
@@ -87,13 +87,13 @@ HWND HostWindow() {
 }
 
 // The status bar follows every event; a call that changed files also gets a
-// notification in Pulse (with 撤销), shown on the UI thread.
+// notification in Keel (with 撤销), shown on the UI thread.
 void OnEvent(const BrokerEvent& event) {
     OnAiBrokerEvent(event);
     if (event.kind != BrokerEventKind::CallFinished || !event.ok || !event.changed_files) return;
     auto copy = std::make_shared<BrokerEvent>(event);
     PostAiUiTask(HostWindow(), [copy](AppState* s) {
-        if (s) pulse::NoteAiChange(*s, *copy);
+        if (s) keel::NoteAiChange(*s, *copy);
     });
 }
 
@@ -110,7 +110,7 @@ bool ApproveClient(const std::wstring& client) {
         std::lock_guard lock(s.mu);
         if (s.session_clients.count(client)) return true;
     }
-    // Not decided yet: ask in Pulse.
+    // Not decided yet: ask in Keel.
     switch (AskToConnect(HostWindow(), client, s.asking_stop, kConnectQuestionMs)) {
         case ConnectAnswer::Allow:
             SetAiClientGrant(client, ClientGrant::Allowed);
@@ -182,7 +182,7 @@ void StartNow(Service& s) {
         host = s.host;
     }
     // The tools read the switches as they are now (run_actions, reveal) and
-    // store 始终允许这个文件夹 from Pulse's own questions (run_actions).
+    // store 始终允许这个文件夹 from Keel's own questions (run_actions).
     host.settings = CurrentSettings;
     host.add_rule = AddAllowRule;
     RegisterAiTools(*broker, host);
@@ -337,4 +337,4 @@ void DisconnectAiClient(const std::wstring& client) {
     if (s.broker) s.broker->DisconnectClient(client);
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

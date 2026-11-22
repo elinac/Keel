@@ -1,6 +1,6 @@
 @echo off
-rem Build Release binaries, then pack dist\PulseSetup-<version>.exe
-rem (Pulse setup; see scripts\pack_setup.bat).
+rem Build Release binaries, then pack dist\KeelSetup-<version>.exe
+rem (Keel setup; see scripts\pack_setup.bat).
 setlocal
 cd /d "%~dp0"
 

@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 inline constexpr wchar_t kParentSessionFile[] = L"parent-session.bin";
 enum class ChildSessionStage { None, Parent, Security, Directory, Environment, Identity, Binding, Complete };
 struct ChildSessionDiagnostic {
@@ -13,7 +13,7 @@ struct ChildSessionDiagnostic {
 };
 
 // No process creation, injection, resume, termination or deletion. Valid caller
-// environment blocks are copied; only the three exact Pulse variables change.
+// environment blocks are copied; only the three exact Keel variables change.
 // Explicit blocks preserve their encoding. NULL inherits Unicode without an ACP
 // roundtrip; EnvironmentFlags then adds only CREATE_UNICODE_ENVIRONMENT.
 class ChildSessionPreparation {

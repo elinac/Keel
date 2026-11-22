@@ -1,6 +1,6 @@
-// ai_chat_store.h - Pulse 助手's saved conversations (55 P3 历史对话).
+// ai_chat_store.h - Keel 助手's saved conversations (55 P3 历史对话).
 //
-// One file per conversation under %LOCALAPPDATA%\Pulse\ai\chats\<id>.json:
+// One file per conversation under %LOCALAPPDATA%\Keel\ai\chats\<id>.json:
 //   {"v":1,"id","title","renamed","pinned","created","updated","model",
 //    "blocks":[...], "history":[model messages]}
 // The blocks are what the panel shows (ai_chat_history.cpp builds and reads
@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 // One saved conversation as the history list shows it.
 struct ChatEntry {
@@ -28,7 +28,7 @@ struct ChatEntry {
     int64_t updated = 0;
 };
 
-std::wstring ChatsDirectory();   // %LOCALAPPDATA%\Pulse\ai\chats, empty without it
+std::wstring ChatsDirectory();   // %LOCALAPPDATA%\Keel\ai\chats, empty without it
 int64_t NowUnixMs();
 
 // yyyyMMdd-HHmmss-xxxx from local time and four hex digits of `salt`.
@@ -57,4 +57,4 @@ std::wstring PlainLine(std::wstring_view markdown, size_t max_chars);
 // Lower case the way ChatEntry::haystack is (a search query goes through it).
 std::wstring SearchKey(std::wstring text);
 
-}  // namespace pulse::app::ai
+}  // namespace keel::app::ai

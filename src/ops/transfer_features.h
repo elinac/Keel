@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
-namespace pulse::ops {
+namespace keel::ops {
 inline bool TransferFeatureEnabled(const wchar_t* name, bool default_value = true) {
     wchar_t value[8]{};
     const DWORD size = GetEnvironmentVariableW(name, value, 8);

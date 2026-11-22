@@ -9,7 +9,7 @@
 #include <functional>
 #include <ostream>
 
-namespace pulse::ui {
+namespace keel::ui {
 float OperationDisplayPercent(const ops::OpStatus&);
 std::wstring ExternalOperationDisplayTitle(const ops::OpStatus&);
 struct NativeTaskProbe {
@@ -47,7 +47,7 @@ struct NativeTaskProbe {
     }
 };
 }
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 bool Wait(const std::function<bool()>& ready) {
     const auto until = GetTickCount64() + 30000;
@@ -73,7 +73,7 @@ bool RunArchiveTaskProbe(AppState& owner, const std::wstring& directory, std::os
     };
     const auto clean = [&] {
         for (const auto& entry : std::filesystem::directory_iterator(temporary))
-            if (entry.path().filename().wstring().starts_with(L"PulseArchiveVerify-")) return false;
+            if (entry.path().filename().wstring().starts_with(L"KeelArchiveVerify-")) return false;
         return true;
     };
     const auto start = [&](const wchar_t* name) -> uint64_t {

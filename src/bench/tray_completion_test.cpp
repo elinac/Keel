@@ -7,11 +7,11 @@
 #include <algorithm>
 
 int RunTrayCompletionTest() {
-    namespace fs = std::filesystem;
-    using namespace pulse;
+    namespace stdfs = std::filesystem;
+    using namespace keel;
     std::error_code log_error;
-    fs::create_directories(L"bench_data", log_error);
-    std::ofstream log(fs::path(L"bench_data/m12002_tray_completion_test.log"), std::ios::trunc);
+    stdfs::create_directories(L"bench_data", log_error);
+    std::ofstream log(stdfs::path(L"bench_data/m12002_tray_completion_test.log"), std::ios::trunc);
     if (log_error || !log.is_open()) {
         std::cerr << "[FAIL] could not open bench_data/m12002_tray_completion_test.log" << std::endl;
         return 1;
@@ -27,15 +27,15 @@ int RunTrayCompletionTest() {
         check(false, "could not obtain temporary fixture parent");
         return 2;
     }
-    const auto root = fs::path(temporary) / (L"pulse_tray_completion_" +
+    const auto root = stdfs::path(temporary) / (L"keel_tray_completion_" +
         std::to_wstring(GetCurrentProcessId()) + L"_" + std::to_wstring(GetTickCount64()));
     std::error_code ec;
-    if (!fs::create_directory(root, ec) || ec) {
+    if (!stdfs::create_directory(root, ec) || ec) {
         check(false, "could not create exclusive temporary fixture");
         return 2;
     }
-    auto write = [&](const fs::path& path) {
-        fs::create_directories(path.parent_path());
+    auto write = [&](const stdfs::path& path) {
+        stdfs::create_directories(path.parent_path());
         std::ofstream file(path); file << "test";
     };
     const auto a = root / L"model/a.txt", b = root / L"model/b.txt";
@@ -99,7 +99,7 @@ int RunTrayCompletionTest() {
         return finished.empty() ? ops::FinishedTask{} : std::move(finished.front());
     };
     const auto destination = root / L"destination";
-    fs::create_directory(destination);
+    stdfs::create_directory(destination);
     auto move = [&](std::vector<std::wstring> sources) {
         ops::OpRequest request; request.type = ops::OpType::Move;
         request.sources = std::move(sources); request.dest_dir = destination.wstring(); return request;
@@ -107,21 +107,21 @@ int RunTrayCompletionTest() {
     const auto fast = root / L"fast.txt"; write(fast);
     auto finished = run(move({fast.wstring()}), ops::ConflictChoice::Cancel);
     check(finished.moved_sources == std::vector<std::wstring>{fast.wstring()} &&
-          !fs::exists(fast) && fs::exists(destination / fast.filename()), "real atomic move confirms entire root");
+          !stdfs::exists(fast) && stdfs::exists(destination / fast.filename()), "real atomic move confirms entire root");
     const auto first = root / L"first.txt", conflict = root / L"conflict.txt";
     write(first); write(conflict); write(destination / conflict.filename());
     finished = run(move({first.wstring(), conflict.wstring()}), ops::ConflictChoice::Cancel);
-    check(finished.moved_sources == std::vector<std::wstring>{first.wstring()} && fs::exists(conflict),
+    check(finished.moved_sources == std::vector<std::wstring>{first.wstring()} && stdfs::exists(conflict),
           "real partial cancellation confirms moved root and retains conflicting source");
     finished = run(move({conflict.wstring()}), ops::ConflictChoice::Skip);
-    check(finished.moved_sources.empty() && fs::exists(conflict), "real conflict skip confirms no root");
+    check(finished.moved_sources.empty() && stdfs::exists(conflict), "real conflict skip confirms no root");
     const auto folder = root / L"merged";
     write(folder / L"keep.txt"); write(folder / L"move.txt"); write(destination / L"merged/keep.txt");
     finished = run(move({folder.wstring()}), ops::ConflictChoice::Skip);
-    check(finished.moved_sources.empty() && fs::exists(folder / L"keep.txt") &&
-          !fs::exists(folder / L"move.txt"), "partial directory merge never consumes root from child success");
+    check(finished.moved_sources.empty() && stdfs::exists(folder / L"keep.txt") &&
+          !stdfs::exists(folder / L"move.txt"), "partial directory merge never consumes root from child success");
     finished = run(move({folder.wstring()}), ops::ConflictChoice::Replace);
-    check(finished.moved_sources == std::vector<std::wstring>{folder.wstring()} && !fs::exists(folder),
+    check(finished.moved_sources == std::vector<std::wstring>{folder.wstring()} && !stdfs::exists(folder),
           "complete merge confirms root only after successful source directory removal");
     finished = run(move({(root / L"absent.txt").wstring()}), ops::ConflictChoice::Cancel);
     check(finished.moved_sources.empty(), "missing source failure still terminates without confirmed roots");
@@ -156,11 +156,11 @@ int RunTrayCompletionTest() {
     check(ops::ConfirmReportedMoveRoots({folder.wstring()}, {}, {}).empty() &&
           ops::ConfirmReportedMoveRoots({folder.wstring()}, {folder.wstring()}, {(root / L"absent").wstring()}).empty(),
           "absence alone or absent destination cannot confirm authorized success");
-    const auto canonical_parent = fs::weakly_canonical(root.parent_path(), ec);
-    const bool safe = !ec && fs::equivalent(canonical_parent, fs::path(temporary), ec) && !ec &&
-        root.filename().wstring().starts_with(L"pulse_tray_completion_");
-    if (safe) fs::remove_all(root, ec);
-    check(safe && !ec && !fs::exists(root), "exclusive temporary fixture cleaned up");
+    const auto canonical_parent = stdfs::weakly_canonical(root.parent_path(), ec);
+    const bool safe = !ec && stdfs::equivalent(canonical_parent, stdfs::path(temporary), ec) && !ec &&
+        root.filename().wstring().starts_with(L"keel_tray_completion_");
+    if (safe) stdfs::remove_all(root, ec);
+    check(safe && !ec && !stdfs::exists(root), "exclusive temporary fixture cleaned up");
     if (!safe || ec) std::wcerr << L"fixture=" << root.wstring() << L" error=" << ec.value() << L'\n';
     if (!log.good()) return 1;
     return failures ? 1 : 0;

@@ -38,18 +38,18 @@ int wmain(int argc, wchar_t** argv) {
  size_t colors=0;
  for(unsigned sheet=0;sheet<12;++sheet){
   std::wstring payload; uint32_t bytes=0;
-  check(pulse::preview::MakeXlsxTable(argv[1],payload,bytes,sheet),"read real workbook sheet");
+  check(keel::preview::MakeXlsxTable(argv[1],payload,bytes,sheet),"read real workbook sheet");
   if(sheet==11) first=payload;
   std::wistringstream lines(payload); std::wstring line;
   while(std::getline(lines,line)) if(line.starts_with(L"F\t")) ++colors;
-  pulse::ui::TableView view; check(view.SetPayload(payload),"parse styled payload");
+  keel::ui::TableView view; check(view.SetPayload(payload),"parse styled payload");
   check(view.PlainText().find(L"FF92D050")==std::wstring::npos && view.PlainText().find(L'\x0002')==std::wstring::npos,"style metadata stays out of text");
  }
  printf("colored cells=%zu\n",colors);
  check(colors==3386,"all 3386 workbook fills retained including blank cells");
  HWND h=CreateWindowExW(0,L"STATIC",L"fill test",WS_POPUP,0,0,1100,800,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
  {
-  pulse::ui::Compositor comp;
+  keel::ui::Compositor comp;
   check(comp.Init(h),"initialize renderer");
   auto dc=comp.Dc();
   WrlPtr<ID2D1Bitmap1> bitmap;
@@ -57,10 +57,10 @@ int wmain(int argc, wchar_t** argv) {
   check(SUCCEEDED(dc->CreateBitmap(D2D1::SizeU(1100,800),nullptr,0,props,&bitmap)),"create render target");
   dc->SetTarget(bitmap.Get()); dc->SetDpi(96,96);
   for(bool dark:{false,true}) {
-   pulse::ui::TableView table; table.SetPayload(first);
-   auto bg=pulse::ui::HexColor(dark?0x202020:0xffffff);
+   keel::ui::TableView table; table.SetPayload(first);
+   auto bg=keel::ui::HexColor(dark?0x202020:0xffffff);
    dc->BeginDraw();dc->Clear(bg);
-   table.Draw(dc,comp.DwriteFactory(),D2D1::RectF(0,0,1100,800),pulse::ui::MakeTheme(dark,pulse::ui::HexColor(0x0078d4)),dark,1,bg,{});
+   table.Draw(dc,comp.DwriteFactory(),D2D1::RectF(0,0,1100,800),keel::ui::MakeTheme(dark,keel::ui::HexColor(0x0078d4)),dark,1,bg,{});
    check(SUCCEEDED(dc->EndDraw()),"render real styled worksheet");
    check(SavePng(dc,bitmap.Get(),dark?L"build/sheet-fill-dark.png":L"build/sheet-fill-light.png"),"save rendered sheet");
   }

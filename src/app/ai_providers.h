@@ -1,4 +1,4 @@
-// ai_providers.h - The model services Pulse 助手 knows by name (设置 › AI
+// ai_providers.h - The model services Keel 助手 knows by name (设置 › AI
 // 助手 › 模型服务): each one's address and the page where its keys are made,
 // and the thinking each model takes. They all speak the OpenAI chat format; a
 // custom service is any other address that does.
@@ -9,13 +9,13 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::json { class Value; }
+namespace keel::json { class Value; }
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 // 思考 is per model, not per service: how many levels a model has, whether
 // it can stop thinking and which field takes it all differ (plans/ai/
-// 49_各模型思考档位.md). Pulse keeps one level the user prefers (ai.json
+// 49_各模型思考档位.md). Keel keeps one level the user prefers (ai.json
 // assistant.thinking) and each model uses the nearest one it has.
 enum class ThinkLevel : uint8_t { Off, Minimal, Low, Medium, High, XHigh, Max };
 inline constexpr int kThinkLevels = 7;
@@ -106,4 +106,4 @@ std::string WithoutThinking(const Provider& p, std::string body);
 // service, or an address the user typed, is kept.
 std::wstring AddressForKey(const Provider& p, const std::wstring& url, std::wstring_view key);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

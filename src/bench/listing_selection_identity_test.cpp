@@ -1,10 +1,10 @@
 #include "../app/listing_selection_restore.h"
 #include <cstdio>
-namespace pulse::app { std::wstring GetPulseDataDir() { return {}; } }
+namespace keel::app { std::wstring GetKeelDataDir() { return {}; } }
 int main() {
-    using namespace pulse;
+    using namespace keel;
     int failures = 0;
-    for (const auto* path : {L"C:\\fixture", L"pulse:recycle", L"pulse:search", L"pulse:starred"}) {
+    for (const auto* path : {L"C:\\fixture", L"keel:recycle", L"keel:search", L"keel:starred"}) {
         for (int mode = 0; mode < 4; ++mode) {
             app::Tab tab; tab.current_path = path;
             auto entries = std::make_shared<std::vector<fs::DirEntry>>(3);
@@ -12,7 +12,7 @@ int main() {
                 auto& e = (*entries)[i];
                 e.name = fs::IsVirtualPath(path) ? L"same.txt" : std::to_wstring(i);
                 e.full_path = L"C:\\original\\" + std::to_wstring(i);
-                if (tab.current_path == L"pulse:recycle") {
+                if (tab.current_path == L"keel:recycle") {
                     e.full_path = L"C:\\original\\same.txt";
                     e.recycle_path = L"C:\\$Recycle.Bin\\" + std::to_wstring(i);
                 }

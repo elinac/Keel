@@ -7,17 +7,17 @@
 #include <mutex>
 #include <thread>
 #include <optional>
-namespace pulse::picker_inprocess { HRESULT ConfigureRemoteParent(DWORD) noexcept; }
-namespace pulse::app {
+namespace keel::picker_inprocess { HRESULT ConfigureRemoteParent(DWORD) noexcept; }
+namespace keel::app {
 namespace {
-namespace wire = pulse::ipc::picker::remote;
-using pulse::ipc::picker::Channel;
-using pulse::ipc::picker::PipeHandle;
+namespace wire = keel::ipc::picker::remote;
+using keel::ipc::picker::Channel;
+using keel::ipc::picker::PipeHandle;
 constexpr UINT kDispatch = WM_APP + 417;
 struct Host {
     Channel channel;
-    PulsePickerUiV2Api api{};
-    PulsePickerUiV2Session session = 0;
+    KeelPickerUiV2Api api{};
+    KeelPickerUiV2Session session = 0;
     PipeHandle cancel{CreateEventW(nullptr, TRUE, FALSE, nullptr)};
     HWND window = nullptr;
     DWORD parent = 0;
@@ -25,7 +25,7 @@ struct Host {
     std::deque<wire::Message> incoming;
     std::atomic<bool> failed{false};
     std::jthread reader;
-    pulse::ipc::picker::RequestId request{};
+    keel::ipc::picker::RequestId request{};
     bool bound = false, showing = false, done = false, hello = false;
     uint64_t last_command = 0, next_event = 0, waiting_event = 0, active_show = 0;
     std::optional<wire::Message> event_reply;
@@ -102,14 +102,14 @@ struct Host {
         return DefWindowProcW(hwnd, msg, wp, lp);
     }
     HRESULT Event(wire::Message message, uint32_t* response);
-    static HRESULT WINAPI Callback(void* context, const PulsePickerUiV2Event* event) {
+    static HRESULT WINAPI Callback(void* context, const KeelPickerUiV2Event* event) {
         try { wire::Message m; m.kind = wire::Kind::Event; if (!wire::FromAbi(*event, m.event)) return E_INVALIDARG; return static_cast<Host*>(context)->Event(std::move(m), nullptr); } catch (...) { return E_OUTOFMEMORY; }
     }
-    static HRESULT Overwrite(void* context, const PulsePickerUiV2OverwriteEvent* event, uint32_t* response, wire::Kind kind) {
+    static HRESULT Overwrite(void* context, const KeelPickerUiV2OverwriteEvent* event, uint32_t* response, wire::Kind kind) {
         try { wire::Message m; m.kind = kind; if (!wire::FromAbi(*event, m.event)) return E_INVALIDARG; return static_cast<Host*>(context)->Event(std::move(m), response); } catch (...) { return E_OUTOFMEMORY; }
     }
-    static HRESULT WINAPI OverwriteCallback(void* c, const PulsePickerUiV2OverwriteEvent* e, uint32_t* r) { return Overwrite(c,e,r,wire::Kind::Overwrite); }
-    static HRESULT WINAPI ShareCallback(void* c, const PulsePickerUiV2OverwriteEvent* e, uint32_t* r) { return Overwrite(c,e,r,wire::Kind::ShareViolation); }
+    static HRESULT WINAPI OverwriteCallback(void* c, const KeelPickerUiV2OverwriteEvent* e, uint32_t* r) { return Overwrite(c,e,r,wire::Kind::Overwrite); }
+    static HRESULT WINAPI ShareCallback(void* c, const KeelPickerUiV2OverwriteEvent* e, uint32_t* r) { return Overwrite(c,e,r,wire::Kind::ShareViolation); }
 };
 HRESULT Host::Event(wire::Message message, uint32_t* response) {
     active_show = message.event.show_id;
@@ -140,7 +140,7 @@ void Host::Dispatch(wire::Message message) {
     wire::Message reply; reply.request_id = request; reply.sequence = message.sequence; reply.kind = wire::Kind::Reply;
     HRESULT hr = E_INVALIDARG;
     if (message.kind == wire::Kind::Hello) {
-        hr = !hello && message.version == PULSE_PICKER_UI_V2_VERSION ? S_OK : E_INVALIDARG;
+        hr = !hello && message.version == KEEL_PICKER_UI_V2_VERSION ? S_OK : E_INVALIDARG;
         if (SUCCEEDED(hr)) { hello = true; reply.version = api.version; reply.capabilities = api.capabilities; reply.features = api.implemented_features; }
     } else if (!hello) { Fail(); return; }
     else if (message.kind == wire::Kind::ValidateConfig || message.kind == wire::Kind::Show) {
@@ -150,17 +150,17 @@ void Host::Dispatch(wire::Message message) {
             const HWND owner = reinterpret_cast<HWND>(static_cast<uintptr_t>(message.config.owner));
             if (owner && (!IsWindow(owner) || !GetWindowThreadProcessId(owner, &pid) || pid != parent)) hr = E_ACCESSDENIED;
             else {
-                if (!session) { PulsePickerUiV2Initialize init{sizeof(init), PULSE_PICKER_UI_V2_VERSION, {0,0}}; hr = api.Initialize(&init, &session); }
+                if (!session) { KeelPickerUiV2Initialize init{sizeof(init), KEEL_PICKER_UI_V2_VERSION, {0,0}}; hr = api.Initialize(&init, &session); }
                 else hr = S_OK;
                 if (SUCCEEDED(hr)) {
                     wire::OwnedConfig config(message.config);
                     hr = api.ValidateConfig(session, &config.Get());
                     if (SUCCEEDED(hr) && message.kind == wire::Kind::Show) {
-                        std::vector<wchar_t> path(PULSE_PICKER_UI_V2_MAX_UNITS + 1), paths(PULSE_PICKER_UI_V2_MAX_PACKED_UNITS + 1);
-                        PulsePickerUiV2Result result{}; result.size = sizeof(result);
+                        std::vector<wchar_t> path(KEEL_PICKER_UI_V2_MAX_UNITS + 1), paths(KEEL_PICKER_UI_V2_MAX_PACKED_UNITS + 1);
+                        KeelPickerUiV2Result result{}; result.size = sizeof(result);
                         result.path = {path.data(), static_cast<uint32_t>(path.size()), 0};
                         result.paths = {paths.data(), static_cast<uint32_t>(paths.size()), 0};
-                        PulsePickerUiV2Callbacks callbacks{sizeof(callbacks), 0, Callback, this, OverwriteCallback, ShareCallback};
+                        KeelPickerUiV2Callbacks callbacks{sizeof(callbacks), 0, Callback, this, OverwriteCallback, ShareCallback};
                         showing = true; active_show = 0;
                         hr = api.Show(session, &config.Get(), &callbacks, &result);
                         showing = false; active_show = 0;
@@ -171,7 +171,7 @@ void Host::Dispatch(wire::Message message) {
         }
         if (message.kind == wire::Kind::Show) {
             reply.kind = wire::Kind::Terminal;
-            if (!reply.result.show_id) { reply.result.status = PULSE_PICKER_UI_V2_FAILED; reply.result.terminal_hr = static_cast<uint32_t>(hr); }
+            if (!reply.result.show_id) { reply.result.status = KEEL_PICKER_UI_V2_FAILED; reply.result.terminal_hr = static_cast<uint32_t>(hr); }
         }
     } else if (message.kind == wire::Kind::GetWindow) {
         HWND hwnd = nullptr; hr = api.GetWindow(session, message.show_id, &hwnd); reply.window = reinterpret_cast<uintptr_t>(hwnd);
@@ -179,10 +179,10 @@ void Host::Dispatch(wire::Message message) {
     else if (message.kind == wire::Kind::UpdateControl) { wire::OwnedControl control(message.control); hr = api.UpdateControl(session, message.show_id, &control.Get()); }
     else if (message.kind == wire::Kind::Navigate) hr = api.Navigate(session, message.show_id, {message.folder.data(), static_cast<uint32_t>(message.folder.size())});
     else if (message.kind == wire::Kind::Query) {
-        PulsePickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
+        KeelPickerUiV2Snapshot snapshot{}; snapshot.size = sizeof(snapshot);
         hr = api.Query(session, message.show_id, message.expected_generation, &snapshot);
         if (hr == HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER)) {
-            PulsePickerUiV2Buffer* buffers[]{&snapshot.folder,&snapshot.filename,&snapshot.selection,&snapshot.candidate,&snapshot.selection_paths,&snapshot.candidate_paths};
+            KeelPickerUiV2Buffer* buffers[]{&snapshot.folder,&snapshot.filename,&snapshot.selection,&snapshot.candidate,&snapshot.selection_paths,&snapshot.candidate_paths};
             std::vector<wchar_t> storage[6];
             for (size_t i=0;i<6;++i) { storage[i].resize(static_cast<size_t>(buffers[i]->units)+1); buffers[i]->data=storage[i].data(); buffers[i]->capacity=static_cast<uint32_t>(storage[i].size()); }
             hr = api.Query(session, message.show_id, snapshot.generation, &snapshot);
@@ -202,11 +202,11 @@ int RunPickerRemoteHost(const std::wstring& pipe, DWORD parent_pid) {
         if (!host.cancel) return ERROR_NOT_ENOUGH_MEMORY;
         PipeHandle parent(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, parent_pid));
         if (!parent) return static_cast<int>(GetLastError());
-        const auto connected = pulse::ipc::picker::Connect(pipe, parent.Get(), host.channel);
+        const auto connected = keel::ipc::picker::Connect(pipe, parent.Get(), host.channel);
         if (!connected) return static_cast<int>(connected.error);
-        if (FAILED(pulse::picker_inprocess::ConfigureRemoteParent(parent_pid))) return ERROR_INVALID_PARAMETER;
-        if (FAILED(PulsePickerUiGetApiV2(PULSE_PICKER_UI_V2_VERSION, sizeof(host.api), &host.api))) return ERROR_NOT_SUPPORTED;
-        WNDCLASSW wc{}; wc.lpfnWndProc = Host::WindowProc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"Pulse.PickerRemoteHost";
+        if (FAILED(keel::picker_inprocess::ConfigureRemoteParent(parent_pid))) return ERROR_INVALID_PARAMETER;
+        if (FAILED(KeelPickerUiGetApiV2(KEEL_PICKER_UI_V2_VERSION, sizeof(host.api), &host.api))) return ERROR_NOT_SUPPORTED;
+        WNDCLASSW wc{}; wc.lpfnWndProc = Host::WindowProc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"Keel.PickerRemoteHost";
         if (!RegisterClassW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return static_cast<int>(GetLastError());
         host.window = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, &host);
         if (!host.window) return static_cast<int>(GetLastError());

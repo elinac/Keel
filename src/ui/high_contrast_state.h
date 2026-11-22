@@ -3,7 +3,7 @@
 #include <atomic>
 #include <mutex>
 
-namespace pulse::ui {
+namespace keel::ui {
 // SystemParametersInfo can block in USER32/UxTheme. Query at initialization and
 // on settings notifications, never for each item drawn. Readers do not lock.
 class HighContrastState {
@@ -41,4 +41,4 @@ inline HighContrastState& SystemHighContrastState() noexcept {
 
 inline bool RefreshHighContrast() noexcept { return SystemHighContrastState().Refresh(); }
 inline bool IsHighContrast() noexcept { return SystemHighContrastState().Read(); }
-} // namespace pulse::ui
+} // namespace keel::ui

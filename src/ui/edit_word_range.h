@@ -4,7 +4,7 @@
 #include <string_view>
 #include <utility>
 
-namespace pulse::ui {
+namespace keel::ui {
 // Filename-oriented classes: punctuation such as '.', '-' and '(' separates
 // words, CJK scripts form their own runs and '_' stays inside a word.
 enum class EditCharClass { Empty, Space, Word, Ideograph, Kana, Hangul, Symbol };
@@ -60,4 +60,4 @@ inline std::pair<int, int> EditWordRangeAt(std::wstring_view text, int char_inde
     while (end < length && ClassifyEditUnit(text, static_cast<size_t>(end)) == kind) ++end;
     return {start, end};
 }
-} // namespace pulse::ui
+} // namespace keel::ui

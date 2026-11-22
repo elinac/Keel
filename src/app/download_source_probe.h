@@ -5,7 +5,7 @@
 #include "../common/windows_compat.h"
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 
 inline constexpr int kSourceProbeCount = 3;      // mirror 1, mirror 2, GitHub (the 测速 rows)
 inline constexpr int kSourceProbeNotRun = -1;
@@ -22,4 +22,4 @@ int SourceProbeResult(int row) noexcept;
 // Read when a probe starts.
 std::wstring SourceProbeProxy();
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::l10n {
+namespace keel::l10n {
 namespace {
 
 struct ZhHantPhrase {
@@ -133,4 +133,4 @@ std::wstring ToTraditional(std::wstring_view chinese) {
     return out;
 }
 
-} // namespace pulse::l10n
+} // namespace keel::l10n

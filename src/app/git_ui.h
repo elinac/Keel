@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace app { struct Tab; }
 
@@ -30,4 +30,4 @@ bool ShowGitProjectMenu(AppState& s, const std::wstring& path, POINT screen_pt);
 // WM_GIT_RESULT: a finished status / pull / push.
 void ReceiveGitResult(AppState& s, LPARAM lparam);
 
-}  // namespace pulse
+}  // namespace keel

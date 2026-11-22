@@ -1,6 +1,6 @@
 // notebook_document.h — Quick Look for Jupyter notebooks (.ipynb).
 //
-// A notebook becomes a Markdown payload (markdown_document.h, PULSEMD) so the
+// A notebook becomes a Markdown payload (markdown_document.h, KEELMD) so the
 // Markdown reader draws it: markdown cells render as Markdown, code cells and
 // text outputs as code blocks with an In [n]: / Out[n]: gutter label (marker
 // l<label>), PNG/JPEG/SVG outputs as local pictures (PreviewImageCache in
@@ -14,7 +14,7 @@
 
 #include "../ipc/preview_protocol.h"
 
-namespace pulse::preview {
+namespace keel::preview {
 
 bool IsNotebookExtension(std::wstring_view extension);
 
@@ -23,4 +23,4 @@ bool IsNotebookExtension(std::wstring_view extension);
 bool MakeNotebookDocument(const std::wstring& path, std::wstring& payload, uint32_t& bytes_read,
                           bool& truncated, ipc::PreviewTextEncoding& encoding);
 
-}  // namespace pulse::preview
+}  // namespace keel::preview

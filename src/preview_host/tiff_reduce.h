@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 struct TiffReduced {
     uint32_t width = 0, height = 0;                // ceil(source / factor)
@@ -52,4 +52,4 @@ bool ReduceTiffFile(const std::wstring& path, uint32_t min_edge, TiffReduced& ou
 bool DecodeTiffLzw(const uint8_t* data, size_t size, uint8_t* out, size_t capacity,
                    size_t& written);
 
-} // namespace pulse::preview
+} // namespace keel::preview

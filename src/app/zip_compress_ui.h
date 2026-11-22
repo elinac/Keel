@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 // Real files and folders of one folder are selected.
 bool CanCompressSelection(AppState& s);

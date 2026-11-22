@@ -3,7 +3,7 @@
 #include <numeric>
 
 int main() {
-    using namespace pulse::tag_rules_detail;
+    using namespace keel::tag_rules_detail;
     const std::vector<std::wstring> paths{L"C:\\A\\B", L"c:/a/", L"C:\\A2", L"C:\\A\\B\\C"};
     std::vector<int> order{0, 1, 2, 3};
     bool ok = true;

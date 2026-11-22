@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 inline std::wstring NetworkLocationKey(std::wstring path) {
     std::replace(path.begin(), path.end(), L'/', L'\\');
@@ -54,4 +54,4 @@ NetworkDiscoveryState SummarizeNetworkDiscoveryProfiles(
 std::vector<NetworkLocation> MergeNetworkLocations(const std::vector<NetworkLocation>& pinned,
     const std::vector<NetworkLocation>& system);
 
-} // namespace pulse::app
+} // namespace keel::app

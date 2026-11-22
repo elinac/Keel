@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 struct GifFrame {
     std::vector<uint8_t> pixels;
     UINT width = 0, height = 0, stride = 0, source_width = 0, source_height = 0;

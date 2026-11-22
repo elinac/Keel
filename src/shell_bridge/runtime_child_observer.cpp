@@ -1,12 +1,12 @@
 #include "../common/process_token_restriction.h"
 #include "runtime_child_observer.h"
-#if defined(PULSE_DIALOG_UI_PROOF)
+#if defined(KEEL_DIALOG_UI_PROOF)
 #include "runtime_child_process.h"
 #include <type_traits>
 #include <vector>
 #include <memory>
 #include <utility>
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 decltype(&::CreateProcessA) original_observed_create_a = &::CreateProcessA;
 decltype(&::CreateProcessAsUserW) original_observed_as_user = &::CreateProcessAsUserW;
 decltype(&::CreateProcessWithTokenW) original_observed_with_token = &::CreateProcessWithTokenW;

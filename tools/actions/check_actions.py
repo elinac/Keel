@@ -85,7 +85,7 @@ def file_steps():
 def prompt_actions():
     """(id, arg names) the run_actions description lists with {args}."""
     text = read(APP / "ai_assistant_agent.cpp")
-    start = text.index("Does things in Pulse itself")
+    start = text.index("Does things in Keel itself")
     end = text.index("\\nSettings (settings.set", start)
     desc = text[start:end]
     out = []
@@ -105,7 +105,7 @@ def prompt_actions():
 def prompt_mentions():
     """Every action id the run_actions description names, with or without args."""
     text = read(APP / "ai_assistant_agent.cpp")
-    start = text.index("Does things in Pulse itself")
+    start = text.index("Does things in Keel itself")
     end = text.index("\\nSettings (settings.set", start)
     return set(re.findall(r'(?<![\\\w.])([a-z]+\.[a-z_]+)(?![\w.])', text[start:end]))
 

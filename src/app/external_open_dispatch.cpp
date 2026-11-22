@@ -9,7 +9,7 @@
 #include "window_registry.h"
 #include "../common/localization.h"
 
-namespace pulse {
+namespace keel {
 namespace {
 void CollectFailures(AppState& state) {
     const auto failures = state.single_instance.TakeOpenFailures();
@@ -68,7 +68,7 @@ void DispatchQueuedExternalOpen(AppState& state) {
         else {
             const auto dispatch_begin = GetTickCount64();
             const auto result = OpenExternalFolder(*target, request->path, request->reveal);
-            if (request->path == L"pulse:win-e") diagnostics::runtime::Event("win_e_dispatch_timing", {
+            if (request->path == L"keel:win-e") diagnostics::runtime::Event("win_e_dispatch_timing", {
                 {"dispatch_ms", GetTickCount64() - dispatch_begin},
                 {"status", static_cast<uint64_t>(result.status)},
                 {"visible", result.target && IsWindowVisible(result.target->hwnd)},

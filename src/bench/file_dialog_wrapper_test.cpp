@@ -8,8 +8,8 @@
 #include <thread>
 #include <wrl/client.h>
 
-using namespace pulse::shell_bridge;
-namespace wire = pulse::ipc::picker;
+using namespace keel::shell_bridge;
+namespace wire = keel::ipc::picker;
 using Microsoft::WRL::ComPtr;
 namespace {
 int checks = 0, failures = 0;
@@ -43,7 +43,7 @@ FileDialogBridgeServices Services(Counters& counters, bool verified) {
 }
 ComPtr<IFileDialog> Make(const FileDialogBridgeServices& services, DialogFactory factory = DialogFactory::Open) {
     ComPtr<IFileDialog> dialog;
-    const auto hr = CreatePulseFileDialog(factory, services, IID_PPV_ARGS(&dialog));
+    const auto hr = CreateKeelFileDialog(factory, services, IID_PPV_ARGS(&dialog));
     Check(SUCCEEDED(hr) && dialog, "explicit factory creates real-native-backed wrapper", hr);
     return dialog;
 }
@@ -287,7 +287,7 @@ int main() {
             "late host Unsupported cannot reopen native dialog");
     }
     {
-        // pulse.exe route: a basic local Save with a caller title crosses the
+        // keel.exe route: a basic local Save with a caller title crosses the
         // pipe with local-save access and labels, with no in-process provider.
         Counters counts; counts.result = wire::Status::Accepted; counts.paths = {U16(folder / L"bridge-save.txt")};
         auto services = Services(counts, true); services.prefer_bridge = true; services.save_access_policy = AccessPolicy::LocalSaveV1;
@@ -297,9 +297,9 @@ int main() {
         const bool carried = counts.last && (counts.last->required_capabilities & wire::LocalSaveAccessV1) &&
             (counts.last->options & wire::ValidateLocalSaveAccessV1) && (counts.last->required_capabilities & wire::DialogLabels) &&
             (counts.last->label_flags & wire::LabelTitle) && counts.last->title == u"Export";
-        Check(hr == S_OK && counts.bridge == 1 && counts.native == 0 && carried, "basic local save goes to pulse.exe with access and labels", hr);
+        Check(hr == S_OK && counts.bridge == 1 && counts.native == 0 && carried, "basic local save goes to keel.exe with access and labels", hr);
         PWSTR name = nullptr;
-        Check(SUCCEEDED(dialog->GetFileName(&name)) && name && std::wstring(name) == L"bridge-save.txt", "pulse.exe save result is the dialog result");
+        Check(SUCCEEDED(dialog->GetFileName(&name)) && name && std::wstring(name) == L"bridge-save.txt", "keel.exe save result is the dialog result");
         CoTaskMemFree(name);
     }
     {
@@ -319,10 +319,10 @@ int main() {
         auto dialog = Make(services, DialogFactory::Save); Configure(dialog.Get(), folder, DialogFactory::Save);
         dialog->SetFileName(L"bridge-save");
         dialog->Show(nullptr);
-        Check(counts.bridge == 0 && counts.native == 1, "local save without pulse.exe preference is unchanged");
+        Check(counts.bridge == 0 && counts.native == 1, "local save without keel.exe preference is unchanged");
     }
     {
-        // Deferred provider: a basic pulse.exe Show never loads the in-process UI.
+        // Deferred provider: a basic keel.exe Show never loads the in-process UI.
         Counters counts; counts.result = wire::Status::Accepted; counts.paths = {U16(folder / L"bridge-save.txt")};
         int loads = 0;
         auto services = Services(counts, true); services.prefer_bridge = true; services.save_access_policy = AccessPolicy::LocalSaveV1;
@@ -330,7 +330,7 @@ int main() {
         auto dialog = Make(services, DialogFactory::Save); Configure(dialog.Get(), folder, DialogFactory::Save);
         dialog->SetFileName(L"bridge-save");
         const auto hr = dialog->Show(nullptr);
-        Check(hr == S_OK && counts.bridge == 1 && loads == 0, "basic pulse.exe dialog never loads the in-process provider", hr);
+        Check(hr == S_OK && counts.bridge == 1 && loads == 0, "basic keel.exe dialog never loads the in-process provider", hr);
     }
     {
         // A dialog the host cannot carry (a captured place) loads the provider
@@ -445,7 +445,7 @@ int main() {
         const auto root_hr = dialog2 ? dialog2->SetNavigationRoot(root.Get()) : E_NOINTERFACE;
         Check(dialog2 && native2 && root && root_hr == native2->SetNavigationRoot(root.Get()), "navigation root preserves native HRESULT and Shell item");
         Check(dialog->Show(nullptr) == HRESULT_FROM_WIN32(ERROR_CANCELLED) && counts.native == 1 && counts.bridge == 0,
-            "restricted navigation root is never silently lost to Pulse bridge");
+            "restricted navigation root is never silently lost to Keel bridge");
     }
     {
         Counters counts;

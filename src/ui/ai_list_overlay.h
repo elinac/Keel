@@ -1,4 +1,4 @@
-// ai_list_overlay.h — Pulse 助手 in the file list (scenes 3–5): what the assistant is doing to the folder a pane shows.
+// ai_list_overlay.h — Keel 助手 in the file list (scenes 3–5): what the assistant is doing to the folder a pane shows.
 //
 //   reading   a spark walks the rows the assistant read; each row lights up
 //             for a moment and keeps a dot; a thin progress line runs under
@@ -20,7 +20,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class Compositor;
 struct Theme;
@@ -34,7 +34,7 @@ struct AiListOverlay {
     uint64_t read_ms = 0;                // the walk's length
     size_t read_total = 0;               // items read (the n of k/n)
     std::unordered_set<std::wstring> read_names;
-    std::wstring watch_text;             // "Pulse 助手正在读取 {k}/{n}"
+    std::wstring watch_text;             // "Keel 助手正在读取 {k}/{n}"
 
     // Destination tags before the confirmation.
     struct Dest {
@@ -151,12 +151,12 @@ private:
 
 void ReleaseAiListOverlayResources();
 
-} // namespace pulse::ui
+} // namespace keel::ui
 
-namespace pulse {
+namespace keel {
 // The overlay for `folder` (case-insensitive), or null. ai_assistant_agent.cpp.
 std::shared_ptr<const ui::AiListOverlay> AiListOverlayFor(const std::wstring& folder);
 // Flashes the rows `names` (file names in `folder`) once, 30 ms apart: the
 // batch rename's "these changed". Leaves the assistant's own work alone.
 void AiListFlashRows(const std::wstring& folder, const std::vector<std::wstring>& names);
-} // namespace pulse
+} // namespace keel

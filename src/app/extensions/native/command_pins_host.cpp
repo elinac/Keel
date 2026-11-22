@@ -4,7 +4,7 @@
 #include "../../../ui/toolbar_layout.h"
 #include <algorithm>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 bool IsCommandPinned(AppState& state, int command) {
     const auto id = CommandIdentity(state, command);
     return !id.empty() && std::find(state.appPrefs.toolbar_tools.begin(), state.appPrefs.toolbar_tools.end(), id) != state.appPrefs.toolbar_tools.end();

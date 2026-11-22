@@ -1,7 +1,7 @@
 #pragma once
 #include "../ops/ops_manager.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 inline bool TransferTerminal(const ops::OpStatus& status) {
     return status.phase == ops::OpPhase::Completed || status.phase == ops::OpPhase::Failed;
 }

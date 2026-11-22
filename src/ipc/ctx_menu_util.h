@@ -1,7 +1,7 @@
 // ctx_menu_util.h — Shared context-menu verb filtering / text helpers.
 //
-// Used by pulse_shell.exe (filters QueryContextMenu output before it goes on
-// the wire) and by the pulse.exe self-test (the HMENU walk itself is host-only,
+// Used by keel_shell.exe (filters QueryContextMenu output before it goes on
+// the wire) and by the keel.exe self-test (the HMENU walk itself is host-only,
 // but the filtering rules are pure and asserted here). Header-only on purpose.
 #pragma once
 #include <cwctype>
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::ipc {
+namespace keel::ipc {
 
 inline std::wstring ToLowerVerb(std::wstring_view v) {
     std::wstring out(v);
@@ -17,10 +17,10 @@ inline std::wstring ToLowerVerb(std::wstring_view v) {
     return out;
 }
 
-// Canonical verbs Pulse already provides natively. These are dropped from the
-// Explorer section so the merged menu has no duplicates; a verb Pulse has no
+// Canonical verbs Keel already provides natively. These are dropped from the
+// Explorer section so the merged menu has no duplicates; a verb Keel has no
 // row for must never be listed here, or the menu ends up shorter than
-// Explorer's (固定到"开始"屏幕 has no Pulse row, so the Start pins stay).
+// Explorer's (固定到"开始"屏幕 has no Keel row, so the Start pins stay).
 // `background` = folder background menu (paste/new-area rules).
 inline bool IsBuiltinContextVerb(std::wstring_view verb, bool background) {
     const std::wstring v = ToLowerVerb(verb);
@@ -29,7 +29,7 @@ inline bool IsBuiltinContextVerb(std::wstring_view verb, bool background) {
         L"open", L"opennewprocess", L"opennewwindow", L"opennewtab",
         L"explore", L"openas", L"cut", L"copy", L"paste", L"pastelink",
         L"delete", L"rename", L"properties", L"copyaspath",
-        L"pintohome", L"pulsetags", // Pulse already exposes its native tag picker.
+        L"pintohome", L"keeltags", // Keel already exposes its native tag picker.
     };
     for (auto k : kCommon)
         if (v == k) return true;
@@ -45,7 +45,7 @@ inline bool IsBuiltinContextVerb(std::wstring_view verb, bool background) {
 }
 
 // Explorer's 打开方式 flyout (the "Open With" handler). It is kept whole —
-// recommended apps plus 选择其他应用 — and replaces Pulse's static 打开方式… row
+// recommended apps plus 选择其他应用 — and replaces Keel's static 打开方式… row
 // once it arrives, so the list matches Explorer instead of a registry guess.
 inline bool IsOpenWithSubmenuVerb(std::wstring_view verb) {
     const std::wstring v = ToLowerVerb(verb);
@@ -63,7 +63,7 @@ inline bool IsDefaultMenuExtraVerb(std::wstring_view verb) {
 }
 
 // Explorer offers no 打开方式 for programs and scripts it runs itself (the Open
-// With extension adds nothing for them), so neither does Pulse's static row.
+// With extension adds nothing for them), so neither does Keel's static row.
 inline bool OffersOpenWith(std::wstring_view ext) {
     const std::wstring e = ToLowerVerb(ext);
     static constexpr std::wstring_view kRunnable[] = {
@@ -333,7 +333,7 @@ inline bool IsSendToHandlerClsid(std::wstring_view clsid) {
 inline std::wstring SendToHandlerCatalogKey() {
     return HandlerCatalogKey(kSendToHandlerClsid);
 }
-// Pulse's native 发送到 (右键菜单优化方案 C5), listed beside the SendTo slot
+// Keel's native 发送到 (右键菜单优化方案 C5), listed beside the SendTo slot
 // as a handler of its own: disabling it in 管理右键项 goes back to the
 // extension's list alone.
 inline constexpr wchar_t kNativeSendToClsid[] =
@@ -448,4 +448,4 @@ inline CtxMenuCategory ClassifyExplorerItem(std::wstring_view verb,
     return CtxMenuCategory::Software;
 }
 
-} // namespace pulse::ipc
+} // namespace keel::ipc

@@ -7,7 +7,7 @@
 #include <fstream>
 #include <functional>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 bool Wait(const std::function<bool()>& ready, DWORD milliseconds = 15000) {
     const auto deadline = GetTickCount64() + milliseconds;
@@ -32,9 +32,9 @@ std::wstring Text(HWND window) {
 
 bool RunWorkbenchProbe(AppState& owner, const std::wstring& directory) {
     wchar_t profile[32768]{};
-    const auto length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", profile, 32768);
+    const auto length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", profile, 32768);
     if (!owner.isolatedTest || !length || length >= 32768 ||
-        !GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0)) return false;
+        !GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0)) return false;
     const std::filesystem::path output(directory), fixture = std::filesystem::path(profile) / L"fixture";
     const auto relative = output.lexically_normal().lexically_relative(std::filesystem::path(profile).lexically_normal());
     if (relative.empty() || relative.is_absolute() || *relative.begin() == L".." || relative == L".") return false;
@@ -70,7 +70,7 @@ bool RunWorkbenchProbe(AppState& owner, const std::wstring& directory) {
     auto* initial = ui->Window();
     const HWND path_input = ui->NodeWindow("path-input");
     if (!check(initial && IsWindow(path_input) && Wait([&] { return label("status") == L"ready" && !rows().empty(); }),
-        "independent workbench opens the actual Pulse context directory")) return finish();
+        "independent workbench opens the actual Keel context directory")) return finish();
     check(!rows().empty() && IsWindow(ui->NodeWindow("card-0")) && ui->DataNode("items").has_value(),
         "real native Grid cards and provider-bound DataTable are populated");
     check(ui->SnapshotCurrent((output / L"workbench-window-cards.png").wstring()),
@@ -89,7 +89,7 @@ bool RunWorkbenchProbe(AppState& owner, const std::wstring& directory) {
     check(click("mount-sidebar") && Wait([&] { return ui->IsSidebar(); }) &&
         (GetWindowLongPtrW(ui->Window(), GWL_STYLE) & WS_CHILD) != 0 && ui->Window() == initial &&
         ui->NodeWindow("path-input") == path_input && ui->SnapshotCurrent((output / L"workbench-sidebar.png").wstring()),
-        "sidebar mounts the same live HWND and control state inside Pulse");
+        "sidebar mounts the same live HWND and control state inside Keel");
     check(visible_data(), "sidebar initially exposes table header and multiple rows without scrolling past controls");
     RECT first_mount{}, last_mount{};
     check(GetWindowRect(ui->NodeWindow("mount-window"), &first_mount) &&
@@ -97,7 +97,7 @@ bool RunWorkbenchProbe(AppState& owner, const std::wstring& directory) {
         "all mount controls remain in one compact row at sidebar width");
     check(click("mount-workspace") && Wait([&] { return ui->IsWorkspace(); }) && ui->Window() == initial &&
         ui->NodeWindow("path-input") == path_input && ui->SnapshotCurrent((output / L"workbench-workspace.png").wstring()),
-        "workspace mounts the same live HWND and control state inside Pulse");
+        "workspace mounts the same live HWND and control state inside Keel");
     check(visible_data(), "workspace initially exposes table header and multiple rows");
     check(click("mount-window") && Wait([&] { return !ui->IsSidebar() && !ui->IsWorkspace() && IsWindow(ui->Window()); }) &&
         ui->Window() == initial && ui->NodeWindow("path-input") == path_input,
@@ -120,7 +120,7 @@ bool RunWorkbenchProbe(AppState& owner, const std::wstring& directory) {
     if (StartPackage(owner, 0)) {
         ui = OwnerUi(owner.hwnd);
         check(ui && Wait([&] { return label("view") == L"table" && label("status") == L"ready"; }),
-            "new session restores the saved view while following current Pulse context");
+            "new session restores the saved view while following current Keel context");
         if (ui) check(ui->SnapshotCurrent((output / L"workbench-restored-table.png").wstring()),
             "capture the restored native workbench session");
     } else check(false, "enabled package starts a fresh session after deactivation");

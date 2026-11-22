@@ -4,6 +4,7 @@
 #include "../common/config_json.h"
 #include "session.h"
 #include "../fs/fs_enum.h"
+#include "../fs/ftp_path.h"
 #include "../common/json_utils.h"
 #include "../common/localization.h"
 #include "../common/utf8_file.h"
@@ -19,17 +20,17 @@
 #include <cwctype>
 #include <chrono>
 
-namespace pulse::app {
-#ifdef PULSE_PLACES_SAVE_TEST
+namespace keel::app {
+#ifdef KEEL_PLACES_SAVE_TEST
 void PlacesSaveTestStage(unsigned stage);
 #endif
 
 namespace {
 
-constexpr const wchar_t* kAdsSuffix = L":Pulse.Tag";
+constexpr const wchar_t* kAdsSuffix = L":Keel.Tag";
 
 bool WriteCatalogDocument(const std::wstring& path, const std::wstring& document, bool tags) {
-    if (!pulse::json::ValidConfigObject(document, true)) {
+    if (!keel::json::ValidConfigObject(document, true)) {
         SetLastError(ERROR_INVALID_DATA);
     } else if (WriteUtf8FileAtomic(path, document)) {
         return true;
@@ -51,7 +52,7 @@ static std::wstring FolderTitle(std::wstring path) {
 }
 
 static uint32_t ExtractRgb(const std::wstring& json) {
-    size_t pos = pulse::json::ValuePosition(json, L"rgb");
+    size_t pos = keel::json::ValuePosition(json, L"rgb");
     if (pos == std::wstring::npos) return 0xEF4444;
     if (pos + 2 < json.size() && json[pos] == L'0' && (json[pos + 1] == L'x' || json[pos + 1] == L'X')) {
         pos += 2;
@@ -68,13 +69,13 @@ static uint32_t ExtractRgb(const std::wstring& json) {
         }
         return v;
     }
-    return static_cast<uint32_t>(pulse::json::ExtractInt(json, L"rgb"));
+    return static_cast<uint32_t>(keel::json::ExtractInt(json, L"rgb"));
 }
 
 static bool ReadTagsGeneration(const std::wstring& json, uint64_t& generation) {
     generation = 0;
-    if (pulse::json::ValuePosition(json, L"tags_generation") == std::wstring::npos) return true;
-    const auto value = pulse::json::ExtractString(json, L"tags_generation");
+    if (keel::json::ValuePosition(json, L"tags_generation") == std::wstring::npos) return true;
+    const auto value = keel::json::ExtractString(json, L"tags_generation");
     if (value.empty()) return false;
     for (wchar_t digit : value) {
         if (digit < L'0' || digit > L'9' || generation > (UINT64_MAX - (digit - L'0')) / 10) return false;
@@ -133,7 +134,7 @@ static bool PathIsOrDescendant(const std::wstring& path, const std::wstring& roo
 static std::vector<std::wstring> ExtractObjectArray(const std::wstring& json,
                                                      const wchar_t* key) {
     std::vector<std::wstring> out;
-    size_t pos = pulse::json::ValuePosition(json, key);
+    size_t pos = keel::json::ValuePosition(json, key);
     if (pos == std::wstring::npos || pos >= json.size() || json[pos] != L'[') return out;
     int array_depth = 0;
     int object_depth = 0;
@@ -195,7 +196,7 @@ PlacesCatalog::~PlacesCatalog() {
 }
 
 bool PlacesCatalog::SaveTagFile(const std::vector<ColorTag>& snapshot, uint64_t generation) {
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     if (dir.empty()) return false;
     std::wostringstream file;
     auto write_array = [&](const std::vector<std::wstring>& values) {
@@ -203,7 +204,7 @@ bool PlacesCatalog::SaveTagFile(const std::vector<ColorTag>& snapshot, uint64_t 
         for (size_t i = 0; i < values.size(); ++i) {
             if (i) file << L",";
             std::wstring escaped;
-            pulse::json::Escape(values[i], escaped);
+            keel::json::Escape(values[i], escaped);
             file << L"\"" << escaped << L"\"";
         }
         file << L"]";
@@ -211,8 +212,8 @@ bool PlacesCatalog::SaveTagFile(const std::vector<ColorTag>& snapshot, uint64_t 
     file << L"{\n  \"version\":3,\n  \"tags_generation\":\"" << generation << L"\",\n  \"tags\":[\n";
     for (size_t i = 0; i < snapshot.size(); ++i) {
         std::wstring id, name;
-        pulse::json::Escape(snapshot[i].id, id);
-        pulse::json::Escape(snapshot[i].name, name);
+        keel::json::Escape(snapshot[i].id, id);
+        keel::json::Escape(snapshot[i].name, name);
         wchar_t rgb[16]{};
         swprintf_s(rgb, L"0x%06X", snapshot[i].rgb & 0xFFFFFFu);
         file << L"    {\"id\":\"" << id << L"\",\"name\":\"" << name
@@ -221,7 +222,7 @@ bool PlacesCatalog::SaveTagFile(const std::vector<ColorTag>& snapshot, uint64_t 
         if (snapshot[i].favorite > 0) file << L",\"fav\":" << snapshot[i].favorite;
         if (!snapshot[i].group.empty()) {
             std::wstring group;
-            pulse::json::Escape(snapshot[i].group, group);
+            keel::json::Escape(snapshot[i].group, group);
             file << L",\"group\":\"" << group << L"\"";
         }
         file << L",\"paths\":";
@@ -292,11 +293,11 @@ void PlacesCatalog::QueueTagSave() const {
                     }
                     std::unique_lock lock(tag_save_mutex_);
                     if (stopping) {
-                        if (pending_tag_save_) OutputDebugStringW(L"Pulse: final tag save failed; check the places.json recovery copy.\n");
+                        if (pending_tag_save_) OutputDebugStringW(L"Keel: final tag save failed; check the places.json recovery copy.\n");
                         return;
                     }
                     if (current && !saved && attempts >= 3)
-                        OutputDebugStringW(L"Pulse: tag save retries exhausted; tag changes remain pending.\n");
+                        OutputDebugStringW(L"Keel: tag save retries exhausted; tag changes remain pending.\n");
                     if (pending_tag_save_ && pending_tag_save_->second == snapshot.second && attempts < 3) {
                         tag_save_cv_.wait_for(lock, std::chrono::milliseconds(250 * attempts), [&] {
                             return tag_save_stop_ || !pending_tag_save_ || pending_tag_save_->second != snapshot.second;
@@ -341,7 +342,7 @@ bool PlacesCatalog::FlushTagSave() const {
     tag_save_cv_.notify_all();
     if (!saved) {
         MarkPlacesDirty();
-        OutputDebugStringW(L"Pulse: tag flush failed; changes remain pending for recovery.\n");
+        OutputDebugStringW(L"Keel: tag flush failed; changes remain pending for recovery.\n");
     }
     return saved;
 }
@@ -382,7 +383,7 @@ bool PlacesCatalog::Load() {
     StopPlacesWriter();
     StopTagWriter();
     pending_tag_save_.reset();
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     std::wstring json, tag_json;
     auto read = [&](const wchar_t* name, std::wstring& text) {
         const std::wstring file = dir + name;
@@ -390,7 +391,7 @@ bool PlacesCatalog::Load() {
             const DWORD error = GetLastError();
             if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND) return true;
         }
-        return ReadUtf8File(file, text) && pulse::json::ValidConfigObject(text, true);
+        return ReadUtf8File(file, text) && keel::json::ValidConfigObject(text, true);
     };
     if (dir.empty() || !read(L"\\places.json", json) || !read(L"\\tags.json", tag_json)) {
         load_failed = true;
@@ -403,7 +404,7 @@ bool PlacesCatalog::Load() {
     }
     load_failed = false;
     const auto generation = [](const std::wstring& document) {
-        const auto text = pulse::json::ExtractString(document, L"save_generation");
+        const auto text = keel::json::ExtractString(document, L"save_generation");
         return text.empty() ? uint64_t{0} : _wcstoui64(text.c_str(), nullptr, 10);
     };
     std::wstring recovery;
@@ -426,23 +427,23 @@ bool PlacesCatalog::Load() {
     active_workspace = -1;
     const bool places_loaded = !json.empty();
 
-    active_workspace = pulse::json::ExtractInt(json, L"active_workspace");
+    active_workspace = keel::json::ExtractInt(json, L"active_workspace");
     if (json.find(L"\"active_workspace\"") == std::wstring::npos) active_workspace = -1;
 
     for (const auto& block : ExtractObjectArray(json, L"workspaces")) {
         Workspace w;
-        w.expanded = pulse::json::ExtractInt(block, L"expanded") != 0;
+        w.expanded = keel::json::ExtractInt(block, L"expanded") != 0;
         if (block.find(L"\"color_rgb\"") != std::wstring::npos)
-            w.color_rgb = static_cast<uint32_t>(pulse::json::ExtractInt(block, L"color_rgb")) & 0xFFFFFF;
-        w.name = pulse::json::ExtractString(block, L"name");
-        w.root = pulse::json::ExtractString(block, L"root");
-        w.layout = pulse::json::ExtractInt(block, L"layout");
-        w.pane_paths = pulse::json::ExtractStringArray(block, L"panes");
-        for (const auto& value : pulse::json::ExtractStringArray(block, L"views"))
+            w.color_rgb = static_cast<uint32_t>(keel::json::ExtractInt(block, L"color_rgb")) & 0xFFFFFF;
+        w.name = keel::json::ExtractString(block, L"name");
+        w.root = keel::json::ExtractString(block, L"root");
+        w.layout = keel::json::ExtractInt(block, L"layout");
+        w.pane_paths = keel::json::ExtractStringArray(block, L"panes");
+        for (const auto& value : keel::json::ExtractStringArray(block, L"views"))
             w.pane_views.push_back(ui::ParseViewMode(value));
         while (w.pane_views.size() < w.pane_paths.size())
             w.pane_views.push_back(ui::ViewMode::Details);
-        auto freq = pulse::json::ExtractStringArray(block, L"freq");
+        auto freq = keel::json::ExtractStringArray(block, L"freq");
         for (const auto& row : freq) {
             auto tab = row.find(L'\t');
             std::pair<std::wstring, int> hit;
@@ -460,65 +461,66 @@ bool PlacesCatalog::Load() {
 
     for (const auto& block : ExtractObjectArray(json, L"tags")) {
         ColorTag t;
-        t.id = pulse::json::ExtractString(block, L"id");
+        t.id = keel::json::ExtractString(block, L"id");
         if (t.id.empty()) t.id = NewTagId();
-        t.name = pulse::json::ExtractString(block, L"name");
+        t.name = keel::json::ExtractString(block, L"name");
         t.rgb = ExtractRgb(block);
-        t.paths = pulse::json::ExtractStringArray(block, L"paths");
-        t.favorite = pulse::json::ExtractInt(block, L"fav");
-        t.group = pulse::json::ExtractString(block, L"group");
+        t.paths = keel::json::ExtractStringArray(block, L"paths");
+        t.favorite = keel::json::ExtractInt(block, L"fav");
+        t.group = keel::json::ExtractString(block, L"group");
         if (!t.name.empty()) tags.push_back(std::move(t));
     }
 
     for (const auto& block : ExtractObjectArray(json, L"tag_groups")) {
         TagGroup group;
-        group.id = pulse::json::ExtractString(block, L"id");
-        group.name = TrimTagName(pulse::json::ExtractString(block, L"name"));
-        group.collapsed = pulse::json::ExtractBool(block, L"collapsed", false);
+        group.id = keel::json::ExtractString(block, L"id");
+        group.name = TrimTagName(keel::json::ExtractString(block, L"name"));
+        group.collapsed = keel::json::ExtractBool(block, L"collapsed", false);
         if (!group.id.empty() && !group.name.empty() && !FindTagGroup(group.id))
             tag_groups.push_back(std::move(group));
     }
     {
-        const int mode = pulse::json::ExtractInt(json, L"tag_sidebar_mode");
+        const int mode = keel::json::ExtractInt(json, L"tag_sidebar_mode");
         tag_sidebar_mode = mode >= 0 && mode <= 2 ? static_cast<TagSidebarMode>(mode)
                                                   : TagSidebarMode::FavoritesAndGroups;
     }
 
     for (const auto& block : ExtractObjectArray(json, L"networks")) {
         NetworkPlace n;
-        n.name = pulse::json::ExtractString(block, L"name");
-        n.unc = pulse::json::ExtractString(block, L"unc");
+        n.name = keel::json::ExtractString(block, L"name");
+        n.unc = keel::json::ExtractString(block, L"unc");
         if (!n.unc.empty()) networks.push_back(std::move(n));
     }
 
-    for (const auto& path : pulse::json::ExtractStringArray(json, L"quick_access_paths")) {
+    for (const auto& path : keel::json::ExtractStringArray(json, L"quick_access_paths")) {
         const auto normalized = Norm(path);
-        if (!normalized.empty() && !fs::IsVirtualPath(normalized) &&
-            !IsQuickAccessPinned(normalized)) quick_access_paths.push_back(normalized);
+        if (fs::IsPlaceablePath(normalized) && !IsQuickAccessPinned(normalized))
+            quick_access_paths.push_back(normalized);
     }
     {
         std::unordered_set<std::wstring> order_seen;
-        for (const auto& key : pulse::json::ExtractStringArray(json, L"quick_access_order")) {
+        for (const auto& key : keel::json::ExtractStringArray(json, L"quick_access_order")) {
             const bool builtin = IsBuiltinQuickAccessKey(key);
             std::wstring value = builtin ? key : Norm(key);
-            if (value.empty() || (!builtin && fs::IsVirtualPath(value))) continue;
+            if (value.empty() || (!builtin && !fs::IsPlaceablePath(value))) continue;
             if (order_seen.insert(QuickAccessKeyId(value)).second)
                 quick_access_order.push_back(std::move(value));
         }
     }
 
-    const bool has_starred_items = pulse::json::ValuePosition(
+    const bool has_starred_items = keel::json::ValuePosition(
         json, L"starred_items") != std::wstring::npos;
     for (const auto& block : ExtractObjectArray(json, L"starred_items")) {
         StarredItem item;
-        item.path = Norm(pulse::json::ExtractString(block, L"path"));
-        item.kind = ParseKind(pulse::json::ExtractString(block, L"kind"));
-        item.badge = TrimBadge(pulse::json::ExtractString(block, L"badge"));
+        item.path = Norm(keel::json::ExtractString(block, L"path"));
+        item.kind = ParseKind(keel::json::ExtractString(block, L"kind"));
+        item.badge = TrimBadge(keel::json::ExtractString(block, L"badge"));
         item.badge_rgb = ExtractRgb(block);
-        item.group = pulse::json::ExtractString(block, L"group");
-        item.separator_after = pulse::json::ExtractBool(block, L"sep", false);
+        item.group = keel::json::ExtractString(block, L"group");
+        item.separator_after = keel::json::ExtractBool(block, L"sep", false);
+        item.label = TrimTagName(keel::json::ExtractString(block, L"label"));
         if (item.kind == PlaceItemKind::File) item.group.clear();
-        if (!item.path.empty() && !fs::IsVirtualPath(item.path) &&
+        if (fs::IsPlaceablePath(item.path) &&
             std::none_of(starred_items.begin(), starred_items.end(), [&](const StarredItem& old) {
                 return EqualI(old.path, item.path);
             })) {
@@ -526,18 +528,17 @@ bool PlacesCatalog::Load() {
         }
     }
     if (!has_starred_items) {
-        for (const auto& path : pulse::json::ExtractStringArray(json, L"starred")) {
+        for (const auto& path : keel::json::ExtractStringArray(json, L"starred")) {
             const std::wstring normalized = Norm(path);
-            if (!normalized.empty() && !fs::IsVirtualPath(normalized))
-                starred_items.push_back({ normalized });
+            if (fs::IsPlaceablePath(normalized)) starred_items.push_back({ normalized });
         }
     }
     for (const auto& block : ExtractObjectArray(json, L"starred_groups")) {
         StarredGroup group;
-        group.id = pulse::json::ExtractString(block, L"id");
-        group.name = TrimTagName(pulse::json::ExtractString(block, L"name"));
-        group.collapsed = pulse::json::ExtractBool(block, L"collapsed", false);
-        group.separator_after = pulse::json::ExtractBool(block, L"sep", false);
+        group.id = keel::json::ExtractString(block, L"id");
+        group.name = TrimTagName(keel::json::ExtractString(block, L"name"));
+        group.collapsed = keel::json::ExtractBool(block, L"collapsed", false);
+        group.separator_after = keel::json::ExtractBool(block, L"sep", false);
         if (!group.id.empty() && !group.name.empty() && !FindStarredGroup(group.id))
             starred_groups.push_back(std::move(group));
     }
@@ -545,17 +546,17 @@ bool PlacesCatalog::Load() {
         if (!item.group.empty() && !FindStarredGroup(item.group)) item.group.clear();
     for (const auto& block : ExtractObjectArray(json, L"quick_access_badges")) {
         QuickAccessBadge item;
-        item.path = Norm(pulse::json::ExtractString(block, L"path"));
-        item.badge = TrimBadge(pulse::json::ExtractString(block, L"badge"));
+        item.path = Norm(keel::json::ExtractString(block, L"path"));
+        item.badge = TrimBadge(keel::json::ExtractString(block, L"badge"));
         item.badge_rgb = ExtractRgb(block) & 0xFFFFFFu;
         if (!item.path.empty() && !FindQuickAccessBadge(item.path))
             quick_access_badges.push_back(std::move(item));
     }
     for (const auto& block : ExtractObjectArray(json, L"recent_items")) {
         RecentItem item;
-        item.path = Norm(pulse::json::ExtractString(block, L"path"));
-        item.kind = ParseKind(pulse::json::ExtractString(block, L"kind"));
-        const std::wstring opened = pulse::json::ExtractString(block, L"opened_at");
+        item.path = Norm(keel::json::ExtractString(block, L"path"));
+        item.kind = ParseKind(keel::json::ExtractString(block, L"kind"));
+        const std::wstring opened = keel::json::ExtractString(block, L"opened_at");
         item.opened_at = opened.empty() ? 0 : _wcstoui64(opened.c_str(), nullptr, 10);
         if (!item.path.empty() && !fs::IsVirtualPath(item.path) &&
             std::none_of(recent_items.begin(), recent_items.end(), [&](const RecentItem& old) {
@@ -575,15 +576,15 @@ bool PlacesCatalog::Load() {
         std::vector<ColorTag> loaded;
         for (const auto& block : ExtractObjectArray(tag_json, L"tags")) {
             ColorTag tag;
-            tag.id = pulse::json::ExtractString(block, L"id");
-            tag.name = pulse::json::ExtractString(block, L"name");
+            tag.id = keel::json::ExtractString(block, L"id");
+            tag.name = keel::json::ExtractString(block, L"name");
             tag.rgb = ExtractRgb(block);
-            tag.paths = pulse::json::ExtractStringArray(block, L"paths");
-            tag.favorite = pulse::json::ExtractInt(block, L"fav");
-            tag.group = pulse::json::ExtractString(block, L"group");
+            tag.paths = keel::json::ExtractStringArray(block, L"paths");
+            tag.favorite = keel::json::ExtractInt(block, L"fav");
+            tag.group = keel::json::ExtractString(block, L"group");
             if (!tag.id.empty() && !tag.name.empty()) loaded.push_back(std::move(tag));
         }
-        const auto position = pulse::json::ValuePosition(tag_json, L"tags");
+        const auto position = keel::json::ValuePosition(tag_json, L"tags");
         bool empty_array = false;
         if (position != std::wstring::npos && tag_json[position] == L'[') {
             const auto next = tag_json.find_first_not_of(L" \t\r\n", position + 1);
@@ -607,7 +608,7 @@ bool PlacesCatalog::Load() {
     // Before tags file v3 Alt+N meant "the Nth tag": the first seven become
     // the favorites, so the keys keep doing what they did.
     const bool favorites_migrated = tags_loaded
-        ? pulse::json::ExtractInt(tag_json, L"version") < 3
+        ? keel::json::ExtractInt(tag_json, L"version") < 3
         : places_loaded && std::none_of(tags.begin(), tags.end(),
                                         [](const ColorTag& tag) { return tag.favorite > 0; });
     if (favorites_migrated) {
@@ -621,8 +622,8 @@ bool PlacesCatalog::Load() {
     return places_loaded || tags_loaded;
 }
 
-bool ParsePulsePath(const std::wstring& path, std::wstring* kind, std::wstring* rest) {
-    constexpr std::wstring_view kPrefix = L"pulse:";
+bool ParseKeelPath(const std::wstring& path, std::wstring* kind, std::wstring* rest) {
+    constexpr std::wstring_view kPrefix = L"keel:";
     if (!path.starts_with(kPrefix)) return false;
     std::wstring_view v = std::wstring_view(path).substr(kPrefix.size());
     const auto colon = v.find(L':');
@@ -664,7 +665,7 @@ PlacesCatalog::SaveSnapshot PlacesCatalog::CaptureSaveSnapshot() const {
 }
 
 void PlacesCatalog::MarkPlacesDirty() const {
-#ifdef PULSE_PLACES_SAVE_TEST
+#ifdef KEEL_PLACES_SAVE_TEST
     PlacesSaveTestStage(3);
 #endif
     std::lock_guard lock(places_save_mutex_);
@@ -696,7 +697,7 @@ void PlacesCatalog::QueuePlacesSave() const {
                         }
                     }
                     if (pending) {
-#ifdef PULSE_PLACES_SAVE_TEST
+#ifdef KEEL_PLACES_SAVE_TEST
                         PlacesSaveTestStage(1);
 #endif
                         bool saved = false;
@@ -711,7 +712,7 @@ void PlacesCatalog::QueuePlacesSave() const {
                         }
                         std::lock_guard state_lock(places_save_mutex_);
                         if (saved && places_save_revision_ == pending->second) {
-#ifdef PULSE_PLACES_SAVE_TEST
+#ifdef KEEL_PLACES_SAVE_TEST
                             PlacesSaveTestStage(2);
 #endif
                             places_save_due_ = 0;
@@ -761,7 +762,7 @@ bool PlacesCatalog::Save() const {
 }
 
 bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
-    std::wstring dir = GetPulseDataDir();
+    std::wstring dir = GetKeelDataDir();
     if (dir.empty()) return false;
     std::wostringstream f;
     auto writeArr = [&](const std::vector<std::wstring>& arr) {
@@ -769,7 +770,7 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
         for (size_t i = 0; i < arr.size(); ++i) {
             if (i) f << L",";
             std::wstring e;
-            pulse::json::Escape(arr[i], e);
+            keel::json::Escape(arr[i], e);
             f << L"\"" << e << L"\"";
         }
         f << L"]";
@@ -780,8 +781,8 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
     for (size_t i = 0; i < snapshot.workspaces.size(); ++i) {
         const auto& w = snapshot.workspaces[i];
         std::wstring name, root;
-        pulse::json::Escape(w.name, name);
-        pulse::json::Escape(w.root, root);
+        keel::json::Escape(w.name, name);
+        keel::json::Escape(w.root, root);
         f << L"    {\"name\":\"" << name << L"\",\"root\":\"" << root
           << L"\",\"layout\":" << w.layout << L",\"expanded\":" << (w.expanded ? 1 : 0)
           << L",\"color_rgb\":" << w.color_rgb << L",\"panes\":";
@@ -805,8 +806,8 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
     for (size_t i = 0; i < snapshot.tags.size(); ++i) {
         const auto& t = snapshot.tags[i];
         std::wstring id, name;
-        pulse::json::Escape(t.id, id);
-        pulse::json::Escape(t.name, name);
+        keel::json::Escape(t.id, id);
+        keel::json::Escape(t.name, name);
         wchar_t rgb[16];
         swprintf_s(rgb, L"0x%06X", t.rgb & 0xFFFFFFu);
         f << L"    {\"id\":\"" << id << L"\",\"name\":\"" << name
@@ -814,7 +815,7 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
         if (t.favorite > 0) f << L",\"fav\":" << t.favorite;
         if (!t.group.empty()) {
             std::wstring group;
-            pulse::json::Escape(t.group, group);
+            keel::json::Escape(t.group, group);
             f << L",\"group\":\"" << group << L"\"";
         }
         f << L",\"paths\":";
@@ -827,8 +828,8 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
     for (size_t i = 0; i < snapshot.tag_groups.size(); ++i) {
         const auto& g = snapshot.tag_groups[i];
         std::wstring id, name;
-        pulse::json::Escape(g.id, id);
-        pulse::json::Escape(g.name, name);
+        keel::json::Escape(g.id, id);
+        keel::json::Escape(g.name, name);
         f << L"    {\"id\":\"" << id << L"\",\"name\":\"" << name << L"\",\"collapsed\":"
           << (g.collapsed ? L"true" : L"false") << L"}";
         if (i + 1 < snapshot.tag_groups.size()) f << L",";
@@ -839,8 +840,8 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
     for (size_t i = 0; i < snapshot.networks.size(); ++i) {
         const auto& n = snapshot.networks[i];
         std::wstring name, unc;
-        pulse::json::Escape(n.name, name);
-        pulse::json::Escape(n.unc, unc);
+        keel::json::Escape(n.name, name);
+        keel::json::Escape(n.unc, unc);
         f << L"    {\"name\":\"" << name << L"\",\"unc\":\"" << unc << L"\"}";
         if (i + 1 < snapshot.networks.size()) f << L",";
         f << L"\n";
@@ -858,8 +859,8 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
     for (size_t i = 0; i < snapshot.starred_items.size(); ++i) {
         const auto& item = snapshot.starred_items[i];
         std::wstring path, badge;
-        pulse::json::Escape(item.path, path);
-        pulse::json::Escape(item.badge, badge);
+        keel::json::Escape(item.path, path);
+        keel::json::Escape(item.badge, badge);
         wchar_t rgb[16]{};
         swprintf_s(rgb, L"0x%06X", item.badge_rgb & 0xFFFFFFu);
         f << L"    {\"path\":\"" << path << L"\",\"kind\":\""
@@ -867,10 +868,15 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
           << L"\",\"rgb\":" << rgb;
         if (!item.group.empty()) {
             std::wstring group;
-            pulse::json::Escape(item.group, group);
+            keel::json::Escape(item.group, group);
             f << L",\"group\":\"" << group << L"\"";
         }
         if (item.separator_after) f << L",\"sep\":true";
+        if (!item.label.empty()) {
+            std::wstring label;
+            keel::json::Escape(item.label, label);
+            f << L",\"label\":\"" << label << L"\"";
+        }
         f << L"}";
         if (i + 1 < snapshot.starred_items.size()) f << L",";
         f << L"\n";
@@ -879,8 +885,8 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
     for (size_t i = 0; i < snapshot.starred_groups.size(); ++i) {
         const auto& g = snapshot.starred_groups[i];
         std::wstring id, name;
-        pulse::json::Escape(g.id, id);
-        pulse::json::Escape(g.name, name);
+        keel::json::Escape(g.id, id);
+        keel::json::Escape(g.name, name);
         f << L"    {\"id\":\"" << id << L"\",\"name\":\"" << name << L"\",\"collapsed\":"
           << (g.collapsed ? L"true" : L"false") << L",\"sep\":" << (g.separator_after ? L"true" : L"false")
           << L"}";
@@ -891,8 +897,8 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
     for (size_t i = 0; i < snapshot.quick_access_badges.size(); ++i) {
         const auto& item = snapshot.quick_access_badges[i];
         std::wstring path, badge;
-        pulse::json::Escape(item.path, path);
-        pulse::json::Escape(item.badge, badge);
+        keel::json::Escape(item.path, path);
+        keel::json::Escape(item.badge, badge);
         wchar_t rgb[16]{};
         swprintf_s(rgb, L"0x%06X", item.badge_rgb & 0xFFFFFFu);
         f << L"    {\"path\":\"" << path << L"\",\"badge\":\"" << badge
@@ -904,7 +910,7 @@ bool PlacesCatalog::SaveSnapshotFile(const SaveSnapshot& snapshot) {
     for (size_t i = 0; i < snapshot.recent_items.size(); ++i) {
         const auto& item = snapshot.recent_items[i];
         std::wstring path;
-        pulse::json::Escape(item.path, path);
+        keel::json::Escape(item.path, path);
         f << L"    {\"path\":\"" << path << L"\",\"kind\":\""
           << KindName(item.kind) << L"\",\"opened_at\":\""
           << item.opened_at << L"\"}";
@@ -1208,9 +1214,42 @@ StarredItem* PlacesCatalog::FindStarred(const std::wstring& path) {
     return const_cast<StarredItem*>(std::as_const(*this).FindStarred(path));
 }
 
+bool PlacesCatalog::RemoveFtpConnectionPlaces(const std::wstring& connection_id) {
+    if (!fs::IsValidFtpConnectionId(connection_id)) return false;
+    const std::wstring prefix = fs::FormatFtpPath({connection_id, {}});
+    const auto under = [&](const std::wstring& path) {
+        return path == prefix || path.starts_with(prefix + L"\\");
+    };
+    bool changed = false;
+    const auto starred_removed =
+        std::erase_if(starred_items, [&](const StarredItem& item) { return under(item.path); });
+    if (starred_removed != 0) {
+        RebuildStarIndex();
+        changed = true;
+    }
+    changed |= std::erase_if(quick_access_paths, [&](const std::wstring& path) { return under(path); }) != 0;
+    changed |= std::erase_if(quick_access_order, [&](const std::wstring& key) {
+        return !IsBuiltinQuickAccessKey(key) && under(key);
+    }) != 0;
+    changed |= std::erase_if(quick_access_badges, [&](const QuickAccessBadge& item) { return under(item.path); }) != 0;
+    // Workspaces whose root or any pane is under this connection.
+    for (size_t i = workspaces.size(); i > 0; --i) {
+        auto& workspace = workspaces[i - 1];
+        if (under(workspace.root) ||
+            std::any_of(workspace.pane_paths.begin(), workspace.pane_paths.end(), under)) {
+            workspaces.erase(workspaces.begin() + static_cast<std::ptrdiff_t>(i - 1));
+            if (active_workspace == static_cast<int>(i - 1)) active_workspace = -1;
+            else if (active_workspace > static_cast<int>(i - 1)) --active_workspace;
+            changed = true;
+        }
+    }
+    if (changed) Save();
+    return changed;
+}
+
 bool PlacesCatalog::ToggleStarred(const std::wstring& path, PlaceItemKind kind) {
     const std::wstring n = Norm(path);
-    if (n.empty() || fs::IsVirtualPath(n)) return false;
+    if (!fs::IsPlaceablePath(n)) return false;
     const std::wstring key = TagKey(n);
     const auto it = std::find_if(starred_items.begin(), starred_items.end(),
         [&](const StarredItem& existing) { return TagKey(existing.path) == key; });
@@ -1248,6 +1287,15 @@ bool PlacesCatalog::SetStarredBadge(const std::wstring& path, const std::wstring
     if (item->badge == badge && item->badge_rgb == rgb) return false;
     item->badge = badge;
     item->badge_rgb = rgb;
+    ++tag_revision_;
+    Save();
+    return true;
+}
+
+bool PlacesCatalog::SetStarredLabel(const std::wstring& path, const std::wstring& label) {
+    StarredItem* item = FindStarred(path);
+    if (!item || item->label == label) return false;
+    item->label = label;
     ++tag_revision_;
     Save();
     return true;
@@ -1946,7 +1994,7 @@ bool PlacesCatalog::SetQuickAccessLayout(const std::vector<std::wstring>& keys,
     for (const auto& key : keys) {
         const bool builtin = IsBuiltinQuickAccessKey(key);
         std::wstring value = builtin ? key : Norm(key);
-        if (value.empty() || (!builtin && fs::IsVirtualPath(value))) continue;
+        if (value.empty() || (!builtin && !fs::IsPlaceablePath(value))) continue;
         if (!seen.insert(QuickAccessKeyId(value)).second) continue;
         (builtin ? builtins : pins).push_back(value);
         layout.push_back(std::move(value));
@@ -1969,7 +2017,7 @@ bool PlacesCatalog::SetQuickAccessLayout(const std::vector<std::wstring>& keys,
 bool PlacesCatalog::SetQuickAccessPinned(const std::vector<std::wstring>& paths, bool pinned) {
     bool changed = false;
     for (const auto& path : paths) {
-        if (path.empty() || fs::IsVirtualPath(path)) continue;
+        if (!fs::IsPlaceablePath(path)) continue;
         const auto normalized = Norm(path);
         if (normalized.empty()) continue;
         if (pinned) {
@@ -1997,17 +2045,17 @@ class PathRoots {
 public:
     // False when an equal root is already there.
     bool Add(const std::wstring& root, size_t index) {
-        return roots_.emplace(pulse::path::FoldedKey(root), index).second;
+        return roots_.emplace(keel::path::FoldedKey(root), index).second;
     }
     bool Empty() const { return roots_.empty(); }
     bool Contains(const std::wstring& path) const {
-        return !roots_.empty() && roots_.contains(pulse::path::FoldedKey(path));
+        return !roots_.empty() && roots_.contains(keel::path::FoldedKey(path));
     }
     // A root the path is or lies under, npos when none. Without `self`, only
     // roots strictly above the path count.
     size_t Find(const std::wstring& path, bool self = true) const {
         if (roots_.empty() || path.empty()) return std::wstring::npos;
-        const std::wstring key = pulse::path::FoldedKey(path);
+        const std::wstring key = keel::path::FoldedKey(path);
         if (self)
             if (const auto found = roots_.find(key); found != roots_.end()) return found->second;
         for (size_t i = key.size(); i-- > 0;) {
@@ -2290,7 +2338,7 @@ bool WriteTagAdsV2(const std::wstring& path, const std::vector<TagAdsRecord>& ta
         const DWORD error = GetLastError();
         return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
     }
-    std::wstring payload = L"PULSE_TAGS_V2\r\n";
+    std::wstring payload = L"KEEL_TAGS_V2\r\n";
     for (const auto& tag : tags) {
         std::wstring name = tag.name;
         for (auto& c : name) if (c == L'\t' || c == L'\r' || c == L'\n') c = L' ';
@@ -2338,7 +2386,7 @@ static std::wstring ReadAdsPayload(const std::wstring& path) {
 std::vector<TagAdsRecord> ReadTagAdsV2(const std::wstring& path) {
     std::vector<TagAdsRecord> out;
     const std::wstring payload = ReadAdsPayload(path);
-    constexpr std::wstring_view header = L"PULSE_TAGS_V2\r\n";
+    constexpr std::wstring_view header = L"KEEL_TAGS_V2\r\n";
     if (!payload.starts_with(header)) return out;
     size_t pos = header.size();
     while (pos < payload.size()) {
@@ -2382,4 +2430,4 @@ std::vector<std::wstring> ReadTagAds(const std::wstring& path) {
     return out;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

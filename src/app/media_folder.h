@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::app::media {
+namespace keel::app::media {
 
 enum class Kind : uint8_t { None = 0, Photo = 1, Music = 2, Video = 3 };
 
@@ -128,4 +128,4 @@ int CompareKnownFirst(bool a_known, const T& a, bool b_known, const T& b, bool& 
     return a < b ? -1 : b < a ? 1 : 0;
 }
 
-}  // namespace pulse::app::media
+}  // namespace keel::app::media

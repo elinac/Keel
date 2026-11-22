@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app::sysctx {
+namespace keel::app::sysctx {
 
 enum class Kind { Verb, ShellEx, DragDrop, ShellNew, SendTo, OpenWith };
 enum class Root { User, Machine, File };
@@ -26,8 +26,8 @@ struct Roots {
     // Under `user`; holds <.ext>\UserChoice. Empty: ignore user choices.
     std::wstring file_exts = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts";
     // Under `user` / `machine`: where 删除残留项 moves a key, so undo can put it back.
-    std::wstring user_trash = L"Software\\Pulse\\SystemContextMenu\\Deleted";
-    std::wstring machine_trash = L"Software\\Pulse\\SystemContextMenu\\Deleted";
+    std::wstring user_trash = L"Software\\Keel\\SystemContextMenu\\Deleted";
+    std::wstring machine_trash = L"Software\\Keel\\SystemContextMenu\\Deleted";
     bool resolve_strings = true; // SHLoadIndirectString / CLSID names
     bool check_owner = true;     // TrustedInstaller lookups (slow on big scans)
 };
@@ -78,10 +78,10 @@ struct Item {
 
 std::vector<Item> Enumerate(const Roots& roots, const Scene& scene);
 
-// ---- Pulse's own 新建 menu (toolbar New split button) ----------------------
+// ---- Keel's own 新建 menu (toolbar New split button) ----------------------
 // The enabled entries of Explorer's 新建 menu (the shellnew scene, so items
 // switched off on the system page stay off here too), with how each file is
-// made. Folder is left out: Pulse's own 新建文件夹 covers it.
+// made. Folder is left out: Keel's own 新建文件夹 covers it.
 struct NewTemplate {
     std::wstring ext;            // ".docx"
     std::wstring display;        // menu text, e.g. "Microsoft Word 文档"
@@ -93,7 +93,7 @@ struct NewTemplate {
     bool handler = false;        // Handler value: a COM creator
 };
 std::vector<NewTemplate> ListNewTemplates(const Roots& roots);
-// Pure: entries Pulse can make itself. Handler-only creators (libraries,
+// Pure: entries Keel can make itself. Handler-only creators (libraries,
 // contacts' COM handler) are skipped, except .lnk, whose creator is the
 // classic shortcut wizard.
 bool CanCreateNewTemplate(const NewTemplate& t);
@@ -137,7 +137,7 @@ Op Inverse(const Op& op);
 OpResult Apply(const Roots& roots, const Op& op);
 bool CanWriteWithoutElevation(const Op& op);
 
-// Machine-wide batches go to pulse_integration.exe --system-ctx-apply <file>.
+// Machine-wide batches go to keel_integration.exe --system-ctx-apply <file>.
 std::wstring SerializeBatch(const std::vector<Op>& ops);
 // Rejects anything but the supported kinds/actions on keys under the classes
 // root (no "..", no absolute paths, only shell/shellex locations).
@@ -149,7 +149,7 @@ std::wstring SerializeResults(const std::vector<OpResult>& results);
 bool ParseResults(std::wstring_view text, std::vector<OpResult>& results);
 const wchar_t* ResultName(OpResult result);
 
-// pulse_integration.exe --system-ctx-apply <batch> --result <file>: machine
+// keel_integration.exe --system-ctx-apply <batch> --result <file>: machine
 // ops only. Returns the process exit code (0 all ok, 1 some failed, 2 bad
 // input). Notifies the shell when anything changed.
 int RunElevatedBatch(const std::wstring& batch_path, const std::wstring& result_path);
@@ -160,4 +160,4 @@ std::wstring ExportReg(const Roots& roots, const std::vector<Op>& ops);
 // Apply Windows 10 1703+ velocity marker? (false on older systems / tests).
 void SetVelocitySupportedForTesting(int supported); // -1 auto, 0 no, 1 yes
 
-} // namespace pulse::app::sysctx
+} // namespace keel::app::sysctx

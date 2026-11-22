@@ -40,22 +40,22 @@ API_SET = re.compile(r'(?:api|ext)-ms-win-[a-z0-9-]+\.dll')
 # Reviewed runtime loading edges, separate from PE imports. Expand only with a
 # source reference and a targeted dependency test; never glob every build binary.
 DYNAMIC = {
-    'Pulse.Preview.exe': 'src/ui/thumbnail_cache.cpp: module-relative preview worker',
+    'Keel.Preview.exe': 'src/ui/thumbnail_cache.cpp: module-relative preview worker',
     'pdfium.dll': 'src/preview_host/pdf_raster.cpp: dynamic PDF renderer',
-    'pulse_elevated.exe': 'src/ops/elevated_transfer_client.cpp: explicit elevated operation helper',
+    'keel_elevated.exe': 'src/ops/elevated_transfer_client.cpp: explicit elevated operation helper',
 }
 REPO_LICENSES = {
-    'LICENSE': 'licenses/Pulse/LICENSE',
+    'LICENSE': 'licenses/Keel/LICENSE',
     'third_party/detours/LICENSE.md': 'licenses/Detours/LICENSE.md',
     'third_party/ib-pinyin-cpp/LICENSE.txt': 'licenses/ib-pinyin/LICENSE.txt',
     'third_party/md4c/LICENSE.md': 'licenses/md4c/LICENSE.md',
     'third_party/sqlite/README.md': 'licenses/SQLite/README.md',
-    'third_party/lzma/README.pulse.md': 'licenses/LZMA/README.pulse.md',
+    'third_party/lzma/README.keel.md': 'licenses/LZMA/README.keel.md',
 }
 
 def roots(arch, automatic=False):
-    return ['PulseDialogLauncher.exe', f'PulseFileDialogRuntimeUiProof{32 if arch == "x86" else 64}R8.dll',
-            'pulse.exe', 'PulsePickerUiProof.dll', 'lumatext.dll', 'pulse_shell.exe'] + ([f'PulseDialogAuto{64 if arch == "x64" else 32}.dll', 'PulseDialogAutoControl.exe'] if automatic else [])
+    return ['KeelDialogLauncher.exe', f'KeelFileDialogRuntimeUiProof{32 if arch == "x86" else 64}R8.dll',
+            'keel.exe', 'KeelPickerUiProof.dll', 'lumatext.dll', 'keel_shell.exe'] + ([f'KeelDialogAuto{64 if arch == "x64" else 32}.dll', 'KeelDialogAutoControl.exe'] if automatic else [])
 
 def system(name):
     return name in SYSTEM or bool(API_SET.fullmatch(name))
@@ -221,13 +221,13 @@ def verify_installed(directory):
     forbidden = {'manifest.json', 'verified.json'}
     for arch in MACHINES:
         forbidden.update(name.lower() for name in roots(arch, True)
-                         if name.lower() not in {'pulse.exe', 'lumatext.dll', 'pulse_shell.exe'})
+                         if name.lower() not in {'keel.exe', 'lumatext.dll', 'keel_shell.exe'})
     if any(path.name.lower() in forbidden for path in directory.iterdir()):
         raise PackageError('flat dialog component in installed root')
-    if any(path.suffix.lower() in ('.exe', '.dll') and path.name.lower() != 'pulse.exe'
+    if any(path.suffix.lower() in ('.exe', '.dll') and path.name.lower() != 'keel.exe'
            for path in directory.iterdir()):
         raise PackageError('duplicate runtime binary in installed root')
-    launcher = record(directory / 'pulse.exe', 'pulse.exe', 'entry', manifest['architecture'])
+    launcher = record(directory / 'keel.exe', 'keel.exe', 'entry', manifest['architecture'])
     if any(not system(dep) for dep in launcher['imports'] + launcher['delay_imports']):
         raise PackageError('stable launcher requires non-system dependency')
     return pointer
@@ -240,12 +240,12 @@ def package_installed(build, output, version, arch, repository, items):
     no_links(output.parent)
     if output.exists() or output.is_symlink(): raise PackageError('output already exists; never overwrite or clean')
     if output.is_relative_to(Path(build).absolute()): raise PackageError('output must be outside build directory')
-    launcher = Path(build) / 'pulse_launcher.exe'
-    launcher_record = record(launcher, 'pulse.exe', 'entry', arch)
+    launcher = Path(build) / 'keel_launcher.exe'
+    launcher_record = record(launcher, 'keel.exe', 'entry', arch)
     output.mkdir()
-    with launcher.open('rb') as src, (output / 'pulse.exe').open('xb') as dst:
+    with launcher.open('rb') as src, (output / 'keel.exe').open('xb') as dst:
         shutil.copyfileobj(src, dst)
-    if digest(output / 'pulse.exe') != launcher_record['sha256']:
+    if digest(output / 'keel.exe') != launcher_record['sha256']:
         raise PackageError('launcher changed during copy')
     bridge = output / 'DialogBridge'
     bridge.mkdir()
@@ -290,10 +290,10 @@ def verify(directory, require_marker=True):
         if role != 'license': by_name[relative.lower()] = item
     for name in roots(arch) + list(DYNAMIC):
         if name.lower() not in by_name: raise PackageError(f'missing mandatory component: {name}')
-    wrong_auto = 'pulsedialogauto32.dll' if arch == 'x64' else 'pulsedialogauto64.dll'
+    wrong_auto = 'keeldialogauto32.dll' if arch == 'x64' else 'keeldialogauto64.dll'
     if wrong_auto in by_name: raise PackageError('wrong automatic component architecture name')
-    auto_name = 'pulsedialogauto64.dll' if arch == 'x64' else 'pulsedialogauto32.dll'
-    if (auto_name in by_name) != ('pulsedialogautocontrol.exe' in by_name):
+    auto_name = 'keeldialogauto64.dll' if arch == 'x64' else 'keeldialogauto32.dll'
+    if (auto_name in by_name) != ('keeldialogautocontrol.exe' in by_name):
         raise PackageError('incomplete automatic component pair')
     for item in by_name.values():
         for dependency in item['imports'] + item['delay_imports']:

@@ -17,7 +17,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 namespace rn = app::rename;
 constexpr uint64_t kLifetime = 60000;
@@ -141,7 +141,7 @@ void Present(const std::shared_ptr<Job> &job) {
         Finish(job, ResourceFailure("stale_plan"));
         return;
     }
-    if (owner->isolatedTest && GetEnvironmentVariableW(L"PULSE_TEST_EXTENSION_CAPTURE", nullptr, 0))
+    if (owner->isolatedTest && GetEnvironmentVariableW(L"KEEL_TEST_EXTENSION_CAPTURE", nullptr, 0))
         options.on_review_ready = review_probe;
     const auto review = ui::ShowBatchRenameDialog(plan->owner, paths, owner->darkMode, owner->accentColor, options);
     if (!review.accepted || !Current(*plan)) {
@@ -256,7 +256,7 @@ RenameService::Cancel Start(AppState &owner, const std::shared_ptr<Plan> &plan, 
     WNDCLASSW type{};
     type.hInstance = GetModuleHandleW(nullptr);
     type.lpfnWndProc = Procedure;
-    type.lpszClassName = L"PulseRenamePlanPending";
+    type.lpszClassName = L"KeelRenamePlanPending";
     if (!GetClassInfoW(type.hInstance, type.lpszClassName, &type))
         RegisterClassW(&type);
     job->window =
@@ -461,4 +461,4 @@ void RenameService::ReleaseOwner(uintptr_t owner) {
     });
     Cleanup();
 }
-} // namespace pulse::extensions
+} // namespace keel::extensions

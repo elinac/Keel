@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 inline bool ExplorerSourceDestroyed(HWND window, DWORD process_id, DWORD thread_id) noexcept {
     if (!IsWindow(window)) return true;
     DWORD current_process = 0;

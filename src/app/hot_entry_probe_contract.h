@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <array>
 #include <string>
-namespace pulse::app::hot_entry_probe {
+namespace keel::app::hot_entry_probe {
 inline constexpr DWORD kMagic = 0x48545031;
 inline constexpr unsigned kSenders = 6;
 struct Sender {
@@ -21,7 +21,7 @@ struct Shared {
     volatile LONG windows = 0, tabs = 0, max_windows = 0, max_tabs = 0;
     Sender senders[kSenders];
 };
-inline std::wstring MappingName(const wchar_t* nonce) { return L"Local\\PulseHotEntry.Mapping-" + std::wstring(nonce); }
-inline std::wstring MutexName(const wchar_t* nonce) { return L"Local\\PulseHotEntry.Singleton-" + std::wstring(nonce); }
+inline std::wstring MappingName(const wchar_t* nonce) { return L"Local\\KeelHotEntry.Mapping-" + std::wstring(nonce); }
+inline std::wstring MutexName(const wchar_t* nonce) { return L"Local\\KeelHotEntry.Singleton-" + std::wstring(nonce); }
 inline LONG Read(volatile LONG& value) { return InterlockedCompareExchange(&value, 0, 0); }
 }

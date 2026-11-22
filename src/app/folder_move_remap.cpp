@@ -4,7 +4,7 @@
 #include <cwchar>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring TrimSeparators(std::wstring path) {
@@ -14,7 +14,7 @@ std::wstring TrimSeparators(std::wstring path) {
 
 // Length of the root a path starts with, separator included: "C:\",
 // "\\server\share\", or either behind the extended "\\?\" / "\\?\UNC\"
-// prefix Pulse keeps its folder paths in. 0 when it is no file system path.
+// prefix Keel keeps its folder paths in. 0 when it is no file system path.
 size_t RootLength(const std::wstring& path) {
     size_t at = 0;
     bool unc = false;
@@ -76,4 +76,4 @@ bool FolderMove::RemapHistory(std::stack<std::wstring>& history) const {
     return changed;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

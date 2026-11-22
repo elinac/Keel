@@ -1,6 +1,6 @@
 // Standalone geometry/hit regression test; no AppCore, HWND or installation service.
 // Minimum link inputs: this file, fluent_components.cpp, typography.cpp,
-// ui_compositor.cpp, lumatext_renderer.cpp (without PULSE_HAS_LUMATEXT), tab_shape.cpp,
+// ui_compositor.cpp, lumatext_renderer.cpp (without KEEL_HAS_LUMATEXT), tab_shape.cpp,
 // preview_format_catalog.cpp, localization.cpp, zh_hant.cpp,
 // text resource tables; /Gy /OPT:REF allows unrelated renderer helpers to be discarded.
 // Null painter deliberately tests deterministic geometry, not rasterized visuals.
@@ -9,7 +9,7 @@
 #include <cstdio>
 
 namespace {
-using namespace pulse::ui;
+using namespace keel::ui;
 int failures=0, cases=0;
 void Check(bool ok,const char* name) {
     ++cases; if(!ok) ++failures;
@@ -22,7 +22,7 @@ bool Has(D2D1_RECT_F r) { return r.right>r.left && r.bottom>r.top; }
 }
 int main() {
     std::setvbuf(stdout,nullptr,_IONBF,0);
-    using namespace pulse;
+    using namespace keel;
     using S=ExtensionStoreView::State;
     l10n::Initialize(GetModuleHandleW(nullptr),L"en-US");
     WindowViewModel vm;
@@ -99,9 +99,9 @@ int main() {
             Check(Has(installed_error.store_state) && Has(installed_error.store_notice) && !Has(installed_error.store_empty) && Has(installed_error.store_restart),"installed failure retains diagnostic and pending restart without false empty");
             Check(installed_error.store_restart.top-installed_error.store_notice.bottom>=19.9f*scale,"installed diagnostic and restart surfaces remain separated");
             vm.settings_store_view.installed={
-                {L"Disabled real package",L"org.test.disabled",L"1.0",L"Actual publisher",L"Ready",L"Change is awaiting restart",false,true,true,false,true,true},
-                {L"Enabled real package",L"org.test.enabled",L"2.0",L"Actual publisher",L"Active",L"",true,true,false,true,true,false},
-                {L"Unavailable operations",L"org.test.locked",L"3.0",L"Publisher",L"Locked",L"Cannot change this package",false,false,false,false,false,false}};
+                {L"Disabled real package",L"org.test.disabled",L"1.0",L"Actual publisher",L"Ready",L"Change is awaiting restart","",false,true,true,false,true,true},
+                {L"Enabled real package",L"org.test.enabled",L"2.0",L"Actual publisher",L"Active",L"","",true,true,false,true,true,false},
+                {L"Unavailable operations",L"org.test.locked",L"3.0",L"Publisher",L"Locked",L"Cannot change this package","",false,false,false,false,false,false}};
             auto installed=layout();
             Check(installed.installed_items.size()==3 && installed.store_items.empty() && !Has(installed.store_empty),"installed renders supplied registry rows including disabled records, not runtime or catalog");
             const auto& a=installed.installed_items[0]; const auto& b=installed.installed_items[1]; const auto& c=installed.installed_items[2];

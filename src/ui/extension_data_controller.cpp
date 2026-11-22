@@ -4,7 +4,7 @@
 #include <mutex>
 #include <set>
 #include <utility>
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 std::string ValidateRows(const std::vector<extensions::UiDataRow> &rows, size_t *total = nullptr) {
     std::vector<const extensions::UiDataRow *> pending;
@@ -201,4 +201,4 @@ void ExtensionDataController::Drain() {
             apply(page);
     }
 }
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <string>
 #include <vector>
-namespace pulse::dialog_session {
+namespace keel::dialog_session {
 namespace cfg = shell_bridge::runtime;
 struct Status {
     DWORD pid = 0;

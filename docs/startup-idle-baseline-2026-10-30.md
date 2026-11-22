@@ -1,10 +1,10 @@
 # 主窗口启动、目录返回与闲置基线（2026-10-30）
 
-本阶段完成可重复的真实主窗口测量，**尚未实施或证明新的产品性能提升**。继续使用 `C:/Users/SS/.codex/worktrees/pulse58-integrated-fixes/pulse`，没有换回旧 worktree，没有安装程序或重启真实索引服务。
+本阶段完成可重复的真实主窗口测量，**尚未实施或证明新的产品性能提升**。继续使用 `C:/Users/SS/.codex/worktrees/keel58-integrated-fixes/keel`，没有换回旧 worktree，没有安装程序或重启真实索引服务。
 
 ## 方法及实现
 
-- 新增 `src/app/startup_perf_probe.h`，仅由 `PULSE_WITH_SELFTEST` 构建包含。主窗口最小接入，要求 `--test-instance`、独立 `PULSE_TEST_DATA_DIR`、`PULSE_TEST_P1_SCOPE=selection` 和显式报告/目标环境变量同时存在。
+- 新增 `src/app/startup_perf_probe.h`，仅由 `KEEL_WITH_SELFTEST` 构建包含。主窗口最小接入，要求 `--test-instance`、独立 `KEEL_TEST_DATA_DIR`、`KEEL_TEST_P1_SCOPE=selection` 和显式报告/目标环境变量同时存在。
 - 使用正常主窗口、正常消息循环、正常 NavigateTo、正常呈现。`!loading && snapshot` 且已经调用 Present 后记录列表可用时刻；不以窗口创建或后台枚举结束代替用户可见列表。
 - 启动到自建两万文件目录，切换到自建空目录，再返回。随后在约5/30/60秒采样，正常 WM_CLOSE 并等待进程退出。没有修改真实文件、用户配置、剪贴板或索引数据。
 - Python 脚本 `scripts/measure_startup_idle.py` 通过另一个进程的 QueryWorkingSet 统计非共享页面；探针记录主进程总工作集、私有提交和累计CPU时间。没有 EmptyWorkingSet、强制GC或堆裁剪。
@@ -44,7 +44,7 @@ baseline_3/4 最后30秒CPU分别增加421.875/15.625ms，相当于约1.41%/0.05
 复现（在项目根目录，先完成隔离构建；输出目录必须不存在）：
 
 ```powershell
-python scripts/measure_startup_idle.py --exe build-perf-isolated/pulse.exe --output bench_data/startup_idle_20261030/recheck --initial bench_data/listing_filter_perf_20261030 --target bench_data/startup_idle_20261030/empty
+python scripts/measure_startup_idle.py --exe build-perf-isolated/keel.exe --output bench_data/startup_idle_20261030/recheck --initial bench_data/listing_filter_perf_20261030 --target bench_data/startup_idle_20261030/empty
 ```
 
 最终测试主程序 SHA256：`d65eec9017d43fda64c155853d528a418a2e1be932af6def30974d4e2f2abfa4`。这是测试构建，不是待安装的发布包。

@@ -14,7 +14,7 @@
 #include <mutex>
 #include <vector>
 
-namespace pulse::index {
+namespace keel::index {
 struct NetworkIndexTestAccess {
     static bool ReadConfig(NetworkIndex& index, const std::wstring& path, std::vector<std::wstring>& roots) {
         return index.ReadConfig(path, roots);
@@ -22,7 +22,7 @@ struct NetworkIndexTestAccess {
 };
 }
 
-using namespace pulse::index;
+using namespace keel::index;
 
 namespace {
 
@@ -75,7 +75,7 @@ void RunNetworkIntegration(const std::wstring& root) {
     Check(found, L"network integration searches UNC file");
 
     bool watched = false;
-    const std::wstring watch_name = L"pulse-network-watch-test.tmp";
+    const std::wstring watch_name = L"keel-network-watch-test.tmp";
     const std::wstring watch_path = root + L"\\" + watch_name;
     bool watcher_ready = false;
     for (int i = 0; i < 50; ++i) {
@@ -145,9 +145,9 @@ void RunNetworkIntegration(const std::wstring& root) {
 
     // A directory created after the crawl, then renamed and removed: search
     // must follow its contents without waiting for a re-crawl.
-    const std::wstring dir_before = root + L"\\pulse-network-dir-test";
-    const std::wstring dir_after = root + L"\\pulse-network-dir-renamed";
-    const std::wstring inner_name = L"pulse-network-inner-probe.tmp";
+    const std::wstring dir_before = root + L"\\keel-network-dir-test";
+    const std::wstring dir_after = root + L"\\keel-network-dir-renamed";
+    const std::wstring inner_name = L"keel-network-inner-probe.tmp";
     bool dir_tracked = false;
     bool rename_tracked = false;
     bool removal_tracked = false;
@@ -203,7 +203,7 @@ void RunLiveNetworkTests() {
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
     const std::filesystem::path dir = std::filesystem::path(temp) /
-        (L"pulse_live_net_" + std::to_wstring(GetCurrentProcessId()));
+        (L"keel_live_net_" + std::to_wstring(GetCurrentProcessId()));
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);
     std::filesystem::create_directories(dir / L"sub" / L"LanChat Notes", ec);
@@ -306,20 +306,20 @@ int RunNetworkConfigAudit() {
     return failures ? 1 : 0;
 }
 
-// Pulse.Index.exe resolution for a pulse.exe started outside the install folder.
+// Keel.Index.exe resolution for a keel.exe started outside the install folder.
 void RunIndexExecutableTests() {
-    const std::wstring installed = L"C:\\Program Files\\Pulse\\Pulse.Index.exe";
-    Check(IndexExecutableFromServiceCommand(L"\"C:\\Program Files\\Pulse\\Pulse.Index.exe\" --service") == installed,
+    const std::wstring installed = L"C:\\Program Files\\Keel\\Keel.Index.exe";
+    Check(IndexExecutableFromServiceCommand(L"\"C:\\Program Files\\Keel\\Keel.Index.exe\" --service") == installed,
           L"service command: quoted image path");
-    Check(IndexExecutableFromServiceCommand(L"C:\\Program Files\\Pulse\\pulse.index.exe --service") ==
-              L"C:\\Program Files\\Pulse\\pulse.index.exe",
+    Check(IndexExecutableFromServiceCommand(L"C:\\Program Files\\Keel\\keel.index.exe --service") ==
+              L"C:\\Program Files\\Keel\\keel.index.exe",
           L"service command: unquoted path with spaces");
-    Check(IndexExecutableFromServiceCommand(L"\"C:\\Tools\\Other.exe\" --run C:\\x\\Pulse.Index.exe").empty() &&
-              IndexExecutableFromServiceCommand(L"\"C:\\Pulse\\NotPulse.Index.exe\" --service").empty() &&
-              IndexExecutableFromServiceCommand(L"Pulse.Index.exe --service").empty() &&
+    Check(IndexExecutableFromServiceCommand(L"\"C:\\Tools\\Other.exe\" --run C:\\x\\Keel.Index.exe").empty() &&
+              IndexExecutableFromServiceCommand(L"\"C:\\Keel\\NotKeel.Index.exe\" --service").empty() &&
+              IndexExecutableFromServiceCommand(L"Keel.Index.exe --service").empty() &&
               IndexExecutableFromServiceCommand(L"").empty(),
           L"service command: other images rejected");
-    const std::wstring downloads = L"D:\\Users\\qwer5\\Downloads\\Pulse.Index.exe";
+    const std::wstring downloads = L"D:\\Users\\qwer5\\Downloads\\Keel.Index.exe";
     const std::wstring service = L"\"" + installed + L"\" --service";
     auto only = [](std::initializer_list<std::wstring> files) {
         return [files = std::vector<std::wstring>(files)](const std::wstring& path) {
@@ -327,19 +327,19 @@ void RunIndexExecutableTests() {
         };
     };
     Check(ResolveIndexExecutable(downloads, service, only({installed})) == installed,
-          L"pulse.exe outside the install folder uses the service executable");
+          L"keel.exe outside the install folder uses the service executable");
     Check(ResolveIndexExecutable(downloads, service, only({downloads, installed})) == downloads,
-          L"sibling Pulse.Index.exe stays preferred");
+          L"sibling Keel.Index.exe stays preferred");
     Check(ResolveIndexExecutable(downloads, L"", only({})) == downloads &&
               ResolveIndexExecutable(downloads, service, only({})) == downloads,
           L"no service or missing service file keeps the sibling path for the error");
-    // Live: an installed PulseIndex service resolves to an existing executable
+    // Live: an installed KeelIndex service resolves to an existing executable
     // without elevation (this process runs as the signed-in user).
-    const std::wstring live = InstalledServiceCommand(L"PulseIndex");
+    const std::wstring live = InstalledServiceCommand(L"KeelIndex");
     if (!live.empty()) {
         const std::wstring image = IndexExecutableFromServiceCommand(live);
         Check(!image.empty() && GetFileAttributesW(image.c_str()) != INVALID_FILE_ATTRIBUTES,
-              L"installed PulseIndex service resolves to its Pulse.Index.exe");
+              L"installed KeelIndex service resolves to its Keel.Index.exe");
     }
 }
 
@@ -396,10 +396,10 @@ int wmain(int argc, wchar_t** argv) {
 
     {
         IndexConfig path_config;
-        path_config.excluded_paths = { L"C:\\Program Files\\Pulse" };
-        Check(path_config.IsPathExcluded(L"C:\\Program Files\\Pulse") &&
-                  path_config.IsPathExcluded(L"c:\\program files\\pulse\\Pulse.Index.exe") &&
-                  !path_config.IsPathExcluded(L"C:\\Program Files\\PulseTools"),
+        path_config.excluded_paths = { L"C:\\Program Files\\Keel" };
+        Check(path_config.IsPathExcluded(L"C:\\Program Files\\Keel") &&
+                  path_config.IsPathExcluded(L"c:\\program files\\keel\\Keel.Index.exe") &&
+                  !path_config.IsPathExcluded(L"C:\\Program Files\\KeelTools"),
               L"excluded path matches subtree boundaries");
     }
 
@@ -407,7 +407,7 @@ int wmain(int argc, wchar_t** argv) {
         wchar_t temp_dir[MAX_PATH]{};
         GetTempPathW(ARRAYSIZE(temp_dir), temp_dir);
         const std::wstring config_path = std::wstring(temp_dir) +
-            L"pulse-network-index-utf8-test.json";
+            L"keel-network-index-utf8-test.json";
         const std::vector<std::wstring> expected{
             L"\\\\192.0.2.10\\示例共享盘",
             L"\\\\server\\share\\设计资料"
@@ -461,9 +461,9 @@ int wmain(int argc, wchar_t** argv) {
           L"local and network result merge pagination");
 
     {
-        using namespace pulse::index;
+        using namespace keel::index;
         Check(QueryPrimaryNameLen(ParseQuery(L"a")) == 1, L"query: single-char needle length");
-        Check(QueryIsSimpleName(ParseQuery(L"pulse")), L"query: simple name token");
+        Check(QueryIsSimpleName(ParseQuery(L"keel")), L"query: simple name token");
         Check(!QueryIsSimpleName(ParseQuery(L"ext:pdf")), L"query: ext filter is not simple name");
         const auto content_q = ParseQuery(L"report content:\u53d1\u7968");
         Check(QueryHasContent(content_q) && QueryHasNameFilter(content_q) &&
@@ -529,14 +529,14 @@ int wmain(int argc, wchar_t** argv) {
     Check(QueryCanNarrow(L"p", L"pu") && QueryCanNarrow(L"pu", L"pul"),
           L"query: incremental typing can narrow");
 
-    const auto shard = MakeShardPaths(L"C:\\ProgramData\\Pulse\\Index\\Volumes",
+    const auto shard = MakeShardPaths(L"C:\\ProgramData\\Keel\\Index\\Volumes",
                                       L"\\\\?\\VOLUME{TEST}");
     Check(shard.directory.find(L"\\") != std::wstring::npos &&
               shard.base_a != shard.base_b && shard.wal_a != shard.wal_b,
           L"shard paths are stable and slot-separated");
     wchar_t temp_dir[MAX_PATH]{};
     GetTempPathW(ARRAYSIZE(temp_dir), temp_dir);
-    const std::wstring manifest_path = std::wstring(temp_dir) + L"pulse-shard-manifest-test.json";
+    const std::wstring manifest_path = std::wstring(temp_dir) + L"keel-shard-manifest-test.json";
     ShardManifest manifest;
     manifest.generation = 7;
     manifest.active_built = 1234;
@@ -555,7 +555,7 @@ int wmain(int argc, wchar_t** argv) {
               loaded.active_bytes == manifest.active_bytes && loaded.active_crc64 == manifest.active_crc64,
           L"shard manifest atomic roundtrip");
 
-    const std::wstring v9_root = std::wstring(temp_dir) + L"pulse-v9-store-test";
+    const std::wstring v9_root = std::wstring(temp_dir) + L"keel-v9-store-test";
     const auto v9_paths = MakeShardPaths(v9_root, L"\\\\?\\VOLUME{V9-TEST}");
     auto write_fake_base = [](const std::wstring& path, uint64_t built) {
         BYTE bytes[128]{};
@@ -607,7 +607,7 @@ int wmain(int argc, wchar_t** argv) {
 
     {
         // Network re-crawl policy (network_crawl_schedule.h).
-        namespace cs = pulse::index::crawl_schedule;
+        namespace cs = keel::index::crawl_schedule;
         using namespace std::chrono_literals;
         const cs::Clock::time_point t0{std::chrono::hours(1)};
         const cs::Clock::time_point never{};

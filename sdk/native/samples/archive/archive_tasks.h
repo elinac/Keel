@@ -1,6 +1,6 @@
 #pragma once
-#include <pulse/client.hpp>
-#include <pulse/staging.h>
+#include <keel/client.hpp>
+#include <keel/staging.h>
 #include <memory>
 #include <string>
 #include <vector>
@@ -8,15 +8,15 @@
 
 class ArchiveTasks {
 public:
-    ArchiveTasks(PulseTasksV1 api, PulseStagingV1 staging);
+    ArchiveTasks(KeelTasksV1 api, KeelStagingV1 staging);
     ~ArchiveTasks();
-    PulseStatus Verify(const std::wstring& path);
-    PulseStatus Extract(const std::wstring& path, const std::string& destination);
-    PulseStatus Compress(const std::vector<std::wstring>& paths, const std::string& destination,
+    KeelStatus Verify(const std::wstring& path);
+    KeelStatus Extract(const std::wstring& path, const std::string& destination);
+    KeelStatus Compress(const std::vector<std::wstring>& paths, const std::string& destination,
         const std::wstring& name, archive_writer::Format format, unsigned level);
 private:
     struct Job;
-    PulseStatus Start(const std::wstring& path, const std::string& destination);
-    pulse::sdk::TaskGroup tasks_;
-    PulseStagingV1 staging_;
+    KeelStatus Start(const std::wstring& path, const std::string& destination);
+    keel::sdk::TaskGroup tasks_;
+    KeelStagingV1 staging_;
 };

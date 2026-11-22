@@ -9,7 +9,7 @@
 #include <algorithm>
 #include "high_contrast_state.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 inline D2D1_COLOR_F HexColor(uint32_t rgb, float a = 1.0f) noexcept {
     return D2D1::ColorF(
@@ -446,4 +446,4 @@ inline Theme MakeHighContrastTheme() noexcept {
     return t;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

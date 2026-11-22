@@ -4,7 +4,7 @@
 #include "../index/index_types.h"
 #include <functional>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Produces unpaged candidates. The caller merges and sorts all providers before
 // applying the page limit; the original path is not the payload's identity.
@@ -76,4 +76,4 @@ inline index::SearchResult SearchRecycleBin(const index::Query& query,
     if (!info.valid && !result.error) result.error = ERROR_READ_FAULT;
     return result;
 }
-} // namespace pulse::app
+} // namespace keel::app

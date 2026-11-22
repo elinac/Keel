@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 namespace {
 namespace fs = std::filesystem;
 #ifdef _WIN64
@@ -224,15 +224,15 @@ DWORD Descriptor(Local& descriptor) {
     return ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.c_str(), SDDL_REVISION_1,
         reinterpret_cast<PSECURITY_DESCRIPTOR*>(&descriptor.value), nullptr) ? ERROR_SUCCESS : Error();
 }
-bool PulseKey(std::wstring_view entry) {
-    for (const auto key : {L"PULSE_DIALOG_HOST=", L"PULSE_DIALOG_NONCE=", L"PULSE_DIALOG_CONTROL="}) {
+bool KeelKey(std::wstring_view entry) {
+    for (const auto key : {L"KEEL_DIALOG_HOST=", L"KEEL_DIALOG_NONCE=", L"KEEL_DIALOG_CONTROL="}) {
         const auto count = wcslen(key);
         if (entry.size() >= count && CompareStringOrdinal(entry.data(), static_cast<int>(count), key, static_cast<int>(count), TRUE) == CSTR_EQUAL) return true;
     }
     return false;
 }
-bool PulseKey(std::string_view entry) {
-    for (const auto key : {"PULSE_DIALOG_HOST=", "PULSE_DIALOG_NONCE=", "PULSE_DIALOG_CONTROL="}) {
+bool KeelKey(std::string_view entry) {
+    for (const auto key : {"KEEL_DIALOG_HOST=", "KEEL_DIALOG_NONCE=", "KEEL_DIALOG_CONTROL="}) {
         const auto count = strlen(key);
         if (entry.size() >= count && _strnicmp(entry.data(), key, count) == 0) return true;
     }
@@ -281,7 +281,7 @@ template<class Char> void ReplaceEnvironment(std::vector<Char>& block, const std
     for (size_t start = 0; start < block.size() && block[start];) {
         const std::basic_string<Char> entry(block.data() + start);
         start += entry.size() + 1;
-        if (!PulseKey(std::basic_string_view<Char>(entry))) entries.push_back(entry);
+        if (!KeelKey(std::basic_string_view<Char>(entry))) entries.push_back(entry);
     }
     entries.insert(entries.end(), added.begin(), added.end());
     // Preserve duplicate caller entries' relative order and their exact bytes.
@@ -376,8 +376,8 @@ DWORD PrepareChildSession(const std::wstring& parent_control, LPCVOID environmen
         if (wcscpy_s(state->session->host_path, parent->host_path) || wcscpy_s(state->session->launcher_path, parent->launcher_path) ||
             wcscpy_s(state->session->control_path, state->control.c_str())) return fail(ERROR_FILENAME_EXCED_RANGE);
         diagnostic.stage = ChildSessionStage::Environment;
-        const std::vector<std::wstring> additions{L"PULSE_DIALOG_HOST=" + std::wstring(parent->host_path),
-            L"PULSE_DIALOG_NONCE=" + std::wstring(state->session->nonce), L"PULSE_DIALOG_CONTROL=" + state->control};
+        const std::vector<std::wstring> additions{L"KEEL_DIALOG_HOST=" + std::wstring(parent->host_path),
+            L"KEEL_DIALOG_NONCE=" + std::wstring(state->session->nonce), L"KEEL_DIALOG_CONTROL=" + state->control};
         DWORD error = ERROR_SUCCESS;
         if (state->environment_flags & CREATE_UNICODE_ENVIRONMENT) {
             LPWCH inherited = environment ? nullptr : GetEnvironmentStringsW();

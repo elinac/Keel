@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 // UI-thread admission and shutdown; workers only post results, never wait for UI.
 // Reap finished readers during admission and join all remaining readers before
 // the last window releases localization and other process-owned resources.
@@ -39,4 +39,4 @@ class ShellCacheReaders {
     std::vector<Reader> readers_;
     bool stopping_ = false;
 };
-} // namespace pulse::app
+} // namespace keel::app

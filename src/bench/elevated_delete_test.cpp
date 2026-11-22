@@ -46,11 +46,11 @@ HRESULT FindRecycledFixture(const std::filesystem::path& original, ComPtr<IShell
         const std::wstring folder_location = SUCCEEDED(details_hr) && folder_value.vt == VT_BSTR && folder_value.bstrVal ? folder_value.bstrVal : L"";
         VariantClear(&folder_value);
         auto matches = [&](const std::wstring& value) {
-            return pulse::path::EqualInsensitive(value, original.wstring()) ||
-                (pulse::path::EqualInsensitive(value, original.parent_path().wstring()) &&
-                 pulse::path::EqualInsensitive(display, original.filename().wstring()));
+            return keel::path::EqualInsensitive(value, original.wstring()) ||
+                (keel::path::EqualInsensitive(value, original.parent_path().wstring()) &&
+                 keel::path::EqualInsensitive(display, original.filename().wstring()));
         };
-        const bool match = matches(location) || matches(folder_location) || pulse::path::EqualInsensitive(display, original.wstring());
+        const bool match = matches(location) || matches(folder_location) || keel::path::EqualInsensitive(display, original.wstring());
         if (!match && (location.find(marker) != std::wstring::npos || folder_location.find(marker) != std::wstring::npos || display.find(marker) != std::wstring::npos))
             std::wcerr << L"fixture-only bin match: item_property_hr=0x" << std::hex << static_cast<unsigned long>(parent_hr)
                 << L" display_hr=0x" << static_cast<unsigned long>(name_hr) << L" folder_property_hr=0x" << static_cast<unsigned long>(details_hr)
@@ -66,7 +66,7 @@ HRESULT FindRecycledFixture(const std::filesystem::path& original, ComPtr<IShell
 // this fixture's record, and only once its payload is gone.
 void RemoveOrphanFixtureIndex(const std::filesystem::path& original) {
     const std::wstring text = original.wstring();
-    const std::wstring sid = pulse::CurrentUserSidString();
+    const std::wstring sid = keel::CurrentUserSidString();
     if (sid.empty() || text.size() < 3 || text[1] != L':') return;
     const std::wstring bin = text.substr(0, 2) + L"\\$Recycle.Bin\\" + sid;
     WIN32_FIND_DATAW data{};
@@ -74,8 +74,8 @@ void RemoveOrphanFixtureIndex(const std::filesystem::path& original) {
     if (find == INVALID_HANDLE_VALUE) return;
     do {
         const std::wstring index = bin + L"\\" + data.cFileName;
-        pulse::recycle::IndexRecord record;
-        if (!pulse::recycle::ReadIndex(index, record) || !pulse::path::EqualInsensitive(record.original_path, text)) continue;
+        keel::recycle::IndexRecord record;
+        if (!keel::recycle::ReadIndex(index, record) || !keel::path::EqualInsensitive(record.original_path, text)) continue;
         std::wstring payload = index;
         payload[bin.size() + 2] = L'R';
         if (GetFileAttributesW(payload.c_str()) == INVALID_FILE_ATTRIBUTES) DeleteFileW(index.c_str());
@@ -83,7 +83,7 @@ void RemoveOrphanFixtureIndex(const std::filesystem::path& original) {
     FindClose(find);
 }
 int RestoreExistingFixture(const std::filesystem::path& original) {
-    if (!original.parent_path().filename().wstring().starts_with(L"pulse_recycle_fixture_{") ||
+    if (!original.parent_path().filename().wstring().starts_with(L"keel_recycle_fixture_{") ||
         original.filename() != L"unique_roundtrip_item" || std::filesystem::exists(original)) return 2;
     ComPtr<IShellItem> item;
     HRESULT hr = FindRecycledFixture(original, item);
@@ -112,14 +112,14 @@ int RecycleRoundTrip(bool directory = false) {
     GUID guid{};
     if (FAILED(CoCreateGuid(&guid))) return 2;
     wchar_t unique[40]{}; StringFromGUID2(guid, unique, 40);
-    const auto root = std::filesystem::path(temp) / (L"pulse_recycle_fixture_" + std::wstring(unique));
+    const auto root = std::filesystem::path(temp) / (L"keel_recycle_fixture_" + std::wstring(unique));
     const auto original = root / L"unique_roundtrip_item";
     std::filesystem::create_directories(root);
     if (directory) std::filesystem::create_directory(original);
     const auto content_path = directory ? original / L"child.txt" : original;
-    { std::ofstream file(content_path); file << "Pulse isolated recycle roundtrip"; }
+    { std::ofstream file(content_path); file << "Keel isolated recycle roundtrip"; }
     std::atomic<bool> cancel{false};
-    const auto result = pulse::ops::DeleteWithCurrentToken({original.wstring()}, false, nullptr, cancel);
+    const auto result = keel::ops::DeleteWithCurrentToken({original.wstring()}, false, nullptr, cancel);
     ComPtr<IShellItem> recycled;
     HRESULT restore = FindRecycledFixture(original, recycled);
     const bool deleted = SUCCEEDED(result.hr) && result.sources.size() == 1 &&
@@ -139,7 +139,7 @@ int RecycleRoundTrip(bool directory = false) {
     { std::ifstream file(content_path); content.assign(std::istreambuf_iterator<char>(file), {}); }
     ComPtr<IShellItem> remaining;
     const HRESULT remaining_hr = FindRecycledFixture(original, remaining);
-    const bool restored = SUCCEEDED(restore) && content == "Pulse isolated recycle roundtrip" &&
+    const bool restored = SUCCEEDED(restore) && content == "Keel isolated recycle roundtrip" &&
         remaining_hr == HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND);
     std::cout << (deleted ? "[PASS] " : "[FAIL] ") << (directory ? "folder" : "file") << " recycle creates exact isolated bin entry without permanent deletion\n";
     std::cout << (restored ? "[PASS] " : "[FAIL] ") << (directory ? "folder" : "file") << " restore preserves content and removes only fixture bin entry\n";
@@ -156,7 +156,7 @@ int RecycleRoundTrip(bool directory = false) {
 }
 }
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse::ops;
+    using namespace keel::ops;
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 2;
     if (argc == 3 && std::wstring(argv[1]) == L"--restore-fixture") {
         const int result = RestoreExistingFixture(argv[2]); CoUninitialize(); return result;
@@ -170,7 +170,7 @@ int wmain(int argc, wchar_t** argv) {
     auto check = [&](bool ok, const char* label) { std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << '\n'; if (!ok) ++failed; };
     wchar_t temp[MAX_PATH]{};
     if (!GetTempPathW(MAX_PATH, temp)) { CoUninitialize(); return 2; }
-    const auto root = std::filesystem::path(temp) / (L"pulse_delete_test_" + std::to_wstring(GetCurrentProcessId()) + L"_" + std::to_wstring(GetTickCount64()));
+    const auto root = std::filesystem::path(temp) / (L"keel_delete_test_" + std::to_wstring(GetCurrentProcessId()) + L"_" + std::to_wstring(GetTickCount64()));
     std::atomic<bool> cancel{false};
     try {
         std::filesystem::create_directories(root / L"folder");
@@ -180,7 +180,7 @@ int wmain(int argc, wchar_t** argv) {
         auto result = DeleteWithCurrentToken({(root / L"file.txt").wstring()}, true, nullptr, cancel);
         check(result.cancelled && !result.mutated && result.sources.empty() && std::filesystem::exists(root / L"file.txt"), "pre-cancel preserves fixture");
         cancel = false;
-        result = DeleteWithCurrentToken({L"\\\\localhost\\nonexistent_pulse_recycle_test_share\\file.txt"}, false, nullptr, cancel);
+        result = DeleteWithCurrentToken({L"\\\\localhost\\nonexistent_keel_recycle_test_share\\file.txt"}, false, nullptr, cancel);
         check(FAILED(result.hr) && !result.mutated && !result.cancelled && result.sources.empty(), "UNC recycle rejected before any delete attempt");
         result = DeleteWithCurrentToken({(root / L"file.txt").wstring(), (root / L"missing.txt").wstring()}, true, nullptr, cancel);
         if (result.sources.size() != 1) std::cerr << "delete hr=" << std::hex << static_cast<unsigned long>(result.hr) << std::dec << " successes=" << result.sources.size() << " mutated=" << result.mutated << '\n';
@@ -206,13 +206,13 @@ int wmain(int argc, wchar_t** argv) {
                 else file << "name fixture";
             }
             ComPtr<IShellItem> folder;
-            HRESULT hr = pulse::ops::CreateItemForPath(names_root.wstring(), nullptr, &folder);
+            HRESULT hr = keel::ops::CreateItemForPath(names_root.wstring(), nullptr, &folder);
             bool same = SUCCEEDED(hr) && folder;
             for (const wchar_t* name : names) {
                 if (!same) break;
                 const std::wstring path = (names_root / name).wstring();
                 ComPtr<IShellItem> relative, parsed;
-                const HRESULT relative_hr = pulse::ops::CreateItemForPath(path, folder.Get(), &relative);
+                const HRESULT relative_hr = keel::ops::CreateItemForPath(path, folder.Get(), &relative);
                 const HRESULT parsed_hr = SHCreateItemFromParsingName(path.c_str(), nullptr, IID_PPV_ARGS(&parsed));
                 int order = 1;
                 PWSTR relative_path = nullptr, parsed_path = nullptr;
@@ -228,12 +228,12 @@ int wmain(int argc, wchar_t** argv) {
             }
             check(same, "an item asked from its folder by name is the item parsed from its full path");
             ComPtr<IShellItem> missing;
-            check(FAILED(pulse::ops::CreateItemForPath((names_root / L"absent.txt").wstring(), folder.Get(), &missing)) && !missing,
+            check(FAILED(keel::ops::CreateItemForPath((names_root / L"absent.txt").wstring(), folder.Get(), &missing)) && !missing,
                   "a name the folder does not have yields no item");
             // Names the folder is not asked for still resolve, by full path.
             ComPtr<IShellItem> extended, root_item;
-            check(SUCCEEDED(pulse::ops::CreateItemForPath(L"\\\\?\\" + (names_root / L"plain.txt").wstring(), folder.Get(), &extended)) &&
-                  SUCCEEDED(pulse::ops::CreateItemForPath(names_root.root_path().wstring(), folder.Get(), &root_item)),
+            check(SUCCEEDED(keel::ops::CreateItemForPath(L"\\\\?\\" + (names_root / L"plain.txt").wstring(), folder.Get(), &extended)) &&
+                  SUCCEEDED(keel::ops::CreateItemForPath(names_root.root_path().wstring(), folder.Get(), &root_item)),
                   "an extended path and a drive root are parsed whole");
             bool every_file_kept = true;
             for (const wchar_t* name : names) every_file_kept = every_file_kept && std::filesystem::exists(names_root / name);
@@ -241,8 +241,8 @@ int wmain(int argc, wchar_t** argv) {
         }
         // The bin's limits are judged before anything is touched.
         {
-            using pulse::ops::RecycleBinLimits;
-            using pulse::ops::CheckRecycleFits;
+            using keel::ops::RecycleBinLimits;
+            using keel::ops::CheckRecycleFits;
             std::filesystem::create_directories(root / L"big" / L"sub");
             { std::ofstream file(root / L"large.bin", std::ios::binary); file << std::string(2u << 20, 'x'); }
             { std::ofstream file(root / L"small.bin", std::ios::binary); file << std::string(100u << 10, 'x'); }
@@ -253,10 +253,10 @@ int wmain(int argc, wchar_t** argv) {
             RecycleBinLimits tiny;
             tiny.max_bytes = 1u << 20;
             tiny.used_bytes = 100ull << 30;
-            check(CheckRecycleFits((root / L"large.bin").wstring(), tiny, cancel) == pulse::ops::kRecycleBinTooSmall,
+            check(CheckRecycleFits((root / L"large.bin").wstring(), tiny, cancel) == keel::ops::kRecycleBinTooSmall,
                   "a file larger than the bin is refused");
             check(CheckRecycleFits((root / L"small.bin").wstring(), tiny, cancel) == S_OK, "a file that fits passes");
-            check(CheckRecycleFits((root / L"big").wstring(), tiny, cancel) == pulse::ops::kRecycleBinTooSmall,
+            check(CheckRecycleFits((root / L"big").wstring(), tiny, cancel) == keel::ops::kRecycleBinTooSmall,
                   "a folder larger than the bin is refused (measured through subfolders)");
             check(CheckRecycleFits((root / L"big").wstring(), tiny, cancel, false) == S_OK,
                   "folders are not measured on the cheap check");
@@ -271,7 +271,7 @@ int wmain(int argc, wchar_t** argv) {
             check(std::filesystem::exists(root / L"large.bin") && std::filesystem::exists(root / L"big" / L"sub" / L"part2"),
                   "the checks touch nothing");
             DWORD volume_error = 0;
-            const RecycleBinLimits real = pulse::ops::ReadRecycleBinLimits(root.wstring(), &volume_error);
+            const RecycleBinLimits real = keel::ops::ReadRecycleBinLimits(root.wstring(), &volume_error);
             std::cout << "temp volume bin: disabled=" << real.disabled << " max_mb=" << (real.max_bytes >> 20)
                       << " used_mb=" << (real.used_bytes >> 20) << " error=" << volume_error << '\n';
             check(volume_error == 0 && (real.disabled || real.max_bytes > 0), "the temp volume's bin limits are read");

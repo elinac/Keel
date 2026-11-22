@@ -2,7 +2,7 @@
 #include <cstdio>
 namespace {int failed=0;void Check(bool ok,const char* text){std::printf("[%s] %s\n",ok?"PASS":"FAIL",text);if(!ok)++failed;}}
 int main() {
-    using namespace pulse;using namespace pulse::extensions;
+    using namespace keel;using namespace keel::extensions;
     const auto parse=[](const char* bytes){json::Value value;return json::Parse(bytes,value)?ParseResourceRequest(value):std::nullopt;};
     for(const auto* request:{R"({"op":"context.get"})",R"({"op":"files.list","limit":256})",R"({"op":"files.stat","entry":"opaque"})",
         R"({"op":"operations.get","taskId":"18446744073709551615"})",R"({"op":"operations.cancel","taskId":"1"})",

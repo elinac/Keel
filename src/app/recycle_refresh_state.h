@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-namespace pulse::app {
+namespace keel::app {
 struct RecycleRefreshGate {
     uint64_t generation = 0, next_request = 0, active_request = 0, active_generation = 0;
     uint64_t fallback_at = 0;
@@ -20,4 +20,4 @@ struct RecycleRefreshGate {
         return {true, active_generation == generation};
     }
 };
-} // namespace pulse::app
+} // namespace keel::app

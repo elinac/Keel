@@ -20,16 +20,16 @@ import time
 manifest = Path(sys.argv[1]).resolve()
 fixture = json.loads(manifest.read_text(encoding="utf-8-sig"))
 root, marker, image = fixture["root"], fixture["marker"], Path(fixture["image"]).resolve()
-assert re.fullmatch(r"pulseiso[0-9a-f]{32}", marker)
+assert re.fullmatch(r"keeliso[0-9a-f]{32}", marker)
 assert re.fullmatch(r"[A-Za-z]:\\", root)
 assert root[:2].upper() != os.environ.get("SystemDrive", "C:").upper()
 assert image == (Path(tempfile.gettempdir()) / (marker + ".iso")).resolve()
 assert image.is_file()
 env = os.environ.copy()
-env["PULSE_LEASE_FIXTURE_MANIFEST"] = str(manifest)
+env["KEEL_LEASE_FIXTURE_MANIFEST"] = str(manifest)
 verification = r"""
 $ErrorActionPreference = 'Stop'
-$fixture = Get-Content -LiteralPath $env:PULSE_LEASE_FIXTURE_MANIFEST -Raw | ConvertFrom-Json
+$fixture = Get-Content -LiteralPath $env:KEEL_LEASE_FIXTURE_MANIFEST -Raw | ConvertFrom-Json
 $image = Get-DiskImage -ImagePath $fixture.image
 $volumes = $image | Get-Volume
 if (-not $image.Attached -or -not ($volumes | Where-Object { ($_.DriveLetter + ':\') -eq $fixture.root })) {
@@ -114,14 +114,14 @@ def eventually(expected, seconds=10):
         time.sleep(.02)
 
 
-base = Path(tempfile.mkdtemp(prefix="pulse-index-iso-lease-"))
+base = Path(tempfile.mkdtemp(prefix="keel-index-iso-lease-"))
 assert base.resolve().parent == Path(tempfile.gettempdir()).resolve()
 cache = base / "cache"
 cache.mkdir()
 token = "isolease" + str(os.getpid())
-pipe_name = r"\\.\pipe\PulseIndex.Test." + token
-exe = manifest.parent / "Pulse.Index.exe"
-env["PULSE_INDEX_TEST_CALLER_FILTER"] = "1"
+pipe_name = r"\\.\pipe\KeelIndex.Test." + token
+exe = manifest.parent / "Keel.Index.exe"
+env["KEEL_INDEX_TEST_CALLER_FILTER"] = "1"
 host = subprocess.Popen([str(exe), "--test-host", token, root, str(cache)], env=env,
                         creationflags=subprocess.CREATE_NO_WINDOW)
 connections = []

@@ -119,7 +119,7 @@ try {
     Check ($badCode -ne 0) 'reproduce quoted trailing-backslash argument failure through real cmd and PowerShell processes'
     Check ($goodCode -eq 0) 'fixed native launcher exits successfully with Unicode and spaces'
     if ($goodCode -ne 0) { $goodOutput | ForEach-Object { Write-Output ([string]$_) } }
-    $nativeReports = @(Get-ChildItem -LiteralPath $nativeDir -Filter 'PulseIndexReport-*.json' -File)
+    $nativeReports = @(Get-ChildItem -LiteralPath $nativeDir -Filter 'KeelIndexReport-*.json' -File)
     Check ($nativeReports.Count -eq 1 -and (([IO.File]::ReadAllText($nativeReports[0].FullName) | ConvertFrom-Json).diagnostic_version -eq '1.2')) 'fixed native launcher creates exactly one version 1.2 report'
 
 } finally {

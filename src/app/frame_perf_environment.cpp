@@ -10,7 +10,7 @@
 #include <vector>
 #include <mutex>
 
-namespace pulse {
+namespace keel {
 namespace {
 struct FontSnapshot {
     bool available = false;

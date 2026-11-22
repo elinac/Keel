@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <future>
 
-namespace pulse::index {
+namespace keel::index {
 struct NetworkAgentClientTestAccess {
     static void Start(NetworkAgentClient& client, const std::wstring& pipe, std::promise<void>& done) {
         client.pipe_name_ = pipe;
@@ -34,8 +34,8 @@ struct NetworkAgentClientTestAccess {
 namespace {
 // Agent whose pipe appears only after `delay_ms` (a freshly launched agent).
 bool LateAgentSucceeds(DWORD delay_ms, unsigned long long& elapsed) {
-    using namespace pulse;
-    const auto name = LR"(\\.\pipe\PulseNetworkLate-)" + std::to_wstring(GetCurrentProcessId()) +
+    using namespace keel;
+    const auto name = LR"(\\.\pipe\KeelNetworkLate-)" + std::to_wstring(GetCurrentProcessId()) +
         L"-" + std::to_wstring(GetTickCount64());
     std::thread server([&] {
         Sleep(delay_ms);
@@ -70,12 +70,12 @@ bool LateAgentSucceeds(DWORD delay_ms, unsigned long long& elapsed) {
 
 // Agent alive but its pipe never appears: the search still ends, boundedly.
 bool MissingAgentFailsBounded(unsigned long long& elapsed) {
-    const auto name = LR"(\\.\pipe\PulseNetworkMissing-)" + std::to_wstring(GetCurrentProcessId()) +
+    const auto name = LR"(\\.\pipe\KeelNetworkMissing-)" + std::to_wstring(GetCurrentProcessId()) +
         L"-" + std::to_wstring(GetTickCount64());
-    pulse::index::NetworkAgentClient client;
-    pulse::index::SearchResult result;
+    keel::index::NetworkAgentClient client;
+    keel::index::SearchResult result;
     const auto start = GetTickCount64();
-    const bool taken = pulse::index::NetworkAgentClientTestAccess::Search(client, name, result);
+    const bool taken = keel::index::NetworkAgentClientTestAccess::Search(client, name, result);
     elapsed = GetTickCount64() - start;
     client.Stop();
     return taken && result.error == ERROR_CONNECTION_ABORTED;
@@ -83,8 +83,8 @@ bool MissingAgentFailsBounded(unsigned long long& elapsed) {
 }
 
 int main() {
-    using namespace pulse;
-    const auto name = LR"(\\.\pipe\PulseNetworkFixture-)" + std::to_wstring(GetCurrentProcessId()) +
+    using namespace keel;
+    const auto name = LR"(\\.\pipe\KeelNetworkFixture-)" + std::to_wstring(GetCurrentProcessId()) +
         L"-" + std::to_wstring(GetTickCount64());
     HANDLE pipe = CreateNamedPipeW(name.c_str(), PIPE_ACCESS_DUPLEX,
         PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT, 1, 4096, 4096, 0, nullptr);

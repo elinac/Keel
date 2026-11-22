@@ -2,7 +2,7 @@
 #include "../app/actions/action_policy.h"
 #include "../common/ai_action_request.h"
 #include <cstdio>
-using namespace pulse;
+using namespace keel;
 namespace {
 int failures = 0;
 void Check(bool value, const char *message) {

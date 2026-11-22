@@ -24,7 +24,7 @@
 #include "window_overview_view.h"
 #include "window_switcher_view.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class MainRenderer {
     friend struct TitleLayoutTestAccess;
@@ -106,13 +106,13 @@ public:
     float TitleBarHeight() const { return title_bar_height_; }
     float TitleControlsHeight() const { return (!vertical_tabs_ && !embedded_ ? kTabRowHeight : kTitleBarHeight) * scale_; }
     float ToolbarHeight() const { return toolbar_height_; }
-    // Where the panes start: the sidebar plus the docked Pulse 助手 column.
+    // Where the panes start: the sidebar plus the docked Keel 助手 column.
     float EffectiveSidebarWidth(float window_width) const;
     // The sidebar alone (title bar brand, tab strip, the sidebar itself).
     float SidebarOwnWidth(float window_width) const;
     float TitleSidebarWidth(float window_width) const;
     float TitleBrandWidth(const WindowViewModel& vm, float window_width) const;
-    // Pulse 助手 (ai_panel_view.h). Docked it is a column right of the
+    // Keel 助手 (ai_panel_view.h). Docked it is a column right of the
     // sidebar, which folds to its rail while it is open (not persisted).
     AiPanelView& AiPanel() { return ai_panel_; }
     const AiPanelView& AiPanel() const { return ai_panel_; }
@@ -139,12 +139,22 @@ public:
     // The bar hidden, the address bar ends in ★⌄ (the favorites dropdown).
     bool FavoritesButtonShown() const { return !favorites_bar_ && !embedded_; }
     D2D1_RECT_F AddressFavoritesRect(float window_width) const {
-        const D2D1_RECT_F a = ToolbarLayoutAt(window_width, 0).address_text;
-        return D2D1::RectF(a.right - 32 * scale_, a.top + 4 * scale_, a.right - 4 * scale_, a.bottom - 4 * scale_);
+        const auto nav = ToolbarLayoutAt(window_width, 0);
+        if (nav.address.right - nav.address.left > 40.0f * scale_) {
+            const D2D1_RECT_F a = nav.address_text;
+            return D2D1::RectF(a.right - 32 * scale_, a.top + 4 * scale_, a.right - 4 * scale_, a.bottom - 4 * scale_);
+        }
+        // Path left the toolbar: ★⌄ sits in the gap just left of search.
+        const D2D1_RECT_F s = nav.search;
+        const float right = (s.right > s.left ? s.left : s.right) - 4.0f * scale_;
+        const float left = right - 32.0f * scale_;
+        if (left < nav.navigation[3].right + 4.0f * scale_) return D2D1::RectF(0, 0, 0, 0);
+        return D2D1::RectF(left, s.top + 4.0f * scale_, right, s.bottom - 4.0f * scale_);
     }
     FavoritesBarLayout FavoritesBarLayoutAt(const WindowViewModel& vm, float window_width) const;
     float ToolbarHeightDip() const {
-        return (vertical_tabs_ || embedded_ ? 44.0f : 88.0f) + (favorites_bar_ ? kFavoritesBarHeightDip : 0.0f);
+        // Navigation shares the New-folder row, so the toolbar is one row.
+        return 44.0f + (favorites_bar_ ? kFavoritesBarHeightDip : 0.0f);
     }
     // Hosted inside another window (the file picker): no title bar, tabs,
     // command row, status bar or details panel; only the address row, the
@@ -409,7 +419,7 @@ public:
     bool DecorativeMotionOnly() const { return decorative_only_; }
     D2D1_RECT_F HoverMotionPositionForTest() const { return list_hover_motion_[0].Current(); }
 
-    // Partial redraw (plans/Pulse_局部重绘方案.md). Only a quiet window
+    // Partial redraw (plans/Keel_局部重绘方案.md). Only a quiet window
     // redraws part of itself: nothing moves but the list hover plates and no
     // overlay is up, now or in the frame before. Anything else is a full frame.
     bool PartialRedrawSafe(const WindowViewModel& vm) const;
@@ -699,9 +709,14 @@ public:
     D2D1_RECT_F ToolbarRect(float w) const;
     D2D1_RECT_F AddressBarRect(float w) const;
     D2D1_RECT_F AddressTextRect(float w) const { return ToolbarLayoutAt(w, 0).address_text; }
+    // Path field on the left of a pane's header row. The view buttons stay to its right.
+    D2D1_RECT_F PaneAddressRect(const D2D1_RECT_F& pane, const PaneViewModel& model, bool zoomed) const;
+    // Header area that belongs to the path, including its vertical padding.
+    D2D1_RECT_F PaneAddressBand(const D2D1_RECT_F& pane, const PaneViewModel& model, bool zoomed) const;
+    D2D1_RECT_F FocusedPaneAddress(const WindowViewModel& vm) const;
     // The 别名 suggestion list under the path editor, and the row at (x, y) or -1.
-    D2D1_RECT_F AddressSuggestionsRect(float w, size_t count) const;
-    int AddressSuggestionAt(float w, size_t count, float x, float y) const;
+    D2D1_RECT_F AddressSuggestionsRect(const D2D1_RECT_F& anchor, size_t count) const;
+    int AddressSuggestionAt(const D2D1_RECT_F& anchor, size_t count, float x, float y) const;
     // The # completion card under the filter box: a row, -2 its padding, -1 outside.
     D2D1_RECT_F FilterTagSuggestionsRect(const D2D1_RECT_F& anchor, float w, size_t count) const;
     int FilterTagSuggestionAt(const D2D1_RECT_F& anchor, float w, size_t count, float x, float y) const;
@@ -736,6 +751,10 @@ public:
     };
     void BreadcrumbLayout(const PaneViewModel& vm, float w,
                           std::vector<BreadcrumbPlaced>& out, BreadcrumbStrip* strip = nullptr) const;
+    // `track_scroll` is the focused pane: other panes lay out at the end of
+    // the path and leave the shared scroll where it was.
+    void BreadcrumbLayoutIn(const PaneViewModel& vm, const D2D1_RECT_F& addr, bool track_scroll,
+                            std::vector<BreadcrumbPlaced>& out, BreadcrumbStrip* strip = nullptr) const;
     // Address bar out of edit mode, path longer than the bar: the wheel
     // (`steps` = notches, positive = toward the root) scrolls it. False when
     // the path fits, the bar is being edited or the point is outside it.
@@ -753,7 +772,7 @@ public:
                           float x, float y) const;
     // Settings slider value under x (0 transparency, 1 blur), clamped to the
     // track so a drag may leave the control.
-    // Pulse menu preview drag: where row `item` starts along the drag axis
+    // Keel menu preview drag: where row `item` starts along the drag axis
     // (NaN when it is not in the preview), and the order a drop at (x, y)
     // gives (empty when the pointer is too far outside the preview).
     float SettingsMenuRowStart(const WindowViewModel& vm, const D2D1_RECT_F& rect, int item);
@@ -886,6 +905,8 @@ private:
     TabStripMetrics ComputeTabStrip(const WindowViewModel& vm, float window_w) const;
     void DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
     void DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
+    void DrawPaneAddress(const WindowViewModel& vm, const PaneViewModel& pane,
+                         const D2D1_RECT_F& pane_rect, int pane_index, bool focused, const Theme& theme);
     // Toolbar icon colours from the theme: the resting ink, and each tone's
     // accent colour into icon_tone_colors_.
     D2D1_COLOR_F PrepareIconTones(const Theme& theme, bool dark);
@@ -937,7 +958,7 @@ private:
     void DrawTaskPill(const WindowViewModel& vm, const D2D1_RECT_F& area, const Theme& theme);
     void DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
     void DrawSettingsContext(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
-    void DrawSettingsPulseMenu(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
+    void DrawSettingsKeelMenu(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
     void DrawSettingsSegmentPlate(int key, int selected, D2D1_RECT_F bounds, bool enabled = true);
     void DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
     void DrawSettingsPacks(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
@@ -946,8 +967,8 @@ private:
     void DrawSettingsAi(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
     void DrawSettingsAssistant(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
     void DrawProviderMark(std::string_view id, std::wstring_view name, const D2D1_RECT_F& r, const Theme& theme);
-    // 右键菜单 layer cards, the same on pages 2 and 6: Pulse 右键菜单 | 系统右键菜单.
-    void DrawCtxLayerCards(const D2D1_RECT_F& pulse, const D2D1_RECT_F& system, bool system_current,
+    // 右键菜单 layer cards, the same on pages 2 and 6: Keel 右键菜单 | 系统右键菜单.
+    void DrawCtxLayerCards(const D2D1_RECT_F& keel, const D2D1_RECT_F& system, bool system_current,
                            bool other_hovered, const Theme& theme);
     IDWriteTextFormat* SysCtxTitleFormat();  // 13 dip semibold (creates the 系统右键菜单 formats)
 
@@ -1145,7 +1166,7 @@ private:
     int selection_actions_ = 0;
     bool sidebar_collapsed_ = false;   // effective: the user's choice or the docked assistant
     bool user_sidebar_collapsed_ = false;
-    bool ai_rail_ = false;             // docked Pulse 助手 holds the sidebar on its rail
+    bool ai_rail_ = false;             // docked Keel 助手 holds the sidebar on its rail
     AiPanelView ai_panel_;
     void ApplySidebarCollapse(bool animate);
     bool sidebar_peek_ = false;
@@ -1545,4 +1566,4 @@ fluent::ScrollbarSpec PaneScrollbarSpec(const PaneViewModel& vm, const D2D1_RECT
 fluent::ScrollbarSpec PaneHScrollbarSpec(const PaneViewModel& vm, const D2D1_RECT_F& list,
                                          float max_scroll_x, float scale);
 
-} // namespace pulse::ui
+} // namespace keel::ui

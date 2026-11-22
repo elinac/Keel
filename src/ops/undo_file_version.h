@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::ops {
+namespace keel::ops {
 // A receipt, not permission to perform a later path-based destructive action.
 // USN is advisory: journal lifetime and close-time updates are not pinned here.
 struct UndoFileVersion {

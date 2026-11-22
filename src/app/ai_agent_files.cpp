@@ -1,8 +1,8 @@
-// ai_agent_files.cpp - Pulse 助手's run_actions' file steps (the plan card), the step loop and the tools.
+// ai_agent_files.cpp - Keel 助手's run_actions' file steps (the plan card), the step loop and the tools.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 uint64_t FoGroup() {
@@ -87,7 +87,7 @@ std::wstring FoLater(AppState& s, const json::Value& step) {
     if (const json::Value* v = args.find("panes"); id == "window.layout" && v && v->is_array()) {
         const std::string layout = args.get_string("layout");
         const app::Tab* tab = ActiveTab(s);
-        const std::wstring here = tab ? pulse::path::StripExtendedPathPrefix(tab->current_path) : std::wstring();
+        const std::wstring here = tab ? keel::path::StripExtendedPathPrefix(tab->current_path) : std::wstring();
         std::wstring out;
         for (size_t i = 0; i < v->size() && i < 4; ++i) {
             if (!v->at(i).is_string() || v->at(i).as_string().empty()) continue;
@@ -243,7 +243,7 @@ void FoDone(AppState& s, std::shared_ptr<CtlRun> run, std::shared_ptr<fo::FilePl
     st->quiet = true;   // its row is up already
     st->data = json::Value::Object();
     if (failed) {
-        st->error = "Pulse could not finish it: " + Utf8(error);
+        st->error = "Keel could not finish it: " + Utf8(error);
         st->why = error.empty() ? Text(I::AiActWhyFailed) : error;
         if (!run->mcp) EndStep(s, a, false, st->why);
     } else {
@@ -368,7 +368,7 @@ bool FoAsk(AppState& s, std::shared_ptr<CtlRun> run, const std::string& id, cons
         auto st = std::make_shared<CtlStep>();
         st->icon = ui::AiIcon::Move;
         st->title = StepTitle(s, id);
-        st->error = "file.organize is for AI apps; in Pulse use organize_files (it shows the user a plan)";
+        st->error = "file.organize is for AI apps; in Keel use organize_files (it shows the user a plan)";
         st->why = Text(I::AiActWhyLater);
         run->file_step = st;
         run->file_state = 2;
@@ -437,7 +437,7 @@ bool FoAsk(AppState& s, std::shared_ptr<CtlRun> run, const std::string& id, cons
                 out.data = json::Value::Object();
                 out.data.set("ok", false);
                 out.data.set("declined", true);
-                out.data.set("message", "The user declined the file step in Pulse; no step of this call was done. "
+                out.data.set("message", "The user declined the file step in Keel; no step of this call was done. "
                                         "Do not ask again the same way; ask what they want instead.");
                 AddToolResult(a3, run->call_id, out);
                 ++a3.call_index;
@@ -449,7 +449,7 @@ bool FoAsk(AppState& s, std::shared_ptr<CtlRun> run, const std::string& id, cons
             st->icon = ui::AiIcon::Move;
             st->title = FoVerb(plan->op);
             st->arg = FoArg(*plan);
-            st->error = "the user declined this step in Pulse; the steps before it stay done";
+            st->error = "the user declined this step in Keel; the steps before it stay done";
             st->why = Text(I::AiActWhyDeclined);
             run->file_step = st;
             run->file_state = 2;
@@ -482,7 +482,7 @@ CtlStep CtlRunStep(AppState& s, CtlRun& run, const std::string& id, const json::
                        : "locked: only the user can do this";
         st.why = Text(policy.gate == app::actions::Gate::Plan ? I::AiActWhyLater : I::AiActWhyLocked);
         if (policy.gate == app::actions::Gate::Locked && app::actions::HasLockText(id)) {
-            // 解锁 E 盘, 退出 Pulse: the lock card says why and where; as the
+            // 解锁 E 盘, 退出 Keel: the lock card says why and where; as the
             // call's first step it is the whole answer, so no step row.
             const app::actions::ArgLock lock = app::actions::LockFor(s, id, act);
             run.locked = true;
@@ -864,7 +864,7 @@ void ToolRunActions(AppState& s, const app::ai::ModelToolCall& call, const json:
             out.data = json::Value::Object();
             out.data.set("ok", false);
             out.data.set("declined", true);
-            out.data.set("message", "The user declined in Pulse; no step of this call was done.");
+            out.data.set("message", "The user declined in Keel; no step of this call was done.");
             AddToolResult(a3, run->call_id, out);
             ++a3.call_index;
             Redraw(s3);
@@ -922,4 +922,4 @@ void ToolFindActions(AppState& s, const app::ai::ModelToolCall& call, const json
 }
 } // namespace ai_agent
 
-} // namespace pulse
+} // namespace keel

@@ -1,4 +1,4 @@
-// ai_assistant.cpp - Pulse 助手: panel state, composer EDIT, pointer routing.
+// ai_assistant.cpp - Keel 助手: panel state, composer EDIT, pointer routing.
 #include "ai_assistant.h"
 
 #include "ai_assistant_chat.h"
@@ -31,7 +31,7 @@
 #include <cwchar>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 namespace ai = app::ai;
@@ -125,7 +125,7 @@ void SavePrefs(const AiAssistantState& a) {
 bool CurrentFolder(AppState& s, std::wstring& path, std::wstring& name, size_t& count) {
     app::Tab* tab = ActiveTab(s);
     if (!tab || tab->current_path.empty()) return false;
-    if (tab->current_path.rfind(L"pulse:", 0) == 0) return false;
+    if (tab->current_path.rfind(L"keel:", 0) == 0) return false;
     path = tab->current_path;
     name = app::TabTitle(path);
     count = tab->EntryCount();
@@ -232,7 +232,7 @@ LRESULT CALLBACK ComposerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PT
     AppState& s = *reinterpret_cast<AppState*>(ref);
     AiAssistantState& a = s.aiAssistant;
     // Text, caret, selection and the placeholder are presented by LumaText
-    // like every other Pulse field (edit_host.h), in the panel's own body face
+    // like every other Keel field (edit_host.h), in the panel's own body face
     // and colours; native painting stays as the fallback.
     const ui::AiPanelView& view = s.renderer.AiPanel();
     IDWriteTextFormat* format = view.ComposerFormat() ? view.ComposerFormat() : s.compositor.TextFormat();
@@ -263,7 +263,7 @@ LRESULT CALLBACK ComposerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PT
             return 0;
         }
         if (wp != VK_CONTROL && wp != VK_SHIFT && wp != VK_MENU) {
-            // Pulse 助手's own key (Ctrl+J unless rebound) collapses from here.
+            // Keel 助手's own key (Ctrl+J unless rebound) collapses from here.
             const app::KeyChord chord = app::CurrentChord(static_cast<UINT>(wp));
             for (const app::KeyChord bound : app::ActiveKeymap().EffectiveChords(app::KeyAction::AiAssistant))
                 if (bound == chord) {
@@ -316,9 +316,9 @@ LRESULT CALLBACK ComposerProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PT
     case WM_NCDESTROY: {
         LRESULT ignored = 0;
         presented(ignored);
-        RemovePropW(hwnd, L"Pulse.EditMultiline");
-        RemovePropW(hwnd, L"Pulse.EditCue");
-        RemovePropW(hwnd, L"Pulse.EditCueColor");
+        RemovePropW(hwnd, L"Keel.EditMultiline");
+        RemovePropW(hwnd, L"Keel.EditCue");
+        RemovePropW(hwnd, L"Keel.EditCueColor");
         RemoveWindowSubclass(hwnd, ComposerProc, kComposerSubclass);
         break;
     }
@@ -365,7 +365,7 @@ void EnsureFont(AppState& s) {
     // measured with (1/64 px), and draws the placeholder itself.
     for (HWND e : {a.edit, a.turn_edit})
         if (e && a.line_px > 0)
-            SetPropW(e, L"Pulse.EditMultiline", reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(a.line_px) * 64u));
+            SetPropW(e, L"Keel.EditMultiline", reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(a.line_px) * 64u));
 }
 
 // The panel's text fields (the composer, a message edited in place): a
@@ -481,9 +481,9 @@ LRESULT CALLBACK TurnEditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PT
     case WM_NCDESTROY: {
         LRESULT ignored = 0;
         presented(ignored);
-        RemovePropW(hwnd, L"Pulse.EditMultiline");
-        RemovePropW(hwnd, L"Pulse.TurnBack");
-        RemovePropW(hwnd, L"Pulse.TurnFore");
+        RemovePropW(hwnd, L"Keel.EditMultiline");
+        RemovePropW(hwnd, L"Keel.TurnBack");
+        RemovePropW(hwnd, L"Keel.TurnFore");
         RemoveWindowSubclass(hwnd, TurnEditProc, kTurnEditSubclass);
         break;
     }
@@ -571,10 +571,10 @@ void LayoutTurnEdit(AppState& s) {
     // A theme switch: the EDIT keeps its old card and ink until repainted.
     const UINT_PTR back = 0x01000000u | ToColorRef(view.CardColor());
     const UINT_PTR fore = 0x01000000u | ToColorRef(view.TextColor());
-    if (reinterpret_cast<UINT_PTR>(GetPropW(a.turn_edit, L"Pulse.TurnBack")) != back ||
-        reinterpret_cast<UINT_PTR>(GetPropW(a.turn_edit, L"Pulse.TurnFore")) != fore) {
-        SetPropW(a.turn_edit, L"Pulse.TurnBack", reinterpret_cast<HANDLE>(back));
-        SetPropW(a.turn_edit, L"Pulse.TurnFore", reinterpret_cast<HANDLE>(fore));
+    if (reinterpret_cast<UINT_PTR>(GetPropW(a.turn_edit, L"Keel.TurnBack")) != back ||
+        reinterpret_cast<UINT_PTR>(GetPropW(a.turn_edit, L"Keel.TurnFore")) != fore) {
+        SetPropW(a.turn_edit, L"Keel.TurnBack", reinterpret_cast<HANDLE>(back));
+        SetPropW(a.turn_edit, L"Keel.TurnFore", reinterpret_cast<HANDLE>(fore));
         InvalidateRect(a.turn_edit, nullptr, TRUE);
     }
     if (a.turn_edit_focus) {
@@ -660,8 +660,8 @@ LRESULT CALLBACK HistEditProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, UINT_PT
     case WM_NCDESTROY: {
         LRESULT ignored = 0;
         presented(ignored);
-        RemovePropW(hwnd, L"Pulse.HistBack");
-        RemovePropW(hwnd, L"Pulse.HistFore");
+        RemovePropW(hwnd, L"Keel.HistBack");
+        RemovePropW(hwnd, L"Keel.HistFore");
         RemoveWindowSubclass(hwnd, HistEditProc, kHistEditSubclass);
         break;
     }
@@ -741,10 +741,10 @@ void PlaceHistEdit(AppState& s, HWND e, bool& visible, bool& focus, const D2D1_R
     const ui::AiPanelView& view = s.renderer.AiPanel();
     const UINT_PTR back = 0x01000000u | ToColorRef(view.CardColor());
     const UINT_PTR fore = 0x01000000u | ToColorRef(view.TextColor());
-    if (reinterpret_cast<UINT_PTR>(GetPropW(e, L"Pulse.HistBack")) != back ||
-        reinterpret_cast<UINT_PTR>(GetPropW(e, L"Pulse.HistFore")) != fore) {
-        SetPropW(e, L"Pulse.HistBack", reinterpret_cast<HANDLE>(back));
-        SetPropW(e, L"Pulse.HistFore", reinterpret_cast<HANDLE>(fore));
+    if (reinterpret_cast<UINT_PTR>(GetPropW(e, L"Keel.HistBack")) != back ||
+        reinterpret_cast<UINT_PTR>(GetPropW(e, L"Keel.HistFore")) != fore) {
+        SetPropW(e, L"Keel.HistBack", reinterpret_cast<HANDLE>(back));
+        SetPropW(e, L"Keel.HistFore", reinterpret_cast<HANDLE>(fore));
         InvalidateRect(e, nullptr, TRUE);
     }
     if (focus) {
@@ -801,7 +801,7 @@ bool HasTip(ui::AiPanelPart part) {
            AiVoiceHasTip(part);
 }
 
-// The model list: the shared FluentMenu (the dropdown of Pulse's other menus),
+// The model list: the shared FluentMenu (the dropdown of Keel's other menus),
 // under the model button or the 思考强度 popover's 「model ›」. The popover
 // stays open behind it.
 void PickModel(AppState& s, const D2D1_RECT_F& box) {
@@ -967,7 +967,7 @@ std::wstring Trimmed(std::wstring t) {
     return t.substr(i);
 }
 
-// 在 Pulse 中搜索 takes a short single line (≤ 80 characters); "" otherwise.
+// 在 Keel 中搜索 takes a short single line (≤ 80 characters); "" otherwise.
 std::wstring SearchableText(const std::wstring& text) {
     std::wstring q = Trimmed(text);
     if (q.empty() || q.size() > 80 || q.find_first_of(L"\r\n") != std::wstring::npos) return {};
@@ -1021,7 +1021,7 @@ void OpenPath(AppState& s, std::wstring path, bool new_tab) {
         leaf = path.substr(slash + 1);
         if (folder.size() == 2 && folder[1] == L':') folder += L'\\';
     }
-    if (new_tab) OpenFolderTab(s, folder);
+    if (new_tab) NewTab(s, folder);
     else NavigateTo(s, folder);
     if (!leaf.empty())
         if (app::Tab* tab = ActiveTab(s)) SelectNameInTab(s, *tab, leaf);
@@ -1548,7 +1548,7 @@ void FillAiAssistantVm(AppState& s, ui::WindowViewModel& vm) {
     if (vm.status.ai_state == ui::StatusAiState::Idle) vm.status.ai_text.clear();
     vm.status.ai_label = Text(I::AiAsstChipLabel);
     vm.status.ai_open = a.open;
-    // While Pulse 助手 works its words take the chip.
+    // While Keel 助手 works its words take the chip.
     if (a.chat && a.chat->chip != ui::StatusAiState::Idle) {
         vm.status.ai_state = a.chat->chip;
         vm.status.ai_text = a.chat->chip_text;
@@ -1773,15 +1773,15 @@ void AiAssistantLayout(AppState& s) {
     }
     // A theme switch changes the card colour on the next frame, but the EDIT
     // keeps its old pixels until something repaints it.
-    if (const std::wstring cue = Text(I::AiAsstPlaceholder); cue != a.edit_cue || !GetPropW(a.edit, L"Pulse.EditCue")) {
+    if (const std::wstring cue = Text(I::AiAsstPlaceholder); cue != a.edit_cue || !GetPropW(a.edit, L"Keel.EditCue")) {
         a.edit_cue = cue;
-        SetPropW(a.edit, L"Pulse.EditCue", const_cast<wchar_t*>(a.edit_cue.c_str()));
+        SetPropW(a.edit, L"Keel.EditCue", const_cast<wchar_t*>(a.edit_cue.c_str()));
         InvalidateRect(a.edit, nullptr, TRUE);
     }
     // The placeholder in the panel's text3, as the panel draws it itself.
     const UINT_PTR cue_rgb = 0x01000000u | ToColorRef(view.PlaceholderColor());
-    if (reinterpret_cast<UINT_PTR>(GetPropW(a.edit, L"Pulse.EditCueColor")) != cue_rgb) {
-        SetPropW(a.edit, L"Pulse.EditCueColor", reinterpret_cast<HANDLE>(cue_rgb));
+    if (reinterpret_cast<UINT_PTR>(GetPropW(a.edit, L"Keel.EditCueColor")) != cue_rgb) {
+        SetPropW(a.edit, L"Keel.EditCueColor", reinterpret_cast<HANDLE>(cue_rgb));
         InvalidateRect(a.edit, nullptr, TRUE);
     }
     if (a.edit_back != CLR_INVALID &&
@@ -1896,7 +1896,7 @@ bool AiAssistantMouseDown(AppState& s, int x, int y) {
         return true;
     }
     if (hit.part == ui::AiPanelPart::None) {
-        // Outside: the menus fold away and the click goes on to Pulse (and
+        // Outside: the menus fold away and the click goes on to Keel (and
         // its Ctrl+C is the files' again).
         const bool had = view.HasSelection();
         view.ClearSelection();   // a bare caret too: Ctrl+A is the files' again
@@ -2230,7 +2230,7 @@ void AiAssistantDpiChanged(AppState& s) {
 void AiAssistantDestroy(AppState& s) {
     AiAssistantState& a = s.aiAssistant;
     if (s.hwnd) KillTimer(s.hwnd, kTipTimer);
-    AiHistorySave(s);   // 55 P3: the conversation as Pulse closes
+    AiHistorySave(s);   // 55 P3: the conversation as Keel closes
     AssistantSettingsDestroy(s);
     AiVoiceDestroy(s);
     if (a.edit) DestroyWindow(a.edit);
@@ -2248,4 +2248,4 @@ void AiAssistantDestroy(AppState& s) {
     a.brush = nullptr;
 }
 
-} // namespace pulse
+} // namespace keel

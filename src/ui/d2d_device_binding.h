@@ -2,7 +2,7 @@
 // window's context (multi-window M3d).
 //
 // Bitmaps belong to the D2D device, not to the context that created them, and
-// every Pulse window on the UI thread draws through one shared device
+// every Keel window on the UI thread draws through one shared device
 // (Compositor::InitD3D). A cache keyed on a window's context dropped all its
 // bitmaps whenever another window painted, and kept a raw pointer to a context
 // that goes away with its window. The binding holds the device and a private
@@ -13,7 +13,7 @@
 
 #include <utility>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class D2DDeviceBinding {
 public:
@@ -38,4 +38,4 @@ private:
     ComPtr<ID2D1DeviceContext> dc_;
 };
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

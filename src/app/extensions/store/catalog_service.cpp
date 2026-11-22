@@ -3,14 +3,14 @@
 #include <stdexcept>
 #include <utility>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 CatalogService::CatalogService() : fetch_([](const std::filesystem::path& path,
     const std::atomic<bool>& cancelled, CatalogSnapshot& out, std::string& error) {
     return FetchCatalog(path, cancelled, out, error);
 }) {
     worker_ = std::thread(&CatalogService::Run, this);
 }
-#ifdef PULSE_EXTENSION_CATALOG_SERVICE_TESTING
+#ifdef KEEL_EXTENSION_CATALOG_SERVICE_TESTING
 CatalogService::CatalogService(FetchOperation fetch) : fetch_(std::move(fetch)) {
     if (!fetch_) throw std::invalid_argument("missing catalog fetch operation");
     worker_ = std::thread(&CatalogService::Run, this);
@@ -121,4 +121,4 @@ void CatalogService::Run() {
         changed_.notify_all();
     }
 }
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

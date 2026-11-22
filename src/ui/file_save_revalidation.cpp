@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <filesystem>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 struct Metadata {
     SaveObjectIdentity identity;
@@ -136,5 +136,5 @@ SaveRevalidationResult RevalidateSaveConfirmation(const SaveConfirmationSnapshot
     return result;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui
 

@@ -6,7 +6,7 @@
 #include <utility>
 #include <string_view>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 // Transport-neutral definitions for the read-only authoring tools. Handlers
 // still validate arguments; publishing a schema never authorizes execution.
 struct DeveloperToolSpec {
@@ -21,11 +21,11 @@ struct DeveloperToolSpec {
 };
 inline constexpr std::array<DeveloperToolSpec, 3> kDeveloperTools{{
     {"describe_extension_api", "Describe the extension API",
-     "Returns Pulse's declarative extension contract, supported capabilities, limits and manifest JSON schema. "
+     "Returns Keel's declarative extension contract, supported capabilities, limits and manifest JSON schema. "
      "Purely informational: does not read files, load, install or execute an extension.",
      nullptr, nullptr, 0, 0, false},
     {"validate_extension_manifest", "Validate an extension manifest",
-     "Validates supplied manifest JSON text against Pulse's extension contract. Returns valid and error. "
+     "Validates supplied manifest JSON text against Keel's extension contract. Returns valid and error. "
      "Does not read files, load, install or execute the manifest. Invalid tool arguments are rejected.",
      "manifest", "Manifest JSON text, at most 65536 UTF-8 bytes (not a file path).", 0, 65536, false},
     {"get_extension_template", "Get an extension template",

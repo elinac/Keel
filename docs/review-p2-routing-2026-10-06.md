@@ -1,4 +1,4 @@
-# Pulse · P2 菜单请求归属与 M04 阶段收尾
+# Keel · P2 菜单请求归属与 M04 阶段收尾
 
 日期：2026-10-06。项目：`<repo>`。
 
@@ -92,7 +92,7 @@
 ## 证据与交付
 
 - Windows 报告：`docs/review-p2-routing-2026-10-06.md`。
-- 本批补丁：`pulse-review/p2-routing.patch`，已包含最终测试前置条件修正，并在修复前基线通过 `git apply --check`；未重复应用到已经修复的 Windows 工作树。
+- 本批补丁：`keel-review/p2-routing.patch`，已包含最终测试前置条件修正，并在修复前基线通过 `git apply --check`；未重复应用到已经修复的 Windows 工作树。
 - 基线：`bench_data/p2-routing-baseline-build.log`、`p2-routing-baseline-test.log`、`p2-routing-baseline.exit`。
 - 首轮修复：`p2-routing-fixed-*`。
 - 扩展首轮失败证据：`p2-routing-expanded-initial.log/.exit`。
@@ -101,11 +101,11 @@
 全部最终日志及退出码已下载、逐项统计。启动器完成不等于测试完成；最终测试是在确认构建 exit 0 后单独启动的。
 
 检查点 SHA-256：
-- `build_st/pulse.exe`：`B6F8F3B764F97D9BA6A39B5BAF3FD0DC462C660EC7D85581C983D4A91E0E03A4`
-- `build_st/pulse_elevated_session_test.exe`：`74CBA444DBF0990519917F412CDB00AF0C945BF68CD78BF08F7D101409335C7B`
+- `build_st/keel.exe`：`B6F8F3B764F97D9BA6A39B5BAF3FD0DC462C660EC7D85581C983D4A91E0E03A4`
+- `build_st/keel_elevated_session_test.exe`：`74CBA444DBF0990519917F412CDB00AF0C945BF68CD78BF08F7D101409335C7B`
 
 ## 后续及边界
 
 继续沿已选的“P2 文件操作安全”方向处理 **M03-003：回收站损坏／截断元数据导致错误还原目标**。这一项目前仅完成源码核对和隔离测试设计，尚未修改或关闭。
 
-保留既有边界：未执行真实管理员／双账户验收；未声称任意阻塞写可有界取消，或未知副作用请求可安全自动重放；未证明全部 GUI／第三方 COM 交错。未改真实服务配置，未关闭用户原有 Pulse 实例，未创建提交或推送仓库。
+保留既有边界：未执行真实管理员／双账户验收；未声称任意阻塞写可有界取消，或未知副作用请求可安全自动重放；未证明全部 GUI／第三方 COM 交错。未改真实服务配置，未关闭用户原有 Keel 实例，未创建提交或推送仓库。

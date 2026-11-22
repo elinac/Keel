@@ -8,7 +8,7 @@
 #include <cstring>
 #include <ostream>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct NativePreviewProbe {
     static bool Archive(QuickPreviewWindow& view, const wchar_t* entry) {
         view.Render();
@@ -45,7 +45,7 @@ struct NativePreviewProbe {
     }
 };
 }
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 bool Wait(const std::function<bool()>& check) {
     const auto until = GetTickCount64() + 10000;
@@ -69,25 +69,25 @@ ui::QuickPreviewItem Item(const std::filesystem::path& path) {
     item.modified = (uint64_t(data.ftLastWriteTime.dwHighDateTime) << 32) | data.ftLastWriteTime.dwLowDateTime;
     return item;
 }
-PulseStringView View(const char* text) { return {text, static_cast<uint32_t>(strlen(text))}; }
-PulseStatus PULSE_CALL Model(void*, const PulsePreviewRequest* request) {
-    PulseUiModelNode children[3]{};
+KeelStringView View(const char* text) { return {text, static_cast<uint32_t>(strlen(text))}; }
+KeelStatus KEEL_CALL Model(void*, const KeelPreviewRequest* request) {
+    KeelUiModelNode children[3]{};
     for (auto& child : children) child.size = sizeof(child);
-    children[0].type = PULSE_UI_MODEL_TEXT; children[0].id = View("heading"); children[0].text = {1, View("Native preview controls")};
-    children[1].type = PULSE_UI_MODEL_TEXT; children[1].id = View("message"); children[1].binding = {1, View("state.message")};
-    children[2].type = PULSE_UI_MODEL_BUTTON; children[2].id = View("change"); children[2].text = {1, View("Update preview")}; children[2].command = {1, View("change")};
-    PulseUiModelNode root{}; root.size = sizeof(root); root.type = PULSE_UI_MODEL_STACK; root.id = View("root"); root.children = {1, children, 3};
-    PulseUiState initial{View("message"), View("Plugin model with local state")};
-    PulseUiState updated{View("message"), View("Changed locally")};
-    PulseUiModelAction action{}; action.size = sizeof(action); action.id = View("change"); action.updates = &updated; action.update_count = 1;
-    PulseUiModelTree tree{}; tree.size = sizeof(tree); tree.root = &root; tree.states = &initial; tree.state_count = 1; tree.actions = &action; tree.action_count = 1;
-    PulsePreviewResult result{}; result.size = sizeof(result); result.kind = PULSE_PREVIEW_UI_MODEL; result.model = &tree;
+    children[0].type = KEEL_UI_MODEL_TEXT; children[0].id = View("heading"); children[0].text = {1, View("Native preview controls")};
+    children[1].type = KEEL_UI_MODEL_TEXT; children[1].id = View("message"); children[1].binding = {1, View("state.message")};
+    children[2].type = KEEL_UI_MODEL_BUTTON; children[2].id = View("change"); children[2].text = {1, View("Update preview")}; children[2].command = {1, View("change")};
+    KeelUiModelNode root{}; root.size = sizeof(root); root.type = KEEL_UI_MODEL_STACK; root.id = View("root"); root.children = {1, children, 3};
+    KeelUiState initial{View("message"), View("Plugin model with local state")};
+    KeelUiState updated{View("message"), View("Changed locally")};
+    KeelUiModelAction action{}; action.size = sizeof(action); action.id = View("change"); action.updates = &updated; action.update_count = 1;
+    KeelUiModelTree tree{}; tree.size = sizeof(tree); tree.root = &root; tree.states = &initial; tree.state_count = 1; tree.actions = &action; tree.action_count = 1;
+    KeelPreviewResult result{}; result.size = sizeof(result); result.kind = KEEL_PREVIEW_UI_MODEL; result.model = &tree;
     return request->publish(request->context, &result);
 }
-PulseStatus PULSE_CALL Bitmap(void*, const PulsePreviewRequest* request) {
+KeelStatus KEEL_CALL Bitmap(void*, const KeelPreviewRequest* request) {
     std::vector<uint8_t> pixels(64 * 64 * 4);
     for (size_t i = 0; i < pixels.size(); i += 4) { pixels[i] = 210; pixels[i + 1] = 110; pixels[i + 2] = 25; pixels[i + 3] = 255; }
-    PulsePreviewResult result{}; result.size = sizeof(result); result.kind = PULSE_PREVIEW_BITMAP;
+    KeelPreviewResult result{}; result.size = sizeof(result); result.kind = KEEL_PREVIEW_BITMAP;
     result.width = result.height = 64; result.stride = 256; result.pixels = pixels.data(); result.byte_count = static_cast<uint32_t>(pixels.size());
     return request->publish(request->context, &result);
 }
@@ -119,14 +119,14 @@ bool RunArchivePreviewProbe(AppState& owner, const std::wstring& directory, std:
         quick.Close();
     }
     PreviewsAdapter contributed(owner.hwnd, [] { return true; });
-    PulsePreviewV1 api{}; contributed.Query(1, &api, sizeof(api));
-    PulsePreviewProvider model{sizeof(model), View(".pulsemodel"), Model, nullptr};
-    PulsePreviewProvider bitmap{sizeof(bitmap), View(".pulsebitmap"), Bitmap, nullptr};
-    PulsePreviewProviderId model_id = 0, bitmap_id = 0;
-    check(api.register_provider(api.context, &model, &model_id) == PULSE_OK &&
-        api.register_provider(api.context, &bitmap, &bitmap_id) == PULSE_OK, "model and bitmap providers register");
-    auto model_item = seven; model_item.path = (fixture / "sample.pulsemodel").wstring(); model_item.name = L"sample.pulsemodel";
-    auto bitmap_item = seven; bitmap_item.path = (fixture / "sample.pulsebitmap").wstring(); bitmap_item.name = L"sample.pulsebitmap";
+    KeelPreviewV1 api{}; contributed.Query(1, &api, sizeof(api));
+    KeelPreviewProvider model{sizeof(model), View(".keelmodel"), Model, nullptr};
+    KeelPreviewProvider bitmap{sizeof(bitmap), View(".keelbitmap"), Bitmap, nullptr};
+    KeelPreviewProviderId model_id = 0, bitmap_id = 0;
+    check(api.register_provider(api.context, &model, &model_id) == KEEL_OK &&
+        api.register_provider(api.context, &bitmap, &bitmap_id) == KEEL_OK, "model and bitmap providers register");
+    auto model_item = seven; model_item.path = (fixture / "sample.keelmodel").wstring(); model_item.name = L"sample.keelmodel";
+    auto bitmap_item = seven; bitmap_item.path = (fixture / "sample.keelbitmap").wstring(); bitmap_item.name = L"sample.keelbitmap";
     for (const bool dark : {false, true}) {
         details.ShowEmbedded(model_item, RECT{30, 100, 350, 620}, dark, false);
         check(Wait([&] { return ui::NativePreviewProbe::Model(details); }) && ui::NativePreviewProbe::Model(details, true), "details model uses native controls and local actions within bounds");

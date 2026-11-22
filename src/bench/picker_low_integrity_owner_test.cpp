@@ -27,7 +27,7 @@ int Child(HANDLE pipe,HANDLE stop,DWORD parent_pid){
     const BOOL lowered=SetTokenInformation(token.value,TokenIntegrityLevel,&label,sizeof(label)+GetLengthSid(sid));
     const DWORD error=GetLastError();LocalFree(sid);
     if(!lowered){std::printf("CHILD lower_integrity_error=%lu\n",error);return fail(12,error);}
-    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=OwnerProc;wc.lpszClassName=L"PulseOwnedLowIlOwner";
+    WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpfnWndProc=OwnerProc;wc.lpszClassName=L"KeelOwnedLowIlOwner";
     if(!RegisterClassW(&wc))return fail(13,GetLastError());
     HWND window=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,wc.lpszClassName,L"Owned low integrity disabled owner",WS_OVERLAPPEDWINDOW|WS_DISABLED,20,20,360,100,nullptr,nullptr,wc.hInstance,nullptr);
     if(!window)return fail(14,GetLastError());ShowWindow(window,SW_SHOWNOACTIVATE);
@@ -46,12 +46,12 @@ bool ReadPacket(HANDLE pipe,HANDLE process,Packet& packet){
     }while(GetTickCount64()<until);return false;
 }
 struct State {HWND owner=nullptr;bool accept=false,visible=false,owner_unchanged=true;unsigned ready=0,file_ok=0;};
-HRESULT WINAPI Event(void* context,const PulsePickerUiV2Event* event){
+HRESULT WINAPI Event(void* context,const KeelPickerUiV2Event* event){
     auto& state=*static_cast<State*>(context);state.owner_unchanged=state.owner_unchanged&&!IsWindowEnabled(state.owner);
-    if(event->kind==PULSE_PICKER_UI_V2_EVENT_READY){++state.ready;state.visible=IsWindowVisible(event->window)!=FALSE;
+    if(event->kind==KEEL_PICKER_UI_V2_EVENT_READY){++state.ready;state.visible=IsWindowVisible(event->window)!=FALSE;
         if(state.accept){HWND edit=GetDlgItem(event->window,102);if(!edit)return E_FAIL;PostMessageW(edit,WM_KEYDOWN,VK_RETURN,0);}else PostMessageW(event->window,WM_CLOSE,0,0);
     }
-    if(event->kind==PULSE_PICKER_UI_V2_EVENT_FILE_OK)++state.file_ok;
+    if(event->kind==KEEL_PICKER_UI_V2_EVENT_FILE_OK)++state.file_ok;
     return S_OK;
 }
 int wmain(int argc,wchar_t** argv){
@@ -86,18 +86,18 @@ int wmain(int argc,wchar_t** argv){
         const HRESULT initialized=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
         if(fixture&&SUCCEEDED(initialized)){
             HMODULE module=LoadLibraryExW(argv[1],nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
-            using GetApi=HRESULT(WINAPI*)(uint32_t,uint32_t,PulsePickerUiV2Api*);auto get=module?reinterpret_cast<GetApi>(GetProcAddress(module,"PulsePickerUiGetApiV2")):nullptr;
-            PulsePickerUiV2Api api{};PulsePickerUiV2Session session=0;PulsePickerUiV2Initialize init{};init.size=sizeof(init);init.version=2;
+            using GetApi=HRESULT(WINAPI*)(uint32_t,uint32_t,KeelPickerUiV2Api*);auto get=module?reinterpret_cast<GetApi>(GetProcAddress(module,"KeelPickerUiGetApiV2")):nullptr;
+            KeelPickerUiV2Api api{};KeelPickerUiV2Session session=0;KeelPickerUiV2Initialize init{};init.size=sizeof(init);init.version=2;
             if(get&&get(2,sizeof(api),&api)==S_OK&&api.Initialize(&init,&session)==S_OK){
                 for(bool accept:{false,true}){
                     std::wstring folder=root.wstring(),name=L"owned.txt",title=accept?L"Owned low IL owner: accept":L"Owned low IL owner: cancel";
-                    PulsePickerUiV2Config config{};config.size=sizeof(config);config.version=2;config.owner=before.window;config.access_policy=PULSE_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;config.initial_folder={folder.c_str(),static_cast<uint32_t>(folder.size())};config.filename={name.c_str(),static_cast<uint32_t>(name.size())};config.title={title.c_str(),static_cast<uint32_t>(title.size())};
-                    State state{before.window,accept};PulsePickerUiV2Callbacks callbacks{};callbacks.size=sizeof(callbacks);callbacks.context=&state;callbacks.callback=Event;
-                    std::vector<wchar_t> path(PULSE_PICKER_UI_V2_MAX_UNITS+1);PulsePickerUiV2Result result{};result.size=sizeof(result);result.path={path.data(),static_cast<uint32_t>(path.size()),0};
+                    KeelPickerUiV2Config config{};config.size=sizeof(config);config.version=2;config.owner=before.window;config.access_policy=KEEL_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;config.initial_folder={folder.c_str(),static_cast<uint32_t>(folder.size())};config.filename={name.c_str(),static_cast<uint32_t>(name.size())};config.title={title.c_str(),static_cast<uint32_t>(title.size())};
+                    State state{before.window,accept};KeelPickerUiV2Callbacks callbacks{};callbacks.size=sizeof(callbacks);callbacks.context=&state;callbacks.callback=Event;
+                    std::vector<wchar_t> path(KEEL_PICKER_UI_V2_MAX_UNITS+1);KeelPickerUiV2Result result{};result.size=sizeof(result);result.path={path.data(),static_cast<uint32_t>(path.size()),0};
                     const HRESULT shown=api.Show(session,&config,&callbacks,&result);
                     std::printf("SHOW accept=%u hr=%08lx status=%u flags=%u ready=%u FileOk=%u path=%ls\n",accept,shown,result.status,result.flags,state.ready,state.file_ok,path.data());
-                    check(state.visible&&state.ready==1&&(result.flags&PULSE_PICKER_UI_V2_UI_SHOWN),"real Pulse window visible and READY reached");
-                    check(accept?(shown==S_OK&&result.status==PULSE_PICKER_UI_V2_ACCEPTED&&state.file_ok==1&&path.data()==file.wstring()):(shown==HRESULT_FROM_WIN32(ERROR_CANCELLED)&&result.status==PULSE_PICKER_UI_V2_CANCELLED&&result.path.units==0),"real confirmation or cancellation completed");
+                    check(state.visible&&state.ready==1&&(result.flags&KEEL_PICKER_UI_V2_UI_SHOWN),"real Keel window visible and READY reached");
+                    check(accept?(shown==S_OK&&result.status==KEEL_PICKER_UI_V2_ACCEPTED&&state.file_ok==1&&path.data()==file.wstring()):(shown==HRESULT_FROM_WIN32(ERROR_CANCELLED)&&result.status==KEEL_PICKER_UI_V2_CANCELLED&&result.path.units==0),"real confirmation or cancellation completed");
                     RECT rectangle{};GetWindowRect(before.window,&rectangle);
                     check(state.owner_unchanged&&IsWindow(before.window)&&!IsWindowEnabled(before.window)&&GetWindowLongPtrW(before.window,GWL_STYLE)==style&&EqualRect(&original_rect,&rectangle),"foreign disabled owner remains live unchanged and disabled");
                 }

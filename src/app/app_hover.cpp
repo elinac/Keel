@@ -5,10 +5,10 @@
 #include "app_hover_preview.h"
 #include "../ui/ui_renderer.h"
 
-namespace pulse {
+namespace keel {
 namespace {
 constexpr UINT_PTR kPaneHoverTimer = 0x5048;
-constexpr wchar_t kPaneHoverTarget[] = L"Pulse.PaneHoverTarget";
+constexpr wchar_t kPaneHoverTarget[] = L"Keel.PaneHoverTarget";
 void CancelPaneHover(HWND hwnd) {
     KillTimer(hwnd, kPaneHoverTimer);
     RemovePropW(hwnd, kPaneHoverTarget);
@@ -133,4 +133,4 @@ bool RefreshScrolledHover(AppState& s, const HoverPointerApi& api) {
         static_cast<float>(point.y));
     return UpdatePointerHover(s, hit, point);
 }
-} // namespace pulse
+} // namespace keel

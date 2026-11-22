@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <string>
 
-namespace pulse::ops {
+namespace keel::ops {
 enum class ImageNeighborLaunchStage { Initialize, File, Query, Owner, Launch, Complete, PhotosProtocol = 7 };
 struct ImageNeighborLaunchResult {
     bool launched = false;

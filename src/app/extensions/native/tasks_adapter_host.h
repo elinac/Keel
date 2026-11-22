@@ -1,5 +1,5 @@
 #pragma once
 #include "tasks_adapter.h"
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 TasksBackend MakeTasksBackend(HWND owner);
 }

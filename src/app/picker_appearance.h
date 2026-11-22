@@ -5,8 +5,8 @@
 #include <string>
 #include "../ui/details_column_set.h"
 
-namespace pulse::ui { struct FolderPickerSpec; }
-namespace pulse::app {
+namespace keel::ui { struct FolderPickerSpec; }
+namespace keel::app {
 struct AppPrefs;
 // Presentation preferences: never carries paths, credentials, integration or selection
 // policy. Defaults and normalization match AppPrefs and MakePickerSpec.

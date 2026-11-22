@@ -1,4 +1,4 @@
-# Pulse 能力台账
+# Keel 能力台账
 
 由 tools/extensions/generate_capability_inventory.py 从权威清单生成。此表区分扩展公开能力、内部动作与 MCP 注册入口；源码注册证据不等于当前调用者有权限或运行时可用。
 

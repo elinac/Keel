@@ -3,7 +3,7 @@
 // Every jump made through the dialog jump bar or quick search is recorded
 // against the folder: a visit count that fades with a two-week half-life
 // (frecency), and the same per program, so a dialog of the photo editor ranks
-// the photo folders first. Kept in a small file in Pulse's data directory and
+// the photo folders first. Kept in a small file in Keel's data directory and
 // nowhere else. Shared by the UI thread and the jump bar's thread.
 #pragma once
 #include <cstdint>
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 class JumpHistory {
 public:
     // Loads `file` once; an empty name keeps the history in memory only.

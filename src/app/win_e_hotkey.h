@@ -5,7 +5,7 @@
 #include "single_instance_coordinator.h"
 #include "win_e_input.h"
 
-namespace pulse::app {
+namespace keel::app {
 class WinETrace;
 // One instance belongs to AppCore; its hook runs on a dedicated message thread.
 class WinEHotkey {

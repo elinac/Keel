@@ -30,10 +30,10 @@ std::string Read(const fs::path& path) {
 
 bool Export(const fs::path& source, const fs::path& destination, std::wstring* error = nullptr) {
     fs::create_directories(destination);
-    pulse::diagnostics::ExportOptions options;
+    keel::diagnostics::ExportOptions options;
     options.source_root = source.wstring();
     options.destination = destination.wstring();
-    return pulse::diagnostics::Export(options, error);
+    return keel::diagnostics::Export(options, error);
 }
 
 bool Symlink(const fs::path& link, const fs::path& target, bool directory) {
@@ -69,7 +69,7 @@ void Run(const fs::path& root) {
     Write(runtime / L"app-101.jsonl.2", "private");
     Write(source / L"preferences.json", "private");
     Write(source / L"index.db", "private");
-    Write(source / L"pulse_shell_host.log", "legacy\n");
+    Write(source / L"keel_shell_host.log", "legacy\n");
     fs::create_directories(source / L"Diagnostics" / L"Crashes");
     Write(source / L"Diagnostics" / L"Crashes" / L"report.json", "{}");
     Write(source / L"Diagnostics" / L"Crashes" / L"report.dmp", "dump");
@@ -124,14 +124,14 @@ void Run(const fs::path& root) {
         CloseHandle(writer);
     }
 
-    HANDLE blocked = CreateFileW((source / L"pulse_shell_host.log").c_str(), GENERIC_READ,
+    HANDLE blocked = CreateFileW((source / L"keel_shell_host.log").c_str(), GENERIC_READ,
         0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     Check(blocked != INVALID_HANDLE_VALUE, "open exclusive file fixture");
     if (blocked != INVALID_HANDLE_VALUE) {
         const auto partial = root / L"partial";
         Check(!Export(source, partial, &error), "copy failure reports unsuccessful export");
         const auto partial_manifest = Read(partial / L"diagnostics-manifest.json");
-        Check(partial_manifest.find("\"name\":\"pulse_shell_host.log\",\"bytes\":0,\"error_code\":32") != std::string::npos &&
+        Check(partial_manifest.find("\"name\":\"keel_shell_host.log\",\"bytes\":0,\"error_code\":32") != std::string::npos &&
               partial_manifest.find("\"complete\":false") != std::string::npos &&
               fs::exists(partial / L"Runtime" / L"app-101.jsonl") && !error.empty(),
               "partial failure preserves manifest error and continues other files");
@@ -210,13 +210,13 @@ void Run(const fs::path& root) {
         record("2026-10-09T05:40:00.000Z", "app", "preview_client_cancelled", 1223, 0));
     const auto support = root / L"support-export";
     fs::create_directories(support);
-    pulse::diagnostics::ExportOptions support_options;
+    keel::diagnostics::ExportOptions support_options;
     support_options.source_root = support_source.wstring();
     support_options.destination = support.wstring();
     support_options.support_report = true;
     support_options.include_dumps = false;
     std::wstring support_error;
-    Check(pulse::diagnostics::Export(support_options, &support_error), "support export with runtime failures succeeds");
+    Check(keel::diagnostics::Export(support_options, &support_error), "support export with runtime failures succeeds");
     const auto report = Read(support / L"support-report.json");
     const auto newest = report.find("\"event\":\"preview_client_failure\"");
     const auto repeated = report.find("\"event\":\"index_write_invalid_hierarchy\"");
@@ -259,13 +259,13 @@ int wmain(int argc, wchar_t** argv) {
             const auto source = root / L"source";
             const auto perf = source / L"Diagnostics" / L"Perf";
             fs::create_directories(perf);
-            const std::string frames = "frame_id=7 elapsed=90 sample=1 status=0\n  pulse.exe+0x1234\n";
+            const std::string frames = "frame_id=7 elapsed=90 sample=1 status=0\n  keel.exe+0x1234\n";
             for (const auto* name : {L"frame-123.log", L"frame-123.log.1"}) Write(perf / name, frames);
-            Write(perf / L"perf-environment-123.json", "{\"module\":\"pulse.exe\",\"rva\":4660}");
+            Write(perf / L"perf-environment-123.json", "{\"module\":\"keel.exe\",\"rva\":4660}");
             Write(perf / L"frame-private.log", "private");
             Write(perf / L"frame-123.log.2", "private");
             Write(perf / L"private.json", "private");
-            pulse::diagnostics::ExportOptions options;
+            keel::diagnostics::ExportOptions options;
             options.source_root = source.wstring();
             options.support_report = true;
             options.include_dumps = false;
@@ -273,7 +273,7 @@ int wmain(int argc, wchar_t** argv) {
                 const auto destination = root / name;
                 fs::create_directory(destination);
                 options.destination = destination.wstring();
-                return pulse::diagnostics::Export(options);
+                return keel::diagnostics::Export(options);
             };
             Check(run(L"perf-export"), "ordinary support export includes performance evidence without dumps");
             const auto output = root / L"perf-export" / L"Perf";
@@ -321,12 +321,12 @@ int wmain(int argc, wchar_t** argv) {
             Write(runtime / L"hotkey_broker-private.jsonl", events);
             const auto destination = root / L"export";
             fs::create_directory(destination);
-            pulse::diagnostics::ExportOptions options;
+            keel::diagnostics::ExportOptions options;
             options.source_root = source.wstring();
             options.destination = destination.wstring();
             options.support_report = true;
             options.install_directory = (root / L"install").wstring();
-            Check(pulse::diagnostics::Export(options), "Win+E context support export succeeds");
+            Check(keel::diagnostics::Export(options), "Win+E context support export succeeds");
             const auto exported = Read(destination / L"Runtime" / L"app-123.jsonl");
             Check(exported.find("\"program\":\"explorer.exe\"") != std::string::npos &&
                 exported.find("\"program\":\"My App.exe\"") != std::string::npos,
@@ -343,7 +343,7 @@ int wmain(int argc, wchar_t** argv) {
                     "broker current, rotated and critical logs survive support export");
             Check(!fs::exists(destination / L"Runtime" / L"hotkey_broker-private.jsonl"),
                 "broker nonnumeric process suffix remains excluded");
-            Check(Read(destination / L"support-report.json").find("pulse_hotkey_broker.exe") != std::string::npos,
+            Check(Read(destination / L"support-report.json").find("keel_hotkey_broker.exe") != std::string::npos,
                 "support component inventory includes hotkey broker");
         } else if (argc == 2 && std::wstring_view(argv[1]) == L"--launcher") {
             const auto source = root / L"source";
@@ -355,12 +355,12 @@ int wmain(int argc, wchar_t** argv) {
             Write(runtime / L"launcher-private.jsonl", event);
             const auto destination = root / L"export";
             fs::create_directory(destination);
-            pulse::diagnostics::ExportOptions options;
+            keel::diagnostics::ExportOptions options;
             options.source_root = source.wstring();
             options.destination = destination.wstring();
             options.support_report = true;
             options.install_directory = (root / L"install").wstring();
-            Check(pulse::diagnostics::Export(options), "launcher failure support export succeeds");
+            Check(keel::diagnostics::Export(options), "launcher failure support export succeeds");
             for (const auto* name : {L"launcher-123.jsonl", L"launcher-123.jsonl.1", L"launcher-123.critical.jsonl"}) {
                 const auto exported = Read(destination / L"Runtime" / name);
                 Check(exported.find("shell_entry_launch_failed") != std::string::npos &&
@@ -374,25 +374,25 @@ int wmain(int argc, wchar_t** argv) {
             const auto runtime = source / L"Diagnostics" / L"Runtime";
             fs::create_directories(runtime);
             const std::string event = "{\"event\":\"native\",\"component\":\"dialog_auto\",\"data\":{\"reason\":2}}\n"
-                "{\"event\":\"loaded_bridge\",\"component\":\"dialog_auto\",\"data\":{\"path\":\"C:\\\\Pulse\\\\bridge.dll\",\"private\":\"omit-me\"}}\n"
+                "{\"event\":\"loaded_bridge\",\"component\":\"dialog_auto\",\"data\":{\"path\":\"C:\\\\Keel\\\\bridge.dll\",\"private\":\"omit-me\"}}\n"
                 "{\"event\":\"contract_decision\",\"component\":\"dialog_auto\",\"text_truncated\":true,\"data\":{\"reason_name\":\"SetterFailed\"}}\n";
             for (const auto* name : {L"dialog_auto-123.jsonl", L"dialog_auto-123.jsonl.1", L"dialog_auto-123.critical.jsonl"})
                 Write(runtime / name, event);
             Write(runtime / L"dialog_auto-private.jsonl", event);
             const auto destination = root / L"export";
             fs::create_directory(destination);
-            pulse::diagnostics::ExportOptions options;
+            keel::diagnostics::ExportOptions options;
             options.source_root = source.wstring();
             options.destination = destination.wstring();
             options.support_report = true;
             options.install_directory = (root / L"install").wstring();
-            Check(pulse::diagnostics::Export(options), "dialog auto support export succeeds");
+            Check(keel::diagnostics::Export(options), "dialog auto support export succeeds");
             const auto installation = Read(destination / L"support-report.json");
             Check(installation.find("\"dialog_installation\"") != std::string::npos &&
                 installation.find("\"exporting_executable\"") != std::string::npos &&
                 installation.find("\"registrations\"") != std::string::npos,
                 "dialog installation includes executable and both registration views");
-            Check(installation.find("PulseDialogAuto64.dll") != std::string::npos &&
+            Check(installation.find("KeelDialogAuto64.dll") != std::string::npos &&
                 installation.find("\"status\":\"missing\"") != std::string::npos &&
                 installation.find("\"modified_filetime\"") != std::string::npos,
                 "dialog component inventory records missing files and timestamps");

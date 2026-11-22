@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct LanDiscoveryResult {
     std::vector<LanDevice> devices;
@@ -32,4 +32,4 @@ void ReadLanNetworkIdentity(LanDiscoveryResult& out);
 // Initializes COM internally (an existing STA or MTA is also fine).
 LanDiscoveryResult RunLanDiscovery(const std::function<bool()>& cancel, DWORD budget_ms = 3000);
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -1,4 +1,4 @@
-// ftp_registry.h - pulse:ftp: connections and folder listings.
+// ftp_registry.h - keel:ftp: connections and folder listings.
 #pragma once
 #include <atomic>
 #include <functional>
@@ -14,13 +14,13 @@
 #include "../fs/fs_enum.h"
 #include "../net/ftp_session.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 // What the network page shows for a saved connection. No control connection is kept (each
 // operation logs in on its own), so this is the outcome of the latest operation.
 enum class FtpStatus : uint8_t { NotConnected, Online, Failed };
 
-// What navigating to a pulse:ftp: path needs first.
+// What navigating to a keel:ftp: path needs first.
 enum class FtpOpenState : uint8_t {
     Ready,         // credentials known (or anonymous): list it
     NeedsConnect,  // record exists, no password this session: show the connect dialog
@@ -40,7 +40,7 @@ public:
 
     void Start();
     // Match or create a connection for a parsed ftp:// / ftps:// address.
-    // Writes ftp_connections.json. Returns the pulse:ftp: navigation path.
+    // Writes ftp_connections.json. Returns the keel:ftp: navigation path.
     // When needs_password is set true, the caller must show the connect dialog.
     std::optional<std::wstring> OpenAddress(const ServerAddress& address, bool* needs_password);
 
@@ -50,7 +50,7 @@ public:
     std::optional<FtpConnection> FindForAddress(const ServerAddress& address);
     FtpStatus Status(const std::wstring& id);
     bool HasSavedPassword(const std::wstring& id);
-    FtpOpenState OpenState(const std::wstring& pulse_path, FtpConnection* connection = nullptr);
+    FtpOpenState OpenState(const std::wstring& keel_path, FtpConnection* connection = nullptr);
     // Writes the record (JSON) and the credential (only when remember_password) and keeps the
     // password in memory for this session. Returns the record id.
     std::wstring SaveConnection(const FtpSaveRequest& request);
@@ -62,7 +62,7 @@ public:
     net::FtpProbeResult TestConnection(const FtpConnection& connection, const std::wstring& password,
                                        const std::atomic_bool& cancel);
 
-    // Any thread: rows of a pulse:ftp: folder (fake tree when PULSE_TEST_FAKE_FTP is set).
+    // Any thread: rows of a keel:ftp: folder (fake tree when KEEL_TEST_FAKE_FTP is set).
     net::FtpError ListFolder(const std::wstring& path, std::vector<fs::DirEntry>& out,
                              const std::function<bool()>& cancelled);
     net::FtpError Download(const std::wstring& remote_file, const std::wstring& local_path,
@@ -86,9 +86,9 @@ public:
 
 private:
     FtpRegistry() = default;
-    net::FtpSession* SessionForPath(const std::wstring& pulse_path);
+    net::FtpSession* SessionForPath(const std::wstring& keel_path);
     bool PasswordFor(const FtpConnection& conn, std::wstring& user, std::wstring& password);
-    void NoteResult(const std::wstring& pulse_path, net::FtpError error);
+    void NoteResult(const std::wstring& keel_path, net::FtpError error);
     void RetireSessionUnlocked(const std::wstring& id);
     void LoadUnlocked();
     void SaveUnlocked();
@@ -108,4 +108,4 @@ private:
     std::unordered_map<std::wstring, FtpStatus> status_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

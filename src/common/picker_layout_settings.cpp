@@ -6,9 +6,9 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
-namespace pulse::picker_layout {
+namespace keel::picker_layout {
 namespace {
-constexpr wchar_t kRoot[] = L"Software\\Pulse\\PickerLayout\\v1";
+constexpr wchar_t kRoot[] = L"Software\\Keel\\PickerLayout\\v1";
 struct WireState {
     DWORD magic = 0x504C5931, version = 3, size = 0, count = 0;
     int view_mode = 0, sort = 0;

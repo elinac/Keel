@@ -6,10 +6,10 @@
 #include "drag_drop.h"
 #include <algorithm>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline constexpr int kPickerFavoritesSection = 7;
 inline constexpr int kPickerWorkspacesSection = 8;
-inline constexpr wchar_t kPickerGroupPrefix[] = L"pulse:star-group:";
+inline constexpr wchar_t kPickerGroupPrefix[] = L"keel:star-group:";
 
 inline void FilterPickerHiddenPlaces(WindowViewModel& vm, const std::vector<std::wstring>& hidden) {
     for (auto& group : vm.sidebar) {
@@ -129,4 +129,4 @@ inline PickerPlacesDrop ResolvePickerPlacesDrop(const WindowViewModel& vm,
     result.effect = ComputeDropEffect(keys, sources.front(), result.destination, DROPEFFECT_COPY | DROPEFFECT_MOVE);
     return result;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

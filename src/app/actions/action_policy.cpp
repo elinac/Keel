@@ -4,7 +4,7 @@
 #include <cwctype>
 #include <iterator>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -100,4 +100,4 @@ const char* RiskName(ActionRisk risk) noexcept {
     return i < std::size(kNames) ? kNames[i] : "user_only";
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

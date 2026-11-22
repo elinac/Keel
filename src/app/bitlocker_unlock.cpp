@@ -10,7 +10,7 @@
 #include <set>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 constexpr ULONGLONG kMaxWaitMs = 30ull * 60 * 1000;  // a prompt left open does not pin a thread forever
@@ -110,4 +110,4 @@ bool StartBitLockerUnlock(HWND owner, HWND notify, UINT msg, const std::wstring&
     return true;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

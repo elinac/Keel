@@ -9,7 +9,7 @@
 #include <utility>
 #include <stdexcept>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 struct Handles {
     std::vector<HANDLE> values;

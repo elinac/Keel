@@ -6,7 +6,7 @@
 #include <fstream>
 #include <set>
 
-using namespace pulse::app;
+using namespace keel::app;
 
 namespace {
 int failures = 0;
@@ -111,7 +111,7 @@ void CleanupTests(const std::filesystem::path& base) {
 int main() {
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
-    const auto base = std::filesystem::path(temp) / (L"pulse-content-scope-" + std::to_wstring(GetCurrentProcessId()));
+    const auto base = std::filesystem::path(temp) / (L"keel-content-scope-" + std::to_wstring(GetCurrentProcessId()));
     std::error_code ignored;
     std::filesystem::remove_all(base, ignored);
     std::filesystem::create_directories(base);

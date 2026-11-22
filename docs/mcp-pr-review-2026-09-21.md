@@ -1,4 +1,4 @@
-# Pulse 开放 Pull Request 初步审阅
+# Keel 开放 Pull Request 初步审阅
 
 日期：2026-09-21。仓库：https://github.com/jimmgreen/pulse 。
 
@@ -6,7 +6,7 @@
 
 本次读取 GitHub PR 元数据、差异和关键实现上下文，未切换分支、未执行 PR 代码、未构建测试、未安装，未发布 GitHub 评论或 review，未合并。不是完整安全审计或运行时验收。PR #8 完整审阅单文件差异；#10 聚焦预览宿主超时恢复及原生渲染路径；#7 仅完成文件清单和部分侧栏、会话、菜单、预览开关路径初筛，不作批准结论。
 
-本地工作区存在大量既有未提交修改，包括 CMakeLists.txt、installer/PulseSetup.iss 和索引模块。保留原样。GitHub 显示的可合并状态只针对远程 main，不代表可直接叠加到本地工作区。
+本地工作区存在大量既有未提交修改，包括 CMakeLists.txt、installer/KeelSetup.iss 和索引模块。保留原样。GitHub 显示的可合并状态只针对远程 main，不代表可直接叠加到本地工作区。
 
 ## 清单
 
@@ -27,9 +27,9 @@
 
 ## Finding 1 — P1：静默卸载不等于升级卸载
 
-PR #8，installer/PulseSetup.iss:380-384（PR head 行号）。
+PR #8，installer/KeelSetup.iss:380-384（PR head 行号）。
 
-新补丁通过 `if not UninstallSilent` 包裹 Run 值和 Directory/Drive 打开关联清理。任何真正的静默卸载也会跳过清理。用户在应用中开启过相关偏好后，通过静默卸载命令移除 Pulse，可能留下指向已删除 pulse.exe 的文件夹/磁盘默认打开命令，导致正常打开目录受影响；应用后写入且未受安装日志管理的自启动值同样可能残留。
+新补丁通过 `if not UninstallSilent` 包裹 Run 值和 Directory/Drive 打开关联清理。任何真正的静默卸载也会跳过清理。用户在应用中开启过相关偏好后，通过静默卸载命令移除 Keel，可能留下指向已删除 keel.exe 的文件夹/磁盘默认打开命令，导致正常打开目录受影响；应用后写入且未受安装日志管理的自启动值同样可能残留。
 
 建议：用明确的升级参数/握手区分升级与真实卸载，不按是否显示 UI 判断。真实卸载无论静默或交互都清理属于当前安装的关联。升级方备份并恢复实际状态，还需考虑失败回退。
 

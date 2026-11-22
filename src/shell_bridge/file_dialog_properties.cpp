@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cwchar>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 using Microsoft::WRL::ComPtr;
 namespace {
 constexpr size_t kMaxItems = 128;

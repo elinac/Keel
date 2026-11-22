@@ -2,7 +2,7 @@
 
 #include "cloud_state.h"
 
-namespace pulse::fs {
+namespace keel::fs {
 namespace {
 
 constexpr DWORD kSettable = FILE_ATTRIBUTE_READONLY | FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM |
@@ -116,4 +116,4 @@ CloudPinResult ApplyCloudPin(const std::vector<std::wstring>& paths, CloudPinAct
     return result;
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

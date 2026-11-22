@@ -3,7 +3,7 @@
 #include <shlobj.h>
 #include <atomic>
 
-namespace pulse::app {
+namespace keel::app {
 // Registration is prepared on the I/O worker; cancellation does not join that worker.
 class RecycleShellWatch {
 public:
@@ -35,4 +35,4 @@ private:
     std::atomic<ULONG> registration_{0};
     std::atomic<bool> cancelled_{false};
 };
-} // namespace pulse::app
+} // namespace keel::app

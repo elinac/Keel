@@ -7,7 +7,7 @@
 #include <cwctype>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 // Calls fn(local, remote) for every disk resource in `scope`.
@@ -56,4 +56,4 @@ std::vector<MappedNetworkDrive> ReadMappedNetworkDrives() {
     return drives;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

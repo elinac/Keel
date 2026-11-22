@@ -11,17 +11,17 @@
 namespace {
 constexpr HRESULT kCancelled = HRESULT_FROM_WIN32(ERROR_CANCELLED);
 struct Round {
-    const PulsePickerUiV2Api* api = nullptr;
-    PulsePickerUiV2Session session = 0;
+    const KeelPickerUiV2Api* api = nullptr;
+    KeelPickerUiV2Session session = 0;
     HWND owner = nullptr;
     unsigned ready = 0;
     bool actual_window = false;
     bool owner_disabled = false;
     HRESULT closed = E_FAIL;
 };
-HRESULT WINAPI Callback(void* context, const PulsePickerUiV2Event* event) {
+HRESULT WINAPI Callback(void* context, const KeelPickerUiV2Event* event) {
     auto& round = *static_cast<Round*>(context);
-    if (event->kind != PULSE_PICKER_UI_V2_EVENT_READY) return S_OK;
+    if (event->kind != KEEL_PICKER_UI_V2_EVENT_READY) return S_OK;
     ++round.ready;
     round.actual_window = event->window && IsWindow(event->window) && IsWindowVisible(event->window);
     round.owner_disabled = IsWindow(round.owner) && !IsWindowEnabled(round.owner);
@@ -79,7 +79,7 @@ int wmain(int argc, wchar_t** argv) {
     const bool hold = wcscmp(argv[1], L"--hold") == 0;
     const std::filesystem::path installed(argv[2]), control(argv[3]);
     std::vector<wchar_t> data(32768);
-    const DWORD length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data.data(), static_cast<DWORD>(data.size()));
+    const DWORD length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data.data(), static_cast<DWORD>(data.size()));
     if (!LocalDirectory(installed) || !LocalDirectory(control) || !length || length >= data.size() ||
         std::filesystem::path(data.data()) != control || !std::filesystem::is_empty(control)) return 2;
     if (!WriteNew(control / L"host-claim", std::to_string(GetCurrentProcessId()))) return 2;
@@ -101,42 +101,42 @@ int wmain(int argc, wchar_t** argv) {
     const HRESULT apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     check(SUCCEEDED(apartment), "STA initialized");
     if (SUCCEEDED(apartment)) {
-        pulse::dialog_bundle::BundleLease lease;
+        keel::dialog_bundle::BundleLease lease;
         DWORD resolved = ERROR_GEN_FAILURE;
-        std::thread resolver([&] { resolved = pulse::dialog_bundle::ResolveInstalledBundle(installed.wstring(), lease); });
+        std::thread resolver([&] { resolved = keel::dialog_bundle::ResolveInstalledBundle(installed.wstring(), lease); });
         resolver.join();
         check(resolved == ERROR_SUCCESS && lease, "installed pointer resolves and retains complete bundle lease");
         fprintf(log, "resolve_error=%lu pid=%lu digest=%s\n", resolved, GetCurrentProcessId(), lease.ManifestDigest().c_str());
-        std::shared_ptr<const pulse::shell_bridge::FileDialogInprocessProvider> provider;
-        const HRESULT loaded = lease ? pulse::shell_bridge::LoadFileDialogUiProvider(lease.Host(), provider, true) : E_FAIL;
+        std::shared_ptr<const keel::shell_bridge::FileDialogInprocessProvider> provider;
+        const HRESULT loaded = lease ? keel::shell_bridge::LoadFileDialogUiProvider(lease.Host(), provider, true) : E_FAIL;
         check(loaded == S_OK && provider, "actual private UI provider loaded");
         fprintf(log, "load_hr=%08lx\n", static_cast<unsigned long>(loaded)); fflush(log);
         if (provider) {
-            HWND owner = CreateWindowExW(0, L"STATIC", L"Pulse isolated upgrade host", WS_OVERLAPPEDWINDOW,
+            HWND owner = CreateWindowExW(0, L"STATIC", L"Keel isolated upgrade host", WS_OVERLAPPEDWINDOW,
                 100, 100, 640, 480, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
             check(owner != nullptr, "real owner created");
             if (owner) ShowWindow(owner, SW_SHOWNOACTIVATE);
-            PulsePickerUiV2Initialize init{}; init.size = sizeof(init); init.version = PULSE_PICKER_UI_V2_VERSION;
-            PulsePickerUiV2Session session = 0;
+            KeelPickerUiV2Initialize init{}; init.size = sizeof(init); init.version = KEEL_PICKER_UI_V2_VERSION;
+            KeelPickerUiV2Session session = 0;
             const auto& api = provider->api;
             const HRESULT initialized = owner ? api.Initialize(&init, &session) : E_FAIL;
             check(initialized == S_OK && session, "real provider session initialized");
             if (session) {
                 const auto folder = control.wstring();
-                PulsePickerUiV2Config config{}; config.size = sizeof(config); config.version = PULSE_PICKER_UI_V2_VERSION;
-                config.owner = owner; config.access_policy = PULSE_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
+                KeelPickerUiV2Config config{}; config.size = sizeof(config); config.version = KEEL_PICKER_UI_V2_VERSION;
+                config.owner = owner; config.access_policy = KEEL_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
                 config.initial_folder = {folder.c_str(), static_cast<uint32_t>(folder.size())};
                 check(api.ValidateConfig(session, &config) == S_OK, "isolated local open config accepted");
                 for (int index = 0; index < (hold ? 3 : 1) && !failures; ++index) {
                     if (index && !WaitSignal(control / (L"next-" + std::to_wstring(index)), deadline)) {
                         check(false, "next round signal before deadline"); break;
                     }
-                    check(pulse::dialog_bundle::RecheckDirectory(lease) == ERROR_SUCCESS, "same leased bundle remains intact");
+                    check(keel::dialog_bundle::RecheckDirectory(lease) == ERROR_SUCCESS, "same leased bundle remains intact");
                     Round round{&api, session, owner};
-                    PulsePickerUiV2Callbacks callbacks{}; callbacks.size = sizeof(callbacks);
+                    KeelPickerUiV2Callbacks callbacks{}; callbacks.size = sizeof(callbacks);
                     callbacks.callback = Callback; callbacks.context = &round;
                     std::vector<wchar_t> path(32768);
-                    PulsePickerUiV2Result result{}; result.size = sizeof(result);
+                    KeelPickerUiV2Result result{}; result.size = sizeof(result);
                     result.path = {path.data(), static_cast<uint32_t>(path.size()), 0};
                     const HRESULT shown = api.Show(session, &config, &callbacks, &result);
                     fprintf(log, "round=%d show_hr=%08lx terminal_hr=%08lx ready=%u close_hr=%08lx\n", index,

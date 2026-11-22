@@ -4,7 +4,7 @@
 #include <cstring>
 #include <cstddef>
 #include <cwchar>
-namespace pulse::ui::detail {
+namespace keel::ui::detail {
 inline bool ModuleSiblingPath(const void* address, const wchar_t* leaf, wchar_t* path, DWORD capacity, HMODULE& owner) noexcept {
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
         reinterpret_cast<LPCWSTR>(address), &owner)) return false;

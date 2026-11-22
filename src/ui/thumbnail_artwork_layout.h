@@ -9,7 +9,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline D2D1_RECT_F ThumbnailArtworkRect(const D2D1_RECT_F& target,
                                       const IconArtworkBounds& bounds) {
     const float width = target.right - target.left;
@@ -32,8 +32,8 @@ inline bool IsPictureCanvasPath(std::wstring_view path) {
     std::wstring ext(path.substr(dot));
     for (auto& c : ext) c = static_cast<wchar_t>(std::towlower(c));
     if (ext == L".ico" || ext == L".cur") return false;
-    return ::pulse::preview::IsImageExtension(ext) || ::pulse::preview::IsPsdExtension(ext) ||
-           ::pulse::preview::IsFamilyExtension(::pulse::preview::PreviewFamily::Raw, ext);
+    return ::keel::preview::IsImageExtension(ext) || ::keel::preview::IsPsdExtension(ext) ||
+           ::keel::preview::IsFamilyExtension(::keel::preview::PreviewFamily::Raw, ext);
 }
 
 inline IconArtworkBounds ThumbnailArtworkBounds(std::wstring_view path,
@@ -67,4 +67,4 @@ inline D2D1_RECT_F ContainedThumbnailRect(const D2D1_RECT_F& dest, uint32_t w, u
     }
     return fitted;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

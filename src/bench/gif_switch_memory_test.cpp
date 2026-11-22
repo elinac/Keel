@@ -9,9 +9,9 @@
 #include <iostream>
 
 using Microsoft::WRL::ComPtr;
-using pulse_test::gif_fixture::Bytes;
-using pulse_test::gif_fixture::Word;
-using pulse_test::gif_fixture::Frame;
+using keel_test::gif_fixture::Bytes;
+using keel_test::gif_fixture::Word;
+using keel_test::gif_fixture::Frame;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* label) {
@@ -51,9 +51,9 @@ bool SmallPng(const std::filesystem::path& path) {
         SUCCEEDED(frame->WritePixels(8, 24, static_cast<UINT>(pixels.size()), pixels.data())) &&
         SUCCEEDED(frame->Commit()) && SUCCEEDED(encoder->Commit());
 }
-bool Pixels(const pulse_test::Result& result, unsigned frame, bool is_png) {
+bool Pixels(const keel_test::Result& result, unsigned frame, bool is_png) {
     const unsigned width = is_png ? 8 : 512;
-    if (result.response.status != 0 || result.response.kind != pulse::ipc::PreviewContentKind::Bitmap ||
+    if (result.response.status != 0 || result.response.kind != keel::ipc::PreviewContentKind::Bitmap ||
         result.response.width != width || result.response.height != width || result.response.stride < width * 4 ||
         result.pixels.size() < static_cast<size_t>(result.response.stride) * width ||
         result.response.frame_count != (is_png ? 1u : 3u)) return false;
@@ -85,7 +85,7 @@ int main() {
     if (!CreateDirectoryW(root.c_str(),nullptr)) { CoUninitialize(); return 2; }
     Check(Write(root/"large.gif",Animation()),"write isolated large-canvas GIF fixture");
     Check(SmallPng(root/"small.png"),"encode isolated small PNG fixture");
-    pulse_test::Host host;
+    keel_test::Host host;
     const bool started=host.Start(); Check(started,"start isolated real GIF preview host");
     if (started) {
         const DWORD host_pid=host.ProcessId();
@@ -108,10 +108,10 @@ int main() {
             Check(valid,"sample own child private commit and resident pages");
         };
         const auto request=[&](unsigned frame,bool is_png,const char* label) {
-            pulse_test::Result result;
+            keel_test::Result result;
             const auto begin=std::chrono::steady_clock::now();
             const bool received=host.Request((root/(is_png?"small.png":"large.gif")).wstring(),result,
-                MAXDWORD,1024,pulse::ipc::PreviewRequestKind::Content,0,frame);
+                MAXDWORD,1024,keel::ipc::PreviewRequestKind::Content,0,frame);
             const double elapsed=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-begin).count();
             uint64_t checksum=1469598103934665603ull;
             for (const auto byte:result.pixels) { checksum^=byte; checksum*=1099511628211ull; }

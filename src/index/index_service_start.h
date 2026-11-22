@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse::index {
+namespace keel::index {
 
 // The caller supplies SCM operations; the same transitions can be tested without
 // stopping or reconfiguring the installed service.
@@ -92,4 +92,4 @@ inline bool RestartServiceAfterMigrationFailure(bool search_enabled, DWORD previ
     return search_enabled && previous_state != SERVICE_STOPPED;
 }
 
-} // namespace pulse::index
+} // namespace keel::index

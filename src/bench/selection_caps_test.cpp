@@ -12,10 +12,10 @@
 #include <vector>
 
 // Nothing here is saved (PlacesCatalog::persist is off).
-namespace pulse::app { std::wstring GetPulseDataDir() { return {}; } }
+namespace keel::app { std::wstring GetKeelDataDir() { return {}; } }
 
-using namespace pulse;
-using namespace pulse::app;
+using namespace keel;
+using namespace keel::app;
 
 namespace {
 
@@ -74,24 +74,24 @@ int RunTrayRefreshTest() {
             }
         }
         ~Environment() { SetEnvironmentVariableW(name.c_str(), present ? value.c_str() : nullptr); }
-    } data_dir(L"PULSE_TEST_DATA_DIR"), remote_drives(L"PULSE_TEST_REMOTE_LIKE_DRIVES");
+    } data_dir(L"KEEL_TEST_DATA_DIR"), remote_drives(L"KEEL_TEST_REMOTE_LIKE_DRIVES");
     const wchar_t marked[] = {fs::DriveLetterOf(file.wstring()), 0};
-    SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", root.c_str());
-    SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", marked);
+    SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", root.c_str());
+    SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", marked);
     Check(fs::IsRemoteLikeDrive(file.wstring()), "fixture drive marked remote-like");
     Check(tray.batches()[0].items[0].path.starts_with(L"\\\\?\\"), "tray stores extended drive paths");
     Check(!tray.RefreshExists() && tray.batches()[0].items[0].exists,
           "remote-like refresh preserves known existence despite missing backing file");
-    const std::wstring unc = L"\\\\pulse-tray-fixture.invalid\\share\\item.txt";
+    const std::wstring unc = L"\\\\keel-tray-fixture.invalid\\share\\item.txt";
     tray.ReplacePath(file.wstring(), unc);
     Check(!tray.RefreshExists() && tray.batches()[0].items[0].exists,
           "UNC refresh preserves existence without accessing the share");
     tray.ReplacePath(unc, file.wstring());
-    SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", nullptr);
     Check(!fs::IsRemoteLikeDrive(file.wstring()), "fixture returns to ordinary local drive");
     Check(tray.RefreshExists() && !tray.batches()[0].items[0].exists,
           "local deletion still updates tray existence");
-    SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", marked);
+    SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", marked);
     Check(!tray.RefreshExists() && !tray.batches()[0].items[0].exists,
           "remote-like refresh preserves previously missing state");
     Check(disk::remove(root, error) && !error, "remove isolated empty fixture directory");
@@ -128,7 +128,7 @@ int main(int argc, char** argv) {
     // Search may contain an original-path replacement alongside a recycled item.
     auto recycled = Entry(L"a", L"C:\\work\\a");
     recycled.recycle_path = L"C:\\$Recycle.Bin\\S-1-5-21-test\\$Rtest";
-    Fill(tab, L"pulse:search", {recycled, Entry(L"a", L"C:\\work\\a")});
+    Fill(tab, L"keel:search", {recycled, Entry(L"a", L"C:\\work\\a")});
     tab.ToggleSelect(0);
     caps = ComputeSelectionCaps(tab, &places);
     Check(RecycleSelectionOf(tab) == RecycleSelection::All && caps.del &&
@@ -181,9 +181,9 @@ int main(int argc, char** argv) {
     tab.ToggleSelect(0);
     Check(ComputeSelectionCaps(tab, &places).kind == SelectionKind::Files, "folder inside a share: files");
 
-    // Network view: Del unpins Pulse's own pins only.
+    // Network view: Del unpins Keel's own pins only.
     places.PinNetwork(L"\\\\nas\\pinned", L"");
-    Fill(tab, L"pulse:networks", {Entry(L"pinned", L"\\\\nas\\pinned"), Entry(L"system", L"\\\\nas\\system")});
+    Fill(tab, L"keel:networks", {Entry(L"pinned", L"\\\\nas\\pinned"), Entry(L"system", L"\\\\nas\\system")});
     tab.ToggleSelect(1);
     caps = ComputeSelectionCaps(tab, &places);
     Check(caps.kind == SelectionKind::NetworkPlaces && !caps.del && !caps.any_network_pin && !caps.rename && !caps.tags,
@@ -193,7 +193,7 @@ int main(int argc, char** argv) {
     Check(caps.any_network_pin && caps.del && !caps.cut && !caps.copy, "pinned location: Del unpins, no copy");
 
     // Recycle Bin: permanent delete only.
-    Fill(tab, L"pulse:recycle", {Entry(L"old", L"C:\\old")});
+    Fill(tab, L"keel:recycle", {Entry(L"old", L"C:\\old")});
     tab.ToggleSelect(0);
     caps = ComputeSelectionCaps(tab, &places);
     Check(caps.kind == SelectionKind::Recycle && caps.del && !caps.cut && !caps.copy && !caps.rename && !caps.tags,
@@ -227,7 +227,7 @@ int main(int argc, char** argv) {
           "disk file systems are not");
     Check(fs::DriveLetterOf(L"c:\\x") == L'C' && fs::DriveLetterOf(L"\\\\?\\D:\\") == L'D' &&
           fs::DriveLetterOf(L"\\\\.\\E:") == L'E' && fs::DriveLetterOf(L"\\\\?\\UNC\\srv\\s") == 0 &&
-          fs::DriveLetterOf(L"\\\\srv\\s") == 0 && fs::DriveLetterOf(L"pulse:recycle") == 0,
+          fs::DriveLetterOf(L"\\\\srv\\s") == 0 && fs::DriveLetterOf(L"keel:recycle") == 0,
           "drive letter of plain, extended and UNC paths");
     {
         wchar_t windir[MAX_PATH]{};
@@ -235,12 +235,12 @@ int main(int argc, char** argv) {
         Check(!fs::IsRemoteLikeDrive(windir) && !fs::IsRemoteLikeDrive(L"\\\\srv\\share") && !fs::IsRemoteLikeDrive(L""),
               "system drive and UNC paths are not cloud mounts");
         const std::wstring sys(1, windir[0]);
-        SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", sys.c_str());
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", L"x");
+        SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", sys.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", L"x");
         const bool marked = fs::IsRemoteLikeDrive(windir);
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr);
         const bool outside_tests = fs::IsRemoteLikeDrive(windir);
-        SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", nullptr);
         Check(marked && !outside_tests, "test marker only applies to test instances");
     }
 
@@ -274,7 +274,7 @@ int main(int argc, char** argv) {
         // This PC phones (D2): open only, never a copy / delete / rename source.
         fs::DirEntry phone;
         phone.name = L"Xiaomi 14";
-        phone.full_path = L"pulse:device:0123456789ab";
+        phone.full_path = L"keel:device:0123456789ab";
         phone.pc_device = 1;
         Fill(tab, L"", {Entry(L"Win11 (C:)", L"C:\\", DRIVE_FIXED), phone});
         tab.ToggleSelect(1);
@@ -287,13 +287,13 @@ int main(int argc, char** argv) {
 
     {
         // Inside a phone: Explorer's file commands, run on the shell ids.
-        fs::DirEntry photo = Entry(L"IMG_1.jpg", L"pulse:device:0123456789ab\\Internal\\DCIM\\IMG_1.jpg");
+        fs::DirEntry photo = Entry(L"IMG_1.jpg", L"keel:device:0123456789ab\\Internal\\DCIM\\IMG_1.jpg");
         photo.is_dir = false;
         photo.attrs = FILE_ATTRIBUTE_NORMAL;
         fs::DirEntry video = photo;
         video.name = L"VID_2.mp4";
-        video.full_path = L"pulse:device:0123456789ab\\Internal\\DCIM\\VID_2.mp4";
-        Fill(tab, L"pulse:device:0123456789ab\\Internal\\DCIM", {photo, video});
+        video.full_path = L"keel:device:0123456789ab\\Internal\\DCIM\\VID_2.mp4";
+        Fill(tab, L"keel:device:0123456789ab\\Internal\\DCIM", {photo, video});
         tab.ToggleSelect(0);
         caps = ComputeSelectionCaps(tab, &places);
         Check(caps.kind == SelectionKind::Device && caps.cut && caps.copy && caps.del && caps.rename && !caps.tags,
@@ -305,21 +305,21 @@ int main(int argc, char** argv) {
         // An iPhone (or a file the shell will not delete): copy only.
         fs::DirEntry locked_photo = photo;
         locked_photo.attrs |= FILE_ATTRIBUTE_READONLY;
-        Fill(tab, L"pulse:device:0123456789ab\\Internal\\DCIM", {locked_photo});
+        Fill(tab, L"keel:device:0123456789ab\\Internal\\DCIM", {locked_photo});
         tab.ToggleSelect(0);
         caps = ComputeSelectionCaps(tab, &places);
         Check(caps.kind == SelectionKind::Device && caps.copy && !caps.cut && !caps.del && !caps.rename,
               "read-only phone file: copy only");
 
         // A device root lists storages: copy only, never delete / rename.
-        Fill(tab, L"pulse:device:0123456789ab", {Entry(L"Internal", L"pulse:device:0123456789ab\\Internal")});
+        Fill(tab, L"keel:device:0123456789ab", {Entry(L"Internal", L"keel:device:0123456789ab\\Internal")});
         tab.ToggleSelect(0);
         caps = ComputeSelectionCaps(tab, &places);
         Check(caps.kind == SelectionKind::Device && caps.copy && !caps.cut && !caps.del && !caps.rename,
               "phone storage: copy only");
 
         // Mixed selection: one read-only item keeps delete off for all.
-        Fill(tab, L"pulse:device:0123456789ab\\Internal\\DCIM", {locked_photo, video});
+        Fill(tab, L"keel:device:0123456789ab\\Internal\\DCIM", {locked_photo, video});
         tab.ToggleSelect(0);
         tab.ToggleSelect(1);
         caps = ComputeSelectionCaps(tab, &places);

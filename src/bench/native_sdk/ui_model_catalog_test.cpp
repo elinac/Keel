@@ -35,7 +35,7 @@ void CALLBACK MenuKeyboard(HWND, UINT, UINT_PTR timer, DWORD) {
         [](HWND window, LPARAM value) -> BOOL {
             wchar_t name[64]{};
             GetClassNameW(window, name, 64);
-            if (IsWindowVisible(window) && std::wstring_view(name) == L"PulseFluentMenu") {
+            if (IsWindowVisible(window) && std::wstring_view(name) == L"KeelFluentMenu") {
                 *reinterpret_cast<HWND *>(value) = window;
                 return FALSE;
             }
@@ -53,26 +53,26 @@ void CALLBACK MenuKeyboard(HWND, UINT, UINT_PTR timer, DWORD) {
         PostThreadMessageW(GetCurrentThreadId(), WM_KEYDOWN, VK_ESCAPE, 0);
     }
 }
-void PULSE_CALL Command(void *user, uint64_t, PulseStringView id) {
+void KEEL_CALL Command(void *user, uint64_t, KeelStringView id) {
     auto &events = *static_cast<std::map<std::string, int> *>(user);
     ++events[std::string(id.data, id.length)];
 }
 } // namespace
 int wmain(int argc, wchar_t **argv) {
-    using namespace pulse::extensions;
+    using namespace keel::extensions;
     if ((argc != 2 && argc != 4) || !std::filesystem::path(argv[1]).is_absolute()) {
-        std::fprintf(stderr, "Usage: pulse_native_ui_model_catalog_test ABSOLUTE-NEW-OUTPUT-DIRECTORY [--type TYPE]\n");
+        std::fprintf(stderr, "Usage: keel_native_ui_model_catalog_test ABSOLUTE-NEW-OUTPUT-DIRECTORY [--type TYPE]\n");
         return 2;
     }
-    uint32_t selected_type = PULSE_UI_MODEL_COUNT;
+    uint32_t selected_type = KEEL_UI_MODEL_COUNT;
     if (argc == 4) {
         if (std::wstring_view(argv[2]) != L"--type")
             return 2;
         for (const uint32_t type : native_ui_fixture::kSupportedTypes) {
-            if (pulse::json::Wide(native_ui_fixture::kExpectedTypeNames[type]) == argv[3])
+            if (keel::json::Wide(native_ui_fixture::kExpectedTypeNames[type]) == argv[3])
                 selected_type = type;
         }
-        if (selected_type == PULSE_UI_MODEL_COUNT)
+        if (selected_type == KEEL_UI_MODEL_COUNT)
             return 2;
     }
     const std::filesystem::path output(argv[1]);
@@ -81,7 +81,7 @@ int wmain(int argc, wchar_t **argv) {
         return 2;
     }
     std::filesystem::create_directories(output);
-    pulse::compat::EnableDpiAwareness();
+    keel::compat::EnableDpiAwareness();
     Com com;
     if (FAILED(com.result))
         return 2;
@@ -89,12 +89,12 @@ int wmain(int argc, wchar_t **argv) {
                                  nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!owner)
         return 2;
-    auto report = pulse::json::Value::Object();
-    auto checks = pulse::json::Value::Array();
+    auto report = keel::json::Value::Object();
+    auto checks = keel::json::Value::Array();
     int passed = 0, failed = 0, images = 0;
     auto check = [&](bool ok, const std::string &name) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name.c_str());
-        auto entry = pulse::json::Value::Object();
+        auto entry = keel::json::Value::Object();
         entry.set("name", name);
         entry.set("pass", ok);
         checks.push(std::move(entry));
@@ -102,17 +102,17 @@ int wmain(int argc, wchar_t **argv) {
     };
     {
         native::UiAdapter adapter(owner, false, D2D1::ColorF(0x0078d4), 1, [] { return true; });
-        PulseUiModelV1 ui{};
-        PulseUiModelV1 model{};
-        const bool queried = adapter.QueryModel(PULSE_UI_MODEL_VERSION, &ui, sizeof(ui)) == PULSE_OK &&
-                             adapter.QueryModel(PULSE_UI_MODEL_VERSION, &model, sizeof(model)) == PULSE_OK;
+        KeelUiModelV1 ui{};
+        KeelUiModelV1 model{};
+        const bool queried = adapter.QueryModel(KEEL_UI_MODEL_VERSION, &ui, sizeof(ui)) == KEEL_OK &&
+                             adapter.QueryModel(KEEL_UI_MODEL_VERSION, &model, sizeof(model)) == KEEL_OK;
         check(queried, "query actual typed model and shared state interface");
         if (!queried) {
             DestroyWindow(owner);
             return 1;
         }
         for (const uint32_t type : native_ui_fixture::kSupportedTypes) {
-            if (selected_type != PULSE_UI_MODEL_COUNT && type != selected_type)
+            if (selected_type != KEEL_UI_MODEL_COUNT && type != selected_type)
                 continue;
             native_ui_fixture::Model fixture(type);
             const std::string name(native_ui_fixture::kExpectedTypeNames[type]);
@@ -120,8 +120,8 @@ int wmain(int argc, wchar_t **argv) {
             uint64_t panel = 0;
             const auto status =
                 model.create(model.context, {title.data(), static_cast<uint32_t>(title.size())}, &fixture.tree, &panel);
-            check(status == PULSE_OK && panel, name + ": create real host panel");
-            if (status != PULSE_OK || !panel)
+            check(status == KEEL_OK && panel, name + ": create real host panel");
+            if (status != KEEL_OK || !panel)
                 continue;
             Pump();
             const auto light = output / (std::to_string(type) + "-" + name + "-light.png");
@@ -134,15 +134,15 @@ int wmain(int argc, wchar_t **argv) {
             for (const auto command : fixture.commands) {
                 uint64_t token = 0;
                 subscribed &=
-                    model.subscribe_command(model.context, panel, command, Command, &events, &token) == PULSE_OK;
+                    model.subscribe_command(model.context, panel, command, Command, &events, &token) == KEEL_OK;
             }
             check(subscribed, name + ": typed command subscriptions");
             const HWND control = adapter.NodeWindow("sample");
-            if (type == PULSE_UI_MODEL_BUTTON) {
+            if (type == KEEL_UI_MODEL_BUTTON) {
                 SendMessageW(control, BM_CLICK, 0, 0);
                 check(events["run"] == 1, name + ": actual click reaches registered command callback");
             }
-            if (type == PULSE_UI_MODEL_MENU_BUTTON) {
+            if (type == KEEL_UI_MODEL_MENU_BUTTON) {
                 menu_found = false;
                 menu_deadline = GetTickCount64() + 2000;
                 const UINT_PTR timer = SetTimer(nullptr, 0, 20, MenuKeyboard);
@@ -152,32 +152,32 @@ int wmain(int argc, wchar_t **argv) {
                     KillTimer(nullptr, timer);
                 check(timer && menu_found && events["menu"] == 1, "real FluentMenu selection reaches command callback");
             }
-            if (type == PULSE_UI_MODEL_INFO_BAR) {
+            if (type == KEEL_UI_MODEL_INFO_BAR) {
                 SendMessageW(control, WM_KEYDOWN, VK_RIGHT, 0);
                 SendMessageW(control, WM_KEYDOWN, VK_RIGHT, 0);
                 SendMessageW(control, WM_KEYDOWN, VK_RETURN, 0);
                 check(events["close"] == 1, "InfoBar close part reaches command callback");
             }
     
-            if (type == PULSE_UI_MODEL_VIRTUAL_LIST || type == PULSE_UI_MODEL_TREE || type == PULSE_UI_MODEL_DATA_TABLE) {
+            if (type == KEEL_UI_MODEL_VIRTUAL_LIST || type == KEEL_UI_MODEL_TREE || type == KEEL_UI_MODEL_DATA_TABLE) {
                 SendMessageW(control, WM_KEYDOWN, VK_RETURN, 0);
                 check(events["row"] == 1, name + ": selected static data row reaches callback");
             }
-            const uint32_t next = selected_type == PULSE_UI_MODEL_COUNT ? native_ui_fixture::NextType(type) : type;
+            const uint32_t next = selected_type == KEEL_UI_MODEL_COUNT ? native_ui_fixture::NextType(type) : type;
             native_ui_fixture::Model replacement(next);
-            if (selected_type != PULSE_UI_MODEL_COUNT && replacement.root.text.present)
+            if (selected_type != KEEL_UI_MODEL_COUNT && replacement.root.text.present)
                 replacement.root.text = native_ui_fixture::T("Updated native model sample");
             const auto updated = model.update(model.context, panel, &replacement.tree);
-            check(updated == PULSE_OK, name + ": update live typed model");
+            check(updated == KEEL_OK, name + ": update live typed model");
             Pump();
-            if (updated == PULSE_OK) {
+            if (updated == KEEL_OK) {
                 const std::string next_name(native_ui_fixture::kExpectedTypeNames[next]);
                 const auto dark = output / (std::to_string(next) + "-" + next_name + "-updated-dark.png");
                 const bool dark_captured = adapter.Snapshot(dark.wstring(), true, 1);
                 check(dark_captured, next_name + ": updated native dark capture");
                 if (dark_captured) ++images;
             }
-            check(ui.close(ui.context, panel) == PULSE_OK, name + ": model interface closes panel");
+            check(ui.close(ui.context, panel) == KEEL_OK, name + ": model interface closes panel");
         }
         adapter.Stop();
     }
@@ -186,10 +186,10 @@ int wmain(int argc, wchar_t **argv) {
     report.set("passed", passed);
     report.set("failed", failed);
     report.set("images", images);
-    report.set("modelTypes", selected_type == PULSE_UI_MODEL_COUNT ? 27 : 1);
+    report.set("modelTypes", selected_type == KEEL_UI_MODEL_COUNT ? 27 : 1);
     report.set("visualReviewRequired", true);
     std::ofstream file(output / "checks.json", std::ios::binary);
-    file << pulse::json::Serialize(report) << '\n';
+    file << keel::json::Serialize(report) << '\n';
     std::printf("%d PASS, %d FAIL, %d PNG\n", passed, failed, images);
     return failed || !file ? 1 : 0;
 }

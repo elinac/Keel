@@ -1,7 +1,7 @@
 #include "../dialog_launcher/process_launch_path.h"
 #include <windows.h>
 #include <cstdio>
-using pulse::dialog_launcher::ProcessLaunchPath;
+using keel::dialog_launcher::ProcessLaunchPath;
 int wmain(int argc,wchar_t**) {
     wchar_t image[32768]{},cwd[32768]{};
     if (!GetModuleFileNameW(nullptr,image,32768) || !GetCurrentDirectoryW(32768,cwd)) return 2;

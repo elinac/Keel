@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 // Virtualized rows use the containing tree's compositor and input proxy.
 class ExtensionDataView {
   public:
@@ -66,4 +66,4 @@ class ExtensionDataView {
     Event SelectIndex(int index);
     Event Activate(int index);
 };
-} // namespace pulse::ui
+} // namespace keel::ui

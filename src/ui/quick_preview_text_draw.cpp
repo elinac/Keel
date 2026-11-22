@@ -6,7 +6,7 @@
 #include <utility>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 void QuickPreviewWindow::ResetTextDrawingCache() {
     text_commands_.reset();
@@ -19,24 +19,24 @@ void QuickPreviewWindow::DrawCachedText(ID2D1DeviceContext* dc,
                                        ID2D1SolidColorBrush* text_brush,
                                        float origin_x, float origin_y) {
     bool use_visible_text = !TextOptimizationBaselineForTest() && preview_text_.size() >= 4096 && !text_commands_.get();
-#ifdef PULSE_WITH_SELFTEST
-    static const bool previous = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_VISIBLE_TEXT_BASELINE", nullptr, 0);
+#ifdef KEEL_WITH_SELFTEST
+    static const bool previous = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+        GetEnvironmentVariableW(L"KEEL_TEST_VISIBLE_TEXT_BASELINE", nullptr, 0);
     use_visible_text = use_visible_text && !previous;
 #endif
     if (use_visible_text) {
         VisibleTextDrawStats* stats_ptr = nullptr;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
         VisibleTextDrawStats stats{};
         static unsigned trace_count = 0;
         const bool trace = trace_count < 4 &&
-            GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) &&
-            GetEnvironmentVariableW(L"PULSE_TEST_VISIBLE_TEXT_TRACE", nullptr, 0);
+            GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) &&
+            GetEnvironmentVariableW(L"KEEL_TEST_VISIBLE_TEXT_TRACE", nullptr, 0);
         if (trace) stats_ptr = &stats;
 #endif
         const bool drawn = DrawVisibleTextLayout(dc, text_layout_.get(), text_brush,
             D2D1::Point2F(origin_x, origin_y), ContentRect(), stats_ptr);
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
         if (trace) {
             ++trace_count;
             printf("visible_text used=%d total=%u culled=%u drawn=%u\n", drawn,
@@ -126,4 +126,4 @@ void QuickPreviewWindow::DrawCachedText(ID2D1DeviceContext* dc,
     }
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

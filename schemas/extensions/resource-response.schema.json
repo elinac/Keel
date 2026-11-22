@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pulse.local/schemas/extensions/resource-response.schema.json",
-  "title": "Pulse resource responses v1",
+  "$id": "https://keel.local/schemas/extensions/resource-response.schema.json",
+  "title": "Keel resource responses v1",
   "description": "Choose x-operationResponses[request.op] to validate a response. No response op field is transmitted. Root accepts any known operation response.",
   "x-operationResponses": {
     "context.get": {

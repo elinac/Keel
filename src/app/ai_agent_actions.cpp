@@ -1,8 +1,8 @@
-// ai_agent_actions.cpp - Pulse 助手's run_actions' steps: panes, windows, view, selection, tags and the rest.
+// ai_agent_actions.cpp - Keel 助手's run_actions' steps: panes, windows, view, selection, tags and the rest.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 const wchar_t* PresetName(app::LayoutPreset p) {
@@ -131,7 +131,7 @@ HWND CtlOpenWindow(AppState& s, CtlRun& run, WindowInit init) {
         GetWindowRect(run.last_window, &last) &&
         GetMonitorInfoW(MonitorFromWindow(run.last_window, MONITOR_DEFAULTTONEAREST), &mi))
         init.rect = app::CascadeWindowRect(last, mi.rcWork, static_cast<int>(std::lround(32.0f * (s.scale > 0.0f ? s.scale : 1.0f))));
-    const HWND h = OpenPulseWindow(s, init);
+    const HWND h = OpenKeelWindow(s, init);
     if (h) run.last_window = h;
     return h;
 }
@@ -140,7 +140,7 @@ CtlStep CtlLayout(AppState& s, CtlRun& run, const json::Value& act) {
     CtlStep st;
     st.icon = ui::AiIcon::Split;
     st.title = Text(I::AiCtlStepLayout);
-    // get_state's names; control_pulse's old ones still work.
+    // get_state's names; control_keel's old ones still work.
     static const struct { const char* id; app::LayoutPreset p; int key; } kMap[] = {
         {"single", app::LayoutPreset::Single, 0},       {"side_by_side", app::LayoutPreset::TwoVertical, 1},
         {"stacked", app::LayoutPreset::TwoHorizontal, -1}, {"three", app::LayoutPreset::Three, 2},
@@ -1060,7 +1060,7 @@ CtlStep CtlSetting(AppState& s, CtlRun& run, const json::Value& act) {
     st.arg = json::Wide(id);
     if (LockedSettingKey(id)) {
         run.locked = true;
-        st.error = "locked: only the user can change this in Pulse's settings; Pulse showed them why";
+        st.error = "locked: only the user can change this in Keel's settings; Keel showed them why";
         st.why = Text(I::AiActWhyLocked);
         return st;
     }
@@ -1079,7 +1079,7 @@ CtlStep CtlSetting(AppState& s, CtlRun& run, const json::Value& act) {
     }
     if (id == "confirm_delete" && index == 0) {
         run.locked = run.deny_delete = true;
-        st.error = "locked: the delete confirmation can never be turned off by the assistant; Pulse showed the user why";
+        st.error = "locked: the delete confirmation can never be turned off by the assistant; Keel showed the user why";
         st.why = Text(I::AiActWhyLocked);
         return st;
     }
@@ -1097,7 +1097,7 @@ CtlStep CtlSetting(AppState& s, CtlRun& run, const json::Value& act) {
     if (to != want) {
         if (to != from) app::actions::ApplySetting(s, *d, app::actions::ChoiceIndex(*d, from));
         st.ok = false;
-        st.error = "Pulse could not change it";
+        st.error = "Keel could not change it";
         st.why = Text(I::AiActWhyFailed);
         return st;
     }
@@ -1192,7 +1192,7 @@ CtlStep CtlGeneric(AppState& s, CtlRun& run, const std::string& id, const json::
         return -1;
     }();
     if (!app::actions::RunAction(s, index, choice)) {
-        st.error = "Pulse could not run it now";
+        st.error = "Keel could not run it now";
         st.why = Text(I::AiActWhyFailed);
         return st;
     }
@@ -1405,7 +1405,7 @@ void CtlFinish(AppState& s, std::shared_ptr<CtlRun> run) {
                 AiChatSetChip(c2, ui::StatusAiState::Done, Text(I::AiAsstUndone));
                 if (c2.agent)
                     c2.agent->pending_note =
-                        L"(The user clicked Undo in Pulse: the changes of the last run_actions call were reversed; a selection stays as it was.)";
+                        L"(The user clicked Undo in Keel: the changes of the last run_actions call were reversed; a selection stays as it was.)";
                 Redraw(st);
             };
         } else {
@@ -1420,7 +1420,7 @@ void CtlFinish(AppState& s, std::shared_ptr<CtlRun> run) {
     NextTool(s);
 }
 
-// The step's action id; control_pulse's "do" names still work.
+// The step's action id; control_keel's "do" names still work.
 std::string StepAction(const json::Value& step) {
     std::string id = step.get_string("action");
     if (!id.empty()) return id;
@@ -1437,7 +1437,7 @@ std::string StepAction(const json::Value& step) {
     return old;
 }
 
-// Its arguments: "args", or (control_pulse) the step itself.
+// Its arguments: "args", or (control_keel) the step itself.
 const json::Value& StepArgs(const json::Value& step) {
     const json::Value* args = step.find("args");
     return args && args->is_object() ? *args : step;
@@ -1486,7 +1486,7 @@ ui::AiIcon ArgIcon(std::string_view id) {
 }
 
 // Organize rows (tags, aliases, the tray, recent, smart views): the card
-// says 只改 Pulse 的整理信息.
+// says 只改 Keel 的整理信息.
 bool ArgOrganizes(std::string_view id) {
     return id.starts_with("tag.") || id.starts_with("alias.") || id.starts_with("tray.") || id == "recent.remove" ||
            id == "smartview.save";
@@ -1502,14 +1502,14 @@ CtlStep CtlArgs(AppState& s, CtlRun& run, const std::string& id, const json::Val
     st.sub = std::move(r.sub);
     st.data = std::move(r.data);
     if (!r.ok) {
-        st.error = r.error.empty() ? std::string("Pulse could not do it now") : r.error;
+        st.error = r.error.empty() ? std::string("Keel could not do it now") : r.error;
         st.why = r.why.empty() ? Text(I::AiActWhyFailed) : r.why;
         return st;
     }
     st.ok = true;
     st.skip = r.skip;
     if (r.skip || r.read_only) return st;
-    // Git, shell items, programs, drives: the effect is outside Pulse, so no
+    // Git, shell items, programs, drives: the effect is outside Keel, so no
     // 文件没动 line under the result.
     if (app::actions::HasAskText(id)) run.touched = true;
     ui::AiResultLine ln;
@@ -1549,7 +1549,7 @@ CtlStep CtlArgs(AppState& s, CtlRun& run, const std::string& id, const json::Val
     if (id == "tag.create") run.arg_new_tag = st.arg;
     if (r.undo) run.undo.push_back(std::move(r.undo));
     if (id == "keymap.set") {
-        // 新建文件夹的快捷键改好了 / 只影响 Pulse, 在设置中查看.
+        // 新建文件夹的快捷键改好了 / 只影响 Keel, 在设置中查看.
         run.title_override = Fill(Text(I::AiActKeysDone), L"{title}", st.arg);
         run.sub_override = Text(I::AiActKeymapSub);
         run.settings_page = 7;
@@ -1560,7 +1560,7 @@ CtlStep CtlArgs(AppState& s, CtlRun& run, const std::string& id, const json::Val
 }
 
 // Rows that open a choose-yourself UI (the selection's context menu, 自定义
-// 工具栏): Pulse opens it and the user picks; the assistant never picks for
+// 工具栏): Keel opens it and the user picks; the assistant never picks for
 // them (P4 decision 6).
 bool IsChooser(std::string_view id) {
     return id == "file.context_menu" || id == "toolbar.customize" || id == "toolbar.pin_app" || id == "toolbar.tools";
@@ -1591,7 +1591,7 @@ CtlStep CtlChooser(AppState& s, const std::string& id) {
         if (target && target->hwnd == hwnd) app::actions::RunAction(*target, index);
     });
     if (!posted) {
-        st.error = "Pulse could not open it now";
+        st.error = "Keel could not open it now";
         st.why = Text(I::AiActWhyFailed);
         return st;
     }
@@ -1599,9 +1599,9 @@ CtlStep CtlChooser(AppState& s, const std::string& id) {
     st.sub = Text(I::AiActOpenedForYou);
     st.data = json::Value::Object();
     st.data.set("opened", true);
-    st.data.set("note", "Pulse opened it for the user to choose; you cannot pick in it for them");
+    st.data.set("note", "Keel opened it for the user to choose; you cannot pick in it for them");
     return st;
 }
 } // namespace ai_agent
 
-} // namespace pulse
+} // namespace keel

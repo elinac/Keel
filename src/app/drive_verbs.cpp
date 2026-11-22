@@ -19,7 +19,7 @@
 #pragma comment(lib, "mpr.lib")
 #pragma comment(lib, "virtdisk.lib")
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring DriveCacheKey(const std::wstring& root) {
@@ -395,4 +395,4 @@ DWORD MapNetworkDrive(HWND owner, const std::wstring& share) {
     return error == static_cast<DWORD>(-1) ? ERROR_CANCELLED : error;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

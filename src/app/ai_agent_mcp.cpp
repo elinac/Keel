@@ -1,15 +1,15 @@
-// ai_agent_mcp.cpp - Pulse 助手's run_actions for AI apps (ai_mcp_run.h): timers, questions and the run.
+// ai_agent_mcp.cpp - Keel 助手's run_actions for AI apps (ai_mcp_run.h): timers, questions and the run.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 #include "ai_confirm.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 // ---- P5: the same runs for AI apps (ai_mcp_run.h) ----------------------------
 // An MCP run has no chat: no step rows or cards; its waits run on thread
 // timers of its own (the chat's queue belongs to the assistant's turn and a
-// new chat clears it), and its questions are Pulse's confirm dialog.
+// new chat clears it), and its questions are Keel's confirm dialog.
 
 bool RunGone(AppState& s, const CtlRun& run) {
     if (run.mcp) return run.mcp->cancelled.load();
@@ -36,7 +36,7 @@ void CALLBACK McpTick(HWND, UINT, UINT_PTR id, DWORD) {
     McpTimerJob job = std::move(it->second);
     jobs.erase(it);
     if (job.hwnd && !IsWindow(job.hwnd)) {
-        if (job.mcp) app::ai::FinishMcpRun(*job.mcp, ToolOutcome::Fail("unsupported", "The Pulse window closed during the call."));
+        if (job.mcp) app::ai::FinishMcpRun(*job.mcp, ToolOutcome::Fail("unsupported", "The Keel window closed during the call."));
         return;
     }
     if (job.mcp && job.mcp->cancelled) return;
@@ -47,7 +47,7 @@ void CALLBACK McpTick(HWND, UINT, UINT_PTR id, DWORD) {
 void McpLater(AppState& s, std::shared_ptr<app::ai::McpActionsRun> mcp, uint32_t delay, std::function<int(AppState&)> fn) {
     const UINT_PTR id = SetTimer(nullptr, 0, delay ? delay : 1, McpTick);
     if (!id) {
-        if (mcp) app::ai::FinishMcpRun(*mcp, ToolOutcome::Fail("internal", "Pulse could not schedule the call.", true));
+        if (mcp) app::ai::FinishMcpRun(*mcp, ToolOutcome::Fail("internal", "Keel could not schedule the call.", true));
         return;
     }
     McpTimers()[id] = {s.hwnd, &s, std::move(mcp), std::move(fn)};
@@ -64,7 +64,7 @@ std::string McpWhat(const CtlRun& run, size_t index) {
     return "step " + std::to_string(index + 1) + " (" + id + ")";
 }
 
-// Asks for an MCP run with Pulse's confirm dialog, from a timer so it never
+// Asks for an MCP run with Keel's confirm dialog, from a timer so it never
 // nests inside the step that asks. A question the call's thread closes (2
 // minutes, a cancel) answers Cancel; a cancelled call hears nothing more.
 void McpAsk(AppState& s, std::shared_ptr<CtlRun> run, ui::ConfirmDialogSpec spec,
@@ -82,7 +82,7 @@ void McpAsk(AppState& s, std::shared_ptr<CtlRun> run, ui::ConfirmDialogSpec spec
             if (dialog && (m->cancelled || m->timed_out)) PostMessageW(dialog, WM_CLOSE, 0, 0);
             m->cv.notify_all();
         };
-        // A question needs a visible Pulse to sit on (it may be in the tray).
+        // A question needs a visible Keel to sit on (it may be in the tray).
         if (!IsWindowVisible(s2.hwnd) || IsIconic(s2.hwnd)) RevealWindow(s2);
         if (GetForegroundWindow() != s2.hwnd) {
             FLASHWINFO flash{static_cast<UINT>(sizeof(FLASHWINFO)), s2.hwnd, FLASHW_TRAY | FLASHW_TIMERNOFG, 0, 0};
@@ -134,8 +134,8 @@ void McpDenied(AppState& s, std::shared_ptr<CtlRun> run, const std::string& what
         std::lock_guard lock(run->mcp->mu);
         late = run->mcp->timed_out;
     }
-    std::string message = late ? "Nobody answered the question in Pulse within 2 minutes (" + what + ")"
-                               : "The user declined " + what + " in Pulse";
+    std::string message = late ? "Nobody answered the question in Keel within 2 minutes (" + what + ")"
+                               : "The user declined " + what + " in Keel";
     message += run->ok ? "; the " + std::to_string(run->ok) + " step(s) before it stay done (undo_last undoes them), the "
                          "rest were not run."
                        : "; nothing of this call was done.";
@@ -251,11 +251,11 @@ struct McpQuestion {
     ui::ConfirmDialogSpec spec;
     std::string what;          // step 2 (file.new_folder)
     std::wstring step;         // 本次运行: 新建文件夹「报销」
-    std::string rule_tool;     // 始终允许这个文件夹: pulse.<id>; empty without one
+    std::string rule_tool;     // 始终允许这个文件夹: keel.<id>; empty without one
     std::wstring rule_folder;
 };
 
-// The question for a step outside Pulse: the assistant's card words (ToolRunActions).
+// The question for a step outside Keel: the assistant's card words (ToolRunActions).
 ui::ConfirmDialogSpec McpConfirmSpec(AppState& s, const CtlRun& run, const std::string& id, const std::wstring& target,
                                      const app::actions::ArgAsk* text) {
     ui::ConfirmDialogSpec spec;
@@ -333,7 +333,7 @@ void McpStart(AppState& s, std::shared_ptr<app::ai::McpActionsRun> mcp) {
     }
     // Every step must be allowed before any runs: a call is all or nothing up front.
     size_t file_steps = 0;
-    std::string moved_by;   // the first step that may change the folder Pulse shows
+    std::string moved_by;   // the first step that may change the folder Keel shows
     // Refused before anything ran: the AI page's line says which step and why
     // (本次运行: 2 步 / 新建文件夹 · 要先打开文件夹，再新建).
     auto refuse = [&](const char* code, const std::string& message, const std::wstring& step, I why) {
@@ -355,7 +355,7 @@ void McpStart(AppState& s, std::shared_ptr<app::ai::McpActionsRun> mcp) {
         const std::wstring target = id == "nav.open" ? OpenTarget(s, StepArgs(run->queue[i])) : std::wstring();
         const McpGroup group = app::actions::McpGroupOf(id, target);
         const Gate gate = app::actions::AiPolicy(id, target).gate;
-        // 本次运行: 给 8 项打标签「报销」 · 整理 Pulse 未打开 (被设置拦下).
+        // 本次运行: 给 8 项打标签「报销」 · 整理 Keel 未打开 (被设置拦下).
         auto blocked = [&](McpGroup g) {
             ToolOutcome out = app::ai::McpNotAllowed(g, what);
             out.summary = Fill(Text(I::AiMcpSumSteps), L"{n}", Num(run->queue.size())) + L"\n" + StepTitle(s, id) +
@@ -370,7 +370,7 @@ void McpStart(AppState& s, std::shared_ptr<app::ai::McpActionsRun> mcp) {
         }
         if (gate == Gate::Plan && !app::actions::IsFileOp(id)) {
             app::ai::FinishMcpRun(*mcp, refuse("unsupported", what + " is not available to AI apps: the user does it "
-                                                                   "in Pulse. Nothing of this call was done.",
+                                                                   "in Keel. Nothing of this call was done.",
                                                StepTitle(s, id), I::AiMcpWhyUserOnly));
             return;
         }
@@ -379,12 +379,12 @@ void McpStart(AppState& s, std::shared_ptr<app::ai::McpActionsRun> mcp) {
             return;
         }
         file_steps += app::actions::IsFileOp(id) ? 1 : 0;
-        // A new folder or file is made in the folder Pulse shows. The question
+        // A new folder or file is made in the folder Keel shows. The question
         // comes before any step runs, so it must be the folder shown now: no
         // earlier step may move it, and it must be a real folder (not Settings).
         if (id == "file.new_folder" || id == "file.new_file") {
             if (!moved_by.empty()) {
-                app::ai::FinishMcpRun(*mcp, refuse("invalid_args", what + " makes it in the folder Pulse shows, and " +
+                app::ai::FinishMcpRun(*mcp, refuse("invalid_args", what + " makes it in the folder Keel shows, and " +
                                                                        moved_by + " changes that folder first: open the "
                                                                        "folder in one call, then make it in the next. "
                                                                        "Nothing of this call was done.",
@@ -393,7 +393,7 @@ void McpStart(AppState& s, std::shared_ptr<app::ai::McpActionsRun> mcp) {
             }
             const app::Tab* shown = ActiveTab(s);
             if (!shown || shown->current_path.empty() || fs::IsVirtualPath(NormDir(shown->current_path))) {
-                app::ai::FinishMcpRun(*mcp, refuse("invalid_args", what + ": the active tab shows no folder (a Pulse "
+                app::ai::FinishMcpRun(*mcp, refuse("invalid_args", what + ": the active tab shows no folder (a Keel "
                                                                        "page such as Settings), so there is nowhere to "
                                                                        "make it. Open a folder first (nav.go in a call "
                                                                        "of its own). Nothing of this call was done.",
@@ -410,7 +410,7 @@ void McpStart(AppState& s, std::shared_ptr<app::ai::McpActionsRun> mcp) {
         return;
     }
     // The questions, before anything runs: Create steps (unless a rule covers
-    // the folder) and effects outside Pulse. File steps ask with their plan
+    // the folder) and effects outside Keel. File steps ask with their plan
     // when they come (FoAsk).
     auto questions = std::make_shared<std::vector<McpQuestion>>();
     app::Tab* tab = ActiveTab(s);
@@ -425,7 +425,7 @@ void McpStart(AppState& s, std::shared_ptr<app::ai::McpActionsRun> mcp) {
         const std::wstring named = json::Wide(args.get_string("name"));
         q.step = StepTitle(s, id) + (named.empty() ? std::wstring() : L"\u300C" + named + L"\u300D");
         if (app::actions::McpGroupOf(id, target) == McpGroup::Create) {
-            const std::string tool = "pulse." + id;
+            const std::string tool = "keel." + id;
             if (!folder.empty() && mcp->always_allowed && mcp->always_allowed(tool, folder)) {
                 run->mcp_by_rule = true;   // 本次运行 says why nobody was asked
                 continue;
@@ -465,4 +465,4 @@ namespace app::ai {
 void StartMcpRunActions(AppState& s, std::shared_ptr<McpActionsRun> run) { McpStart(s, std::move(run)); }
 } // namespace app::ai
 
-} // namespace pulse
+} // namespace keel

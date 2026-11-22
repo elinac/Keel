@@ -10,7 +10,7 @@ SIZES = (16, 20, 24, 28, 32, 40, 48, 64, 96, 128, 256)
 
 def main():
     edge = Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)")) / "Microsoft/Edge/Application/msedge.exe"
-    with tempfile.TemporaryDirectory(prefix="pulse-icon-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="keel-icon-") as tmp:
         work = Path(tmp)
         svg = (ROOT / "assets/pulse-logo.svg").read_text(encoding="utf-8")
         page = work / "render.html"

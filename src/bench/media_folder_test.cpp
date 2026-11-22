@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-using namespace pulse::app::media;
+using namespace keel::app::media;
 
 namespace {
 int failures = 0, passes = 0;
@@ -25,8 +25,8 @@ Tally Make(int photo, int music, int video, int other, int dirs = 0) {
     return t;
 }
 
-pulse::fs::DirEntry File(const wchar_t* name, uint64_t size = 100) {
-    pulse::fs::DirEntry e;
+keel::fs::DirEntry File(const wchar_t* name, uint64_t size = 100) {
+    keel::fs::DirEntry e;
     e.name = name;
     e.size = size;
     e.mtime.dwLowDateTime = 7;
@@ -35,9 +35,9 @@ pulse::fs::DirEntry File(const wchar_t* name, uint64_t size = 100) {
 
 // Two months (labels in group order: newest first); old.jpg was read in an
 // older version, so it counts as unknown like scan.png.
-std::shared_ptr<const pulse::app::MediaGroupMap> FakeGroups(const std::wstring& folder, pulse::app::GroupBy) {
+std::shared_ptr<const keel::app::MediaGroupMap> FakeGroups(const std::wstring& folder, keel::app::GroupBy) {
     if (folder != L"C:\\Pics") return nullptr;
-    auto map = std::make_shared<pulse::app::MediaGroupMap>();
+    auto map = std::make_shared<keel::app::MediaGroupMap>();
     map->labels = {L"May 2026", L"Dec 2025"};
     map->by_name[L"may_a.jpg"] = {7, 100, 0};
     map->by_name[L"may_b.jpg"] = {7, 100, 0};
@@ -46,31 +46,31 @@ std::shared_ptr<const pulse::app::MediaGroupMap> FakeGroups(const std::wstring& 
     return map;
 }
 
-std::wstring Order(const std::vector<pulse::fs::DirEntry>& v) {
+std::wstring Order(const std::vector<keel::fs::DirEntry>& v) {
     std::wstring out;
     for (const auto& e : v) out += e.name + L" ";
     return out;
 }
 
 void GroupTests() {
-    using namespace pulse::app;
+    using namespace keel::app;
     Check(GroupByFromInt(14) == GroupBy::MediaTier && GroupByFromInt(15) == GroupBy::None, "media group ids");
     Check(IsMediaGroup(GroupBy::MediaMonth) && !IsMediaGroup(GroupBy::AiDup), "IsMediaGroup");
     SetMediaGroupSource(&FakeGroups);
-    std::vector<pulse::fs::DirEntry> files = {File(L"scan.png"), File(L"dec.jpg"), File(L"may_b.jpg"),
+    std::vector<keel::fs::DirEntry> files = {File(L"scan.png"), File(L"dec.jpg"), File(L"may_b.jpg"),
                                               File(L"old.jpg"), File(L"may_a.jpg")};
-    pulse::fs::DirEntry dir = File(L"edits", 0);
+    keel::fs::DirEntry dir = File(L"edits", 0);
     dir.is_dir = true;
     dir.attrs = FILE_ATTRIBUTE_DIRECTORY;
     files.push_back(dir);
     {
         const ScopedEntryGrouping grouping(static_cast<int>(GroupBy::MediaMonth), L"C:\\Pics");
         auto v = files;
-        SortEntries(v, pulse::ui::SortColumn::Name, pulse::ui::SortDirection::Asc);
+        SortEntries(v, keel::ui::SortColumn::Name, keel::ui::SortDirection::Asc);
         Check(Order(v) == L"edits may_a.jpg may_b.jpg dec.jpg old.jpg scan.png ",
               "folders, newest month, older month, unknown last (stale version unknown)");
         v = files;
-        SortEntries(v, pulse::ui::SortColumn::MediaTaken, pulse::ui::SortDirection::Asc);
+        SortEntries(v, keel::ui::SortColumn::MediaTaken, keel::ui::SortDirection::Asc);
         Check(v.size() == 6 && v[0].name == L"edits" && v[1].name == L"dec.jpg" &&
               (v[4].name == L"old.jpg" || v[4].name == L"scan.png"),
               "oldest first by date taken flips the months, unknown stays last");
@@ -84,7 +84,7 @@ void GroupTests() {
     {
         const ScopedEntryGrouping grouping(static_cast<int>(GroupBy::MediaMonth), L"D:\\Other");
         auto v = files;
-        SortEntries(v, pulse::ui::SortColumn::Name, pulse::ui::SortDirection::Asc);
+        SortEntries(v, keel::ui::SortColumn::Name, keel::ui::SortDirection::Asc);
         Check(Order(v) == L"edits dec.jpg may_a.jpg may_b.jpg old.jpg scan.png ",
               "no values: one group after the folders, by name");
     }

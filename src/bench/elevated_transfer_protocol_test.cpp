@@ -3,7 +3,7 @@
 #include <iostream>
 #include "../common/virtual_disk_eject.h"
 int main() {
-    using namespace pulse::elevated;
+    using namespace keel::elevated;
     int failed = 0;
     auto check = [&](bool ok, const char* name) { std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << '\n'; if (!ok) ++failed; };
     Nonce nonce{}; nonce[3] = 42;
@@ -42,13 +42,13 @@ int main() {
     check(named_reader.Text() == L"original.txt" && named_reader.Done(), "exact Move leaf survives bounded UTF-16 round trip");
     header.version = kVersion; header.kind = Kind::EjectVirtualDisk;
     check(ValidHeader(header, nonce), "identity-bound eject opcode accepted by private elevated protocol");
-    check(pulse::storage::ValidVolumeName(L"\\\\?\\Volume{01234567-89ab-cdef-0123-456789abcdef}\\") &&
-          !pulse::storage::ValidVolumeName(L"C:\\") && !pulse::storage::ValidVolumeName(L"\\\\.\\PhysicalDrive0"),
+    check(keel::storage::ValidVolumeName(L"\\\\?\\Volume{01234567-89ab-cdef-0123-456789abcdef}\\") &&
+          !keel::storage::ValidVolumeName(L"C:\\") && !keel::storage::ValidVolumeName(L"\\\\.\\PhysicalDrive0"),
           "eject identity only accepts exact volume GUID syntax");
     Nonce parsed{};
     check(ParseNonce(NonceText(nonce), parsed) && parsed == nonce && !ParseNonce(L"xyz", parsed), "nonce parser exact length and alphabet");
-    pulse::ops::OpStatus discovering;
-    discovering.phase = pulse::ops::OpPhase::Running;
+    keel::ops::OpStatus discovering;
+    discovering.phase = keel::ops::OpPhase::Running;
     discovering.enumeration_complete = false;
     discovering.percent = -1.0f;
     discovering.eta_seconds = 0;
@@ -62,13 +62,13 @@ int main() {
           unknown_copy.percent < 0 && unknown_copy.eta_seconds == 0 && unknown_copy.total_items == 64 &&
           unknown_copy.completed_items == 23 && unknown_copy.transferred_bytes == 1024 && unknown_copy.current_item == L"sample",
           "unknown enumeration totals survive elevated status round trip");
-    discovering.phase = pulse::ops::OpPhase::Completed;
+    discovering.phase = keel::ops::OpPhase::Completed;
     discovering.enumeration_complete = true; discovering.percent = 100.0f;
     Writer complete_status; WriteStatus(complete_status, discovering);
     Reader complete_reader{complete_status.bytes};
     const auto complete_copy = ReadStatus(complete_reader);
     check(complete_reader.Done() && complete_copy.enumeration_complete && complete_copy.percent == 100.0f &&
-          complete_copy.phase == pulse::ops::OpPhase::Completed, "completed enumeration survives elevated status round trip");
+          complete_copy.phase == keel::ops::OpPhase::Completed, "completed enumeration survives elevated status round trip");
     auto malformed = complete_status.bytes;
     malformed[malformed.size() - sizeof(uint32_t)] = 2;
     Reader malformed_reader{malformed}; ReadStatus(malformed_reader);

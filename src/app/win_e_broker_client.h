@@ -3,13 +3,13 @@
 #include <memory>
 #include "single_instance_coordinator.h"
 
-namespace pulse::app {
+namespace keel::app {
 // Only a fixed Win+E intent crosses this privilege boundary. The client never
 // sends filenames or executable commands to the elevated process.
 class WinEBrokerClient {
 public:
     explicit WinEBrokerClient(HWND owner);
-#if defined(PULSE_WIN_E_BROKER_TEST)
+#if defined(KEEL_WIN_E_BROKER_TEST)
     WinEBrokerClient(HANDLE child, HANDLE mapping);
 #endif
     ~WinEBrokerClient();

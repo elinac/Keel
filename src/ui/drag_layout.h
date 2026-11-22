@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 
-namespace pulse::ui::drag_layout {
+namespace keel::ui::drag_layout {
 inline constexpr float card_height = 34.0f;
 inline constexpr float card_max_width = 236.0f;
 inline constexpr float offset_y = 14.0f;

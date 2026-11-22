@@ -8,7 +8,7 @@
 
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // A snapshot of the windows, most recent (the one showing the switcher)
 // first, taken when the switcher opens, and the selected one.
@@ -38,4 +38,4 @@ void CancelWindowSwitcher(WindowSwitcherState& state);
 // code 0x29: ` on US keyboards, ^ on German ones, 半角/全角 on Japanese).
 bool IsWindowSwitcherScanCode(LPARAM key_lparam) noexcept;
 
-}  // namespace pulse::app
+}  // namespace keel::app

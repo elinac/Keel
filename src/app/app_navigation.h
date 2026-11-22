@@ -2,7 +2,7 @@
 #pragma once
 #include "app_runtime.h"
 
-namespace pulse {
+namespace keel {
 constexpr UINT_PTR kTimerUncProbeRetry = 0x554e;
 std::vector<std::wstring> CollectPanePaths(const AppState& s);
 std::vector<ui::ViewMode> CollectPaneViews(const AppState& s);
@@ -96,6 +96,7 @@ void SwapSplitPanes(AppState& s);
 // Two-pane folder compare.
 void UpdateFolderCompare(AppState& s);
 void SetFolderCompare(AppState& s, bool on);
+void SetSyncBrowse(AppState& s, bool on);
 void ToggleCompareDiffOnly(AppState& s);
 bool FolderCompareAvailable(AppState& s);
 std::vector<std::wstring> SideBySideFolders(const app::Tab& tab);
@@ -146,16 +147,16 @@ bool ActivateExistingFolderTab(AppState& s, const std::wstring& path);
 // Whether a visible pane of one of the window's tabs shows `path` (what
 // ActivateExistingFolderTab would bring forward).
 bool ShowsFolder(AppState& s, const std::wstring& path);
-// "Open in new tab": switches to (and pulses) a tab already showing `path`
-// instead of duplicating it.
+// Ordinary open: the current pane, else another pane of this tab, else the
+// earliest tab in this window. A new tab only when none of them shows it.
 void OpenFolderTab(AppState& s, const std::wstring& path);
 // Selects `name` in `tab` now when listed, else once its listing lands.
 void SelectNameInTab(AppState& s, app::Tab& tab, const std::wstring& name);
 float TabFlashAmount(const AppState& s, const app::LayoutTab* key);
 // Publishes the tag catalog for tag grouping; true when it changed.
 bool SyncTagGroups(AppState& s);
-// Advances the pulse; false once it has finished (or none is running).
+// Advances the keel; false once it has finished (or none is running).
 bool TickTabFlash(AppState& s);
-} // namespace pulse
+} // namespace keel
 
-namespace pulse { void CancelUnsharedDirectoryRequest(AppState& s, app::Tab& tab); }
+namespace keel { void CancelUnsharedDirectoryRequest(AppState& s, app::Tab& tab); }

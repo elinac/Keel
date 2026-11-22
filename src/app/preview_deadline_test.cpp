@@ -1,10 +1,10 @@
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 #include "../ui/quick_preview_window.h"
 #include <cstdio>
 #include <filesystem>
 #include <functional>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct PreviewDeadlineProbe {
     static inline FILE* log = nullptr;
     static inline int failures = 0;
@@ -92,7 +92,7 @@ struct PreviewDeadlineProbe {
     static bool Run() {
         failures = 0;
         wchar_t layout_only[8]{};
-        if (GetEnvironmentVariableW(L"PULSE_TEST_FIND_LAYOUT", layout_only, ARRAYSIZE(layout_only)) &&
+        if (GetEnvironmentVariableW(L"KEEL_TEST_FIND_LAYOUT", layout_only, ARRAYSIZE(layout_only)) &&
             wcscmp(layout_only, L"1") == 0) {
             _wfopen_s(&log, L"bench_data/quick_preview_find_layout_test.log", L"w");
             Check(log != nullptr, "open find layout evidence log");
@@ -177,7 +177,7 @@ struct PreviewDeadlineProbe {
                 request = Take(q.thumbnails_);
                 ThumbnailCache::Item sheet;
                 sheet.kind = ipc::PreviewContentKind::Table;
-                sheet.text = L"PULSETBL\t1\nS\txlsx\tFirst\t1\t1\t0\t\t0\nR\tfirst\n"
+                sheet.text = L"KEELTBL\t1\nS\txlsx\tFirst\t1\t1\t0\t\t0\nR\tfirst\n"
                     L"S\txlsx\tSecond\t0\t0\t0\tnot-loaded\t0\nW\t2\t1\t0\n";
                 q.thumbnails_.StoreResult(request, std::move(sheet));
                 InvalidateRect(q.hwnd_, nullptr, FALSE); Pump(40);
@@ -212,5 +212,5 @@ struct PreviewDeadlineProbe {
     }
 };
 }
-bool RunPreviewDeadlineTest() { return pulse::ui::PreviewDeadlineProbe::Run(); }
+bool RunPreviewDeadlineTest() { return keel::ui::PreviewDeadlineProbe::Run(); }
 #endif

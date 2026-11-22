@@ -1,4 +1,4 @@
-"""Real installed-package launch check; only starts/closes its own isolated Pulse window."""
+"""Real installed-package launch check; only starts/closes its own isolated Keel window."""
 import argparse
 import ctypes
 from ctypes import wintypes
@@ -26,7 +26,7 @@ def main_window(pid):
         user.GetWindowThreadProcessId(window, ctypes.byref(process))
         name = ctypes.create_unicode_buffer(256)
         user.GetClassNameW(window, name, len(name))
-        if process.value == pid and name.value == "PulseMainWindow":
+        if process.value == pid and name.value == "KeelMainWindow":
             found.append(window)
         return True
     user.EnumWindows(visit, 0)
@@ -35,14 +35,14 @@ def main_window(pid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pulse", type=Path, default=ROOT / "build/pulse.exe")
+    parser.add_argument("--keel", type=Path, default=ROOT / "build/keel.exe")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--sdk-root", type=Path, default=ROOT)
     args = parser.parse_args()
     output = args.output.absolute()
     output.mkdir(exist_ok=False)
     store = output / "store"
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PULSE_")}
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KEEL_")}
     env["LOCALAPPDATA"] = str(output / "local-app-data")
     checks = []
     pid = None
@@ -61,8 +61,8 @@ def main():
             raise AssertionError(name)
 
     def call(*arguments):
-        result = subprocess.run([sys.executable, str(args.sdk_root.absolute() / "tools/extensions/pulse_ext.py"), "--pulse",
-                                 str(args.pulse.absolute()), "--json", *map(str, arguments)],
+        result = subprocess.run([sys.executable, str(args.sdk_root.absolute() / "tools/extensions/keel_ext.py"), "--keel",
+                                 str(args.keel.absolute()), "--json", *map(str, arguments)],
                                 capture_output=True, timeout=40, env=env,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         value = json.loads(result.stdout.decode("utf-8"))
@@ -85,7 +85,7 @@ def main():
               "run reports two isolated packages without inventing completed verification")
         check(Path(launched["processLog"]).is_file(), "run returns retained native output log")
         handle = kernel.OpenProcess(0x00100000 | 0x1000, False, pid)
-        check(bool(handle), "own process can be waited without affecting other Pulse instances")
+        check(bool(handle), "own process can be waited without affecting other Keel instances")
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline and not main_window(pid):
             if kernel.WaitForSingleObject(handle, 0) == 0:
@@ -102,11 +102,11 @@ def main():
         before = (store / "registry.json").read_bytes()
         registry["packages"][0]["activeRevision"] = "0" * 64
         (store / "registry.json").write_text(json.dumps(registry), encoding="utf-8")
-        rejected_env = dict(env, PULSE_TEST_DATA_DIR=str(output / "profile"))
-        result = subprocess.run([str(args.pulse.absolute()), "--test-instance", "--extension-store", str(store)],
+        rejected_env = dict(env, KEEL_TEST_DATA_DIR=str(output / "profile"))
+        result = subprocess.run([str(args.keel.absolute()), "--test-instance", "--extension-store", str(store)],
                                 env=rejected_env, capture_output=True, timeout=15,
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        check(result.returncode == 2 and b"Pulse extension:" in result.stderr,
+        check(result.returncode == 2 and b"Keel extension:" in result.stderr,
               "native startup rejects invalid installed content with diagnostic before UI")
         (store / "registry.json").write_bytes(before)
     finally:
@@ -115,7 +115,7 @@ def main():
                 close_window(pid)
                 kernel.WaitForSingleObject(handle, 10000)
             kernel.CloseHandle(handle)
-        (output / "checks.json").write_text(json.dumps({"checks": checks, "pulsePid": pid}, indent=2) + "\n", encoding="utf-8")
+        (output / "checks.json").write_text(json.dumps({"checks": checks, "keelPid": pid}, indent=2) + "\n", encoding="utf-8")
     print(str(len(checks)) + " checks passed; evidence: " + str(output))
 
 

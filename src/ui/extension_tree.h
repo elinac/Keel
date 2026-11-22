@@ -6,7 +6,7 @@
 #include <memory>
 #include <optional>
 #include <windows.h>
-namespace pulse::ui {
+namespace keel::ui {
 enum class ExtensionStateSource : uint32_t { User = 1, Programmatic = 2 };
 struct ExtensionStateChange {
     std::string key, value;
@@ -58,4 +58,4 @@ class ExtensionTreeView {
     struct Impl;
     std::shared_ptr<Impl> impl_;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

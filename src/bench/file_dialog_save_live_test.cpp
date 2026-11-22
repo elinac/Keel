@@ -10,7 +10,7 @@
 #include <thread>
 
 namespace {
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 using Microsoft::WRL::ComPtr;
 constexpr HRESULT close_result = MAKE_HRESULT(SEVERITY_ERROR, FACILITY_ITF, 0x62A);
 constexpr ULONG_PTR input_marker = 0x50534C56;
@@ -327,7 +327,7 @@ int wmain(int argc, wchar_t** argv) {
             Check(loaded == S_OK && provider, "actual proof provider loaded with explicit test authorization");
             if (loaded == S_OK && provider) {
                 Check(provider->allow_unverified_proof && provider->api.capabilities == 0, "cap-zero proof remains explicitly test-only");
-                HWND owner = CreateWindowW(L"STATIC", L"Pulse Save live verification", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+                HWND owner = CreateWindowW(L"STATIC", L"Keel Save live verification", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                     100, 100, 640, 480, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
                 Check(owner != nullptr, "owned caller window");
                 State state; state.mode = mode; state.expected = path; state.backup = backup;
@@ -346,7 +346,7 @@ int wmain(int argc, wchar_t** argv) {
                 };
                 services.show_native = [&](IFileDialog*, HWND) { ++native_calls; return E_UNEXPECTED; };
                 ComPtr<IFileDialog> dialog;
-                HRESULT hr = CreatePulseFileDialog(DialogFactory::Save, services, IID_PPV_ARGS(dialog.GetAddressOf()));
+                HRESULT hr = CreateKeelFileDialog(DialogFactory::Save, services, IID_PPV_ARGS(dialog.GetAddressOf()));
                 Check(hr == S_OK && dialog, "actual Save COM wrapper created");
                 if (hr == S_OK && dialog && owner && ready.value && finished.value && decision.value) {
                     ComPtr<IUnknown> identity; hr = dialog.As(&identity); state.identity = identity.Get();

@@ -6,7 +6,7 @@
 #include <map>
 #include <mutex>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 struct State {
@@ -35,7 +35,7 @@ uint64_t UnixMs() {
 }
 
 std::string ShortTool(const std::string& tool) {
-    return tool.rfind("pulse.", 0) == 0 ? tool.substr(6) : tool;
+    return tool.rfind("keel.", 0) == 0 ? tool.substr(6) : tool;
 }
 
 void Notify(State& s, HWND host) {
@@ -203,4 +203,4 @@ void ResetAiStatusForTest() {
     s.posted = false;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

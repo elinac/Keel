@@ -1,4 +1,4 @@
-// app_core.h - Process-wide state shared by every Pulse window.
+// app_core.h - Process-wide state shared by every Keel window.
 //
 // Multi-window step M1: services, data stores and process settings live in
 // AppCore; AppState keeps the per-window UI state and reaches these members
@@ -6,7 +6,7 @@
 // migrate). One AppCore outlives every AppState that uses it.
 #pragma once
 #include "recycle_refresh_state.h"
-namespace pulse::app { class RecycleShellWatch; class ExtensionStoreController; }
+namespace keel::app { class RecycleShellWatch; class ExtensionStoreController; }
 #include "../fs/fs_recycle.h"
 #include "../fs/fs_snapshot.h"
 #include "../fs/fs_watch.h"
@@ -61,7 +61,7 @@ namespace pulse::app { class RecycleShellWatch; class ExtensionStoreController; 
 #include <unordered_set>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 
 struct SidebarRefreshLoad;
 struct NetworkLocationLoad;
@@ -209,7 +209,7 @@ struct AppCore {
     bool safeMode = false;
     bool startupComplete = false; // WM_CREATE committed loaded/restored state; rollback must not save.
     bool isolatedTest = false;
-    bool isolatedTestPersist = false; // selftest builds: test instance saves into PULSE_TEST_DATA_DIR
+    bool isolatedTestPersist = false; // selftest builds: test instance saves into KEEL_TEST_DATA_DIR
     bool contentIndexObserver = false;
     D2D1_COLOR_F accentColor;
 
@@ -241,13 +241,13 @@ struct AppCore {
     // Icon and thumbnail caches every window's renderer draws from.
     ui::RenderCaches render_caches;
 
-    // Every Pulse window of the process, most recently activated first.
+    // Every Keel window of the process, most recently activated first.
     app::BasicWindowRegistry<AppState> windows;
     // The first window's WM_CREATE set up the process (services, saved state,
     // tray, ops); later windows only set up themselves (M4a).
     bool started = false;
     // Windows closed while others stayed open, for the restore toast and
-    // Ctrl+Shift+T (M4c); ExitPulse sets `exiting` so its closes are not kept.
+    // Ctrl+Shift+T (M4c); ExitKeel sets `exiting` so its closes are not kept.
     app::ClosedWindowStack closed_windows;
     // Tabs closed by hand (M7f), and the number of the last close of a tab
     // or window, which orders the two for Ctrl+Shift+T.
@@ -259,7 +259,7 @@ struct AppCore {
     // window opens them once it has been shown (WM_OPEN_SESSION_WINDOWS); until
     // then session saves keep them, so a launch into the tray loses nothing.
     std::vector<app::WindowSessionSnapshot> pending_session_windows;
-    // Folders opened from outside Pulse (M7a, open_routing.h): the batch the
+    // Folders opened from outside Keel (M7a, open_routing.h): the batch the
     // last ones formed, its window and, while it is an existing window, the
     // tab the batch's first folder opened in there.
     app::ExternalOpenNotice open_failure_notice;
@@ -292,4 +292,4 @@ struct AppCoreOwner {
     std::unique_ptr<AppCore> owned_core;
 };
 
-}  // namespace pulse
+}  // namespace keel

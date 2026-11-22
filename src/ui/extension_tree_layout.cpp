@@ -1,7 +1,7 @@
 #include "extension_tree_layout.h"
 #include <algorithm>
 #include <numeric>
-namespace pulse::ui {
+namespace keel::ui {
 using extensions::UiNode;
 using extensions::UiNodeType;
 namespace {
@@ -408,4 +408,4 @@ bool ExtensionTreeLayout::Reveal(const UiNode *node) {
     }
     return changed;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

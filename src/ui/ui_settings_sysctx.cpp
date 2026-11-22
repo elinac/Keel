@@ -9,7 +9,7 @@
 
 // Settings > 系统右键菜单 (page 6). Geometry and texts: settings_sysctx_layout.h;
 // data: app::SystemCtxModel.
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
@@ -35,7 +35,7 @@ IDWriteTextFormat* MainRenderer::SysCtxTitleFormat() {
     return sysctx_title_format_.get() ? sysctx_title_format_.get() : compositor_->TextFormat();
 }
 
-void MainRenderer::DrawCtxLayerCards(const D2D1_RECT_F& pulse, const D2D1_RECT_F& system, bool system_current,
+void MainRenderer::DrawCtxLayerCards(const D2D1_RECT_F& keel, const D2D1_RECT_F& system, bool system_current,
                                      bool other_hovered, const Theme& theme) {
     const float s = scale_;
     const bool dark = IsDark(theme);
@@ -61,7 +61,7 @@ void MainRenderer::DrawCtxLayerCards(const D2D1_RECT_F& pulse, const D2D1_RECT_F
                           theme.text_secondary, fluent::HorizontalAlignment::Right);
     };
     // The current page's card is accented; the other one is the way there.
-    layer(pulse, L"\xE8FD", sysctx_text::LocalTitle(), sysctx_text::LocalCaption(),
+    layer(keel, L"\xE8FD", sysctx_text::LocalTitle(), sysctx_text::LocalCaption(),
           system_current ? sysctx_text::LocalTag() : sysctx_text::Current(), !system_current,
           system_current && other_hovered);
     layer(system, L"\xE7F4", sysctx_text::SystemTitle(), sysctx_text::SystemCaption(),
@@ -204,19 +204,19 @@ void MainRenderer::DrawSettingsSysCtx(const WindowViewModel& vm, const D2D1_RECT
                               compositor_->SmallFormat(), theme.text_secondary);
             DrawIconText(d.switch_row.right - w - 22 * s, sm - 8 * s, 16 * s, 16 * s, L"\xE72E", L"", theme.text_secondary, 0.7f);
         }
-        if (d.pulse_row.bottom > d.pulse_row.top) {
-            divider(d.pulse_row.left, d.pulse_row.right, d.pulse_row.top);
-            const float pm = (d.pulse_row.top + d.pulse_row.bottom) * 0.5f;
-            painter_.DrawText(sysctx_text::PulseShownTitle(),
-                              D2D1::RectF(d.pulse_row.left, pm - 18 * s, d.pulse_row.right - 60 * s, pm + 1 * s),
+        if (d.keel_row.bottom > d.keel_row.top) {
+            divider(d.keel_row.left, d.keel_row.right, d.keel_row.top);
+            const float pm = (d.keel_row.top + d.keel_row.bottom) * 0.5f;
+            painter_.DrawText(sysctx_text::KeelShownTitle(),
+                              D2D1::RectF(d.keel_row.left, pm - 18 * s, d.keel_row.right - 60 * s, pm + 1 * s),
                               compositor_->TextFormat(), theme.text);
-            painter_.DrawText(sysctx_text::PulseShownCaption(),
-                              D2D1::RectF(d.pulse_row.left, pm + 1 * s, d.pulse_row.right - 60 * s, pm + 18 * s),
+            painter_.DrawText(sysctx_text::KeelShownCaption(),
+                              D2D1::RectF(d.keel_row.left, pm + 1 * s, d.keel_row.right - 60 * s, pm + 18 * s),
                               compositor_->SmallFormat(), theme.text_secondary);
             fluent::ControlState state{};
-            state.checked = row.pulse == 1;
-            state.hovered = hovered(kSysCtxDetailPulse);
-            painter_.DrawSwitch(d.pulse_toggle, L"", state);
+            state.checked = row.keel == 1;
+            state.hovered = hovered(kSysCtxDetailKeel);
+            painter_.DrawSwitch(d.keel_toggle, L"", state);
         }
         painter_.FillRoundedRect(d.method, 7 * s, subtle);
         painter_.DrawWrappedCaption(row.method, D2D1::Point2F(d.method.left + 10 * s, d.method.top + 8 * s),
@@ -387,13 +387,13 @@ void MainRenderer::DrawSettingsSysCtx(const WindowViewModel& vm, const D2D1_RECT
                     right = toggle.left - 6 * s;
                 }
                 if (skip.right > skip.left) {
-                    button(skip, sysctx_text::PulseSkip(), {}, kSysCtxSlowSkipBase + static_cast<int>(i), true);
+                    button(skip, sysctx_text::KeelSkip(), {}, kSysCtxSlowSkipBase + static_cast<int>(i), true);
                     right = skip.left - 6 * s;
                 }
                 if (!row.on)
                     badge_at(right, mid, row.pending ? sysctx_text::Queued() : sysctx_text::Off(),
                              row.pending ? fluent::BadgeKind::Accent : fluent::BadgeKind::Neutral);
-                if (row.pulse_skipped) badge_at(right, mid, sysctx_text::PulseSkipped(), fluent::BadgeKind::Neutral);
+                if (row.keel_skipped) badge_at(right, mid, sysctx_text::KeelSkipped(), fluent::BadgeKind::Neutral);
                 const float value_w = 56 * s;
                 painter_.DrawText(sysctx_text::Ms(row.ms), D2D1::RectF(right - value_w, r.top, right, r.bottom),
                                   compositor_->SmallFormat(), theme.text_secondary, fluent::HorizontalAlignment::Right);
@@ -546,7 +546,7 @@ void MainRenderer::DrawSettingsSysCtx(const WindowViewModel& vm, const D2D1_RECT
             if (row.extended) badge(sysctx_text::Shift(), fluent::BadgeKind::Keycap);
             if (row.place != kSysCtxZoneDefault) badge(sysctx_text::Zone(row.place), fluent::BadgeKind::Neutral);
             if (row.default_hidden) badge(sysctx_text::DefaultHidden(), fluent::BadgeKind::Neutral);
-            if (row.pulse == 2) badge(sysctx_text::PulseHidden(), fluent::BadgeKind::Neutral);
+            if (row.keel == 2) badge(sysctx_text::KeelHidden(), fluent::BadgeKind::Neutral);
             if (row.missing && !row.deleting) badge(sysctx_text::Missing(), fluent::BadgeKind::Danger);
 
             const float text_right = (std::max)(text_left + 40 * s, badge_right - 6 * s);
@@ -770,7 +770,7 @@ float MainRenderer::SysCtxPreviewItemTop(const WindowViewModel& vm, const D2D1_R
 }
 
 // Where the live drag would land if released at (x, y); kSysCtxZoneNone when
-// the pointer left the side panel (the drop is cancelled, as on the Pulse menu page).
+// the pointer left the side panel (the drop is cancelled, as on the Keel menu page).
 int MainRenderer::SysCtxDropZone(const WindowViewModel& vm, const D2D1_RECT_F& rect, float x, float y) {
     const SysCtxView* v = vm.settings_sysctx.get();
     if (!v || vm.settings_page != 6) return kSysCtxZoneNone;
@@ -783,4 +783,4 @@ int MainRenderer::SysCtxDropZone(const WindowViewModel& vm, const D2D1_RECT_F& r
     return LayoutSysCtxPreview(*v, l.sysctx.side_body, scale_).drop_zone;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

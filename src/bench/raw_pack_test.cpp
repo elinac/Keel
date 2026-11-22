@@ -9,8 +9,8 @@
 #include <fcntl.h>
 #include <io.h>
 
-namespace fs = std::filesystem;
-using namespace pulse;
+namespace stdfs = std::filesystem;
+using namespace keel;
 int wmain(int argc, wchar_t** argv) {
     if (argc >= 3) {
         const std::wstring mode(argv[1]), file(argv[2]);
@@ -32,23 +32,23 @@ int wmain(int argc, wchar_t** argv) {
     }
     int failed = 0;
     auto check = [&](bool ok, const char* text) { printf("[%s] %s\n", ok ? "PASS" : "FAIL", text); failed += !ok; };
-    const fs::path root = fs::current_path() / L"bench_data" / (L"raw-pack-" + std::to_wstring(GetCurrentProcessId()));
-    fs::create_directories(root);
+    const stdfs::path root = stdfs::current_path() / L"bench_data" / (L"raw-pack-" + std::to_wstring(GetCurrentProcessId()));
+    stdfs::create_directories(root);
     wchar_t previous[32768]{};
     GetEnvironmentVariableW(L"LOCALAPPDATA", previous, 32768);
     SetEnvironmentVariableW(L"LOCALAPPDATA", root.c_str());
     check(!preview::RawPackAvailable(), "missing pack is unavailable");
-    const fs::path pack = root / L"Pulse/packs/raw/test";
-    fs::create_directories(pack);
+    const stdfs::path pack = root / L"Keel/packs/raw/test";
+    stdfs::create_directories(pack);
     wchar_t self[32768]{}; GetModuleFileNameW(nullptr, self, 32768);
-    fs::copy_file(self, pack / L"pulse-rawpack.exe", fs::copy_options::overwrite_existing);
+    stdfs::copy_file(self, pack / L"keel-rawpack.exe", stdfs::copy_options::overwrite_existing);
     std::ofstream(pack.parent_path() / L"installed.json") << "{\"dir\":\"test\",\"version\":\"test\"}";
     check(preview::RawPackAvailable(), "offline installed pack available");
     {
         ffmpeg::Process process;
         ffmpeg::LaunchOptions options;
         options.discard_stderr = true;
-        const bool started = process.Start((pack / L"pulse-rawpack.exe").wstring(), L"decode embedded 32", options);
+        const bool started = process.Start((pack / L"keel-rawpack.exe").wstring(), L"decode embedded 32", options);
         printf("diagnostic start=%d error=%lu\n", started, GetLastError());
         if (started) {
             unsigned char bytes[64]{};
@@ -73,7 +73,7 @@ int wmain(int argc, wchar_t** argv) {
     check(packs::SavePackSettings(settings) && !preview::RawPackAvailable(), "disabled pack unavailable");
     check(!preview::RawPackDecode(L"embedded", 32, false, frame), "disabled pack never launches");
     SetEnvironmentVariableW(L"LOCALAPPDATA", *previous ? previous : nullptr);
-    std::error_code error; fs::remove_all(root, error);
+    std::error_code error; stdfs::remove_all(root, error);
     check(!error, "isolated fixtures cleaned");
     return failed ? 1 : 0;
 }

@@ -4,10 +4,10 @@
 #include <algorithm>
 
 int RunPickerViewSwitchTest() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 3;
-    pulse::compat::EnableDpiAwareness();
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::compat::EnableDpiAwareness();
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     int failed = 0;
     {
         Fixture fixture(true);

@@ -13,7 +13,7 @@
 #include <windowsx.h>
 #include <wrl/client.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 thread_local const wchar_t* surface_capture_path = nullptr;
@@ -48,11 +48,11 @@ LRESULT BorderlessHitTest(HWND hwnd, LPARAM lparam, float title_height,
     POINT point{ GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam) };
     RECT window{};
     GetWindowRect(hwnd, &window);
-    const UINT dpi = pulse::compat::WindowDpi(hwnd);
-    const int frame_x = pulse::compat::SystemMetricsForDpi(SM_CXSIZEFRAME, dpi)
-                      + pulse::compat::SystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
-    const int frame_y = pulse::compat::SystemMetricsForDpi(SM_CYSIZEFRAME, dpi)
-                      + pulse::compat::SystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+    const UINT dpi = keel::compat::WindowDpi(hwnd);
+    const int frame_x = keel::compat::SystemMetricsForDpi(SM_CXSIZEFRAME, dpi)
+                      + keel::compat::SystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+    const int frame_y = keel::compat::SystemMetricsForDpi(SM_CYSIZEFRAME, dpi)
+                      + keel::compat::SystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
     const bool left = point.x < window.left + frame_x;
     const bool right = point.x >= window.right - frame_x;
     const bool top = point.y < window.top + frame_y;
@@ -80,13 +80,13 @@ LRESULT BorderlessHitTest(HWND hwnd, LPARAM lparam, float title_height,
 namespace {
 
 constexpr float kCornerRadiusDip = 8.0f;   // DWMWCP_ROUND
-constexpr wchar_t kShadowClass[] = L"PulseDialogShadow";
+constexpr wchar_t kShadowClass[] = L"KeelDialogShadow";
 constexpr UINT_PTR kShadowSubclassId = 0x50534844;  // 'PSHD'
 
 bool ForcedOwnCorners() {
     // Lets the Windows 10 path be checked on Windows 11.
     wchar_t value[4]{};
-    return GetEnvironmentVariableW(L"PULSE_TEST_OWN_CORNERS", value, 4) && value[0] == L'1';
+    return GetEnvironmentVariableW(L"KEEL_TEST_OWN_CORNERS", value, 4) && value[0] == L'1';
 }
 
 struct WindowShadow {
@@ -184,7 +184,7 @@ void SyncShadow(HWND dialog, WindowShadow& shadow) {
     if (!shadow.window) return;
     RECT rect{};
     GetWindowRect(dialog, &rect);
-    const UINT dpi = pulse::compat::WindowDpi(dialog);
+    const UINT dpi = keel::compat::WindowDpi(dialog);
     const int spread = ShadowSpread(dpi);
     const int width = rect.right - rect.left, height = rect.bottom - rect.top;
     const POINT origin{ rect.left - spread, rect.top - spread };
@@ -233,7 +233,7 @@ void AttachWindowShadow(HWND hwnd, bool dark) {
     SyncShadow(hwnd, *shadow);
 }
 
-// ---- Acrylic: the Pulse window under the dialog, blurred -------------------
+// ---- Acrylic: the Keel window under the dialog, blurred -------------------
 // Same material as menu acrylic, on Windows 10 and 11 alike: the plate is
 // built from the frame copy of our window right under the dialog and redone
 // when the dialog moves or (at most 4 times a second) when that window has
@@ -340,7 +340,7 @@ struct OwnCornerFrame {
 thread_local OwnCornerFrame g_own_corner_frame;
 
 // ---- Windows 11: the system acrylic ------------------------------------------
-constexpr wchar_t kAcrylicProp[] = L"Pulse.DialogAcrylic";
+constexpr wchar_t kAcrylicProp[] = L"Keel.DialogAcrylic";
 constexpr UINT_PTR kKeepFrostedId = 0x5046524F;  // 'PFRO'
 
 // Settings > Personalization > Colors > Transparency effects.
@@ -370,7 +370,7 @@ LRESULT CALLBACK KeepFrostedProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM 
 } // namespace
 
 bool DrawsOwnCorners() {
-    static const bool own = pulse::os::TrueWindowsBuild() < 22000 || ForcedOwnCorners();
+    static const bool own = keel::os::TrueWindowsBuild() < 22000 || ForcedOwnCorners();
     return own;
 }
 
@@ -384,7 +384,7 @@ void SuppressWindowShadow(HWND hwnd) {
 bool ApplyBackdrop(HWND hwnd, bool dark) {
     UpdateWindowTheme(hwnd, dark);
     if (DrawsOwnCorners()) {
-        // Windows 10 has no system acrylic: the dialog draws the Pulse window
+        // Windows 10 has no system acrylic: the dialog draws the Keel window
         // under it, blurred (DialogAcrylicPlate), inside its own corners.
         TrackAcrylic(hwnd);
         // No DWM frame: its square shadow would show around the rounded card.
@@ -598,4 +598,4 @@ void EndSurface(Compositor& compositor) {
     else compositor.Present();
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

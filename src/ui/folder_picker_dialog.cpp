@@ -8,7 +8,7 @@
 #include "picker_places_request.h"
 #include "picker_places_menu.h"
 #include "picker_ole_drop.h"
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
 #include "../bench/picker_places_test_api.h"
 #include "../bench/picker_view_switch_test_api.h"
 #include "../bench/picker_interaction_test_api.h"
@@ -54,7 +54,7 @@
 
 #include <algorithm>
 #include <cmath>
-#if defined(PULSE_PICKER_INPROCESS_PROOF)
+#if defined(KEEL_PICKER_INPROCESS_PROOF)
 #include <cstdio>
 #endif
 #include <cwctype>
@@ -66,14 +66,14 @@
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "uxtheme.lib")
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 void PickerProofPhase(const char* phase) {
-#if defined(PULSE_PICKER_INPROCESS_PROOF)
+#if defined(KEEL_PICKER_INPROCESS_PROOF)
     const DWORD previous_error = GetLastError();
     wchar_t enabled[2]{};
-    if (GetEnvironmentVariableW(L"PULSE_PICKER_UI_DIAGNOSTICS", enabled, 2) == 1 && enabled[0] == L'1') {
+    if (GetEnvironmentVariableW(L"KEEL_PICKER_UI_DIAGNOSTICS", enabled, 2) == 1 && enabled[0] == L'1') {
         std::fprintf(stderr, "picker-phase tick=%llu %s\n", static_cast<unsigned long long>(GetTickCount64()), phase);
         std::fflush(stderr);
     }
@@ -84,10 +84,10 @@ void PickerProofPhase(const char* phase) {
 }
 
 void PickerProofResult(const char* phase, HRESULT hr, DWORD error, bool state) {
-#if defined(PULSE_PICKER_INPROCESS_PROOF)
+#if defined(KEEL_PICKER_INPROCESS_PROOF)
     const DWORD previous_error = GetLastError();
     wchar_t enabled[2]{};
-    if (GetEnvironmentVariableW(L"PULSE_PICKER_UI_DIAGNOSTICS", enabled, 2) == 1 && enabled[0] == L'1') {
+    if (GetEnvironmentVariableW(L"KEEL_PICKER_UI_DIAGNOSTICS", enabled, 2) == 1 && enabled[0] == L'1') {
         std::fprintf(stderr, "picker-result phase=%s hr=%08lX error=%lu state=%u\n", phase,
             static_cast<unsigned long>(hr), static_cast<unsigned long>(error), state ? 1u : 0u);
         std::fflush(stderr);
@@ -99,10 +99,10 @@ void PickerProofResult(const char* phase, HRESULT hr, DWORD error, bool state) {
 }
 
 void PickerProofFocus(const char* phase, int previous, int next) {
-#if defined(PULSE_PICKER_INPROCESS_PROOF)
+#if defined(KEEL_PICKER_INPROCESS_PROOF)
     const DWORD previous_error = GetLastError();
     wchar_t enabled[2]{};
-    if (GetEnvironmentVariableW(L"PULSE_PICKER_UI_DIAGNOSTICS", enabled, 2) == 1 && enabled[0] == L'1') {
+    if (GetEnvironmentVariableW(L"KEEL_PICKER_UI_DIAGNOSTICS", enabled, 2) == 1 && enabled[0] == L'1') {
         const HWND focused = GetFocus();
         std::fprintf(stderr, "picker-focus tick=%llu message_time=%lu phase=%s from=%d to=%d hwnd_id=%d\n",
             static_cast<unsigned long long>(GetTickCount64()), static_cast<unsigned long>(GetMessageTime()),
@@ -115,7 +115,7 @@ void PickerProofFocus(const char* phase, int previous, int next) {
 #endif
 }
 
-constexpr wchar_t kPickerClass[] = L"PulseFolderPickerWindow";
+constexpr wchar_t kPickerClass[] = L"KeelFolderPickerWindow";
 constexpr UINT kListingMessage = WM_APP + 1;
 constexpr UINT kValidationMessage = WM_APP + 2;
 constexpr UINT kEndAddressMessage = WM_APP + 3;
@@ -131,7 +131,7 @@ constexpr UINT_PTR kSharedPlacesTimer = 0x504c;
 constexpr UINT kCustomUpdateMessage = WM_APP + 5;
 constexpr int kCustomFocusBase = 1000;
 constexpr int kCustomEditBase = 2000;
-constexpr size_t PULSE_CUSTOM_EDIT_MAX = 32767;
+constexpr size_t KEEL_CUSTOM_EDIT_MAX = 32767;
 constexpr UINT_PTR kLoadTimer = 1;
 constexpr UINT_PTR kSearchTimer = 2;
 constexpr UINT_PTR kMotionTimer = 3;
@@ -210,7 +210,7 @@ std::vector<SidebarItem> ReadSidebarDrives() {
         item.is_drive = true;
         item.icon_glyph = L"\xE7F1";
         std::wstring label;
-        const bool remote_like = ::pulse::fs::IsRemoteLikeDrive(root);  // no media query on cloud mounts
+        const bool remote_like = ::keel::fs::IsRemoteLikeDrive(root);  // no media query on cloud mounts
         if (type == DRIVE_FIXED && !remote_like) {
             wchar_t volume[MAX_PATH + 1]{};
             if (GetVolumeInformationW(root.c_str(), volume, MAX_PATH, nullptr, nullptr, nullptr,
@@ -347,7 +347,7 @@ public:
         }
         options_.filter_index = options_.filters.empty() ? 0 : (std::min)(spec.filter_index, options_.filters.size() - 1);
         view_mode_ = g_last_view[mode_index_];
-        persist_layout_ = spec.persist_layout && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR",nullptr,0)==0;
+        persist_layout_ = spec.persist_layout && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR",nullptr,0)==0;
         if (persist_layout_ && picker_layout::Load(static_cast<int>(mode_),layout_settings_)) {
             view_mode_ = static_cast<ViewMode>(layout_settings_.view_mode);
             icon_dip_ = NormalizeIconDip(view_mode_, layout_settings_.icon_dip, scale_);
@@ -374,8 +374,8 @@ public:
         UpdateFilterText();
         focus_ = kPickList;
 
-        pulse_places_ = spec.read_shared_places ? spec.read_shared_places() : picker_places::Read();
-        if (!pulse_places_.shared_available && !spec.read_shared_places) {
+        keel_places_ = spec.read_shared_places ? spec.read_shared_places() : picker_places::Read();
+        if (!keel_places_.shared_available && !spec.read_shared_places) {
             try { saved_places_ = std::async(std::launch::async, [] { return picker_places::ReadSaved(); }); }
             catch (...) { }
         }
@@ -396,7 +396,7 @@ public:
         std::wstring start = NormalizePickerInput(spec.initial_path);
         if (start.empty()) start = g_last_folder[mode_index_];
         if (start.empty()) start = fallback_;
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(owner_ ? owner_ : GetDesktopWindow()))
+        scale_ = static_cast<float>(keel::compat::WindowDpi(owner_ ? owner_ : GetDesktopWindow()))
                / 96.0f;
 
         WNDCLASSEXW wc{ sizeof(wc) };
@@ -476,7 +476,7 @@ public:
         if (filename_edit_ && !filename_text_.empty()) FocusFilename();
         else SetFocus(hwnd_);
         PickerProofPhase("first-frame-before");
-        if (spec_.pulse_painted_plain_child) FlushPaintedEdits(); else PresentEdits();
+        if (spec_.keel_painted_plain_child) FlushPaintedEdits(); else PresentEdits();
         PickerProofPhase("first-frame-after");
         PickerProofResult("ready-before-state-is-done", S_OK, native_error_, done_);
         if (spec_.owner_guard && !spec_.owner_guard->Alive()) done_ = true;
@@ -502,10 +502,10 @@ public:
             if (spec_.cancel_event || spec_.owner_guard) {
                 const DWORD wait = MsgWaitForMultipleObjectsEx(spec_.cancel_event ? 1 : 0, &spec_.cancel_event, 100,
                     QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-#if defined(PULSE_PICKER_INPROCESS_PROOF)
+#if defined(KEEL_PICKER_INPROCESS_PROOF)
                 static thread_local ULONGLONG last_wait_trace=0;
                 const auto tick=GetTickCount64();wchar_t trace_enabled[2]{};
-                if(tick-last_wait_trace>=1000 && GetEnvironmentVariableW(L"PULSE_PICKER_UI_DIAGNOSTICS",trace_enabled,2)==1 && trace_enabled[0]==L'1') {
+                if(tick-last_wait_trace>=1000 && GetEnvironmentVariableW(L"KEEL_PICKER_UI_DIAGNOSTICS",trace_enabled,2)==1 && trace_enabled[0]==L'1') {
                     last_wait_trace=tick;std::fprintf(stderr,"picker-wait handle=%p returned=%lu polled=%lu\n",spec_.cancel_event,wait,spec_.cancel_event?WaitForSingleObject(spec_.cancel_event,0):WAIT_FAILED);std::fflush(stderr);
                 }
 #endif
@@ -985,7 +985,7 @@ private:
     void ClearOverwrite() {
         pending_overwrite_.reset();
         chrome_.overwrite_pending = false;
-        if (hwnd_) RemovePropW(hwnd_, L"Pulse.PickerOverwriteGeneration");
+        if (hwnd_) RemovePropW(hwnd_, L"Keel.PickerOverwriteGeneration");
         chrome_.notice.clear();
     }
     void ResolveOverwrite(bool replace, bool rename = false) {
@@ -1299,7 +1299,7 @@ private:
                 overwrite_generation_ = generation_;
                 chrome_.overwrite_pending = true;
                 chrome_.notice = l10n::Get(l10n::StringId::TheTargetNameAlreadyExists) + L" " + PickerLeafName(pending_overwrite_->Path());
-                SetPropW(hwnd_, L"Pulse.PickerOverwriteGeneration", reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(generation_ + 1)));
+                SetPropW(hwnd_, L"Keel.PickerOverwriteGeneration", reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(generation_ + 1)));
                 focus_ = kPickOverwriteBack;
                 SetFocus(hwnd_);
                 UpdateChosen(); Relayout(); Invalidate();
@@ -1480,16 +1480,16 @@ private:
 
     void RefreshSharedPlaces() {
         auto latest = spec_.read_shared_places ? spec_.read_shared_places() : picker_places::Read();
-        if (latest.shared_available || spec_.read_shared_places) pulse_places_ = std::move(latest);
+        if (latest.shared_available || spec_.read_shared_places) keel_places_ = std::move(latest);
         else {
-            pulse_places_.shared_available = false;
-            pulse_places_.endpoint = nullptr;
+            keel_places_.shared_available = false;
+            keel_places_.endpoint = nullptr;
             if (saved_places_.valid() && saved_places_.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
                 try {
                     auto saved = saved_places_.get();
-                    pulse_places_.workspaces = std::move(saved.workspaces);
-                    pulse_places_.starred_items = std::move(saved.starred_items);
-                    pulse_places_.starred_groups = std::move(saved.starred_groups);
+                    keel_places_.workspaces = std::move(saved.workspaces);
+                    keel_places_.starred_items = std::move(saved.starred_items);
+                    keel_places_.starred_groups = std::move(saved.starred_groups);
                 } catch (...) { }
             }
         }
@@ -1526,7 +1526,7 @@ private:
         } else {
             std::vector<picker_places::StarredItem> items;
             for (const auto& source : sources) items.push_back({source, 1, {}});
-            target = ResolvePickerPlacesDrop(vm_, pulse_places_, hit.main, items, keys);
+            target = ResolvePickerPlacesDrop(vm_, keel_places_, hit.main, items, keys);
             // External sources have no trusted folder kind; never guess that
             // metadata or perform filesystem reads on OLE's DragOver thread.
             if (target.favorite) return {};
@@ -1639,7 +1639,7 @@ private:
             return;
         }
         const auto hit = HitAt(static_cast<float>(point.x), static_cast<float>(point.y));
-        drag.target = ResolvePickerPlacesDrop(vm_, pulse_places_, hit.main, drag.items, keys);
+        drag.target = ResolvePickerPlacesDrop(vm_, keel_places_, hit.main, drag.items, keys);
         if (!drag.target.favorite) {
             std::vector<std::wstring> sources;
             for (const auto& item : drag.items) sources.push_back(item.path);
@@ -1673,7 +1673,7 @@ private:
         } else if (drag.active && drag.target.effect != DROPEFFECT_NONE) {
             if (drag.target.favorite) {
                 operating_ = true;
-                const bool okay = RunPickerFavoriteRequest(hwnd_, pulse_places_, drag.items, drag.target.group, spec_.add_shared_favorites);
+                const bool okay = RunPickerFavoriteRequest(hwnd_, keel_places_, drag.items, drag.target.group, spec_.add_shared_favorites);
                 operating_ = false;
                 if (done_) return;
                 chrome_.notice = okay ? std::wstring() : l10n::Get(l10n::StringId::PickerFavoritesUnavailable);
@@ -1698,9 +1698,9 @@ private:
             Invalidate();
             return;
         }
-        const auto item = std::find_if(pulse_places_.starred_items.begin(), pulse_places_.starred_items.end(),
+        const auto item = std::find_if(keel_places_.starred_items.begin(), keel_places_.starred_items.end(),
             [&](const auto& entry) { return SamePickerPath(entry.path, path); });
-        if (item != pulse_places_.starred_items.end() && item->kind == 1) {
+        if (item != keel_places_.starred_items.end() && item->kind == 1) {
             const auto split = path.find_last_of(L"\\/");
             if (split != path.npos) Navigate(path.substr(0, split + 1), true, path);
         } else if (!path.empty()) Navigate(path, true);
@@ -1710,7 +1710,7 @@ private:
         vm_.sidebar.clear();
         auto add_context = [&](int id, const std::wstring& label, bool opened) {
             SidebarGroup group; group.id = id; group.header = label; group.collapsed = collapsed_[id - 1];
-            for (const auto& entry : pulse_places_.folders) {
+            for (const auto& entry : keel_places_.folders) {
                 if (entry.open != opened || (!opened && entry.pinned)) continue;
                 picker_user_storage::Path parsed;
                 if (!picker_user_storage::Parse(entry.path, parsed)) continue;
@@ -1732,7 +1732,7 @@ private:
             if (std::any_of(spec_.places.begin(), spec_.places.end(), [&](const auto& added) { return SamePickerPath(added.path, place.path); })) continue;
             quick.items.push_back(PlaceItem(place));
         }
-        for (const auto& entry : pulse_places_.folders) {
+        for (const auto& entry : keel_places_.folders) {
             if (!entry.pinned || (spec_.native_options & FOS_HIDEPINNEDPLACES)) continue;
             picker_user_storage::Path parsed;
             if (!picker_user_storage::Parse(entry.path, parsed) || std::any_of(quick.items.begin(), quick.items.end(), [&](const auto& item) { return SamePickerPath(item.path, parsed.value); })) continue;
@@ -1740,8 +1740,8 @@ private:
         }
         if (!quick.items.empty()) vm_.sidebar.push_back(std::move(quick));
         if (!(spec_.native_options & FOS_HIDEPINNEDPLACES))
-            AppendPickerSharedPlaces(vm_, pulse_places_, collapsed_[6], collapsed_[7], folded_favorite_groups_, PickerLeafName);
-        add_context(4, l10n::Get(l10n::StringId::PickerPulseOpenPlaces), true);
+            AppendPickerSharedPlaces(vm_, keel_places_, collapsed_[6], collapsed_[7], folded_favorite_groups_, PickerLeafName);
+        add_context(4, l10n::Get(l10n::StringId::PickerKeelOpenPlaces), true);
         if (!(spec_.native_options & FOS_HIDEMRUPLACES))
             add_context(5, l10n::Get(l10n::StringId::Recent), false);
 
@@ -1928,7 +1928,7 @@ private:
     D2D1_COLOR_F EditBackground() const { return ColorFromRef(EditBackColor(dark_)); }
     HBRUSH EditBrush() const { return EditBackBrush(edit_brush_); }
     IDWriteTextFormat* EditFormat(HWND edit) {
-        return edit == rename_edit_ && GetPropW(edit, L"Pulse.EditWrap") && compositor_.FileNameFormat()
+        return edit == rename_edit_ && GetPropW(edit, L"Keel.EditWrap") && compositor_.FileNameFormat()
             ? compositor_.FileNameFormat() : compositor_.TextFormat();
     }
 
@@ -1942,10 +1942,10 @@ private:
     }
 
     HWND MakeEdit(int id, const wchar_t* text, DWORD style = 0) {
-        HWND edit = spec_.pulse_painted_plain_child ? CreatePulsePaintedChildEdit(hwnd_, text, style)
+        HWND edit = spec_.keel_painted_plain_child ? CreateKeelPaintedChildEdit(hwnd_, text, style)
             : CreateRedirectedChildEdit(hwnd_, text, style);
         if (!edit) {
-            if (spec_.pulse_painted_plain_child) {
+            if (spec_.keel_painted_plain_child) {
                 const DWORD error = GetLastError(); native_error_ = error ? error : ERROR_GEN_FAILURE;
             }
             return nullptr;
@@ -1953,7 +1953,7 @@ private:
         SetWindowLongPtrW(edit, GWLP_ID, id);
         SetWindowTheme(edit, L"", L"");
         if (font_) SendMessageW(edit, WM_SETFONT, reinterpret_cast<WPARAM>(font_), TRUE);
-        if (!SetWindowSubclass(edit, EditProc, 1, reinterpret_cast<DWORD_PTR>(this)) && spec_.pulse_painted_plain_child) {
+        if (!SetWindowSubclass(edit, EditProc, 1, reinterpret_cast<DWORD_PTR>(this)) && spec_.keel_painted_plain_child) {
             const DWORD error = GetLastError(); native_error_ = error ? error : ERROR_GEN_FAILURE;
             DestroyWindow(edit); return nullptr;
         }
@@ -1979,7 +1979,7 @@ private:
         for(size_t i=0;i<spec_.custom_controls.size();++i)if(spec_.custom_controls[i].kind==8) {
             custom_edits_[i]=MakeEdit(kCustomEditBase+static_cast<int>(i),spec_.custom_controls[i].text.c_str());
             if(!custom_edits_[i]){FailPaintedEdit(ERROR_NOT_ENOUGH_MEMORY);return;}
-            SendMessageW(custom_edits_[i],EM_SETLIMITTEXT,PULSE_CUSTOM_EDIT_MAX,0);
+            SendMessageW(custom_edits_[i],EM_SETLIMITTEXT,KEEL_CUSTOM_EDIT_MAX,0);
             ShowWindow(custom_edits_[i],SW_HIDE);
         }
         if (path_edit_) ShowWindow(path_edit_, SW_HIDE);
@@ -1987,10 +1987,10 @@ private:
     }
 
     void FailPaintedEdit(DWORD error, const char* stage = "other") {
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
         std::fprintf(stderr, "[PICKER-EDIT-FAIL] stage=%s occluded=%d error=%lu rename_error=%lu filename_error=%lu focus_id=%d rename_active=%d rendering=%d frame=%llu\n",
-            stage, first_present_occluded_, error, rename_edit_ ? PulsePaintedChildEditError(rename_edit_) : 0,
-            filename_edit_ ? PulsePaintedChildEditError(filename_edit_) : 0, GetDlgCtrlID(GetFocus()),
+            stage, first_present_occluded_, error, rename_edit_ ? KeelPaintedChildEditError(rename_edit_) : 0,
+            filename_edit_ ? KeelPaintedChildEditError(filename_edit_) : 0, GetDlgCtrlID(GetFocus()),
             !rename_path_.empty(), rendering_frame_, static_cast<unsigned long long>(painted_frame_));
         std::fflush(stderr);
 #else
@@ -2001,10 +2001,10 @@ private:
         if (hwnd_) PostMessageW(hwnd_, WM_NULL, 0, 0);
     }
     bool CheckPaintedEdits() {
-        if (!spec_.pulse_painted_plain_child) return true;
+        if (!spec_.keel_painted_plain_child) return true;
         if (!compositor_.CustomEditEnabled()) { FailPaintedEdit(ERROR_NOT_SUPPORTED); return false; }
         for (HWND edit : AllEdits()) {
-            const DWORD error = edit ? PulsePaintedChildEditError(edit) : ERROR_SUCCESS;
+            const DWORD error = edit ? KeelPaintedChildEditError(edit) : ERROR_SUCCESS;
             if (error) { FailPaintedEdit(error); return false; }
         }
         return !done_;
@@ -2014,12 +2014,12 @@ private:
         for (HWND edit : AllEdits()) {
             if (edit && IsWindowVisible(edit) &&
                 !PresentChildEdit(compositor_, EditFormat(edit), EditForeground(), EditBackground(), edit) &&
-                spec_.pulse_painted_plain_child) { FailPaintedEdit(PulsePaintedChildEditError(edit)); return; }
+                spec_.keel_painted_plain_child) { FailPaintedEdit(KeelPaintedChildEditError(edit)); return; }
         }
     }
 
     bool FlushPaintedEdits() {
-        if (!spec_.pulse_painted_plain_child) return true;
+        if (!spec_.keel_painted_plain_child) return true;
         if(first_present_retrying_)return false;
         if (rendering_frame_) { FailPaintedEdit(ERROR_BUSY); return false; }
         if (!CheckPaintedEdits()) return false;
@@ -2056,7 +2056,7 @@ private:
         return true;
     }
     void DrawPaintedEdits() {
-        if (!spec_.pulse_painted_plain_child || !CheckPaintedEdits()) return;
+        if (!spec_.keel_painted_plain_child || !CheckPaintedEdits()) return;
         for (HWND edit : AllEdits()) {
             const bool visible = edit && (preparing_first_frame_
                 ? (GetWindowLongPtrW(edit, GWL_STYLE) & WS_VISIBLE) != 0
@@ -2066,8 +2066,8 @@ private:
             MapWindowPoints(edit, hwnd_, reinterpret_cast<POINT*>(&rect), 2);
             const auto bounds = D2D1::RectF(static_cast<float>(rect.left), static_cast<float>(rect.top),
                 static_cast<float>(rect.right), static_cast<float>(rect.bottom));
-            if (!DrawPulsePaintedChildEdit(compositor_, EditFormat(edit), EditForeground(), EditBackground(), edit, bounds)) {
-                FailPaintedEdit(PulsePaintedChildEditError(edit)); return;
+            if (!DrawKeelPaintedChildEdit(compositor_, EditFormat(edit), EditForeground(), EditBackground(), edit, bounds)) {
+                FailPaintedEdit(KeelPaintedChildEditError(edit)); return;
             }
         }
     }
@@ -2209,7 +2209,7 @@ private:
             const size_t index=static_cast<size_t>(custom_index);
             if(EffectiveControl(index)!=3)return;
             auto next=spec_.custom_controls[index];next.text=ReadEdit(edit);
-            if(next.text.size()>PULSE_CUSTOM_EDIT_MAX){FailPaintedEdit(ERROR_INVALID_DATA);return;}
+            if(next.text.size()>KEEL_CUSTOM_EDIT_MAX){FailPaintedEdit(ERROR_INVALID_DATA);return;}
             if(UpdateCustom(next)!=S_OK || done_)return;
             embedded_state_.control_id=next.id;embedded_state_.control_text=next.text;
             PickerProofPhase("custom-edit-notify-before");
@@ -2560,7 +2560,7 @@ private:
     void Render() {
         if (rendering_frame_) return;
         struct FrameScope { bool& active; explicit FrameScope(bool& value) : active(value) { active = true; } ~FrameScope() { active = false; } } frame_scope(rendering_frame_);
-        PULSE_PICKER_TRACE_FRAME(spec_.pulse_painted_plain_child);
+        KEEL_PICKER_TRACE_FRAME(spec_.keel_painted_plain_child);
         if (compositor_.NeedsRecovery()) {
             if (!compositor_.Recover()) return;
             compositor_.RecreateTextFormats(scale_);
@@ -2583,9 +2583,9 @@ private:
         const Theme theme = hc ? MakeHighContrastTheme() : MakeTheme(dark_, accent_);
         SyncVm();
         vm_.backdrop_enabled = !hc && compositor_.UsesTransparentComposition() && backdrop_enabled_;
-        PULSE_PICKER_TRACE_POINT("list-before");
+        KEEL_PICKER_TRACE_POINT("list-before");
         renderer_.Render(vm_, RendererRect(), theme);
-        PULSE_PICKER_TRACE_POINT("list-after");
+        KEEL_PICKER_TRACE_POINT("list-after");
         SyncDetailsPreview();
         painter_.BeginFrame(theme, hc);
         UpdateSummary();
@@ -2595,15 +2595,15 @@ private:
             static_cast<float>(motion_now - filter_motion_start_) / 120.0f, 0.0f, 1.0f) : 1.0f;
         chrome_.filter_turn = filter_motion_from_ +
             ((filter_open_ ? 1.0f : 0.0f) - filter_motion_from_) * motion::EaseOutCubic(filter_t);
-        PULSE_PICKER_TRACE_POINT("chrome-before");
+        KEEL_PICKER_TRACE_POINT("chrome-before");
         chrome_layout_ = LayoutPickerChrome(Width(), Height(), chrome_, painter_, scale_);
         if (filename_edit_ && (IsWindowVisible(filename_edit_) != FALSE) != (chrome_.selected_names.size() <= 1)) PlaceEdits();
         DrawPickerChrome(compositor_, painter_, theme, chrome_, chrome_layout_, hc);
         DrawCustom(theme);
-        PULSE_PICKER_TRACE_POINT("chrome-after");
-        PULSE_PICKER_TRACE_POINT("painted-edits-before");
+        KEEL_PICKER_TRACE_POINT("chrome-after");
+        KEEL_PICKER_TRACE_POINT("painted-edits-before");
         DrawPaintedEdits();
-        PULSE_PICKER_TRACE_POINT("painted-edits-after");
+        KEEL_PICKER_TRACE_POINT("painted-edits-after");
         auto hover_bounds = RendererRect();
         hover_bounds.bottom = chrome_layout_.footer.top;
         renderer_.DrawHoverPreview(hover_preview_.view, hover_bounds, theme, hc);
@@ -2612,21 +2612,21 @@ private:
             if (interval) SetTimer(hwnd_, kHoverTimer, interval, nullptr);
             else KillTimer(hwnd_, kHoverTimer);
         }
-        PULSE_PICKER_TRACE_POINT("main-end-draw-before");
+        KEEL_PICKER_TRACE_POINT("main-end-draw-before");
         const HRESULT end_hr = dc->EndDraw();
-        PULSE_PICKER_TRACE_POINT("main-end-draw-after");
+        KEEL_PICKER_TRACE_POINT("main-end-draw-after");
         if (end_hr == D2DERR_RECREATE_TARGET || end_hr == DXGI_ERROR_DEVICE_REMOVED ||
             end_hr == DXGI_ERROR_DEVICE_RESET || end_hr == DXGI_ERROR_DRIVER_INTERNAL_ERROR) {
             compositor_.NotifyDeviceLost(end_hr);
             Invalidate();
             return;
         }
-        if (spec_.pulse_painted_plain_child && FAILED(end_hr)) { FailPaintedEdit(ERROR_FUNCTION_FAILED); return; }
-#if defined(PULSE_WITH_TEST_HOOKS) || defined(PULSE_PICKER_INPROCESS_PROOF)
+        if (spec_.keel_painted_plain_child && FAILED(end_hr)) { FailPaintedEdit(ERROR_FUNCTION_FAILED); return; }
+#if defined(KEEL_WITH_TEST_HOOKS) || defined(KEEL_PICKER_INPROCESS_PROOF)
         // Test-only snapshot request. Values up to 0xFFFF are global atoms
         // naming the path, usable when the picker HWND lives in another
         // process; larger values are same-process string pointers.
-        if (const HANDLE request = RemovePropW(hwnd_, L"Pulse.PickerTestSnapshot")) {
+        if (const HANDLE request = RemovePropW(hwnd_, L"Keel.PickerTestSnapshot")) {
             const auto value = reinterpret_cast<ULONG_PTR>(request);
             if (value <= 0xFFFF) {
                 wchar_t path[256]{};
@@ -2637,15 +2637,15 @@ private:
             }
         }
 #endif
-        PULSE_PICKER_TRACE_POINT("main-present-before");
+        KEEL_PICKER_TRACE_POINT("main-present-before");
         const HRESULT present_hr = compositor_.Present();
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
         if (present_hr == S_OK && view_switch_test_.begin && view_switch_test_.count < view_switch_test_.frames.size()) {
             LARGE_INTEGER now{}; QueryPerformanceCounter(&now);
             view_switch_test_.frames[view_switch_test_.count++] = now.QuadPart;
         }
 #endif
-        PULSE_PICKER_TRACE_POINT("main-present-after");
+        KEEL_PICKER_TRACE_POINT("main-present-after");
         if (preparing_first_frame_) {
             // The HWND is deliberately hidden here. DXGI may report occlusion
             // even though drawing succeeded; visible readiness is checked by
@@ -2655,7 +2655,7 @@ private:
             if (FAILED(present_hr)) FailPaintedEdit(ERROR_FUNCTION_FAILED);
             return;
         }
-        if (spec_.pulse_painted_plain_child) {
+        if (spec_.keel_painted_plain_child) {
             first_present_occluded_=present_hr==DXGI_STATUS_OCCLUDED && painted_frame_==0;
             if(first_present_occluded_){PickerProofPhase("first-present-occluded-retry");return;}
             if (present_hr != S_OK) {
@@ -2668,7 +2668,7 @@ private:
         // fades run on the shared renderer's clock.
         const bool moving = renderer_.TickMotion(GetTickCount64()) || filter_t < 1.0f;
         bool use_frame_pump = frame_pump_.Running();
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
         use_frame_pump = use_frame_pump && !view_switch_test_.timer;
 #endif
         if (use_frame_pump) {
@@ -3083,7 +3083,7 @@ private:
     void ManagePlaces(picker_places::ManagePlacesRequest request) {
         if (operating_ || done_) return;
         operating_ = true;
-        const bool okay = RunPickerPlacesRequest(hwnd_, [snapshot = pulse_places_, request = std::move(request), mutate = spec_.manage_shared_places] {
+        const bool okay = RunPickerPlacesRequest(hwnd_, [snapshot = keel_places_, request = std::move(request), mutate = spec_.manage_shared_places] {
             return mutate ? mutate(request) : picker_places::RequestManagePlaces(snapshot, request);
         });
         operating_ = false;
@@ -3095,7 +3095,7 @@ private:
     void AddFavorites(std::vector<picker_places::StarredItem> items) {
         if (operating_ || done_ || items.empty()) return;
         operating_ = true;
-        const bool okay = RunPickerFavoriteRequest(hwnd_, pulse_places_, std::move(items), {}, spec_.add_shared_favorites);
+        const bool okay = RunPickerFavoriteRequest(hwnd_, keel_places_, std::move(items), {}, spec_.add_shared_favorites);
         operating_ = false;
         if (done_) return;
         chrome_.notice = okay ? std::wstring() : l10n::Get(l10n::StringId::PickerPlacesUpdateFailed);
@@ -3128,7 +3128,7 @@ private:
 
     void ShowSidebarMenu(const std::wstring& path, POINT point) {
         using Action = picker_places::ManagePlacesAction;
-        const auto snapshot = pulse_places_;
+        const auto snapshot = keel_places_;
         const auto hidden = layout_settings_.hidden_places;
         const int command = TrackAt(point, BuildPickerPlacesMenu(snapshot, path, hidden, snapshot.shared_available));
         if (done_ || command <= 0) return;
@@ -3196,7 +3196,7 @@ private:
         const bool container = entry.kind == PickerEntryKind::Folder || entry.kind == PickerEntryKind::Drive;
         const auto chosen_places = SelectedPlaces();
         const bool all_starred = !chosen_places.empty() && std::all_of(chosen_places.begin(), chosen_places.end(), [&](const auto& item) {
-            return std::any_of(pulse_places_.starred_items.begin(), pulse_places_.starred_items.end(), [&](const auto& star) { return SamePickerPath(star.path, item.path); });
+            return std::any_of(keel_places_.starred_items.begin(), keel_places_.starred_items.end(), [&](const auto& star) { return SamePickerPath(star.path, item.path); });
         });
         std::vector<FluentMenuItem> items;
         items.push_back(Item(1, container ? l10n::Get(l10n::StringId::Open).c_str()
@@ -3217,9 +3217,9 @@ private:
         items.back().separator_after = true;
         items.push_back(Item(3, l10n::Get(l10n::StringId::CopyPath).c_str(), L"\xE8C8"));
         items.back().shortcut = L"Ctrl+Shift+C";
-        items.push_back(Item(20, l10n::Get(all_starred ? l10n::StringId::Unstar : l10n::StringId::Star).c_str(), L"\xE734", pulse_places_.shared_available));
+        items.push_back(Item(20, l10n::Get(all_starred ? l10n::StringId::Unstar : l10n::StringId::Star).c_str(), L"\xE734", keel_places_.shared_available));
         if (container && chosen_places.size() == 1)
-            items.push_back(Item(21, l10n::Get(l10n::StringId::PinWorkspace).c_str(), L"\xE8F1", pulse_places_.shared_available));
+            items.push_back(Item(21, l10n::Get(l10n::StringId::PinWorkspace).c_str(), L"\xE8F1", keel_places_.shared_available));
         if (entry.kind != PickerEntryKind::Drive)
             items.push_back(Item(4, l10n::Get(l10n::StringId::Delete).c_str(), L"\xE74D"));
         items.back().separator_after = true;
@@ -3265,8 +3265,8 @@ private:
         items.back().separator_after = true;
         items.push_back(SortMenu());
         items.push_back(HiddenItem(3));
-        items.push_back(Item(20, l10n::Get(l10n::StringId::FavoritesStarHere).c_str(), L"\xE734", pulse_places_.shared_available && !current_.empty()));
-        items.push_back(Item(21, l10n::Get(l10n::StringId::PinWorkspace).c_str(), L"\xE8F1", pulse_places_.shared_available && !current_.empty()));
+        items.push_back(Item(20, l10n::Get(l10n::StringId::FavoritesStarHere).c_str(), L"\xE734", keel_places_.shared_available && !current_.empty()));
+        items.push_back(Item(21, l10n::Get(l10n::StringId::PinWorkspace).c_str(), L"\xE8F1", keel_places_.shared_available && !current_.empty()));
         items.push_back(Item(22, l10n::Get(l10n::StringId::CopyPath).c_str(), L"\xE8C8", !current_.empty()));
         items.push_back(Item(23, l10n::Get(l10n::StringId::Undo).c_str(), L"\xE7A7", operation_session_.CanUndo() && !operating_));
         items.back().shortcut = L"Ctrl+Z";
@@ -3406,14 +3406,14 @@ private:
         SyncVm();
         auto field = renderer_.RenameFieldRect(vm_.pane, renderer_.PaneListRect(vm_.pane, PaneBounds()), rename_index_);
         const bool wraps = view_mode_ == ViewMode::MediumIcons || view_mode_ == ViewMode::LargeIcons || view_mode_ == ViewMode::ExtraLargeIcons;
-        if (wraps) SetPropW(rename_edit_, L"Pulse.EditWrap", reinterpret_cast<HANDLE>(1));
-        else RemovePropW(rename_edit_, L"Pulse.EditWrap");
+        if (wraps) SetPropW(rename_edit_, L"Keel.EditWrap", reinterpret_cast<HANDLE>(1));
+        else RemovePropW(rename_edit_, L"Keel.EditWrap");
         // Like the main window, native EDIT stays single-line; the shared
         // presenter owns icon-grid wrapping and maps selection to those lines.
         const float wrap_width = field.right - field.left - 6 * scale_ - 4;
         if (wraps && wrap_width > 1)
-            SetPropW(rename_edit_, L"Pulse.EditWrapW", reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(std::lround(wrap_width * 64))));
-        else RemovePropW(rename_edit_, L"Pulse.EditWrapW");
+            SetPropW(rename_edit_, L"Keel.EditWrapW", reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(std::lround(wrap_width * 64))));
+        else RemovePropW(rename_edit_, L"Keel.EditWrapW");
         const HFONT font = wraps ? rename_font_ : font_;
         if (font && reinterpret_cast<HFONT>(SendMessageW(rename_edit_, WM_GETFONT, 0, 0)) != font)
             SendMessageW(rename_edit_, WM_SETFONT, reinterpret_cast<WPARAM>(font), FALSE);
@@ -3461,8 +3461,8 @@ private:
         PlaceRenameEdit();
         SetFocus(rename_edit_);
         const bool folder = SelectedEntry() && SelectedEntry()->kind == PickerEntryKind::Folder;
-        if (!folder) SetPropW(rename_edit_, L"Pulse.EditDimExt", reinterpret_cast<HANDLE>(1));
-        else RemovePropW(rename_edit_, L"Pulse.EditDimExt");
+        if (!folder) SetPropW(rename_edit_, L"Keel.EditDimExt", reinterpret_cast<HANDLE>(1));
+        else RemovePropW(rename_edit_, L"Keel.EditDimExt");
         const auto dot = name.find_last_of(L'.');
         SendMessageW(rename_edit_, EM_SETSEL, 0, !folder && dot != std::wstring::npos && dot > 0 ? static_cast<LPARAM>(dot) : -1);
         Invalidate();
@@ -3687,7 +3687,7 @@ private:
         if (key == 'G' && (GetKeyState(VK_CONTROL) & 0x8000)) {
             auto latest = picker_places::Read();
             picker_user_storage::Path parsed;
-            if (picker_user_storage::Parse(latest.current, parsed)) { pulse_places_ = std::move(latest); Navigate(parsed.value, true); }
+            if (picker_user_storage::Parse(latest.current, parsed)) { keel_places_ = std::move(latest); Navigate(parsed.value, true); }
             return true;
         }
         if (chrome_.overwrite_pending && (key == VK_LEFT || key == VK_RIGHT)) {
@@ -3923,7 +3923,7 @@ private:
         if (external_navigation_ && (message == WM_COMMAND ||
             (message == WM_TIMER && wparam == kSearchTimer) ||
             message == kEmbeddedNavigationMessage)) return 0;
-        if (spec_.pulse_painted_plain_child && message == PulsePaintedChildEditFailureMessage()) {
+        if (spec_.keel_painted_plain_child && message == KeelPaintedChildEditFailureMessage()) {
             const HWND edit = reinterpret_cast<HWND>(wparam);
             // Same-thread edit presentation can call this synchronously. Only
             // mark terminal state; destruction stays after the message loop.
@@ -3938,7 +3938,7 @@ private:
             if (request && !done_) ExecuteOperation(std::move(*request));
             return 0;
         }
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
         case kPickerOleTestMessage: {
             auto* query = reinterpret_cast<PickerOleTestDrop*>(lparam);
             auto* target = ole_drop_.TestTarget();
@@ -3991,14 +3991,14 @@ private:
         }
 #endif
         case WM_CREATE: {
-            scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
+            scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
             backdrop_enabled_ = ApplyBackdrop(hwnd_, dark_);
-            compositor_.SetCompositionAboveChildren(spec_.pulse_painted_plain_child);
+            compositor_.SetCompositionAboveChildren(spec_.keel_painted_plain_child);
             PickerProofPhase("compositor-init-before");
             const bool compositor_initialized = compositor_.Init(hwnd_);
             PickerProofPhase("compositor-init-after");
             if (!compositor_initialized) return -1;
-            if (spec_.pulse_painted_plain_child && !compositor_.UsesTransparentComposition()) {
+            if (spec_.keel_painted_plain_child && !compositor_.UsesTransparentComposition()) {
                 native_error_ = ERROR_NOT_SUPPORTED; return -1;
             }
             compositor_.RecreateTextFormats(scale_);
@@ -4011,11 +4011,11 @@ private:
             ApplyRendererSettings();
             CreateFonts();
             edit_brush_ = CreateSolidBrush(dark_ ? RGB(30, 30, 30) : RGB(255, 255, 255));
-            if (spec_.pulse_painted_plain_child && !compositor_.CustomEditEnabled()) {
+            if (spec_.keel_painted_plain_child && !compositor_.CustomEditEnabled()) {
                 native_error_ = ERROR_NOT_SUPPORTED; return -1;
             }
             CreateEdits();
-            if (spec_.pulse_painted_plain_child && (!path_edit_ || !search_edit_ ||
+            if (spec_.keel_painted_plain_child && (!path_edit_ || !search_edit_ ||
                 !filename_edit_)) {
                 if (!native_error_) native_error_ = ERROR_GEN_FAILURE;
                 return -1;
@@ -4122,7 +4122,7 @@ private:
         case kEndAddressMessage:
             if (address_editing_ && GetFocus() != path_edit_) EndAddressEdit(false);
             return 0;
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
         case kPickerInteractionTestMessage: {
             auto* request = reinterpret_cast<PickerInteractionTest*>(lparam);
             if (!request) return FALSE;
@@ -4505,7 +4505,7 @@ private:
 
     bool rendering_frame_ = false;
     app::FramePump frame_pump_;
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     PickerViewSwitchTest view_switch_test_;
 #endif
     uint64_t painted_frame_ = 0;
@@ -4551,7 +4551,7 @@ private:
     PickerOleDrop ole_drop_;
     std::unique_ptr<ops::OpRequest> queued_drop_;
     bool ole_drag_out_ = false;
-    picker_places::Snapshot pulse_places_;
+    picker_places::Snapshot keel_places_;
     std::wstring current_;
     std::vector<PickerEntry> entries_;
     fs::SnapshotPtr snapshot_;
@@ -4675,8 +4675,8 @@ FilePickerOutcome ShowFilePickerDetailed(HWND owner, const FolderPickerSpec& spe
         if (wait == WAIT_FAILED) { outcome.error = GetLastError(); return outcome; }
         if (wait == WAIT_OBJECT_0) { outcome.status = FilePickerStatus::Cancelled; return outcome; }
     }
-    std::unique_ptr<pulse::PickerOwnerGuard> local_guard;
-    if (!spec.owner_guard) local_guard = std::make_unique<pulse::PickerOwnerGuard>(owner);
+    std::unique_ptr<keel::PickerOwnerGuard> local_guard;
+    if (!spec.owner_guard) local_guard = std::make_unique<keel::PickerOwnerGuard>(owner);
     auto* guard = spec.owner_guard ? spec.owner_guard : local_guard.get();
     if (guard->Window() != owner) { outcome.error = ERROR_INVALID_PARAMETER; return outcome; }
     if (guard->Error()) { outcome.error = guard->Error(); return outcome; }
@@ -4710,4 +4710,4 @@ bool ShowFolderPicker(HWND owner, const FolderPickerSpec& spec, bool dark,
     return true;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

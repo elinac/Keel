@@ -27,7 +27,7 @@
 #include <sddl.h>
 #pragma comment(lib, "advapi32.lib")
 
-using namespace pulse::ipc::picker;
+using namespace keel::ipc::picker;
 namespace {
 int checks = 0, failures = 0;
 thread_local int* legacy_native_calls = nullptr;
@@ -59,7 +59,7 @@ DWORD WINAPI RejectLegacyError() { return CDERR_DIALOGFAILURE; }
 __declspec(noinline) HRESULT DirectCreateDialog(REFCLSID clsid, REFIID iid, void** output) {
     return ::CoCreateInstance(clsid, nullptr, CLSCTX_INPROC_SERVER, iid, output);
 }
-__declspec(noinline) pulse::shell_bridge::CoCreateInstanceFunction ImportedCreateAddress() {
+__declspec(noinline) keel::shell_bridge::CoCreateInstanceFunction ImportedCreateAddress() {
     return &::CoCreateInstance;
 }
 void* OwnCreateSlot() {
@@ -84,7 +84,7 @@ void* OwnCreateSlot() {
         offset += count;
     }
     size_t rva = 0;
-    if (FAILED(pulse::shell_bridge::detail::InspectFileDialogIatImage(image, &rva))) return nullptr;
+    if (FAILED(keel::shell_bridge::detail::InspectFileDialogIatImage(image, &rva))) return nullptr;
     return base + rva;
 }
 void* ReadCreateSlot(void* slot) {
@@ -109,20 +109,20 @@ constexpr uint32_t kProbeMachine = IMAGE_FILE_MACHINE_I386;
 #endif
 struct ProbeFixtureSession {
     HMODULE module = nullptr;
-    PulseBridgeProbeApi api{};
-    PulseBridgeProbeFixtureApi fixture_api{};
-    PulseBridgeProbeState before{}, after{};
-    PulseBridgeProbeFixtureState fixture{};
+    KeelBridgeProbeApi api{};
+    KeelBridgeProbeFixtureApi fixture_api{};
+    KeelBridgeProbeState before{}, after{};
+    KeelBridgeProbeFixtureState fixture{};
     void* slot = nullptr;
     void* original = nullptr;
     HRESULT status = E_UNEXPECTED;
     bool installed = false, restored = false, pinned_after_free = false;
-    HRESULT ReadState(PulseBridgeProbeState& value) {
-        value = {}; value.size = sizeof(value); value.version = PULSE_BRIDGE_PROBE_ABI_VERSION; value.machine = kProbeMachine;
+    HRESULT ReadState(KeelBridgeProbeState& value) {
+        value = {}; value.size = sizeof(value); value.version = KEEL_BRIDGE_PROBE_ABI_VERSION; value.machine = kProbeMachine;
         return api.get_state ? api.get_state(&value) : E_NOINTERFACE;
     }
     HRESULT ReadFixture() {
-        fixture = {}; fixture.size = sizeof(fixture); fixture.version = PULSE_BRIDGE_PROBE_FIXTURE_VERSION; fixture.machine = kProbeMachine;
+        fixture = {}; fixture.size = sizeof(fixture); fixture.version = KEEL_BRIDGE_PROBE_FIXTURE_VERSION; fixture.machine = kProbeMachine;
         return fixture_api.get_state ? fixture_api.get_state(&fixture) : E_NOINTERFACE;
     }
     bool Step(HRESULT hr, const char* name) {
@@ -133,41 +133,41 @@ struct ProbeFixtureSession {
     bool Begin(const std::wstring& path, const std::wstring& host, const Message& request) {
         module = LoadLibraryW(path.c_str());
         if (!module) return Step(HRESULT_FROM_WIN32(GetLastError()), "LoadLibrary");
-        const auto get_api = reinterpret_cast<PulseBridgeProbeGetApiFn>(GetProcAddress(module, "PulseBridgeProbeGetApi"));
-        const auto get_fixture = reinterpret_cast<PulseBridgeProbeGetFixtureApiFn>(GetProcAddress(module, "PulseBridgeProbeGetFixtureApi"));
+        const auto get_api = reinterpret_cast<KeelBridgeProbeGetApiFn>(GetProcAddress(module, "KeelBridgeProbeGetApi"));
+        const auto get_fixture = reinterpret_cast<KeelBridgeProbeGetFixtureApiFn>(GetProcAddress(module, "KeelBridgeProbeGetFixtureApi"));
         if (!get_api || !get_fixture) return Step(E_NOINTERFACE, "exports");
-        if (!Step(get_api(PULSE_BRIDGE_PROBE_ABI_VERSION, sizeof(api), &api), "GetApi") ||
-            api.size != sizeof(api) || api.version != PULSE_BRIDGE_PROBE_ABI_VERSION || api.machine != kProbeMachine || api.reserved ||
+        if (!Step(get_api(KEEL_BRIDGE_PROBE_ABI_VERSION, sizeof(api), &api), "GetApi") ||
+            api.size != sizeof(api) || api.version != KEEL_BRIDGE_PROBE_ABI_VERSION || api.machine != kProbeMachine || api.reserved ||
             !api.install || !api.deactivate || !api.get_state) return false;
-        if (!Step(get_fixture(PULSE_BRIDGE_PROBE_FIXTURE_VERSION, sizeof(fixture_api), &fixture_api), "GetFixtureApi") ||
-            fixture_api.size != sizeof(fixture_api) || fixture_api.version != PULSE_BRIDGE_PROBE_FIXTURE_VERSION ||
+        if (!Step(get_fixture(KEEL_BRIDGE_PROBE_FIXTURE_VERSION, sizeof(fixture_api), &fixture_api), "GetFixtureApi") ||
+            fixture_api.size != sizeof(fixture_api) || fixture_api.version != KEEL_BRIDGE_PROBE_FIXTURE_VERSION ||
             fixture_api.machine != kProbeMachine || fixture_api.reserved || !fixture_api.set_fixture ||
             !fixture_api.get_state || !fixture_api.clear_fixture) return false;
         slot = OwnCreateSlot(); original = ReadCreateSlot(slot);
         if (!original) return Step(E_UNEXPECTED, "locate original slot");
-        PulseBridgeProbeConfig config{};
-        config.size = sizeof(config); config.version = PULSE_BRIDGE_PROBE_ABI_VERSION; config.machine = kProbeMachine;
+        KeelBridgeProbeConfig config{};
+        config.size = sizeof(config); config.version = KEEL_BRIDGE_PROBE_ABI_VERSION; config.machine = kProbeMachine;
         config.target_exe = GetModuleHandleW(nullptr); config.host_path = host.c_str();
         config.host_path_units = static_cast<uint32_t>(host.size());
         const HRESULT disabled = api.install(&config);
         const HRESULT observed = ReadState(before);
         std::cout << "[DIAG] probe disabled-install flags=" << before.flags << std::endl;
-        if (!Step(disabled, "disabled Install") || FAILED(observed) || !(before.flags & PULSE_BRIDGE_PROBE_PINNED) ||
-            !(before.flags & PULSE_BRIDGE_PROBE_INSTALLED) || (before.flags & PULSE_BRIDGE_PROBE_ENABLED)) return false;
+        if (!Step(disabled, "disabled Install") || FAILED(observed) || !(before.flags & KEEL_BRIDGE_PROBE_PINNED) ||
+            !(before.flags & KEEL_BRIDGE_PROBE_INSTALLED) || (before.flags & KEEL_BRIDGE_PROBE_ENABLED)) return false;
         std::vector<uint8_t> wire;
         if (Encode(request, wire) != CodecError::None) return Step(E_INVALIDARG, "Encode fixture");
-        PulseBridgeProbeFixture profile{};
-        profile.size = sizeof(profile); profile.version = PULSE_BRIDGE_PROBE_FIXTURE_VERSION; profile.machine = kProbeMachine;
+        KeelBridgeProbeFixture profile{};
+        profile.size = sizeof(profile); profile.version = KEEL_BRIDGE_PROBE_FIXTURE_VERSION; profile.machine = kProbeMachine;
         profile.bytes = wire.data(); profile.byte_count = static_cast<uint32_t>(wire.size());
         if (!Step(fixture_api.set_fixture(&profile), "SetFixture") || !Step(ReadFixture(), "initial fixture state")) return false;
         if (!Step(api.deactivate(), "disabled Deactivate") || ReadCreateSlot(slot) != original) return false;
-        config.flags = PULSE_BRIDGE_PROBE_ENABLE;
+        config.flags = KEEL_BRIDGE_PROBE_ENABLE;
         const HRESULT enabled = api.install(&config);
         const HRESULT sampled = ReadState(before);
         std::cout << "[DIAG] probe enabled-install flags=" << before.flags << std::endl;
-        installed = SUCCEEDED(enabled) && SUCCEEDED(sampled) && (before.flags & PULSE_BRIDGE_PROBE_PINNED) &&
-            (before.flags & PULSE_BRIDGE_PROBE_INSTALLED) && (before.flags & PULSE_BRIDGE_PROBE_ENABLED) &&
-            (before.flags & PULSE_BRIDGE_PROBE_PROTECTION_RESTORED) && ReadCreateSlot(slot) != original;
+        installed = SUCCEEDED(enabled) && SUCCEEDED(sampled) && (before.flags & KEEL_BRIDGE_PROBE_PINNED) &&
+            (before.flags & KEEL_BRIDGE_PROBE_INSTALLED) && (before.flags & KEEL_BRIDGE_PROBE_ENABLED) &&
+            (before.flags & KEEL_BRIDGE_PROBE_PROTECTION_RESTORED) && ReadCreateSlot(slot) != original;
         Step(enabled, "enabled Install");
         return installed;
     }
@@ -181,8 +181,8 @@ struct ProbeFixtureSession {
     bool Replace(const Message& request) {
         std::vector<uint8_t> bytes;
         if (Encode(request, bytes) != CodecError::None) return false;
-        PulseBridgeProbeFixture profile{};
-        profile.size = sizeof(profile); profile.version = PULSE_BRIDGE_PROBE_FIXTURE_VERSION; profile.machine = kProbeMachine;
+        KeelBridgeProbeFixture profile{};
+        profile.size = sizeof(profile); profile.version = KEEL_BRIDGE_PROBE_FIXTURE_VERSION; profile.machine = kProbeMachine;
         profile.bytes = bytes.data(); profile.byte_count = static_cast<uint32_t>(bytes.size());
         return Step(fixture_api.set_fixture(&profile), "replace selected fixture") && SUCCEEDED(ReadFixture());
     }
@@ -193,9 +193,9 @@ struct ProbeFixtureSession {
                   << " active=" << fixture.active_bridge_calls << " terminal=" << fixture.last_terminal_status
                   << " native_before=" << before.native_show_calls << " native_after=" << after.native_show_calls << std::endl;
         restored = api.deactivate && SUCCEEDED(api.deactivate()) && original && ReadCreateSlot(slot) == original;
-        PulseBridgeProbeState stopped{};
-        const bool pinned = SUCCEEDED(ReadState(stopped)) && (stopped.flags & PULSE_BRIDGE_PROBE_PINNED) &&
-            !(stopped.flags & PULSE_BRIDGE_PROBE_INSTALLED);
+        KeelBridgeProbeState stopped{};
+        const bool pinned = SUCCEEDED(ReadState(stopped)) && (stopped.flags & KEEL_BRIDGE_PROBE_PINNED) &&
+            !(stopped.flags & KEEL_BRIDGE_PROBE_INSTALLED);
         if (fixture_api.clear_fixture) fixture_api.clear_fixture();
         const HMODULE released = module;
         const bool freed = module && FreeLibrary(module);
@@ -220,7 +220,7 @@ void Check(bool ok, const char* name, DWORD error = 0) {
     std::cout << std::endl;
 }
 struct Desktop {
-    std::wstring name = L"PulsePickerHostTest." + std::to_wstring(GetCurrentProcessId());
+    std::wstring name = L"KeelPickerHostTest." + std::to_wstring(GetCurrentProcessId());
     HDESK handle = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     ~Desktop() { if (handle) CloseDesktop(handle); }
 };
@@ -257,7 +257,7 @@ BOOL CALLBACK FindPicker(HWND window, LPARAM param) {
     wchar_t name[128]{}; GetClassNameW(window, name, 128);
     // WM_CREATE creates enabled EDITs before Show initializes its loader and
     // disables input for Navigate. Only a presented window is actionable.
-    if ((!search.pid || pid == search.pid) && wcscmp(name, L"PulseFolderPickerWindow") == 0 && IsWindowVisible(window)) {
+    if ((!search.pid || pid == search.pid) && wcscmp(name, L"KeelFolderPickerWindow") == 0 && IsWindowVisible(window)) {
         search.window = window;
         return FALSE;
     }
@@ -280,7 +280,7 @@ void Case(const std::wstring& executable, const Desktop& desktop, const std::fil
     if (!result) return;
     Child child;
     const bool launched = child.Start(executable, server.Name(), desktop.name);
-    Check(launched, "launch pulse picker-host on isolated desktop", GetLastError());
+    Check(launched, "launch keel picker-host on isolated desktop", GetLastError());
     if (!launched) return;
     Channel channel;
     result = server.Accept(child.process.Get(), channel);
@@ -443,8 +443,8 @@ void ClientCase(const std::wstring& executable, const Desktop& desktop,
         HRESULT factory_result = E_UNEXPECTED, factory_create_result = E_UNEXPECTED;
         bool factory_identity = false, factory_released_dialog_usable = false;
         bool dll_installed = false, dll_sampled = false, dll_restored = false, dll_pinned = false;
-        PulseBridgeProbeState dll_before{}, dll_after{};
-        PulseBridgeProbeFixtureState dll_fixture{};
+        KeelBridgeProbeState dll_before{}, dll_after{};
+        KeelBridgeProbeFixtureState dll_fixture{};
         bool snapshot_registered = false;
         uint64_t snapshot_generation = 0;
         int client_calls = 0;
@@ -535,8 +535,8 @@ void ClientCase(const std::wstring& executable, const Desktop& desktop,
             }
         });
         if (legacy) {
-            namespace shell = pulse::shell_bridge;
-            namespace model = pulse::ipc::picker::legacy;
+            namespace shell = keel::shell_bridge;
+            namespace model = keel::ipc::picker::legacy;
             shell::LegacyDialogServices services;
             services.executable = executable;
             services.open_native = RejectLegacyNative;
@@ -622,7 +622,7 @@ void ClientCase(const std::wstring& executable, const Desktop& desktop,
             }
         } else if (!wrapper) result.response = RunPickerClient(executable, request, owner, stop.Get());
         else {
-            namespace shell = pulse::shell_bridge;
+            namespace shell = keel::shell_bridge;
             using Microsoft::WRL::ComPtr;
             shell::FileDialogBridgeServices services;
             services.executable = executable;
@@ -751,7 +751,7 @@ void ClientCase(const std::wstring& executable, const Desktop& desktop,
                           << " same_factory_identity=" << result.factory_identity
                           << " wrapper_module=" << result.wrapper_module << std::endl;
                 hr = result.factory_released_dialog_usable && result.wrapper_module ? S_OK : E_UNEXPECTED;
-            } else hr = shell::CreatePulseFileDialog(factory, services, IID_PPV_ARGS(&dialog));
+            } else hr = shell::CreateKeelFileDialog(factory, services, IID_PPV_ARGS(&dialog));
             ComPtr<IShellItem> initial_folder;
             if (SUCCEEDED(hr)) hr = shell::CreatePickerShellItem(Operation::PickFolder, directory, &initial_folder);
             auto dialog_options = shell::DefaultDialogOptions(factory) | FOS_FORCEFILESYSTEM | FOS_DONTADDTORECENT;
@@ -842,7 +842,7 @@ void ClientCase(const std::wstring& executable, const Desktop& desktop,
         std::wcout << L"[DIAG] client response status=" << static_cast<int>(reply->status) << L" source=" << static_cast<int>(reply->error_source)
                    << L" error=" << reply->error_code << std::endl;
     Check(result.picker_found && result.input_ready && result.filename_matches,
-          "RunPickerClient launches real Pulse UI with ready requested filename", result.filename_read_error);
+          "RunPickerClient launches real Keel UI with ready requested filename", result.filename_read_error);
     Check(result.owner_disabled, "real client owner is modal while host UI is open");
     Check(result.picker_owned, "host dialog is owned by the caller window");
     Check(result.picker_over_owner_monitor, "host dialog opens on the caller window's monitor");
@@ -867,7 +867,7 @@ void ClientCase(const std::wstring& executable, const Desktop& desktop,
             if (probe_snapshot) {
                 auto replacement_id = request.request_id; replacement_id[1] = 0x5a;
                 const RequestId zero_id{};
-                Check(result.snapshot_registered && result.dll_sampled && stats.flags == PULSE_BRIDGE_PROBE_FIXTURE_PRESENT &&
+                Check(result.snapshot_registered && result.dll_sampled && stats.flags == KEEL_BRIDGE_PROBE_FIXTURE_PRESENT &&
                     stats.generation == result.snapshot_generation &&
                     std::equal(replacement_id.begin(), replacement_id.end(), stats.fixture_request_id),
                     "replacement profile B remains selected throughout old wrapper Show");
@@ -882,7 +882,7 @@ void ClientCase(const std::wstring& executable, const Desktop& desktop,
                 // Actual A filename, host interaction and Shell result are checked
                 // by the shared driver below; no old-profile counters are exposed.
             } else {
-                Check(result.dll_sampled && stats.flags == PULSE_BRIDGE_PROBE_FIXTURE_PRESENT && stats.validation_calls == 1 &&
+                Check(result.dll_sampled && stats.flags == KEEL_BRIDGE_PROBE_FIXTURE_PRESENT && stats.validation_calls == 1 &&
                     stats.validation_matches == 1 && stats.bridge_calls == 1 && !stats.active_bridge_calls && !stats.rejected_dispatches &&
                     result.dll_before.native_show_calls == result.dll_after.native_show_calls && !result.dll_after.active_native_shows,
                     "DLL exact body matches once and runs one real host without fixed-native seam");
@@ -1084,7 +1084,7 @@ int wmain(int argc, wchar_t** argv) {
     const bool dll_novalidate = argc == 4 && std::wstring(argv[2]) == L"--dll-novalidate" && std::filesystem::path(argv[3]).is_absolute();
     const bool novalidate_only = wrapper_novalidate || dll_novalidate;
     const std::wstring probe_path = dll_only || dll_filters_only || dll_novalidate ? argv[3] : L"";
-    if (argc != 2 && !session_cold && !wrapper_only && !wrapper_cancel_only && !wrapper_links_only && !wrapper_filters_only && !legacy_only && !iat_only && !legacy_ansi_only && !ex_only && !factory_only && !standby_only && !dll_only && !dll_filters_only && !wrapper_novalidate && !dll_novalidate) { std::cerr << "Usage: pulse_picker_host_test <pulse.exe> [--session-cold|--session-standby|--standby|--wrapper|--wrapper-cancel|--wrapper-links|--wrapper-filters|--wrapper-novalidate|--legacy|--legacy-ansi|--iat|--ex|--factory|--dll <absolute same-bitness DLL>|--dll-filters <absolute same-bitness DLL>|--dll-novalidate <absolute same-bitness DLL>]\n"; return 2; }
+    if (argc != 2 && !session_cold && !wrapper_only && !wrapper_cancel_only && !wrapper_links_only && !wrapper_filters_only && !legacy_only && !iat_only && !legacy_ansi_only && !ex_only && !factory_only && !standby_only && !dll_only && !dll_filters_only && !wrapper_novalidate && !dll_novalidate) { std::cerr << "Usage: keel_picker_host_test <keel.exe> [--session-cold|--session-standby|--standby|--wrapper|--wrapper-cancel|--wrapper-links|--wrapper-filters|--wrapper-novalidate|--legacy|--legacy-ansi|--iat|--ex|--factory|--dll <absolute same-bitness DLL>|--dll-filters <absolute same-bitness DLL>|--dll-novalidate <absolute same-bitness DLL>]\n"; return 2; }
     Desktop desktop;
     Check(desktop.handle != nullptr, "isolated non-active desktop created", GetLastError());
     if (!desktop.handle) return 1;
@@ -1181,13 +1181,13 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (standby_only) {
         // Warm standby on this isolated desktop (a test-hook build honours
-        // PULSE_PICKER_STANDBY_TEST instead of the user's interception
+        // KEEL_PICKER_STANDBY_TEST instead of the user's interception
         // registration). A kill-on-close job ends it and every successor.
         PipeHandle job(CreateJobObjectW(nullptr, nullptr));
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
         limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
         const bool job_ready = job && SetInformationJobObject(job.Get(), JobObjectExtendedLimitInformation, &limits, sizeof(limits));
-        SetEnvironmentVariableW(L"PULSE_PICKER_STANDBY_TEST", L"1");
+        SetEnvironmentVariableW(L"KEEL_PICKER_STANDBY_TEST", L"1");
         std::wstring command = L"\"" + executable + L"\" --picker-standby";
         std::wstring desktop_name = desktop.name;
         STARTUPINFOW startup{}; startup.cb = sizeof(startup); startup.lpDesktop = desktop_name.data();
@@ -1213,7 +1213,7 @@ int wmain(int argc, wchar_t** argv) {
         Check(listening(10000), "a successor standby listens after the first request");
         std::cout << "[CASE] standby warm save" << std::endl;
         ClientCase(executable, desktop, fixture, true, false);
-        SetEnvironmentVariableW(L"PULSE_PICKER_STANDBY_TEST", nullptr);
+        SetEnvironmentVariableW(L"KEEL_PICKER_STANDBY_TEST", nullptr);
     }
     if (session_cold || session_standby) {
         Check(DeleteFileW(fixture.c_str()) != FALSE && RemoveDirectoryW(directory.c_str()) != FALSE, "session fixture cleaned up");

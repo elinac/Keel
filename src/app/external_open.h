@@ -1,14 +1,14 @@
-// external_open.h - Where a folder opened from outside Pulse goes (a second
+// external_open.h - Where a folder opened from outside Keel goes (a second
 // launch, Win+E, "show in folder", Explorer takeover): multi-window M7a,
 // plan §6. Pure policy, no windows, so every rule is unit-tested
-// (pulse_external_open_test); open_routing.cpp applies it.
+// (keel_external_open_test); open_routing.cpp applies it.
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum class ExternalOpenPolicy : uint8_t {
     Smart = 0,         // default (plan §6 rule 5)
@@ -22,7 +22,7 @@ struct ExternalOpenTuning {
     uint64_t batch_ms = 500;          // ignored; distinct requests are not grouped by time
 };
 
-// One Pulse window, most recently used first.
+// One Keel window, most recently used first.
 struct ExternalOpenWindow {
     bool shows_folder = false;  // a visible pane of one of its tabs shows the folder
     bool minimized = false;
@@ -136,4 +136,4 @@ bool NoteOpenConversion(OpenConversionStreak& streak, OpenConversion direction,
 // The default the prompt proposes after a streak of `direction`.
 ExternalOpenPolicy SuggestedOpenPolicy(OpenConversion direction);
 
-}  // namespace pulse::app
+}  // namespace keel::app

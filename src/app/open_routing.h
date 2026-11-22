@@ -1,4 +1,4 @@
-// open_routing.h - Opens folders that come from outside Pulse (a second
+// open_routing.h - Opens folders that come from outside Keel (a second
 // launch, Win+E, another program's "show in folder", Explorer takeover) where
 // plan §6 says: multi-window M7a. The rules are external_open.h; this applies
 // them to the windows of the process.
@@ -7,7 +7,7 @@
 
 #include <string>
 
-namespace pulse {
+namespace keel {
 
 struct AppState;
 
@@ -29,8 +29,8 @@ void ConvertExternalOpen(AppState& s);
 // WM_ADOPT_OPEN_POLICY: that toast was clicked; the setting changes and saves.
 void AdoptSuggestedOpenPolicy(AppState& s);
 
-// The message loop: records key presses, clicks and wheel turns in Pulse
+// The message loop: records key presses, clicks and wheel turns in Keel
 // windows (child controls included) as AppState::last_input_tick.
 void NoteUserInput(AppState& any, const MSG& msg);
 
-}  // namespace pulse
+}  // namespace keel

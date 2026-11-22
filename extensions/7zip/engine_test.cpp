@@ -40,7 +40,7 @@ engine::AskPassword Answers(std::vector<std::wstring> answers, int* asked = null
 }
 
 static int Run();
-// --fixture DIR: sample archives for trying the extension in Pulse by hand.
+// --fixture DIR: sample archives for trying the extension in Keel by hand.
 static int Fixture(const fs::path& dir) {
     const engine::Cancelled never = [] { return false; };
     const auto src = dir / L".fixture-source";
@@ -50,9 +50,9 @@ static int Fixture(const fs::path& dir) {
     Write(src / L"说明.txt", "说明\n");
     Write(src / L"清单.csv", "a,b\n");
     engine::CreateOptions encrypted;
-    encrypted.password = L"pulse";
+    encrypted.password = L"keel";
     encrypted.encrypt_names = true;
-    engine::Create({(src / L"报告").wstring()}, dir.wstring(), L"加密-密码pulse.7z", encrypted, never, {});
+    engine::Create({(src / L"报告").wstring()}, dir.wstring(), L"加密-密码keel.7z", encrypted, never, {});
     engine::CreateOptions zip;
     zip.format = engine::Format::Zip;
     engine::Create({(src / L"说明.txt").wstring(), (src / L"清单.csv").wstring(), (src / L"报告").wstring()}, dir.wstring(),
@@ -74,7 +74,7 @@ static int Run() {
     wchar_t module[MAX_PATH]{};
     GetModuleFileNameW(nullptr, module, MAX_PATH);
     const fs::path root = fs::path(module).parent_path() / L"engine-test-data";
-    SetEnvironmentVariableW(L"PULSE_7ZIP_TEMP", (root / L"tmp").c_str());
+    SetEnvironmentVariableW(L"KEEL_7ZIP_TEMP", (root / L"tmp").c_str());
     fs::create_directories(root / L"tmp");
     fs::remove_all(root);
     fs::create_directories(root / L"tmp");
@@ -144,10 +144,10 @@ static int Run() {
         const auto extracted = engine::Extract((out / L"src.tar.gz").wstring(), dest.wstring(), false, never, quiet, {});
         Check(extracted.status == engine::Status::Ok && fs::exists(dest / L"源文件" / L"子目录" / L"数据.bin"), "tar.gz extracts its files directly");
         // Security software can refuse %TEMP%; the inner tar then goes next to the archive.
-        SetEnvironmentVariableW(L"PULSE_7ZIP_TEMP", (root / L"missing" / L"tmp").c_str());
+        SetEnvironmentVariableW(L"KEEL_7ZIP_TEMP", (root / L"missing" / L"tmp").c_str());
         auto fallback = Fresh(root, L"xtgz-fallback");
         const auto refused = engine::Extract((out / L"src.tar.gz").wstring(), fallback.wstring(), false, never, quiet, {});
-        SetEnvironmentVariableW(L"PULSE_7ZIP_TEMP", (root / L"tmp").c_str());
+        SetEnvironmentVariableW(L"KEEL_7ZIP_TEMP", (root / L"tmp").c_str());
         Check(refused.status == engine::Status::Ok && fs::exists(fallback / L"源文件" / L"子目录" / L"数据.bin"),
               "tar.gz extracts when the temporary folder is refused");
         Check(std::distance(fs::directory_iterator(out), fs::directory_iterator()) == 1,

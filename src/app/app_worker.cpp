@@ -29,10 +29,10 @@
 #include <chrono>
 #include <cstdio>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
-#ifdef PULSE_WORKER_BATCH_TEST
+#ifdef KEEL_WORKER_BATCH_TEST
 std::atomic<unsigned> raw_listing_batches_created{0};
 #endif
 
@@ -129,7 +129,7 @@ uint64_t WorkerPool::Refresh(const std::wstring& path, ui::SortColumn col,
                 if (!pending.raw_listing) {
                     pending.raw_listing = std::make_shared<RawListingBatch>();
                     pending.raw_listing->subscribers.emplace_back(pending.request_key, pending.generation);
-#ifdef PULSE_WORKER_BATCH_TEST
+#ifdef KEEL_WORKER_BATCH_TEST
                     ++raw_listing_batches_created;
 #endif
                 }
@@ -196,7 +196,7 @@ void WorkerPool::EnqueueSerialIo(std::function<void()> task) {
 namespace {
 
 // Why a listing failed, for navigation_error (#226: error=1 alone could not
-// tell a refusing server from Pulse's own listing quota). fs_enum reports
+// tell a refusing server from Keel's own listing quota). fs_enum reports
 // "...error=<win32>" or "...status=0x<ntstatus>"; bounded_enumeration.h
 // reports a timeout or a full quota.
 void LogListingFailure(uint64_t generation, const std::exception_ptr& failure) {
@@ -238,7 +238,7 @@ WorkResult WorkerPool::Process(const WorkItem& item) {
     if (item.load_paths && !fs::IsVirtualPath(item.path) && !fs::IsUncPath(item.path))
         res.git_root = FindGitRoot(item.path);
     auto t0 = std::chrono::steady_clock::now();
-    pulse::app::startup_trace::Mark("worker_listing");
+    keel::app::startup_trace::Mark("worker_listing");
     auto entries = std::make_shared<std::vector<fs::DirEntry>>();
     if (item.load_paths) {
         entries->reserve(item.paths.size());
@@ -286,7 +286,7 @@ WorkResult WorkerPool::Process(const WorkItem& item) {
         }
     } else if (fs::IsDevicePath(item.path)) {
         // A phone folder (device_registry.h): listed on the device thread.
-        const fs::DeviceError error = pulse::app::DeviceRegistry::Instance().ListFolder(
+        const fs::DeviceError error = keel::app::DeviceRegistry::Instance().ListFolder(
             item.path, *entries, cancelled);
         if (error == fs::DeviceError::Cancelled) {
             res.cancelled = true;
@@ -300,13 +300,13 @@ WorkResult WorkerPool::Process(const WorkItem& item) {
             return res;
         }
     } else if (fs::IsFtpPath(item.path)) {
-        const pulse::net::FtpError error =
-            pulse::app::FtpRegistry::Instance().ListFolder(item.path, *entries, cancelled);
-        if (error == pulse::net::FtpError::Cancelled) {
+        const keel::net::FtpError error =
+            keel::app::FtpRegistry::Instance().ListFolder(item.path, *entries, cancelled);
+        if (error == keel::net::FtpError::Cancelled) {
             res.cancelled = true;
             return res;
         }
-        if (error != pulse::net::FtpError::None) {
+        if (error != keel::net::FtpError::None) {
             res.cancelled = cancelled();
             res.error = !res.cancelled;
             res.snapshot = nullptr;
@@ -360,7 +360,7 @@ WorkResult WorkerPool::Process(const WorkItem& item) {
                             result.entries.push_back(std::move(e));
                         }
                         // Phones (the device thread's last listing, device_registry.h);
-                        const auto devices = pulse::app::DeviceRegistry::Instance().Devices();
+                        const auto devices = keel::app::DeviceRegistry::Instance().Devices();
                         app::AppendThisPcDevices(result.entries, devices);
                     }
                     fs::QueryDirectoryIdentity(path, result.identity);
@@ -491,7 +491,7 @@ WorkResult WorkerPool::Process(const WorkItem& item) {
         }
     }
 
-    pulse::app::startup_trace::Mark("worker_sorted");
+    keel::app::startup_trace::Mark("worker_sorted");
     res.snapshot = std::move(entries);
     if (item.load_paths || fs::IsRecycleViewPath(item.path))
         fs::QueryDirectoryIdentity(item.path, res.identity);
@@ -499,7 +499,7 @@ WorkResult WorkerPool::Process(const WorkItem& item) {
     // Timing output for large directories (visible in a debugger or ETW).
     if (res.snapshot && res.snapshot->size() >= 10000) {
         wchar_t msg[256];
-        swprintf_s(msg, L"[Pulse] %s: %zu items, enum=%.2f ms sort=%.2f ms\n",
+        swprintf_s(msg, L"[Keel] %s: %zu items, enum=%.2f ms sort=%.2f ms\n",
             item.path.c_str(), res.snapshot->size(), res.enum_ms, res.sort_ms);
         OutputDebugStringW(msg);
     }
@@ -577,4 +577,4 @@ void WorkerPool::WorkerThread() {
     }
 }
 
-} // namespace pulse::app
+} // namespace keel::app

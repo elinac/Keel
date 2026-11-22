@@ -2,7 +2,7 @@
 #include <windows.h>
 #include "win_e_chord.h"
 
-namespace pulse::app {
+namespace keel::app {
 // Event history is diagnostic, not authority to capture a key: another hook
 // can consume a release, leaving our observed modifiers stale. Routing uses the
 // current asynchronous snapshot; foreground refresh restores hook visibility.

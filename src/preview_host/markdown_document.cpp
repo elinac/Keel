@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 enum : unsigned {
@@ -454,7 +454,7 @@ bool MakeMarkdownDocument(const std::wstring& source, std::wstring& payload) {
     b.backslash_math = PrepareBackslashMath(source, masked);
     b.source = masked.empty() ? &source : &masked;
     b.limit = ipc::kPreviewMaxArchiveChars - source_cost - 64;
-    b.out = L"PULSEMD\t1\n";
+    b.out = L"KEELMD\t1\n";
     MD_PARSER parser{};
     parser.abi_version = 0;
     parser.flags = MD_DIALECT_GITHUB | MD_FLAG_LATEXMATHSPANS;
@@ -472,4 +472,4 @@ bool MakeMarkdownDocument(const std::wstring& source, std::wstring& payload) {
     return true;
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

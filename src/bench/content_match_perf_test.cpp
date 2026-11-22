@@ -32,7 +32,7 @@ void operator delete(void* p, size_t) noexcept { std::free(p); }
 void operator delete[](void* p, size_t) noexcept { std::free(p); }
 
 int RunContentMatchPerf() {
-    using namespace pulse::index;
+    using namespace keel::index;
     const std::wstring text = L"alpha_long_search_token beta_long_search_token gamma_long_search_token";
     ContentSearchRequest request;
     request.needles = {L"alpha_long_search_token", L"beta_long_search_token", L"gamma_long_search_token"};

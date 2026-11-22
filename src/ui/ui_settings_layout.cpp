@@ -6,7 +6,7 @@
 #include "ui_renderer.h"
 #include "ui_renderer_internal.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& window,
                                   float scale, float title_h, float status_h,
@@ -149,7 +149,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
         {
             // 清除记录 sits left of the switch, sized to its label.
             float label = 0;
-            for (wchar_t c : pulse::l10n::Get(pulse::l10n::StringId::JumpHistoryClear)) label += c >= 0x2E80 ? 14.0f : 7.5f;
+            for (wchar_t c : keel::l10n::Get(keel::l10n::StringId::JumpHistoryClear)) label += c >= 0x2E80 ? 14.0f : 7.5f;
             const float right = card_right - 72*scale, w = (label + 32) * scale;
             l.jump_history_clear = D2D1::RectF(right - w, y + 18*scale, right, y + 50*scale);
         }
@@ -166,11 +166,11 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
         l.index_status = D2D1::RectF(card_left, y, card_right, y + 82.0f * scale);
         y += 94.0f * scale;
         const std::wstring index_actions[] = {
-            pulse::l10n::Get(pulse::l10n::StringId::Rebuild),
-            pulse::l10n::Get(pulse::l10n::StringId::OpenLocation),
-            pulse::l10n::Get(vm.settings_index_service
-                ? pulse::l10n::StringId::ChangeLocation
-                : pulse::l10n::StringId::InstallService),
+            keel::l10n::Get(keel::l10n::StringId::Rebuild),
+            keel::l10n::Get(keel::l10n::StringId::OpenLocation),
+            keel::l10n::Get(vm.settings_index_service
+                ? keel::l10n::StringId::ChangeLocation
+                : keel::l10n::StringId::InstallService),
         };
         const bool compact_actions = card_right - card_left < 650.0f * scale;
         const float path_h = compact_actions ? 116.0f * scale : 64.0f * scale;
@@ -203,10 +203,10 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
         y += 44.0f * scale;
         const float section_btn_h = 32.0f * scale;
         const float add_folder_w = label_btn_w(
-            pulse::l10n::Get(pulse::l10n::StringId::AddFolder));
+            keel::l10n::Get(keel::l10n::StringId::AddFolder));
         l.index_exclude_action = D2D1::RectF(card_right - add_folder_w, y - 36.0f * scale,
                                              card_right, y - 36.0f * scale + section_btn_h);
-        const float remove_w = label_btn_w(pulse::l10n::Get(pulse::l10n::StringId::Remove));
+        const float remove_w = label_btn_w(keel::l10n::Get(keel::l10n::StringId::Remove));
         const float system_top = y;
         if (vm.settings_index_system_known) {
             l.index_system_row = D2D1::RectF(card_left, y, card_right, y + 64.0f * scale);
@@ -225,11 +225,11 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
             for (int g = 0; g < kSystemGroupRows; ++g) {
                 if (!SystemGroupChipVisible(vm, g)) continue;
                 l.index_system_chip[g] = place(painter
-                    ? painter->MeasureBadgeWidth(pulse::l10n::Get(SystemGroupLabel(g))) : 120.0f * scale,
+                    ? painter->MeasureBadgeWidth(keel::l10n::Get(SystemGroupLabel(g))) : 120.0f * scale,
                     22.0f * scale);
             }
             const float more_w = (painter ? painter->MeasureBadgeWidth(
-                pulse::l10n::Get(pulse::l10n::StringId::SettingsSystemCustomize)) : 60.0f * scale) + 16.0f * scale;
+                keel::l10n::Get(keel::l10n::StringId::SettingsSystemCustomize)) : 60.0f * scale) + 16.0f * scale;
             l.index_system_more = place(more_w, 28.0f * scale);
             y = chip_y + 22.0f * scale + 14.0f * scale;
             if (vm.settings_index_system_expanded) {
@@ -260,7 +260,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
             y += empty_h;
         }
         y += 44.0f * scale;
-        const float rescan_w = label_btn_w(pulse::l10n::Get(pulse::l10n::StringId::Rescan));
+        const float rescan_w = label_btn_w(keel::l10n::Get(keel::l10n::StringId::Rescan));
         l.network_action[0] = D2D1::RectF(card_right - add_folder_w, y - 36.0f * scale,
                                           card_right, y - 36.0f * scale + section_btn_h);
         l.network_action[1] = D2D1::RectF(
@@ -302,25 +302,25 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
             const bool wide=right-left>=960*scale;
             const float nav_w=(wide ? 200 : 176)*scale,side_w=310*scale,gap=12*scale;
             const float list_left=left+nav_w+gap,list_right=wide ? right-side_w-gap : right;
-            // Left card: Pulse 菜单 (the three surfaces), then Windows 和其他软件.
+            // Left card: Keel 菜单 (the three surfaces), then Windows 和其他软件.
             float ny=top+8*scale;
-            l.pulse_group[0]=D2D1::RectF(left+6*scale,ny,left+nav_w-6*scale,ny+26*scale);
+            l.keel_group[0]=D2D1::RectF(left+6*scale,ny,left+nav_w-6*scale,ny+26*scale);
             ny+=26*scale;
             for(int i=0;i<3;++i) {
-                l.pulse_tab[i]=D2D1::RectF(left+6*scale,ny,left+nav_w-6*scale,ny+32*scale);
+                l.keel_tab[i]=D2D1::RectF(left+6*scale,ny,left+nav_w-6*scale,ny+32*scale);
                 ny+=34*scale;
             }
             ny+=12*scale;
-            l.pulse_group[1]=D2D1::RectF(left+6*scale,ny,left+nav_w-6*scale,ny+26*scale);
+            l.keel_group[1]=D2D1::RectF(left+6*scale,ny,left+nav_w-6*scale,ny+26*scale);
             ny+=26*scale;
             l.context_system_hint=D2D1::RectF(left+6*scale,ny,left+nav_w-6*scale,ny+32*scale);
             ny+=32*scale+8*scale;
-            l.pulse_tabs=D2D1::RectF(left,top,left+nav_w,ny);
+            l.keel_tabs=D2D1::RectF(left,top,left+nav_w,ny);
             // Middle card: head with 恢复默认, the preset chips, the rows.
-            l.pulse_head=D2D1::RectF(list_left,top,list_right,top+48*scale);
+            l.keel_head=D2D1::RectF(list_left,top,list_right,top+48*scale);
             const float restore_w=SysCtxHeaderButtonWidth(painter,l10n::Get(l10n::StringId::RestoreDefaults),scale);
-            l.pulse_restore=D2D1::RectF(list_right-10*scale-restore_w,top+11*scale,list_right-10*scale,top+11*scale+kSysCtxHeaderButtonDip*scale);
-            float ly=l.pulse_head.bottom+8*scale;
+            l.keel_restore=D2D1::RectF(list_right-10*scale-restore_w,top+11*scale,list_right-10*scale,top+11*scale+kSysCtxHeaderButtonDip*scale);
+            float ly=l.keel_head.bottom+8*scale;
             static constexpr l10n::StringId kPresetName[]={l10n::StringId::ContextPresetSlim,l10n::StringId::ContextPresetStandard,
                 l10n::StringId::ContextPresetFull,l10n::StringId::ContextPresetCustom};
             const float chip_h=26*scale;
@@ -328,43 +328,43 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
             for(int i=0;i<4;++i) {
                 const float w=SysCtxTextWidth(painter,l10n::Get(kPresetName[i]),scale)+10*scale;
                 if(cx+w>list_right-12*scale && i>0) {cx=list_left+12*scale;ly+=chip_h+6*scale;}
-                l.pulse_preset[i]=D2D1::RectF(cx,ly,cx+w,ly+chip_h);
+                l.keel_preset[i]=D2D1::RectF(cx,ly,cx+w,ly+chip_h);
                 cx+=w+6*scale;
             }
             ly+=chip_h+8*scale;
-            l.pulse_rows_top=D2D1::RectF(list_left,ly,list_right,ly+1);
+            l.keel_rows_top=D2D1::RectF(list_left,ly,list_right,ly+1);
             ly+=6*scale;
-            const auto rows=app::BuiltinMenuOrderedRows(PulseMenuSurface(vm),PulseMenuOrder(vm));
+            const auto rows=app::BuiltinMenuOrderedRows(KeelMenuSurface(vm),KeelMenuOrder(vm));
             for(size_t k=0;k<rows.size();++k) {
                 const auto& row=rows[k];
-                const auto row_rc=D2D1::RectF(list_left+6*scale,ly,list_right-6*scale,ly+kPulseMenuRowDip*scale);
+                const auto row_rc=D2D1::RectF(list_left+6*scale,ly,list_right-6*scale,ly+kKeelMenuRowDip*scale);
                 if(row.fixed!=app::BuiltinFixedRow::None) {
-                    l.pulse_fixed[row.fixed==app::BuiltinFixedRow::Open ? 0 : 1]=row_rc;
+                    l.keel_fixed[row.fixed==app::BuiltinFixedRow::Open ? 0 : 1]=row_rc;
                 } else {
                     const size_t i=vm.settings_builtin_first+static_cast<size_t>(row.item);
                     if(i<l.context_rows.size()) l.context_rows[i]=row_rc;
                 }
-                ly+=kPulseMenuRowDip*scale+2*scale;
+                ly+=kKeelMenuRowDip*scale+2*scale;
             }
             ly+=8*scale;
-            l.pulse_card=D2D1::RectF(list_left,top,list_right,ly);
-            float bottom=std::max(ly,l.pulse_tabs.bottom);
+            l.keel_card=D2D1::RectF(list_left,top,list_right,ly);
+            float bottom=std::max(ly,l.keel_tabs.bottom);
             if(wide) {
                 // Right card: 实时预览 head, the menu, a note on what it shows.
                 const float side_left=right-side_w;
-                l.pulse_side_tab=D2D1::RectF(side_left+8*scale,top+8*scale,right-8*scale,top+36*scale);
+                l.keel_side_tab=D2D1::RectF(side_left+8*scale,top+8*scale,right-8*scale,top+36*scale);
                 const float pv_top=top+56*scale;
-                l.pulse_preview=D2D1::RectF(side_left+16*scale,pv_top,right-16*scale,pv_top+PulseMenuPreviewHeight(vm,scale));
-                if(PulseMenuOrderCustom(vm,PulseMenuSurface(vm))) {
+                l.keel_preview=D2D1::RectF(side_left+16*scale,pv_top,right-16*scale,pv_top+KeelMenuPreviewHeight(vm,scale));
+                if(KeelMenuOrderCustom(vm,KeelMenuSurface(vm))) {
                     const float order_w=label_btn_w(l10n::Get(l10n::StringId::ContextOrderReset))-8*scale;
-                    l.pulse_order_reset=D2D1::RectF(l.pulse_preview.right-order_w,pv_top-4*scale,l.pulse_preview.right,pv_top+20*scale);
+                    l.keel_order_reset=D2D1::RectF(l.keel_preview.right-order_w,pv_top-4*scale,l.keel_preview.right,pv_top+20*scale);
                 }
-                const float note_w=l.pulse_preview.right-l.pulse_preview.left;
-                const float note_h=SysCtxWrappedHeight(painter,PulseMenuSideNote(),note_w-48*scale,scale)+24*scale;
-                l.pulse_side_note=D2D1::RectF(l.pulse_preview.left,l.pulse_preview.bottom+10*scale,l.pulse_preview.right,
-                                              l.pulse_preview.bottom+10*scale+note_h);
-                l.pulse_side=D2D1::RectF(side_left,top,right,std::max(l.pulse_side_note.bottom+16*scale,ly));
-                bottom=std::max(bottom,l.pulse_side.bottom);
+                const float note_w=l.keel_preview.right-l.keel_preview.left;
+                const float note_h=SysCtxWrappedHeight(painter,KeelMenuSideNote(),note_w-48*scale,scale)+24*scale;
+                l.keel_side_note=D2D1::RectF(l.keel_preview.left,l.keel_preview.bottom+10*scale,l.keel_preview.right,
+                                              l.keel_preview.bottom+10*scale+note_h);
+                l.keel_side=D2D1::RectF(side_left,top,right,std::max(l.keel_side_note.bottom+16*scale,ly));
+                bottom=std::max(bottom,l.keel_side.bottom);
             }
             y=bottom;
         }
@@ -375,13 +375,13 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
         {
             const float lines = static_cast<float>(AboutRowLines(vm, card_right - card_left, scale));
             const float actions_y = y + 66.0f * scale + lines * kAboutRowDip * scale + 10.0f * scale;
-            static constexpr pulse::l10n::StringId kAboutLabels[] = {
-                pulse::l10n::StringId::AboutCopyInfo,
-                pulse::l10n::StringId::AboutHomepage,
+            static constexpr keel::l10n::StringId kAboutLabels[] = {
+                keel::l10n::StringId::AboutCopyInfo,
+                keel::l10n::StringId::AboutHomepage,
             };
             float ax = card_left + 16.0f * scale;
             for (int i = 0; i < 2; ++i) {
-                const float w = label_btn_w(pulse::l10n::Get(kAboutLabels[i]));
+                const float w = label_btn_w(keel::l10n::Get(kAboutLabels[i]));
                 l.about_action[i] = D2D1::RectF(ax, actions_y, ax + w, actions_y + 32.0f * scale);
                 ax += w + 8.0f * scale;
             }
@@ -407,14 +407,14 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
         const float gap = 8.0f * scale;
         const float action_left = card_left + 16.0f * scale;
         const float action_right = card_right - 16.0f * scale;
-        static constexpr pulse::l10n::StringId kDiagLabels[] = {
-            pulse::l10n::StringId::OpenDiagnostics,
-            pulse::l10n::StringId::ClearDiagnostics,
-            pulse::l10n::StringId::ExportDiagnostics,
+        static constexpr keel::l10n::StringId kDiagLabels[] = {
+            keel::l10n::StringId::OpenDiagnostics,
+            keel::l10n::StringId::ClearDiagnostics,
+            keel::l10n::StringId::ExportDiagnostics,
         };
         float diag_w[3]{};
         for (int i = 0; i < 3; ++i)
-            diag_w[i] = label_btn_w(pulse::l10n::Get(kDiagLabels[i]));
+            diag_w[i] = label_btn_w(keel::l10n::Get(kDiagLabels[i]));
         if (compact_diagnostics) {
             for (int i = 0; i < 3; ++i) {
                 const float top = y + (152.0f + i * 40.0f) * scale;
@@ -439,11 +439,11 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
             // 备份与迁移: title, description, status, then the buttons; the
             // third only once there is a staged import or a backup.
             const int count = vm.settings_transfer_pending || vm.settings_transfer_backup ? 3 : 2;
-            const pulse::l10n::StringId labels[] = {
-                pulse::l10n::StringId::SettingsExportButton,
-                pulse::l10n::StringId::SettingsImportButton,
-                vm.settings_transfer_pending ? pulse::l10n::StringId::SettingsRestartNow
-                                             : pulse::l10n::StringId::SettingsRestoreBackup,
+            const keel::l10n::StringId labels[] = {
+                keel::l10n::StringId::SettingsExportButton,
+                keel::l10n::StringId::SettingsImportButton,
+                vm.settings_transfer_pending ? keel::l10n::StringId::SettingsRestartNow
+                                             : keel::l10n::StringId::SettingsRestoreBackup,
             };
             const float transfer_h = (compact_diagnostics ? 108.0f + count * 40.0f : 156.0f) * scale;
             l.transfer_card = D2D1::RectF(card_left, y, card_right, y + transfer_h);
@@ -455,7 +455,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
                     const float top = y + (108.0f + i * 40.0f) * scale;
                     l.transfer_action[i] = D2D1::RectF(action_left, top, action_right, top + 32.0f * scale);
                 } else {
-                    const float width = std::min(label_btn_w(pulse::l10n::Get(labels[i])),
+                    const float width = std::min(label_btn_w(keel::l10n::Get(labels[i])),
                                                  (action_right - action_left - gap * 2.0f) / 3.0f);
                     const float top = y + 108.0f * scale;
                     l.transfer_action[i] = D2D1::RectF(left, top, left + width, top + 32.0f * scale);
@@ -470,7 +470,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
             y += 44.0f * scale;
             l.hints_row = D2D1::RectF(card_left, y, card_right, y + 64.0f * scale);
             l.hints_reset_row = D2D1::RectF(card_left + 28.0f * scale, y + 64.0f * scale, card_right, y + 128.0f * scale);
-            const float rw = label_btn_w(pulse::l10n::Get(pulse::l10n::StringId::HintsResetButton));
+            const float rw = label_btn_w(keel::l10n::Get(keel::l10n::StringId::HintsResetButton));
             l.hints_reset_button = D2D1::RectF(card_right - 16.0f * scale - rw, l.hints_reset_row.top + 16.0f * scale,
                                                card_right - 16.0f * scale, l.hints_reset_row.top + 48.0f * scale);
             l.tips_card = D2D1::RectF(card_left, card_top, card_right, y + 128.0f * scale);
@@ -479,9 +479,9 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
 
         const float available_width = std::max(0.0f, card_right - card_left - 32.0f * scale);
         const float check_w = std::min(available_width, label_btn_w(
-            pulse::l10n::Get(pulse::l10n::StringId::CheckForUpdates)));
+            keel::l10n::Get(keel::l10n::StringId::CheckForUpdates)));
         const float download_w = std::min(available_width, label_btn_w(
-            pulse::l10n::Get(pulse::l10n::StringId::DownloadUpdate)));
+            keel::l10n::Get(keel::l10n::StringId::DownloadUpdate)));
         const bool stack_updates = vm.settings_update_available && check_w + gap + download_w > available_width;
         // The automatic-check switch sits between the status text and the buttons,
         // like the performance switch in the diagnostics card.
@@ -506,7 +506,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
 
         // Release notes: a header row per embedded version; the expanded one gets a body.
         const float release_top = y;
-        const float all_w = label_btn_w(pulse::l10n::Get(pulse::l10n::StringId::ReleaseAll));
+        const float all_w = label_btn_w(keel::l10n::Get(keel::l10n::StringId::ReleaseAll));
         l.release_all = D2D1::RectF(card_right - 16.0f * scale - all_w, release_top + 14.0f * scale,
                                     card_right - 16.0f * scale, release_top + 46.0f * scale);
         float ry = release_top + 70.0f * scale;
@@ -566,7 +566,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
         }
         y += 48.0f * scale;
         if (vm.dup_scope == 0) {
-            const float browse_w = label_btn_w(pulse::l10n::Get(pulse::l10n::StringId::DupBrowse));
+            const float browse_w = label_btn_w(keel::l10n::Get(keel::l10n::StringId::DupBrowse));
             l.dup_browse = D2D1::RectF(card_right - inner - browse_w, y,
                                        card_right - inner, y + btn_h);
             y += 44.0f * scale;
@@ -593,8 +593,8 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
             l.dup_min_size[i] = D2D1::RectF(left, y, left + min_w, y + 32.0f * scale);
         }
         y += 44.0f * scale;
-        const float scan_w = label_btn_w(pulse::l10n::Get(pulse::l10n::StringId::DupScan));
-        const float cancel_w = label_btn_w(pulse::l10n::Get(pulse::l10n::StringId::Cancel));
+        const float scan_w = label_btn_w(keel::l10n::Get(keel::l10n::StringId::DupScan));
+        const float cancel_w = label_btn_w(keel::l10n::Get(keel::l10n::StringId::Cancel));
         l.dup_scan = D2D1::RectF(card_left + inner, y, card_left + inner + scan_w, y + btn_h);
         l.dup_cancel = D2D1::RectF(l.dup_scan.right + gap, y,
                                    l.dup_scan.right + gap + cancel_w, y + btn_h);
@@ -607,7 +607,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
         }
         if (!vm.dup_empty.empty()) y += 36.0f * scale;
         const float file_h = 32.0f * scale;
-        const float delete_w = label_btn_w(pulse::l10n::Get(pulse::l10n::StringId::DupDeleteExtras));
+        const float delete_w = label_btn_w(keel::l10n::Get(keel::l10n::StringId::DupDeleteExtras));
         const float vis_pad = 64.0f * scale;
         l.dup_group_cards.reserve(vm.dup_groups.size());
         l.dup_group_delete.reserve(vm.dup_groups.size());
@@ -644,7 +644,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
         }
         if (vm.dup_show_delete_all) {
             const float all_w = label_btn_w(vm.dup_delete_all.empty()
-                ? pulse::l10n::Get(pulse::l10n::StringId::DupDeleteAllExtras)
+                ? keel::l10n::Get(keel::l10n::StringId::DupDeleteAllExtras)
                 : vm.dup_delete_all);
             l.dup_delete_all = D2D1::RectF(card_left, y, card_left + all_w, y + btn_h);
             y += 48.0f * scale;
@@ -654,4 +654,4 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
     return l;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

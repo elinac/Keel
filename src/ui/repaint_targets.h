@@ -1,7 +1,7 @@
 // repaint_targets.h - The windows a render cache repaints when background
 // work lands (multi-window M3d).
 //
-// The icon and thumbnail caches are shared by every Pulse window, so a decoded
+// The icon and thumbnail caches are shared by every Keel window, so a decoded
 // icon must invalidate all of them, not only the window that registered last.
 // Worker threads call InvalidateAll; InvalidateRect only marks the update
 // region (no message is sent), so it is safe under the lock. The hidden host
@@ -14,7 +14,7 @@
 #include <mutex>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class RepaintTargets {
 public:
@@ -47,4 +47,4 @@ private:
     std::vector<HWND> windows_;
 };
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

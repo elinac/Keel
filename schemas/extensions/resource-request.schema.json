@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pulse.local/schemas/extensions/resource-request.schema.json",
+  "$id": "https://keel.local/schemas/extensions/resource-request.schema.json",
   "title": "Host-held scoped resource request",
   "oneOf": [
     {

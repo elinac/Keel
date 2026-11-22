@@ -10,7 +10,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 // One bounded worker and one replaceable request; no window pointers or posted
 // heap payloads survive a close. Cancellation never joins slow filesystem I/O.
 class QuickPreviewSizeProbe {
@@ -102,4 +102,4 @@ private:
     std::shared_ptr<State> state_;
     std::thread worker_;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

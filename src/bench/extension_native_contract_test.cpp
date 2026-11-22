@@ -9,8 +9,8 @@
 #include <stdexcept>
 
 namespace {
-using namespace pulse::extensions;
-using pulse::json::Value;
+using namespace keel::extensions;
+using keel::json::Value;
 int failures = 0;
 void Check(bool ok, const char* name) {
     std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);
@@ -29,7 +29,7 @@ Value Manifest(const char* id, const Value& native) {
     return value;
 }
 void Reject(const Value& native, const char* name) {
-    const auto result = ParseManifest(pulse::json::Serialize(Manifest("native", native)));
+    const auto result = ParseManifest(keel::json::Serialize(Manifest("native", native)));
     Check(!result && !result.error.empty(), name);
 }
 template<class T>
@@ -71,7 +71,7 @@ struct Fixture {
         if (!out) throw std::runtime_error("Cannot write native contract fixture");
     }
     Value Entry(const char* id, const Value& manifest, bool enabled = true) {
-        const auto text = pulse::json::Serialize(manifest);
+        const auto text = keel::json::Serialize(manifest);
         const auto hash = PackageRevision(text);
         Write(root / "versions" / (hash + ".json"), text);
         auto entry = Value::Object(); entry.set("id", id); entry.set("name", id);
@@ -82,7 +82,7 @@ struct Fixture {
         auto root_value = Value::Object(); root_value.set("formatVersion", 1);
         auto packages = Value::Array(); for (const auto& entry : entries) packages.push(entry);
         root_value.set("packages", packages);
-        Write(root / "registry.json", pulse::json::Serialize(root_value));
+        Write(root / "registry.json", keel::json::Serialize(root_value));
     }
     void RejectStore(const char* name) {
         const auto result = LoadPackageStore(root.wstring());
@@ -92,7 +92,7 @@ struct Fixture {
 };
 void ManifestCases() {
     const auto native = Native(std::string(64, 'a'));
-    const auto parsed = ParseManifest(pulse::json::Serialize(Manifest("native", native)));
+    const auto parsed = ParseManifest(keel::json::Serialize(Manifest("native", native)));
     Check(parsed && parsed.manifest->native && parsed.manifest->native->version == 1 &&
         parsed.manifest->native->architecture == "windows-x64" && parsed.manifest->native->library == "plugin.dll" &&
         parsed.manifest->native->sha256 == std::string(64, 'a') && parsed.manifest->id == "native" && parsed.manifest->resources.empty(),
@@ -101,7 +101,7 @@ void ManifestCases() {
     auto files = Value::Array();
     auto resource = Value::Object(); resource.set("path", "License.txt"); resource.set("sha256", std::string(64, 'b'));
     files.push(resource); multifile.set("files", files);
-    const auto accepted = ParseManifest(pulse::json::Serialize(Manifest("native", multifile)));
+    const auto accepted = ParseManifest(keel::json::Serialize(Manifest("native", multifile)));
     Check(accepted && accepted.manifest->native->files.size() == 1, "native accepts declared resource without changing entry ABI");
     for (const auto* name : {"PLUGIN.DLL", "../a", "a/b", "CON.txt", "a.", "package.json", "MANIFEST.JSON"}) {
         auto bad = multifile; auto entries = Value::Array(); auto item = resource; item.set("path", name); entries.push(item); bad.set("files", entries);
@@ -132,10 +132,10 @@ void ManifestCases() {
     Reject(Value(), "native rejects null declaration");
     Reject(Value::Array(), "native rejects array declaration");
     auto mixed = Manifest("native", native); mixed.set("runtime", Value::Object());
-    Check(!ParseManifest(pulse::json::Serialize(mixed)), "native packages reject the removed runtime field");
+    Check(!ParseManifest(keel::json::Serialize(mixed)), "native packages reject the removed runtime field");
     auto changed = native; changed.set("sha256", std::string(64, 'b'));
-    Check(PackageRevision(pulse::json::Serialize(Manifest("native", native))) !=
-        PackageRevision(pulse::json::Serialize(Manifest("native", changed))), "native binary hash change creates a new manifest revision");
+    Check(PackageRevision(keel::json::Serialize(Manifest("native", native))) !=
+        PackageRevision(keel::json::Serialize(Manifest("native", changed))), "native binary hash change creates a new manifest revision");
 }
 void ImageAndStoreCases() {
     Fixture fixture;
@@ -174,7 +174,7 @@ void ImageAndStoreCases() {
         !OpenVerifiedNativeImage(L"\\\\server\\share\\image.dll", hash, locked, error), "image verifier rejects relative and network paths");
     const auto native = fixture.Entry("native", Manifest("native", Native(hash)));
     Value declaration;
-    pulse::json::Parse(R"({"apiVersion":1,"id":"plain","name":"plain"})", declaration);
+    keel::json::Parse(R"({"apiVersion":1,"id":"plain","name":"plain"})", declaration);
     const auto plain = fixture.Entry("plain", declaration);
     fixture.Registry({plain, native});
     auto loaded = LoadPackageStore(fixture.root.wstring());

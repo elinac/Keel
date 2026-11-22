@@ -4,7 +4,7 @@
 #include "../common/localization.h"
 #include <wrl/client.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 enum class AddressSearchPart { None, Field, Scope, Mode, Options, Close };
 inline D2D1_COLOR_F AddressSearchHostedFill(const Theme& theme, bool high_contrast) {
     // The hosted-edit branch of Painter::DrawTextFieldFrame uses these tokens.

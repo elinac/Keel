@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 // May block on remote providers. Call only after background admission.
 inline bool ReadBreadcrumbRevision(const std::wstring& path, uint64_t& revision) {
     WIN32_FILE_ATTRIBUTE_DATA data{};

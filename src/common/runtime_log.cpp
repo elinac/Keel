@@ -1,5 +1,5 @@
 #include "runtime_log.h"
-#include "pulse_version.h"
+#include "keel_version.h"
 #include <windows.h>
 #include <psapi.h>
 #include <algorithm>
@@ -15,7 +15,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::diagnostics::runtime {
+namespace keel::diagnostics::runtime {
 namespace {
 constexpr size_t kQueueLimit = 1024, kFieldLimit = 12;
 constexpr size_t kCriticalLimit = 32;
@@ -133,8 +133,8 @@ public:
         std::string line = "{\"schema\":1,\"utc\":\"" + std::string(utc) + "\",\"tick_ms\":" + std::to_string(record.tick) +
             ",\"session\":" + std::to_string(session) + ",\"pid\":" + std::to_string(GetCurrentProcessId()) +
             ",\"tid\":" + std::to_string(record.thread) + ",\"seq\":" + std::to_string(serial) +
-            ",\"component\":\"" + component + "\",\"version\":\"" PULSE_VERSION_STRING_A "\",\"build\":\"" +
-            Escape(PULSE_BUILD_ID) + "\",\"event\":\"" + record.event + "\",\"severity\":" +
+            ",\"component\":\"" + component + "\",\"version\":\"" KEEL_VERSION_STRING_A "\",\"build\":\"" +
+            Escape(KEEL_BUILD_ID) + "\",\"event\":\"" + record.event + "\",\"severity\":" +
             std::to_string(static_cast<unsigned>(record.level));
         if (evidence) line += ",\"evidence\":\"" + std::string(evidence) + "\",\"occurrences\":" + std::to_string(occurrences);
         if (record.text_truncated) line += ",\"text_truncated\":true";

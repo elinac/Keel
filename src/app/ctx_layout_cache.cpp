@@ -6,9 +6,9 @@
 #include <cstring>
 #include <cwctype>
 
-namespace pulse::app {
+namespace keel::app {
 
-std::wstring GetPulseDataDir();
+std::wstring GetKeelDataDir();
 
 namespace {
 
@@ -448,9 +448,9 @@ uint64_t CtxLayoutFingerprint(const std::wstring& base_key) {
 
 std::wstring CtxLayoutCachePath() {
     wchar_t over[MAX_PATH]{};
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_CTX_LAYOUT_PATH", over, MAX_PATH);
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_CTX_LAYOUT_PATH", over, MAX_PATH);
     if (n > 0 && n < MAX_PATH) return over;
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     return dir.empty() ? std::wstring() : dir + L"\\ctx_layout.bin";
 }
 
@@ -514,4 +514,4 @@ bool SaveCtxLayoutFile(const std::wstring& path, std::wstring_view build,
     return MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

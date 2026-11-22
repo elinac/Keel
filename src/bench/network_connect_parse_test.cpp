@@ -17,8 +17,8 @@ void Check(bool ok, const char* what) {
     else { ++g_failures; std::printf("FAIL: %s\n", what); }
 }
 
-using pulse::app::ParseServerAddress;
-using pulse::app::ServerAddressKind;
+using keel::app::ParseServerAddress;
+using keel::app::ServerAddressKind;
 
 void Expect(const wchar_t* text, ServerAddressKind kind, const wchar_t* unc, const char* what, bool bare = false) {
     const auto parsed = ParseServerAddress(text, bare);
@@ -60,11 +60,11 @@ void ParseTests() {
           "user kept, password dropped");
     const auto ftp = ParseServerAddress(L"ftp://files.example.com/pub");
     Check(ftp.kind == K::Ftp && ftp.scheme == L"ftp" && ftp.host == L"files.example.com" && ftp.unc.empty() &&
-              ftp.port == 21 && ftp.security == pulse::app::FtpSecurity::None && ftp.remote_path == L"pub",
+              ftp.port == 21 && ftp.security == keel::app::FtpSecurity::None && ftp.remote_path == L"pub",
           "ftp plain");
     const auto ftps = ParseServerAddress(L"ftps://alice@nas.local:990/photos/2026");
     Check(ftps.kind == K::Ftp && ftps.scheme == L"ftps" && ftps.host == L"nas.local" && ftps.user == L"alice" &&
-              ftps.port == 990 && ftps.security == pulse::app::FtpSecurity::Implicit &&
+              ftps.port == 990 && ftps.security == keel::app::FtpSecurity::Implicit &&
               ftps.remote_path == L"photos/2026" && ftps.unc.empty(),
           "ftps implicit");
     const auto ftp_pass = ParseServerAddress(L"ftp://alice:secret@127.0.0.1:2121/");
@@ -77,21 +77,21 @@ void ParseTests() {
     Check(ParseServerAddress(L"ftp://host/a/../b").kind == K::Invalid, "ftp rejects dot-dot");
     Check(ParseServerAddress(L"mailto://x").kind == K::Invalid, "unknown scheme is not a server");
 
-    Check(pulse::app::IsServerUrlText(L"smb://x/y"), "url text smb");
-    Check(pulse::app::IsServerUrlText(L"ftp://x/y"), "url text ftp");
-    Check(pulse::app::IsServerUrlText(L"10.0.0.2\\share"), "url text ipv4");
-    Check(!pulse::app::IsServerUrlText(L"\\\\x\\y"), "plain unc handled elsewhere");
-    Check(!pulse::app::IsServerUrlText(L"Downloads"), "folder name");
-    Check(!pulse::app::IsServerUrlText(L"https://example.com"), "web url stays a web url");
+    Check(keel::app::IsServerUrlText(L"smb://x/y"), "url text smb");
+    Check(keel::app::IsServerUrlText(L"ftp://x/y"), "url text ftp");
+    Check(keel::app::IsServerUrlText(L"10.0.0.2\\share"), "url text ipv4");
+    Check(!keel::app::IsServerUrlText(L"\\\\x\\y"), "plain unc handled elsewhere");
+    Check(!keel::app::IsServerUrlText(L"Downloads"), "folder name");
+    Check(!keel::app::IsServerUrlText(L"https://example.com"), "web url stays a web url");
 
-    Check(pulse::app::UncShareRoot(L"\\\\h\\s\\a\\b") == L"\\\\h\\s", "share root deep");
-    Check(pulse::app::UncShareRoot(L"\\\\h\\") == L"\\\\h", "server root");
-    Check(pulse::app::UncShareRoot(L"\\\\?\\UNC\\h\\s\\a") == L"\\\\h\\s", "share root long prefix");
-    Check(pulse::app::UncShareRoot(L"C:\\a").empty(), "share root local");
+    Check(keel::app::UncShareRoot(L"\\\\h\\s\\a\\b") == L"\\\\h\\s", "share root deep");
+    Check(keel::app::UncShareRoot(L"\\\\h\\") == L"\\\\h", "server root");
+    Check(keel::app::UncShareRoot(L"\\\\?\\UNC\\h\\s\\a") == L"\\\\h\\s", "share root long prefix");
+    Check(keel::app::UncShareRoot(L"C:\\a").empty(), "share root local");
 }
 
 void RecentTests() {
-    pulse::app::NetworkRecentList list;
+    keel::app::NetworkRecentList list;
     Check(!list.Touch(L"C:\\x", 1), "local path not recorded");
     Check(list.Touch(L"\\\\ds920\\share\\deep\\folder", 10), "deep path recorded");
     Check(list.Items().size() == 1 && list.Items()[0].path == L"\\\\ds920\\share", "recorded as share root");
@@ -99,17 +99,17 @@ void RecentTests() {
     list.Touch(L"\\\\DS920\\SHARE", 30);
     Check(list.Items().size() == 2 && list.Items()[0].last_visit == 30, "dedupe moves to front");
     for (int i = 0; i < 30; ++i) list.Touch(L"\\\\h" + std::to_wstring(i), 100 + static_cast<uint64_t>(i));
-    Check(list.Items().size() == pulse::app::NetworkRecentList::kCap, "capped");
+    Check(list.Items().size() == keel::app::NetworkRecentList::kCap, "capped");
     Check(list.Items()[0].path == L"\\\\h29", "newest first");
 
-    pulse::app::NetworkRecentList round;
+    keel::app::NetworkRecentList round;
     Check(round.FromJson(list.ToJson()), "round trip parses");
     Check(round.Items().size() == list.Items().size() && round.Items()[0].path == L"\\\\h29" &&
           round.Items()[0].last_visit == 129, "round trip keeps order and time");
     Check(round.Remove(L"\\\\H29\\"), "remove is case and separator insensitive");
     Check(round.Items()[0].path == L"\\\\h28", "removed");
 
-    pulse::app::NetworkRecentList bad;
+    keel::app::NetworkRecentList bad;
     Check(!bad.FromJson(L"not json"), "garbage rejected");
     Check(bad.FromJson(L"{\"items\":[{\"path\":\"C:\\\\x\"},{\"path\":\"\\\\\\\\a\\\\b\",\"t\":\"5\"},{\"path\":\"\\\\\\\\A\\\\B\"}]}"),
           "mixed list parses");
@@ -117,39 +117,39 @@ void RecentTests() {
 }
 
 void LanTests() {
-    using pulse::app::LanDevice;
-    Check(pulse::app::MdnsInstanceName(L"DS920._smb._tcp.local") == L"DS920", "instance name");
-    Check(pulse::app::MdnsInstanceName(L"Mac\\032mini._smb._tcp.local") == L"Mac mini", "escaped space");
-    Check(pulse::app::MdnsInstanceName(L"a\\.b._smb._tcp.local") == L"a.b", "escaped dot");
-    Check(pulse::app::TxtValue({L"vers=1", L"MODEL=Xserve"}, L"model") == L"Xserve", "txt value");
-    Check(pulse::app::TxtValue({L"modelx=1"}, L"model").empty(), "txt key must match fully");
+    using keel::app::LanDevice;
+    Check(keel::app::MdnsInstanceName(L"DS920._smb._tcp.local") == L"DS920", "instance name");
+    Check(keel::app::MdnsInstanceName(L"Mac\\032mini._smb._tcp.local") == L"Mac mini", "escaped space");
+    Check(keel::app::MdnsInstanceName(L"a\\.b._smb._tcp.local") == L"a.b", "escaped dot");
+    Check(keel::app::TxtValue({L"vers=1", L"MODEL=Xserve"}, L"model") == L"Xserve", "txt value");
+    Check(keel::app::TxtValue({L"modelx=1"}, L"model").empty(), "txt key must match fully");
 
     std::vector<LanDevice> list;
-    Check(pulse::app::MergeLanDevice(list, LanDevice{L"DS920", L"ds920.local", L"", L"", pulse::app::kLanSourceMdns}), "add mdns");
-    Check(pulse::app::MergeLanDevice(list, LanDevice{L"", L"DS920", L"192.168.1.20", L"DS920+", pulse::app::kLanSourceWsd}),
+    Check(keel::app::MergeLanDevice(list, LanDevice{L"DS920", L"ds920.local", L"", L"", keel::app::kLanSourceMdns}), "add mdns");
+    Check(keel::app::MergeLanDevice(list, LanDevice{L"", L"DS920", L"192.168.1.20", L"DS920+", keel::app::kLanSourceWsd}),
           "wsd answer merges by host");
     Check(list.size() == 1 && list[0].ip == L"192.168.1.20" && list[0].model == L"DS920+" &&
-          list[0].sources == (pulse::app::kLanSourceMdns | pulse::app::kLanSourceWsd), "merged fields");
-    Check(!pulse::app::MergeLanDevice(list, LanDevice{L"DS920", L"", L"192.168.1.20", L"", pulse::app::kLanSourceWsd}),
+          list[0].sources == (keel::app::kLanSourceMdns | keel::app::kLanSourceWsd), "merged fields");
+    Check(!keel::app::MergeLanDevice(list, LanDevice{L"DS920", L"", L"192.168.1.20", L"", keel::app::kLanSourceWsd}),
           "same answer again changes nothing");
-    Check(pulse::app::MergeLanDevice(list, LanDevice{L"", L"", L"192.168.1.30", L"", pulse::app::kLanSourceWsd}), "ip-only device");
+    Check(keel::app::MergeLanDevice(list, LanDevice{L"", L"", L"192.168.1.30", L"", keel::app::kLanSourceWsd}), "ip-only device");
     Check(list.size() == 2 && list[1].name == L"192.168.1.30", "ip-only gets ip as name");
-    Check(pulse::app::LanDeviceUnc(list[0]) == L"\\\\ds920.local", "unc prefers host");
-    Check(pulse::app::LanDeviceUnc(list[1]) == L"\\\\192.168.1.30", "unc falls back to ip");
-    Check(!pulse::app::MergeLanDevice(list, LanDevice{}), "empty answer ignored");
+    Check(keel::app::LanDeviceUnc(list[0]) == L"\\\\ds920.local", "unc prefers host");
+    Check(keel::app::LanDeviceUnc(list[1]) == L"\\\\192.168.1.30", "unc falls back to ip");
+    Check(!keel::app::MergeLanDevice(list, LanDevice{}), "empty answer ignored");
 
-    using pulse::app::LanDeviceKind;
-    Check(LanDeviceKind(LanDevice{L"DS920", L"ds920.local", L"", L"DS920+", 1}) == pulse::app::kLanKindNas, "synology model");
-    Check(LanDeviceKind(LanDevice{L"Storage", L"", L"", L"TS-453D", 2}) == pulse::app::kLanKindNas, "qnap model");
-    Check(LanDeviceKind(LanDevice{L"truenas", L"truenas.local", L"", L"", 1}) == pulse::app::kLanKindNas, "nas by name");
-    Check(LanDeviceKind(LanDevice{L"Home-NAS", L"", L"192.168.1.5", L"", 2}) == pulse::app::kLanKindNas, "nas word");
-    Check(LanDeviceKind(LanDevice{L"Mac mini", L"mac-mini.local", L"", L"Macmini9,1", 1}) == pulse::app::kLanKindMac, "mac model");
-    Check(LanDeviceKind(LanDevice{L"Studio", L"", L"", L"iMac21,1", 1}) == pulse::app::kLanKindMac, "imac model");
-    Check(LanDeviceKind(LanDevice{L"DESKTOP-7", L"DESKTOP-7", L"", L"", 2}) == pulse::app::kLanKindPc, "windows pc");
-    Check(LanDeviceKind(LanDevice{L"dsp", L"", L"", L"DSP", 2}) == pulse::app::kLanKindPc, "ds without digit is not a nas");
+    using keel::app::LanDeviceKind;
+    Check(LanDeviceKind(LanDevice{L"DS920", L"ds920.local", L"", L"DS920+", 1}) == keel::app::kLanKindNas, "synology model");
+    Check(LanDeviceKind(LanDevice{L"Storage", L"", L"", L"TS-453D", 2}) == keel::app::kLanKindNas, "qnap model");
+    Check(LanDeviceKind(LanDevice{L"truenas", L"truenas.local", L"", L"", 1}) == keel::app::kLanKindNas, "nas by name");
+    Check(LanDeviceKind(LanDevice{L"Home-NAS", L"", L"192.168.1.5", L"", 2}) == keel::app::kLanKindNas, "nas word");
+    Check(LanDeviceKind(LanDevice{L"Mac mini", L"mac-mini.local", L"", L"Macmini9,1", 1}) == keel::app::kLanKindMac, "mac model");
+    Check(LanDeviceKind(LanDevice{L"Studio", L"", L"", L"iMac21,1", 1}) == keel::app::kLanKindMac, "imac model");
+    Check(LanDeviceKind(LanDevice{L"DESKTOP-7", L"DESKTOP-7", L"", L"", 2}) == keel::app::kLanKindPc, "windows pc");
+    Check(LanDeviceKind(LanDevice{L"dsp", L"", L"", L"DSP", 2}) == keel::app::kLanKindPc, "ds without digit is not a nas");
 }
 void WslTests() {
-    using pulse::fs::IsWslPath;
+    using keel::fs::IsWslPath;
     Check(IsWslPath(L"\\\\wsl$\\Ubuntu\\home"), "wsl$ share");
     Check(IsWslPath(L"\\\\WSL.LocalHost\\Debian"), "wsl.localhost, any case");
     Check(IsWslPath(L"\\\\?\\UNC\\wsl.localhost\\Ubuntu"), "long UNC form");

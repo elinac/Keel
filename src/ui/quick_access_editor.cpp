@@ -27,7 +27,7 @@
 #include <cstring>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 void ResetQuickAccessEditorRows(std::vector<QuickAccessEditorRow>& rows) {
     std::stable_sort(rows.begin(), rows.end(),
@@ -56,7 +56,7 @@ namespace {
 constexpr GUID kShadowEffectClsid = { 0xC67EA361, 0x1863, 0x4e69,
     { 0x89, 0xDB, 0x69, 0x5D, 0x3E, 0x9D, 0x5B, 0x53 } };
 
-constexpr wchar_t kClassName[] = L"PulseQuickAccessEditor";
+constexpr wchar_t kClassName[] = L"KeelQuickAccessEditor";
 
 constexpr float kCardW = 360.0f;
 constexpr float kPadX = 16.0f;
@@ -912,4 +912,4 @@ bool QuickAccessEditorPopup::SaveDebugSnapshot(Compositor* compositor, const wch
     return ok;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

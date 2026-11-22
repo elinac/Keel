@@ -10,19 +10,19 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--package', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
-    host, package, output = (p.resolve() for p in (args.pulse, args.package, args.output))
+    host, package, output = (p.resolve() for p in (args.keel, args.package, args.output))
     output.mkdir(parents=True, exist_ok=False)
     fixture = output/'fixture'
     fixture.mkdir()
-    cli = [sys.executable, str(Path(__file__).with_name('pulse_ext.py')), '--pulse', str(host), '--json']
+    cli = [sys.executable, str(Path(__file__).with_name('keel_ext.py')), '--keel', str(host), '--json']
     store = output/'extensions'
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PULSE_')}
-    env.update(PULSE_TEST_DATA_DIR=str(output), PULSE_TEST_NATIVE_CASE='number-lens',
-        PULSE_TEST_NATIVE_PACKAGES='1', PULSE_TEST_EXTENSION_CAPTURE=str(output/'capture'))
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('KEEL_')}
+    env.update(KEEL_TEST_DATA_DIR=str(output), KEEL_TEST_NATIVE_CASE='number-lens',
+        KEEL_TEST_NATIVE_PACKAGES='1', KEEL_TEST_EXTENSION_CAPTURE=str(output/'capture'))
     report = dict(hostSha256=hashlib.sha256(host.read_bytes()).hexdigest(),
         packageSha256=hashlib.sha256(package.read_bytes()).hexdigest(), commands=[])
     try:

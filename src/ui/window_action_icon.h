@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <d2d1_1.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 enum class WindowActionIcon { Manage, New, Overview, Detach, Merge };
 
 // Shared geometry keeps caption and menu icons independent of the system icon font.
@@ -40,4 +40,4 @@ inline void DrawWindowActionIcon(ID2D1DeviceContext* dc, D2D1_RECT_F bounds,
         break;
     }
 }
-} // namespace pulse::ui
+} // namespace keel::ui

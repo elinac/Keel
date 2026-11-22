@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <cwctype>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 using I = l10n::StringId;
@@ -377,4 +377,4 @@ void ClearSearchField(AdvancedSearchSpec& spec, SearchField field) {
     }
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

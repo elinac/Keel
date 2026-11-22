@@ -1,11 +1,11 @@
-// ai_broker.h - The tool broker in pulse.exe: Pulse.AI.exe connects to it
-// over a named pipe (ai_tool_protocol.h) and calls Pulse's tools on behalf of
+// ai_broker.h - The tool broker in keel.exe: Keel.AI.exe connects to it
+// over a named pipe (ai_tool_protocol.h) and calls Keel's tools on behalf of
 // an MCP client.
 //
 //  - The pipe accepts only the current user, local clients, and the broker
 //    owns the first instance, so nobody can squat the name.
 //  - Every connection is checked before a byte is read (verify_peer: in the
-//    app, the client process must run the verified Pulse.AI.exe of this
+//    app, the client process must run the verified Keel.AI.exe of this
 //    session) and must start with hello.
 //  - Calls run concurrently (each on its own thread), can be cancelled, and
 //    time out. Their permission class decides what happens first: Read, View
@@ -30,7 +30,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 struct ToolError {
     std::string code;          // see the plan's error table (user_denied, invalid_args, ...)
@@ -85,14 +85,14 @@ struct ConfirmRequest {
     const json::Value& args;
 };
 
-// What the broker is doing, for Pulse's status bar and activity list. Sent
+// What the broker is doing, for Keel's status bar and activity list. Sent
 // from broker threads; the handler must be quick and must not call back into
 // the broker.
 enum class BrokerEventKind { Connected, Disconnected, CallStarted, WaitingUser, CallFinished };
 
 struct BrokerEvent {
     BrokerEventKind kind = BrokerEventKind::Connected;
-    uint64_t connection = 0;   // unique per connection while Pulse runs
+    uint64_t connection = 0;   // unique per connection while Keel runs
     std::wstring client;
     std::string tool;          // calls only
     int64_t call = 0;          // calls only: the client's call id
@@ -174,4 +174,4 @@ private:
     std::atomic<uint64_t> next_connection_{1};
 };
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

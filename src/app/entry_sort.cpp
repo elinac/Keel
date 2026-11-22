@@ -8,7 +8,7 @@
 #include <numeric>
 #include <string_view>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -369,4 +369,4 @@ uint64_t FolderSizeSignature(const FolderSizeLookup& sizes) {
     return signature;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

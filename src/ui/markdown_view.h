@@ -17,7 +17,7 @@
 #include "FluentTokens.h"
 #include "markdown_image_metadata.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class ThumbnailCache;
 struct DocumentImageSession;
@@ -221,4 +221,4 @@ private:
     bool brushes_dark_ = false;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -1,15 +1,15 @@
-// index_protocol.h — pulse.exe <-> Pulse.Index.exe named-pipe protocol.
+// index_protocol.h — keel.exe <-> Keel.Index.exe named-pipe protocol.
 #pragma once
 #include "../ipc/protocol.h"
 #include "folder_size_protocol.h"
 #include "index_types.h"
 
-namespace pulse::index {
+namespace keel::index {
 
 inline constexpr uint32_t kIndexMagic = 0x58444950; // 'PIDX'
-inline constexpr wchar_t kPipeName[] = L"\\\\.\\pipe\\PulseIndex";
-inline constexpr wchar_t kServiceName[] = L"PulseIndex";
-inline constexpr wchar_t kMutexName[] = L"Local\\Pulse.Index.Singleton";
+inline constexpr wchar_t kPipeName[] = L"\\\\.\\pipe\\KeelIndex";
+inline constexpr wchar_t kServiceName[] = L"KeelIndex";
+inline constexpr wchar_t kMutexName[] = L"Local\\Keel.Index.Singleton";
 inline constexpr size_t kIndexMaxRequestPayload = 256 * 1024;
 inline constexpr size_t kIndexMaxPayload = 48 * 1024 * 1024;
 inline constexpr uint32_t kVolumePauseCapability = 0x56504c31; // optional status extension: VPL1
@@ -41,4 +41,4 @@ inline ipc::MsgHeader MakeIndexHdr(uint32_t type, uint32_t id, uint32_t size) {
     return h;
 }
 
-} // namespace pulse::index
+} // namespace keel::index

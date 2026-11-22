@@ -6,7 +6,7 @@
 #include <functional>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 class TabController {
 public:
@@ -62,4 +62,4 @@ private:
     Callbacks callbacks_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

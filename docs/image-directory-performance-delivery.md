@@ -1,6 +1,6 @@
 # 大量图片目录性能优化交付记录
 
-日期：2026-10-31。工作区：`C:\Users\SS\.codex\worktrees\pulse58-integrated-fixes\pulse`。
+日期：2026-10-31。工作区：`C:\Users\SS\.codex\worktrees\keel58-integrated-fixes\keel`。
 
 保留工作区原有未提交修改；未切换、重置分支或提交其他人的改动。当前工作区原本为 detached HEAD。
 
@@ -17,7 +17,7 @@
 
 最终构建与定向测试原始记录：`build-perf-isolated/performance-delivery-validation.log`。
 
-构建使用现有 Release 配置，保留该验证目录原有 selftest/test hooks 开关。主程序为 `build-perf-isolated/pulse.exe`，解码宿主为同目录 `Pulse.Preview.exe`。这不是安装包或已发布版本。
+构建使用现有 Release 配置，保留该验证目录原有 selftest/test hooks 开关。主程序为 `build-perf-isolated/keel.exe`，解码宿主为同目录 `Keel.Preview.exe`。这不是安装包或已发布版本。
 
 定向范围：thumbnail 默认/上传/多窗口需求/队列/内存/空闲；异步 writer；GIF；墙比例缓存、后台布局、锚点；view layout 命中。最终 8 个目标构建成功；上述全部定向运行均退出 0。空闲验证 33 秒后宿主从 4 个降至 1 个，Private Commit 约 11.38MB 降至 2.78MB，Reset 后为 0 个。原始日志保留一次 CMake 未重生成导致新 target 未识别的错误，随后显式重生成、构建及测试成功。
 
@@ -29,7 +29,7 @@
 
 - 照片墙首次路径键、比例来源表、过滤投影和行布局全部由后台任务构建；UI 只提交不可变快照与过滤句柄。稳定版本不再遍历全部文件。比例变化通过有界日志和反向映射更新相关项目；无关变化不触发全量查找和重排。大来源表释放也移出 UI。
 - 比例探测按视图保存最新需求，优先可见 384 项和邻近 128 项；深滚动替换旧需求，多窗口轮转。离开视图、导航和关闭清除需求，结果按路径/mtime/size 检查版本；过期结果不发布。通知按存活窗口合并。
-- 静态网格图片增加主进程共享解码预约：默认 1GiB，环境变量 PULSE_GRID_DECODE_BUDGET_MIB 可设 32～4096MiB。宿主先申请再分配主要像素缓冲，JPEG 原生缩放/DC、PNG 行解码、TIFF 段缓冲采用不同估计；回退前升级预约，未知路径限制为单任务。竞争时有界退避重排，取消、失败及宿主终止释放预约，资源拒绝不永久标为坏文件。
+- 静态网格图片增加主进程共享解码预约：默认 1GiB，环境变量 KEEL_GRID_DECODE_BUDGET_MIB 可设 32～4096MiB。宿主先申请再分配主要像素缓冲，JPEG 原生缩放/DC、PNG 行解码、TIFF 段缓冲采用不同估计；回退前升级预约，未知路径限制为单任务。竞争时有界退避重排，取消、失败及宿主终止释放预约，资源拒绝不永久标为坏文件。
 - 保留第一轮的需求取消、上传预算、GIF 首帧与异步持久化。这些网格改动针对旧任务占道、共享锁及同步写盘；不能仅由照片墙基准推断网格吞吐提升。
 
 ## 第二轮测量方法与结果
@@ -53,7 +53,7 @@
 
 ### 真实宿主大图解码对照
 
-基准通过实际四通道 ThumbnailCache 和 Pulse.Preview 解码，输出 256 像素缩略图；不包含 GPU 显示与磁盘缩略图写入。12 张图片：9 张 6000×4000、3 张 8000×6000，包含普通 JPEG、渐进 JPEG、带透明通道 PNG。固定种子生成约 550MB 输入；PNG 是高噪声压力数据，不能代表普通几 MB 截图。
+基准通过实际四通道 ThumbnailCache 和 Keel.Preview 解码，输出 256 像素缩略图；不包含 GPU 显示与磁盘缩略图写入。12 张图片：9 张 6000×4000、3 张 8000×6000，包含普通 JPEG、渐进 JPEG、带透明通道 PNG。固定种子生成约 550MB 输入；PNG 是高噪声压力数据，不能代表普通几 MB 截图。
 
 数据清单：bench_data/image_grid_large_v2.manifest.json；生成脚本：build-perf-isolated/generate_large_fixture.py。旧版二进制固定于 round2-baseline，交错运行，未清除 Windows 文件缓存。
 
@@ -91,13 +91,13 @@ build-perf-isolated/round2-final-decode-check.log：冻结旧版 12/12、3.871s�
 ## 构建与回归记录
 
 - 第二轮统一验证构建：round2-validation.log；13 组定向运行全部退出 0，294 条 PASS，见 round2-tests.log。
-- 常规 Release 初次构建：round2-release-build.log，无编译警告。关闭 PULSE_WITH_SELFTEST 和 PULSE_WITH_TEST_HOOKS。
+- 常规 Release 初次构建：round2-release-build.log，无编译警告。关闭 KEEL_WITH_SELFTEST 和 KEEL_WITH_TEST_HOOKS。
 - PNG 修复测试构建：round2-retry-release-build.log；修复后主程序构建：round2-final-release-build.log。
-- 日志均位于 build-perf-isolated。最终交付程序位于 build/pulse.exe，配套宿主 build/Pulse.Preview.exe；运行时须保留 build 目录的配套 DLL、资源与宿主，不能仅复制单个 EXE。
+- 日志均位于 build-perf-isolated。最终交付程序位于 build/keel.exe，配套宿主 build/Keel.Preview.exe；运行时须保留 build 目录的配套 DLL、资源与宿主，不能仅复制单个 EXE。
 
 ## 最终可见窗口验收结果
 
-2026-10-31，使用关闭测试开关的 build/pulse.exe 和同目录宿主，独立 --test-instance（PID 18376），全新 round2-final-ui-cache 缩略图缓存。没有清除操作系统文件缓存，因此这不是冷磁盘测试。
+2026-10-31，使用关闭测试开关的 build/keel.exe 和同目录宿主，独立 --test-instance（PID 18376），全新 round2-final-ui-cache 缩略图缓存。没有清除操作系统文件缓存，因此这不是冷磁盘测试。
 
 无需手动刷新，12/12 张 24MP/48MP 合成大图全部出图，包含此前停留默认图标的 02_rgba.png 与 11_rgba.png。切换照片墙后 12/12 显示正常；进入 1,000 张合成 JPEG 目录，普通网格加载和深滚动正常；返回大图照片墙仍完整显示，最后正常关闭。之前的照片墙深滚动、选择和窄窗口重排也已人工检查。
 

@@ -1,6 +1,6 @@
 // json_value.h - A small JSON DOM for the AI pack: the tool broker protocol
-// (ai_tool_protocol.h), ai.json, the activity log and, in Pulse.AI.exe, MCP's
-// JSON-RPC. Shared by pulse.exe and the pack.
+// (ai_tool_protocol.h), ai.json, the activity log and, in Keel.AI.exe, MCP's
+// JSON-RPC. Shared by keel.exe and the pack.
 //
 // The parser is strict RFC 8259 on UTF-8 because its input comes from AI
 // clients: no comments, trailing commas, NaN or duplicate keys; strings must
@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::json {
+namespace keel::json {
 
 enum class Type : uint8_t { Null, Bool, Number, String, Array, Object };
 
@@ -90,4 +90,4 @@ void SerializeTo(const Value& value, std::string& out);
 std::wstring Wide(std::string_view utf8);
 std::string Utf8(std::wstring_view wide);
 
-} // namespace pulse::json
+} // namespace keel::json

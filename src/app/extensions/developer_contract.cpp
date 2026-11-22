@@ -3,7 +3,7 @@
 #include "api_description.generated.h"
 #include <stdexcept>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 json::Value DescribeExtensionApi() {
     json::Value result;
     if (!json::Parse(generated::kApiDescription, result) || !result.is_object())

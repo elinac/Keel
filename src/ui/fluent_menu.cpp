@@ -30,12 +30,12 @@
 #pragma comment(lib, "imm32.lib")
 #pragma comment(lib, "dwmapi.lib")
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
 constexpr UINT_PTR kAnimTimer = 1;
-constexpr wchar_t kMenuClass[] = L"PulseFluentMenu";
+constexpr wchar_t kMenuClass[] = L"KeelFluentMenu";
 
 // Menu surfaces use physical pixels on 96-DPI bitmaps. Their compositor may
 // belong to a logical-DIP window, including the global search popup.
@@ -448,7 +448,7 @@ bool FluentMenu::EnsureWindow() {
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     if (!GetClassInfoExW(inst, kMenuClass, &wc)) RegisterClassExW(&wc);
     hwnd_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
-                            kMenuClass, L"PulseMenu", WS_POPUP,
+                            kMenuClass, L"KeelMenu", WS_POPUP,
                             0, 0, 10, 10, owner_, nullptr, inst, this);
     return hwnd_ != nullptr;
 }
@@ -715,7 +715,7 @@ void FluentMenu::BarRelease() {
 }
 
 bool FluentMenu::TickBar() {
-    const uint64_t now = ::pulse::ui::motion::NowMs();
+    const uint64_t now = ::keel::ui::motion::NowMs();
     bar_fade_.KeepVisible(true);
     bar_fade_.SetHot(bar_hot_ || bar_drag_, now);
     if (bar_fade_.Tick(now) && Render()) Present(present_alpha_, present_offset_);
@@ -894,7 +894,7 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
     if (!s.target.get() && FAILED(dc->CreateBitmap(size, nullptr, 0, props, &s.target))) return false;
     ID2D1Bitmap1* bmp = s.target.get();
 
-    // Open / close transition of the main card (pulse_motion_v2 tokens).
+    // Open / close transition of the main card (keel_motion_v2 tokens).
     const bool animate_open = main && motion_ && open_t_ms_ >= 0.0f && !animating_out_;
     float card_scale = 1.0f;
     // newmenu: the card is revealed through a rounded mask that morphs from
@@ -904,14 +904,14 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
     if (main && motion_) {
         if (animating_out_) card_scale = 1.0f - 0.03f * close_k_;
         else if (morphing)
-            morph_p = ::pulse::ui::motion::SpringProgress(::pulse::ui::motion::spring::Open, open_t_ms_);
+            morph_p = ::keel::ui::motion::SpringProgress(::keel::ui::motion::spring::Open, open_t_ms_);
         else if (open_t_ms_ >= 0.0f)
-            card_scale = 0.94f + 0.06f * ::pulse::ui::motion::SpringProgress(::pulse::ui::motion::spring::Pop, open_t_ms_);
+            card_scale = 0.94f + 0.06f * ::keel::ui::motion::SpringProgress(::keel::ui::motion::spring::Pop, open_t_ms_);
     }
     auto row_alpha = [&](int row) {
         if (!animate_open) return 1.0f;
         const float delay = (morphing ? 110.0f : 20.0f) + 9.0f * static_cast<float>((std::min)(row, 8));
-        return ::pulse::ui::motion::EaseOutCubic((open_t_ms_ - delay) / 120.0f);
+        return ::keel::ui::motion::EaseOutCubic((open_t_ms_ - delay) / 120.0f);
     };
 
     ComPtr<ID2D1Image> old_target;
@@ -969,7 +969,7 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
             field.bounds = D2D1::RectF(card.left + 8.0f * scale_, card.top + 6.0f * scale_,
                                        card.right - 8.0f * scale_, card.top + (float)header - 4.0f * scale_);
             field.placeholder = filter_placeholder_.empty()
-                ? pulse::l10n::Get(pulse::l10n::StringId::TabMenuSearch) : filter_placeholder_;
+                ? keel::l10n::Get(keel::l10n::StringId::TabMenuSearch) : filter_placeholder_;
             field.text = filter_query_;
             field.leading_glyph = L"\xE721";
             field.state.focused = true;
@@ -989,7 +989,7 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
             if (hv && hv->enabled && !hv->heading && hv->quick_swatches.empty()) plate_row = hover_row;
         }
         {
-            ::pulse::ui::motion::SpringRectMotion& pm = main ? plate_ : sub_->plate;
+            ::keel::ui::motion::SpringRectMotion& pm = main ? plate_ : sub_->plate;
             uint64_t& pf = main ? plate_frame_ : sub_->plate_frame;
             if (plate_row >= 0) {
                 const float top = y + model.RowTopPx(plate_row) - (main ? scroll_y_ : 0.0f);
@@ -999,7 +999,7 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
                     top + 2.0f * scale_, right, top + model.RowHeightPx(plate_row) - 2.0f * scale_);
                 const uint64_t ctx = main ? plate_context_
                     : plate_context_ * 1315423911ull + static_cast<uint64_t>(sub_->parent_row + 2);
-                const D2D1_RECT_F r = pm.Update(ctx, plate_row, target, ++pf, ::pulse::ui::motion::NowMs(), ::pulse::ui::motion::spring::Plate);
+                const D2D1_RECT_F r = pm.Update(ctx, plate_row, target, ++pf, ::keel::ui::motion::NowMs(), ::keel::ui::motion::spring::Plate);
                 D2D1_COLOR_F fill = dark_ ? D2D1::ColorF(1.0f, 1.0f, 1.0f, 0.08f)
                                           : D2D1::ColorF(0.0f, 0.0f, 0.0f, 9.0f / 255.0f);
                 fill.a *= (std::max)(0.0f, row_alpha(plate_row));
@@ -1281,7 +1281,7 @@ bool FluentMenu::EnsureSubWindow() {
     // Same class as the main popup (registered in EnsureWindow); the shared
     // wndproc routes by hwnd.
     sub_->hwnd = CreateWindowExW(WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
-                                kMenuClass, L"PulseSubMenu", WS_POPUP,
+                                kMenuClass, L"KeelSubMenu", WS_POPUP,
                                 0, 0, 10, 10, hwnd_, nullptr,
                                 GetModuleHandleW(nullptr), this);
     return sub_->hwnd != nullptr;
@@ -1328,12 +1328,12 @@ bool FluentMenu::TickSubMotion() {
     if (!sub_->animating || sub_->parent_row < 0) return false;
     const float e = std::chrono::duration<float, std::milli>(
         std::chrono::steady_clock::now() - sub_->anim_start).count();
-    const ::pulse::ui::motion::SpringSpec spec = sub_->fade ? ::pulse::ui::motion::spring::Pop : ::pulse::ui::motion::spring::Plate;
+    const ::keel::ui::motion::SpringSpec spec = sub_->fade ? ::keel::ui::motion::spring::Pop : ::keel::ui::motion::spring::Plate;
     const bool done = e >= 260.0f;
-    const float k = done ? 1.0f : ::pulse::ui::motion::SpringProgress(spec, e);
+    const float k = done ? 1.0f : ::keel::ui::motion::SpringProgress(spec, e);
     sub_->dx = static_cast<int>(std::lround(static_cast<float>(sub_->from_dx) * (1.0f - k)));
     sub_->dy = static_cast<int>(std::lround(static_cast<float>(sub_->from_dy) * (1.0f - k)));
-    sub_->alpha = sub_->fade ? static_cast<BYTE>(std::lround(255.0f * ::pulse::ui::motion::EaseOutCubic(e / 110.0f))) : 255;
+    sub_->alpha = sub_->fade ? static_cast<BYTE>(std::lround(255.0f * ::keel::ui::motion::EaseOutCubic(e / 110.0f))) : 255;
     if (done) {
         sub_->animating = false;
         sub_->dx = sub_->dy = 0;
@@ -1539,7 +1539,7 @@ void FluentMenu::UpdateTooltip(int row) {
         // No create param: the shared wndproc treats it as a plain window.
         tooltip_ = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE |
                                    WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
-                                   kMenuClass, L"PulseMenuTip", WS_POPUP, 0, 0, 1, 1, hwnd_,
+                                   kMenuClass, L"KeelMenuTip", WS_POPUP, 0, 0, 1, 1, hwnd_,
                                    nullptr, GetModuleHandleW(nullptr), nullptr);
     }
     if (!tooltip_ || !RenderTip(text)) return;
@@ -1843,9 +1843,9 @@ bool FluentMenu::EnsureFilterEdit() {
 void FluentMenu::ApplyFilterLead() {
     if (!edit_) return;
     if (filter_lead_.empty()) {
-        RemovePropW(edit_, L"Pulse.EditLead");
-        RemovePropW(edit_, L"Pulse.EditLeadColor");
-        RemovePropW(edit_, L"Pulse.EditTail");
+        RemovePropW(edit_, L"Keel.EditLead");
+        RemovePropW(edit_, L"Keel.EditLeadColor");
+        RemovePropW(edit_, L"Keel.EditTail");
         return;
     }
     // Dark: the accent lifted toward white, as accent text reads there.
@@ -1854,10 +1854,10 @@ void FluentMenu::ApplyFilterLead() {
         return static_cast<UINT_PTR>(std::lround((c + (1.0f - c) * lift) * 255.0f)) & 0xFFu;
     };
     const UINT_PTR rgb = 0x01000000u | channel(accent_.r) | (channel(accent_.g) << 8) | (channel(accent_.b) << 16);
-    SetPropW(edit_, L"Pulse.EditLead", const_cast<wchar_t*>(filter_lead_.c_str()));
-    SetPropW(edit_, L"Pulse.EditLeadColor", reinterpret_cast<HANDLE>(rgb));
-    if (filter_lead_hint_.empty()) RemovePropW(edit_, L"Pulse.EditTail");
-    else SetPropW(edit_, L"Pulse.EditTail", const_cast<wchar_t*>(filter_lead_hint_.c_str()));
+    SetPropW(edit_, L"Keel.EditLead", const_cast<wchar_t*>(filter_lead_.c_str()));
+    SetPropW(edit_, L"Keel.EditLeadColor", reinterpret_cast<HANDLE>(rgb));
+    if (filter_lead_hint_.empty()) RemovePropW(edit_, L"Keel.EditTail");
+    else SetPropW(edit_, L"Keel.EditTail", const_cast<wchar_t*>(filter_lead_hint_.c_str()));
 }
 
 void FluentMenu::PlaceFilterEdit(int y_offset_px) {
@@ -2169,7 +2169,7 @@ int FluentMenu::RunModalLoop() {
                 sub_ = &first_sub_;
                 animating = true;
             } else {
-                // Open (pulse_motion_v2): grow from the anchor with the Pop
+                // Open (keel_motion_v2): grow from the anchor with the Pop
                 // spring, 90ms fade, 4dip travel from the anchor side
                 // (slide_sign_), rows staggered in RenderSurface. The filter
                 // palette keeps the plain fade.
@@ -2179,9 +2179,9 @@ int FluentMenu::RunModalLoop() {
                     const float kOpenMs = morph_ ? 420.0f : 330.0f;
                     const float e = static_cast<float>(elapsed);
                     open_t_ms_ = e >= kOpenMs ? -1.0f : e;
-                    const float fade = ::pulse::ui::motion::EaseOutCubic(e / (morph_ ? 40.0f : 90.0f));
+                    const float fade = ::keel::ui::motion::EaseOutCubic(e / (morph_ ? 40.0f : 90.0f));
                     const float travel = morph_ ? 0.0f
-                        : 4.0f * scale_ * (1.0f - ::pulse::ui::motion::SpringProgress(::pulse::ui::motion::spring::Pop, e));
+                        : 4.0f * scale_ * (1.0f - ::keel::ui::motion::SpringProgress(::keel::ui::motion::spring::Pop, e));
                     if (Render())
                         Present(static_cast<BYTE>(std::lround(255.0f * fade)),
                                 static_cast<int>(std::lround(static_cast<float>(slide_sign_) * travel)));
@@ -2203,7 +2203,7 @@ int FluentMenu::RunModalLoop() {
         }
         // Hover plates still gliding, flyout sliding in or moving.
         if (open_ && !animating_out_ && hwnd_) {
-            const uint64_t now_ms = ::pulse::ui::motion::NowMs();
+            const uint64_t now_ms = ::keel::ui::motion::NowMs();
             if (open_t_ms_ < 0.0f && plate_.Active(now_ms) && Render()) {
                 Present(present_alpha_, present_offset_);
                 animating = true;
@@ -2468,7 +2468,7 @@ int FluentMenu::TrackPopup(POINT screen_pt, std::vector<FluentMenuItem> items,
     result_ = 0;
     animating_out_ = false;
     LayoutWindow(screen_pt);
-    motion_ = ::pulse::ui::motion::SystemAnimationsEnabled();
+    motion_ = ::keel::ui::motion::SystemAnimationsEnabled();
     plate_.SetAnimationsEnabled(motion_);
     sub_->plate.SetAnimationsEnabled(motion_);
     plate_.Hide();
@@ -2587,7 +2587,7 @@ void FluentMenu::RefreshFilter() {
     UpdateTooltip(-1);
     if (items.empty()) {
         FluentMenuItem none;
-        none.text = filter_query_.empty() ? pulse::l10n::Get(pulse::l10n::StringId::MenuTypeSearch).c_str() : pulse::l10n::Get(pulse::l10n::StringId::MenuNoMatch).c_str();
+        none.text = filter_query_.empty() ? keel::l10n::Get(keel::l10n::StringId::MenuTypeSearch).c_str() : keel::l10n::Get(keel::l10n::StringId::MenuNoMatch).c_str();
         none.enabled = false;
         items.push_back(std::move(none));
     }
@@ -2679,17 +2679,17 @@ bool FluentMenu::SaveDebugSnapshot(const wchar_t* png_path,
         ? static_cast<float>(dropdown_rect_.right - dropdown_rect_.left) : filter_min_width_ * scale_);
     hover_row_ = hover_row;
     hover_swatch_ = -1;
-    // Motion regression shots: PULSE_MENUSHOT_OPEN_MS freezes the open
+    // Motion regression shots: KEEL_MENUSHOT_OPEN_MS freezes the open
     // transition at that time (grown from the top-left corner);
-    // PULSE_MENUSHOT_HOVER overrides the hovered row.
+    // KEEL_MENUSHOT_HOVER overrides the hovered row.
     wchar_t env[32]{};
     open_t_ms_ = -1.0f;
-    if (GetEnvironmentVariableW(L"PULSE_MENUSHOT_OPEN_MS", env, ARRAYSIZE(env)) > 0) {
+    if (GetEnvironmentVariableW(L"KEEL_MENUSHOT_OPEN_MS", env, ARRAYSIZE(env)) > 0) {
         motion_ = true;
         open_t_ms_ = static_cast<float>(_wtof(env));
         open_origin_ = D2D1::Point2F(static_cast<float>(kShadowMargin), static_cast<float>(kShadowMargin));
     }
-    if (GetEnvironmentVariableW(L"PULSE_MENUSHOT_HOVER", env, ARRAYSIZE(env)) > 0)
+    if (GetEnvironmentVariableW(L"KEEL_MENUSHOT_HOVER", env, ARRAYSIZE(env)) > 0)
         hover_row_ = _wtoi(env);
     const bool rendered = Render();
     open_t_ms_ = -1.0f;
@@ -2723,4 +2723,4 @@ bool FluentMenu::SaveDebugSnapshot(const wchar_t* png_path,
     return SUCCEEDED(encoder->Commit());
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

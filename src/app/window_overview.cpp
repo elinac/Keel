@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace pulse::app {
+namespace keel::app {
 
 OverviewDrop DecideOverviewDrop(int source_card, size_t source_tabs, int target_card, bool on_new_window) {
     if (source_card < 0 || source_tabs == 0) return OverviewDrop::None;
@@ -23,4 +23,4 @@ bool OverviewDragStarted(POINT press, POINT now, SIZE slop) {
            now.y > press.y + slop.cy;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

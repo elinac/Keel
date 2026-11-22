@@ -20,7 +20,7 @@
 #include <cwchar>
 #include <unordered_map>
 
-namespace pulse {
+namespace keel {
 
 namespace {
 
@@ -773,4 +773,4 @@ void UndoDetailsTreeExpand(AppState& s) {
     if (changed && s.hwnd) InvalidateRect(s.hwnd, nullptr, FALSE);
 }
 
-} // namespace pulse
+} // namespace keel

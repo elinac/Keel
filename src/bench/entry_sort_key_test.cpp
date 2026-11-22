@@ -14,7 +14,7 @@
 #include <thread>
 #include <vector>
 
-using namespace pulse;
+using namespace keel;
 
 namespace {
 int failures = 0;

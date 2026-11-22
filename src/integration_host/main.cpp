@@ -9,7 +9,7 @@ int wmain(int argc, wchar_t** argv) {
     // Machine-wide context menu changes from Settings, one UAC per batch.
     if (argc >= 2 && wcscmp(argv[1], L"--system-ctx-apply") == 0) {
         if (argc != 5 || wcscmp(argv[3], L"--result") != 0) return 2;
-        return pulse::app::sysctx::RunElevatedBatch(argv[2], argv[4]);
+        return keel::app::sysctx::RunElevatedBatch(argv[2], argv[4]);
     }
     bool restore = false, prepare = false, folders = false, win_e = false, this_pc = false, directory = false, drive = false,
         recycle_bin = false;
@@ -29,7 +29,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     if (exe.empty() || (!restore && !folders && !win_e && !this_pc && !directory && !drive && !recycle_bin) ||
         (restore && !previous_exe.empty())) return 2;
-    using namespace pulse::app;
+    using namespace keel::app;
     bool ok = true;
     auto apply = [&](ShellIntegrationKind kind) {
         if (prepare) return PrepareShellIntegrationUpgrade(kind, exe);
@@ -40,7 +40,7 @@ int wmain(int argc, wchar_t** argv) {
     if (restore || win_e) ok = apply(ShellIntegrationKind::WinE) && ok;
     if (restore || this_pc) ok = apply(ShellIntegrationKind::ThisPc) && ok;
     if (restore || recycle_bin) ok = apply(ShellIntegrationKind::RecycleBin) && ok;
-    // Uninstall: overrides an old Pulse left without its command go too.
+    // Uninstall: overrides an old Keel left without its command go too.
     if (restore && HasLegacyShellIntegrationResidue()) ok = RepairLegacyShellIntegrationResidue() && ok;
     if (directory) ok = apply(ShellIntegrationKind::Directory) && ok;
     if (drive) ok = apply(ShellIntegrationKind::Drive) && ok;

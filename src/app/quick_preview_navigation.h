@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 
-namespace pulse::app {
+namespace keel::app {
 // -1 means no selection change, so callers must not restart the preview.
 inline int QuickPreviewNavigationTarget(int current, int count, int direction) {
     if (count <= 0) return -1;

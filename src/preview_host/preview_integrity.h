@@ -4,7 +4,7 @@
 #include <limits>
 #include <string_view>
 
-namespace pulse::preview {
+namespace keel::preview {
 inline uint64_t IntegrityNumber(std::wstring_view value) {
     uint64_t n = 0;
     if (value.empty()) return 0;
@@ -60,7 +60,7 @@ inline Integrity DescribeIntegrity(const DecodeResult& result, bool made) {
             error.find(L"limit") != error.npos ? IntegrityReason::Limit : IntegrityReason::ReadFailure;
     }
     const std::wstring_view payload = result.text;
-    if (payload.starts_with(L"PULSEARC\t")) {
+    if (payload.starts_with(L"KEELARC\t")) {
         const auto fields = IntegrityFields(payload.substr(0, payload.find(L'\n')));
         status.unit = IntegrityUnit::Entries;
         for (size_t at = payload.find(L'\n'); at != payload.npos;) {
@@ -76,7 +76,7 @@ inline Integrity DescribeIntegrity(const DecodeResult& result, bool made) {
                 IntegrityReason::IncompleteDirectory;
         } else status.total = status.loaded;
         if (fields[2] == L"DIR" && !fields[6].empty()) status.total = IntegrityNumber(fields[6]);
-    } else if (payload.starts_with(L"PULSETBL\t")) {
+    } else if (payload.starts_with(L"KEELTBL\t")) {
         uint64_t selected = 0, sheet = 0;
         size_t at = payload.find(L"\nW\t");
         if (at != payload.npos) {
@@ -121,7 +121,7 @@ inline Integrity DescribeIntegrity(const DecodeResult& result, bool made) {
             status.state = IntegrityState::Partial;
             status.reason = IntegrityReason::ReadFailure;
         }
-    } else if (payload.starts_with(L"PULSEIMAGE\t")) {
+    } else if (payload.starts_with(L"KEELIMAGE\t")) {
         const auto at = payload.find(L"\nF\t");
         if (at != payload.npos) {
             const auto fields = IntegrityFields(payload.substr(at + 1, payload.find(L'\n', at + 1) - at - 1));

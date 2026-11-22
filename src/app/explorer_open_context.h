@@ -1,7 +1,7 @@
 #pragma once
 #include "explorer_handoff.h"
 #include <array>
-namespace pulse::app {
+namespace keel::app {
 // Immutable after construction. No window, tab or COM ownership crosses threads.
 struct ExplorerOpenContext {
     std::array<unsigned char, 16> id{};

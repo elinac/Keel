@@ -6,7 +6,7 @@
 #include <memory>
 #include <new>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 // SDK aliases follow the compiling process width; Machine additionally rules
 // out other instruction sets with the same pointer width.

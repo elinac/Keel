@@ -34,13 +34,13 @@ int main() {
     };
     EnvironmentGuard environment;
     const fs::path root = fs::temp_directory_path() /
-        (L"pulse-archive-migration-" + std::to_wstring(GetCurrentProcessId()) +
+        (L"keel-archive-migration-" + std::to_wstring(GetCurrentProcessId()) +
          L"-" + std::to_wstring(GetTickCount64()));
     if (!fs::create_directory(root)) {
         std::cerr << "[FAIL] create isolated fixture directory\n";
         return 1;
     }
-    const fs::path archive = root / L"Pulse/packs/archive";
+    const fs::path archive = root / L"Keel/packs/archive";
     const fs::path installed = archive / L"installed.json";
     const fs::path marker = archive / L"plugin-migration-notice-v1.seen";
     auto write = [](const fs::path& path) {
@@ -52,19 +52,19 @@ int main() {
         fs::remove_all(root);
         return 1;
     }
-    check(!pulse::TakeArchivePluginMigrationNotice(), "no package produces no notice");
-    write(root / L"Pulse/packs/ffmpeg/installed.json");
-    write(root / L"Pulse/packs/archives/installed.json");
-    check(!pulse::TakeArchivePluginMigrationNotice(), "other pack directories do not match");
+    check(!keel::TakeArchivePluginMigrationNotice(), "no package produces no notice");
+    write(root / L"Keel/packs/ffmpeg/installed.json");
+    write(root / L"Keel/packs/archives/installed.json");
+    check(!keel::TakeArchivePluginMigrationNotice(), "other pack directories do not match");
     fs::create_directories(installed);
-    check(!pulse::TakeArchivePluginMigrationNotice(), "installed.json directory does not match");
+    check(!keel::TakeArchivePluginMigrationNotice(), "installed.json directory does not match");
     fs::remove(installed);
     write(installed);
     fs::create_directory(marker);
-    check(!pulse::TakeArchivePluginMigrationNotice(), "marker creation failure does not claim notice");
+    check(!keel::TakeArchivePluginMigrationNotice(), "marker creation failure does not claim notice");
     fs::remove(marker);
-    check(pulse::TakeArchivePluginMigrationNotice(), "creation failure remains retryable");
-    check(!pulse::TakeArchivePluginMigrationNotice(), "subsequent call does not repeat notice");
+    check(keel::TakeArchivePluginMigrationNotice(), "creation failure remains retryable");
+    check(!keel::TakeArchivePluginMigrationNotice(), "subsequent call does not repeat notice");
     std::ifstream package(installed, std::ios::binary);
     std::string contents;
     package >> contents;
@@ -75,35 +75,35 @@ int main() {
     std::vector<std::thread> workers;
     for (int i = 0; i < 8; ++i) {
         workers.emplace_back([&] {
-            if (pulse::TakeArchivePluginMigrationNotice()) ++notices;
+            if (keel::TakeArchivePluginMigrationNotice()) ++notices;
         });
     }
     for (auto& worker : workers) worker.join();
     check(notices == 1, "concurrent callers claim exactly one notice");
-    check(!pulse::TakeArchivePluginMigrationNotice(), "completion persists after concurrent callers exit");
+    check(!keel::TakeArchivePluginMigrationNotice(), "completion persists after concurrent callers exit");
     fs::remove(marker);
     HWND window = CreateWindowExW(0, L"STATIC", L"migration-test", 0, 0, 0, 0, 0,
         HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
     check(window != nullptr, "create isolated notification target");
     if (window) {
-        pulse::StartArchivePluginMigrationNotice(window);
+        keel::StartArchivePluginMigrationNotice(window);
         MSG message{};
         bool received = false;
         const ULONGLONG deadline = GetTickCount64() + 3000;
         while (!received && GetTickCount64() < deadline) {
-            received = PeekMessageW(&message, window, pulse::ArchivePluginMigrationNoticeMessage(),
-                pulse::ArchivePluginMigrationNoticeMessage(), PM_REMOVE) != FALSE;
+            received = PeekMessageW(&message, window, keel::ArchivePluginMigrationNoticeMessage(),
+                keel::ArchivePluginMigrationNoticeMessage(), PM_REMOVE) != FALSE;
             if (!received) Sleep(5);
         }
-        check(received && pulse::IsArchivePluginMigrationNoticeTarget(window, message.wParam),
+        check(received && keel::IsArchivePluginMigrationNoticeTarget(window, message.wParam),
             "background check posts authenticated notice to original window");
-        check(!pulse::IsArchivePluginMigrationNoticeTarget(window, 0), "invalid notification token rejected");
+        check(!keel::IsArchivePluginMigrationNoticeTarget(window, 0), "invalid notification token rejected");
         DestroyWindow(window);
-        check(!pulse::IsArchivePluginMigrationNoticeTarget(window, message.wParam),
+        check(!keel::IsArchivePluginMigrationNoticeTarget(window, message.wParam),
             "destroyed notification target rejected");
     }
     SetEnvironmentVariableW(L"LOCALAPPDATA", nullptr);
-    check(!pulse::TakeArchivePluginMigrationNotice(), "missing LOCALAPPDATA does not use relative paths");
+    check(!keel::TakeArchivePluginMigrationNotice(), "missing LOCALAPPDATA does not use relative paths");
     fs::remove_all(root);
     return failures ? 1 : 0;
 }

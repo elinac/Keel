@@ -13,13 +13,13 @@
 #include <cstring>
 
 static std::wstring TablePayload() {
-    std::wstring p = L"PULSETBL\t1\nS\tcsv\tCSV\t20\t5000\t0\tcomma\t0\nX\tsource\n";
+    std::wstring p = L"KEELTBL\t1\nS\tcsv\tCSV\t20\t5000\t0\tcomma\t0\nX\tsource\n";
     const std::wstring cell(32, L'v');
     for (int r = 0; r < 5000; ++r) { p += L"R"; for(int c=0;c<20;++c) p += L"\t" + cell; p += L'\n'; }
     return p;
 }
 static std::wstring MarkdownPayload() {
-    std::wstring p = L"PULSEMD\t1\nS\tsource\n";
+    std::wstring p = L"KEELMD\t1\nS\tsource\n";
     for(int i=0;i<10000;++i) p += L"B\tp\t\t0\t0\t\t" + std::wstring(256,L'm') + L"\t\n";
     return p;
 }
@@ -38,7 +38,7 @@ template<class V, class Load> bool Bench(const char* name, V& view, Load load, s
     V candidate;
     if (!load(candidate, shared)) return false;
     std::wstring candidate_preview = candidate.PlainText();
-    pulse::ui::PreviewTextIdentity identity;
+    keel::ui::PreviewTextIdentity identity;
     identity.Changed(&candidate, candidate.TextRevision(), candidate.PlainText(), candidate_preview);
 #endif
     const auto measure = [&](bool use_identity) {
@@ -79,14 +79,14 @@ template<class V, class Load> bool Bench(const char* name, V& view, Load load, s
 }
 
 #ifdef PREVIEW_IDENTITY_NEW
-namespace pulse::ui {
+namespace keel::ui {
 struct PreviewBufferLifetimeTest {
     static bool Correctness() {
         bool ok = true;
         const auto check=[&](bool b,const char* name){std::printf("[%s] %s\n",b?"PASS":"FAIL",name);ok&=b;};
         const auto owned=[](std::wstring s){return std::make_shared<const std::wstring>(std::move(s));};
         TableView t; MarkdownView m; TreeView tree; ArchivePreview archive;
-        auto table=owned(L"PULSETBL\t1\nS\tcsv\tFirst\t1\t1\t0\tcomma\t0\nR\talpha\nS\tcsv\tSecond\t1\t1\t0\tcomma\t0\nR\tbeta\nX\traw\n");
+        auto table=owned(L"KEELTBL\t1\nS\tcsv\tFirst\t1\t1\t0\tcomma\t0\nR\talpha\nS\tcsv\tSecond\t1\t1\t0\tcomma\t0\nR\tbeta\nX\traw\n");
         check(t.SetPayload(table)&&t.PlainText()==L"alpha\n"&&t.Source()==L"raw","shared table loads searchable and source text");
         const auto r=t.TextRevision();
         check(t.SetPayload(table)&&t.TextRevision()==r,"same identity leaves body revision unchanged");
@@ -98,9 +98,9 @@ struct PreviewBufferLifetimeTest {
         preview=t.PlainText();
         sync.Reset(); preview=t.Source();
         check(sync.Changed(&t,t.TextRevision(),t.PlainText(),preview),"source mode reset restores rendered body");
-        auto md=owned(L"PULSEMD\t1\nS\traw\nB\tp\t\t0\t0\t\tfirst\t\n");
+        auto md=owned(L"KEELMD\t1\nS\traw\nB\tp\t\t0\t0\t\tfirst\t\n");
         check(m.SetPayload(md,L"same.md")&&m.PlainText()==L"first","shared markdown loads");
-        auto next=owned(L"PULSEMD\t1\nS\tnew raw\nB\tp\t\t0\t0\t\tsecond\t\n");
+        auto next=owned(L"KEELMD\t1\nS\tnew raw\nB\tp\t\t0\t0\t\tsecond\t\n");
         const auto mr=m.TextRevision();
         check(m.SetPayload(next,L"same.md")&&m.PlainText()==L"second"&&m.Source()==L"new raw"&&m.TextRevision()!=mr,"same path new payload refreshes markdown and source");
         check(m.SetPayload(next,L"other.md")&&m.path_==L"other.md","same body new markdown path is accepted separately");
@@ -110,12 +110,12 @@ struct PreviewBufferLifetimeTest {
         mutable_body.replace(mutable_body.find(L"second"),6,L"legacy");
         check(m.SetPayload(mutable_body,L"other.md")&&m.PlainText()==L"legacy","legacy mutable string cannot reuse immutable identity");
         check(m.SetPayload(next,L"other.md")&&m.PlainText()==L"second","return from legacy input revalidates original shared body");
-        auto tr=owned(L"PULSETREE\t1\nH\tjson\t0\t0\t\t0\t0\nN\t0\ta\t\t\t1\t\nN\t1\ts\t\tvalue\t0\t\nX\tjson raw\n");
+        auto tr=owned(L"KEELTREE\t1\nH\tjson\t0\t0\t\t0\t0\nN\t0\ta\t\t\t1\t\nN\t1\ts\t\tvalue\t0\t\nX\tjson raw\n");
         check(tree.SetPayload(tr)&&tree.PlainText().find(L"value")!=std::wstring::npos,"shared tree searchable text loads");
         const auto tree_body=tree.PlainText();const auto treer=tree.TextRevision();
         tree.expanded_[0]=0;tree.BuildRows();
         check(tree.SetPayload(tr)&&tree.PlainText()==tree_body&&tree.TextRevision()==treer,"tree folding preserves full search text and revision");
-        auto ar=owned(L"PULSEARC\t1\tZIP\t0\t0\n0\tf\t0\t0\t-\tfirst.txt\n");
+        auto ar=owned(L"KEELARC\t1\tZIP\t0\t0\n0\tf\t0\t0\t-\tfirst.txt\n");
         check(archive.SetPayload(ar,L"same.zip",1)&&archive.nodes_.size()==1,"shared archive loads");
         check(archive.SetPayload(ar,L"same.zip",99)&&archive.file_size_==99,"archive identity hit updates file size");
         check(archive.SetPayload(ar,L"other.zip",99)&&archive.file_name_==L"other.zip","archive file identity changes");
@@ -134,7 +134,7 @@ struct PreviewBufferLifetimeTest {
         check(weak.expired(),"Clear releases the final shared payload owner");
         // Lazy sheet responses can return success while being intentionally ignored.
         t.Clear();
-        const auto lazy=[&](int selected){return owned(L"PULSETBL\t1\nW\t2\t1\t"+std::to_wstring(selected)+L"\nS\txlsx\tA\t1\t1\t0\tnot-loaded\t0\nR\ta\nS\txlsx\tB\t1\t1\t0\tnot-loaded\t0\nR\tb\n");};
+        const auto lazy=[&](int selected){return owned(L"KEELTBL\t1\nW\t2\t1\t"+std::to_wstring(selected)+L"\nS\txlsx\tA\t1\t1\t0\tnot-loaded\t0\nR\ta\nS\txlsx\tB\t1\t1\t0\tnot-loaded\t0\nR\tb\n");};
         auto sheet0=lazy(0),sheet1=lazy(1);t.SetPayload(sheet0);t.SwitchSheet(1);
         check(t.SetPayload(sheet0)&&t.sheet_==1&&t.awaiting_sheet_,"identity hit cannot clear awaiting different sheet");
         t.SetPayload(sheet1);t.SwitchSheet(0);
@@ -148,10 +148,10 @@ struct PreviewBufferLifetimeTest {
 #endif
 int main(int argc,char** argv) {
 #ifdef PREVIEW_IDENTITY_NEW
-    if(!pulse::ui::PreviewBufferLifetimeTest::Correctness()) return 1;
+    if(!keel::ui::PreviewBufferLifetimeTest::Correctness()) return 1;
 #endif
     if(argc==2&&std::strcmp(argv[1],"--correctness")==0) return 0;
-    pulse::ui::TableView table; pulse::ui::MarkdownView md;
+    keel::ui::TableView table; keel::ui::MarkdownView md;
     const bool a=Bench("table5000x20",table,[](auto& v,const auto& p){return v.SetPayload(p);},TablePayload());
     const bool b=Bench("markdown10000",md,[](auto& v,const auto& p){return v.SetPayload(p,L"fixture.md");},MarkdownPayload());
     return a&&b?0:1;

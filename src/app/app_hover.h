@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ui { struct HitTestResult; struct WindowViewModel; }
 
@@ -19,4 +19,4 @@ void UpdatePaneHoverActivation(AppState& s, const ui::WindowViewModel& vm,
 bool UpdatePointerHover(AppState& s, const ui::HitTestResult& hit, POINT point);
 // Re-hit-test the displayed layout, not the animation's final scroll target.
 bool RefreshScrolledHover(AppState& s, const HoverPointerApi& api = {});
-} // namespace pulse
+} // namespace keel

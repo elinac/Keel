@@ -2,7 +2,7 @@
 #include <cstdio>
 
 int main() {
-    using namespace pulse::app;
+    using namespace keel::app;
     int pane = 0, tab = 0, snapshot = 0;
     const FileClickIdentity a{&pane, &tab, &snapshot, 4, 0, L"C:\\fixture\\A"};
     auto b = a; b.path = L"C:\\fixture\\B";

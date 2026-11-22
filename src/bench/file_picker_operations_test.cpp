@@ -21,11 +21,11 @@ std::string Read(const std::filesystem::path& path) {
 }
 
 int RunFilePickerOperationsTest() {
-    using namespace pulse;
+    using namespace keel;
     setvbuf(stdout, nullptr, _IONBF, 0);
-#ifdef PULSE_FILE_PICKER_OPERATIONS_STANDALONE
+#ifdef KEEL_FILE_PICKER_OPERATIONS_STANDALONE
     if (create_only) {
-        const auto desktop_name = L"PulsePickerOperations_" + std::to_wstring(GetCurrentProcessId());
+        const auto desktop_name = L"KeelPickerOperations_" + std::to_wstring(GetCurrentProcessId());
         const HDESK desktop = CreateDesktopW(desktop_name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
         if (!desktop || !SetThreadDesktop(desktop)) return 2;
     }
@@ -210,7 +210,7 @@ int RunFilePickerOperationsTest() {
     return failures ? 1 : 0;
 }
 
-#if defined(PULSE_FILE_PICKER_OPERATIONS_STANDALONE)
+#if defined(KEEL_FILE_PICKER_OPERATIONS_STANDALONE)
 int main(int argc, char** argv) {
     create_only = argc == 2 && std::string_view(argv[1]) == "--create-only";
     return RunFilePickerOperationsTest();

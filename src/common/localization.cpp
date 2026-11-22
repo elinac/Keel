@@ -6,7 +6,7 @@
 #include <mutex>
 #include <unordered_map>
 
-namespace pulse::l10n {
+namespace keel::l10n {
 namespace {
 
 HINSTANCE g_module = nullptr;
@@ -139,4 +139,4 @@ const std::wstring& Get(StringId id) {
     return cache.emplace(value, std::move(text)).first->second;
 }
 
-} // namespace pulse::l10n
+} // namespace keel::l10n

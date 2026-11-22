@@ -39,7 +39,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 
 std::wstring NavigationReturnChildName(const std::wstring& from_path,
                                        const std::wstring& destination_path) {
@@ -70,7 +70,7 @@ std::wstring NavigationReturnChildName(const std::wstring& from_path,
 namespace {
 bool IsSearchPath(const std::wstring& path) {
     std::wstring kind;
-    return ParsePulsePath(path, &kind, nullptr) && kind == L"search";
+    return ParseKeelPath(path, &kind, nullptr) && kind == L"search";
 }
 
 std::optional<std::wstring> CurrentSearchOrigin(const Tab& tab) {
@@ -212,7 +212,7 @@ bool Tab::EntryVisible(int index) const {
 
 bool Tab::AllowsAttributes(DWORD attrs) const {
     // Recycle Bin lists payloads whose hidden attributes belong to Windows.
-    if (current_path.starts_with(L"pulse:recycle")) return true;
+    if (current_path.starts_with(L"keel:recycle")) return true;
     if ((attrs & FILE_ATTRIBUTE_HIDDEN) == 0) return true; // system-only entries stay visible
     if (!show_hidden_files) return false;
     if ((attrs & FILE_ATTRIBUTE_SYSTEM) != 0) return show_protected_os_files;
@@ -945,7 +945,7 @@ static std::wstring FindGitRootImpl(std::wstring path) {
     if (path.starts_with(L"\\\\?\\UNC\\")) path = L"\\\\" + path.substr(8);
     else if (path.starts_with(L"\\\\?\\")) path = path.substr(4);
     for (int i = 0; i < 12 && !path.empty(); ++i) {
-        if (pulse::path::Exists(path + L"\\.git")) return path;
+        if (keel::path::Exists(path + L"\\.git")) return path;
         std::wstring parent = ParentDir(path);
         if (parent.empty() || parent == path) break;
         path = std::move(parent);
@@ -960,7 +960,7 @@ std::wstring FindGitRoot(const std::wstring& path) {
 std::wstring TabTitle(const std::wstring& path) {
     if (path.empty()) return l10n::Get(l10n::StringId::ThisPc);
     std::wstring kind, rest;
-    if (ParsePulsePath(path, &kind, &rest)) {
+    if (ParseKeelPath(path, &kind, &rest)) {
         if (kind == L"settings") return l10n::Get(l10n::StringId::Settings);
         if (kind == L"starred") return l10n::Get(l10n::StringId::StarredItems);
         if (kind == L"recent") return l10n::Get(l10n::StringId::Recent);
@@ -986,7 +986,7 @@ static std::wstring DisplayPath(const std::wstring& path) {
     }
     // Keep the UNC prefix. Dropping it turns \\server\share into a relative
     // path; breadcrumb clicks then resolve against the process CWD.
-    return pulse::path::FriendlyPathText(path);
+    return keel::path::FriendlyPathText(path);
 }
 
 // ---------------------------------------------------------------------------
@@ -1064,11 +1064,11 @@ void StagingTray::MarkPendingMove(uint64_t task_id, const std::vector<std::wstri
     std::vector<uint64_t> ids;
     std::unordered_set<std::wstring> wanted;
     wanted.reserve(paths.size());
-    for (const auto& path : paths) wanted.insert(pulse::path::FoldedKey(fs::NormalizePath(path)));
+    for (const auto& path : paths) wanted.insert(keel::path::FoldedKey(fs::NormalizePath(path)));
     for (size_t b = 0; b < batches_.size(); ++b) {
         if (batch && b != *batch) continue;
         for (const auto& item : batches_[b].items)
-            if (wanted.contains(pulse::path::FoldedKey(item.path))) ids.push_back(item.id);
+            if (wanted.contains(keel::path::FoldedKey(item.path))) ids.push_back(item.id);
     }
     MarkInFlight(task_id, ids, true);
 }
@@ -1154,7 +1154,7 @@ void StagingTray::MarkInFlight(uint64_t task_id, const std::vector<uint64_t>& it
                 item.inflight_move = move;
                 item.inflight_source = item.path;
                 inflight_sources_[task_id].push_back(item.path);
-                ++inflight_keys_[pulse::path::FoldedKey(item.path)];
+                ++inflight_keys_[keel::path::FoldedKey(item.path)];
             }
 }
 
@@ -1162,14 +1162,14 @@ void StagingTray::CompleteTask(uint64_t task_id, const std::vector<std::wstring>
     if (!task_id) return;
     if (const auto task = inflight_sources_.find(task_id); task != inflight_sources_.end()) {
         for (const auto& source : task->second) {
-            const auto key = inflight_keys_.find(pulse::path::FoldedKey(source));
+            const auto key = inflight_keys_.find(keel::path::FoldedKey(source));
             if (key != inflight_keys_.end() && !--key->second) inflight_keys_.erase(key);
         }
         inflight_sources_.erase(task);
     }
     std::unordered_set<std::wstring> moved;
     moved.reserve(moved_sources.size());
-    for (const auto& source : moved_sources) moved.insert(pulse::path::FoldedKey(fs::NormalizePath(source)));
+    for (const auto& source : moved_sources) moved.insert(keel::path::FoldedKey(fs::NormalizePath(source)));
     for (size_t b = batches_.size(); b-- > 0;) {
         auto& batch = batches_[b];
         // Kept items close up in one pass; erasing each consumed one would
@@ -1179,7 +1179,7 @@ void StagingTray::CompleteTask(uint64_t task_id, const std::vector<std::wstring>
             auto& item = batch.items[i];
             bool consume = false;
             if (item.inflight_task == task_id) {
-                consume = item.inflight_move && moved.contains(pulse::path::FoldedKey(item.inflight_source));
+                consume = item.inflight_move && moved.contains(keel::path::FoldedKey(item.inflight_source));
                 item.inflight_task = 0;
                 item.inflight_move = false;
                 item.inflight_source.clear();
@@ -1195,7 +1195,7 @@ void StagingTray::CompleteTask(uint64_t task_id, const std::vector<std::wstring>
 }
 
 bool StagingTray::IsInFlight(const std::wstring& path) const {
-    return !inflight_keys_.empty() && inflight_keys_.contains(pulse::path::FoldedKey(fs::NormalizePath(path)));
+    return !inflight_keys_.empty() && inflight_keys_.contains(keel::path::FoldedKey(fs::NormalizePath(path)));
 }
 
 void StagingTray::RemoveDeleted(const std::vector<std::wstring>& paths) {
@@ -1203,13 +1203,13 @@ void StagingTray::RemoveDeleted(const std::vector<std::wstring>& paths) {
     std::unordered_set<std::wstring> deleted;
     deleted.reserve(paths.size());
     for (const auto& path : paths)
-        if (!path.empty()) deleted.insert(pulse::path::FoldedKey(fs::NormalizePath(path)));
+        if (!path.empty()) deleted.insert(keel::path::FoldedKey(fs::NormalizePath(path)));
     if (deleted.empty()) return;
     // An item goes when it or a folder above it was deleted: look its own path
     // and each parent up (with and without the separator) instead of
     // comparing every item with every deleted path.
     const auto gone = [&](const std::wstring& path) {
-        const std::wstring key = pulse::path::FoldedKey(path);
+        const std::wstring key = keel::path::FoldedKey(path);
         if (deleted.contains(key)) return true;
         for (size_t i = key.size(); i-- > 0;) {
             if (key[i] != L'\\') continue;
@@ -1243,7 +1243,7 @@ void StagingTray::ToJson(std::wstring& out) const {
         out += L",\"items\":[";
         for (size_t j = 0; j < b.items.size(); ++j) {
             out += L"\"";
-            pulse::json::Escape(b.items[j].path, out);
+            keel::json::Escape(b.items[j].path, out);
             out += L"\"";
             if (j + 1 < b.items.size()) out += L",";
         }
@@ -1255,18 +1255,18 @@ void StagingTray::ToJson(std::wstring& out) const {
 }
 
 bool StagingTray::FromJson(const std::wstring& in) {
-    if (!pulse::json::ValidConfigArray(in)) return false;
+    if (!keel::json::ValidConfigArray(in)) return false;
     std::vector<TrayBatch> parsed;
     const size_t open = in.find(L'[');
     if (open == std::wstring::npos) return false;
-    const size_t close = pulse::json::MatchingClose(in, open);
+    const size_t close = keel::json::MatchingClose(in, open);
     if (close == std::wstring::npos) return false;
-    const bool ok = pulse::json::ForEachElement(in.substr(open, close - open + 1), [&](const std::wstring& block) {
+    const bool ok = keel::json::ForEachElement(in.substr(open, close - open + 1), [&](const std::wstring& block) {
         if (block.empty() || block.front() != L'{') return;
         TrayBatch batch;
         batch.id = next_id_++;
-        batch.move_intent = pulse::json::ExtractBool(block, L"move");
-        for (const std::wstring& path : pulse::json::ExtractStringArray(block, L"items")) {
+        batch.move_intent = keel::json::ExtractBool(block, L"move");
+        for (const std::wstring& path : keel::json::ExtractStringArray(block, L"items")) {
             TrayItem it;
             it.id = next_id_++;
             it.path = fs::NormalizePath(path);
@@ -1385,10 +1385,10 @@ void AppendOtherCloudEntries(std::vector<SidebarEntry>& cloud) {
     CloudRegistry registry = CloudRegistry::System();
     // Isolated test instances only: a private HKCU subtree stands in for the
     // machine's registration, so tests never touch Explorer's own keys.
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0) {
         wchar_t prefix[512]{};
-        const DWORD n = GetEnvironmentVariableW(L"PULSE_TEST_CLOUD_REG", prefix, ARRAYSIZE(prefix));
-        if (n > 0 && n < ARRAYSIZE(prefix)) registry = CloudRegistry::Fixture(prefix, L"S-1-5-21-pulse-test");
+        const DWORD n = GetEnvironmentVariableW(L"KEEL_TEST_CLOUD_REG", prefix, ARRAYSIZE(prefix));
+        if (n > 0 && n < ARRAYSIZE(prefix)) registry = CloudRegistry::Fixture(prefix, L"S-1-5-21-keel-test");
     }
     std::vector<CloudRoot> roots;
     for (const auto& entry : cloud) roots.push_back({entry.path, entry.label, {}, CloudRootSource::Seed});
@@ -1553,8 +1553,8 @@ SidebarModel BuildSidebarModel(const fs::RecycleBinInfo* recycle) {
     // Isolated test instances only: a fixture folder stands in for a OneDrive
     // account so the row menu (#80) can be exercised without a signed-in client.
     wchar_t fake[MAX_PATH]{};
-    if (m.cloud.empty() && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0) {
-        const DWORD n = GetEnvironmentVariableW(L"PULSE_TEST_ONEDRIVE", fake, MAX_PATH);
+    if (m.cloud.empty() && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0) {
+        const DWORD n = GetEnvironmentVariableW(L"KEEL_TEST_ONEDRIVE", fake, MAX_PATH);
         if (n > 0 && n < MAX_PATH) {
             SidebarEntry onedrive;
             onedrive.glyph = L"\xE753";
@@ -1577,7 +1577,7 @@ SidebarModel BuildSidebarModel(const fs::RecycleBinInfo* recycle) {
         wchar_t occupancy[96]{};
         swprintf_s(occupancy, l10n::Get(l10n::StringId::RecycleOccupancyFormat).c_str(),
                    std::to_wstring(recycle->items).c_str(),
-                   pulse::format::ByteSize(recycle->bytes).c_str());
+                   keel::format::ByteSize(recycle->bytes).c_str());
         recycle_bin.detail = occupancy;
     }
     m.quick_access.push_back(std::move(recycle_bin));
@@ -1621,7 +1621,7 @@ static std::wstring StatusText(const Tab& tab) {
         return count;
     }
     if (tab.loading || !tab.snapshot) return L"";
-    if (tab.current_path == L"pulse:networks" && !tab.virtual_status.empty()) return tab.virtual_status;
+    if (tab.current_path == L"keel:networks" && !tab.virtual_status.empty()) return tab.virtual_status;
     if (tab.current_path.empty()) {
         // This PC: what is there (2 个磁盘 · 1 个网络盘 · 1 个设备), not
         // folders and files: phones and program icons are neither.
@@ -1792,7 +1792,7 @@ bool NameMatchesPattern(std::wstring_view name, std::wstring_view needle) {
     return folded_name.find(folded_pat) != std::wstring::npos;
 }
 
-// Filter box tag syntax (pulse_tag_redesign §7): "#a #b" = both, "#a|b" =
+// Filter box tag syntax (keel_tag_redesign §7): "#a #b" = both, "#a|b" =
 // either, "-#a" = without; #"two words" quotes a name with spaces.
 struct FilterTagTerm {
     std::vector<std::wstring> alternatives;  // lowercase needles, any may match
@@ -2054,7 +2054,7 @@ void FillPaneViewModel(ui::PaneViewModel& out, const Pane& pane, const PlacesCat
     // A media column order without those columns on screen (switched off,
     // another folder) sorts by name (SortEntries); show it as such.
     if (!out.media_columns && out.sort_column >= ui::SortColumn::MediaTaken) out.sort_column = ui::SortColumn::Name;
-    if (g_dup_decorator && tab && tab->current_path.starts_with(L"pulse:ai-list:"))
+    if (g_dup_decorator && tab && tab->current_path.starts_with(L"keel:ai-list:"))
         g_dup_decorator(tab->current_path, out);
 }
 
@@ -2079,7 +2079,7 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
     out.can_go_back = tab->CanGoBack();
     out.can_go_forward = tab->CanGoForward();
     std::wstring virtual_kind;
-    ParsePulsePath(tab->current_path, &virtual_kind, nullptr);
+    ParseKeelPath(tab->current_path, &virtual_kind, nullptr);
     const bool ftp_folder = fs::IsFtpPath(tab->current_path);
     out.can_go_up = virtual_kind == L"recycle" || virtual_kind == L"device"
         ? true
@@ -2095,7 +2095,7 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
                      !tab->net_readonly;
     out.can_create_folder = out.can_create;  // the app adds a writable phone folder
     // The network page and a server's share list: 连接服务器 takes 新建's slot.
-    out.connect_server = tab->current_path == L"pulse:networks" || IsUncServerRoot(tab->current_path);
+    out.connect_server = tab->current_path == L"keel:networks" || IsUncServerRoot(tab->current_path);
     out.curated_order = virtual_kind == L"recent" || virtual_kind == L"changes" ||
                         virtual_kind == L"ai-list";
     out.is_starred = virtual_kind == L"starred";
@@ -2110,7 +2110,7 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
     out.is_query_search = virtual_kind == L"search";
     if (out.is_query_search) {
         std::wstring rest;
-        ParsePulsePath(tab->current_path, nullptr, &rest);
+        ParseKeelPath(tab->current_path, nullptr, &rest);
         out.search_query = rest;
         out.is_content_search = SplitSearchQueryText(rest).content.present();
         out.network_live_action = !out.is_content_search && !tab->network_live_root.empty() &&
@@ -2131,7 +2131,7 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
             l10n::Get(l10n::StringId::SearchCrumbFormat).c_str(), needle.c_str());
         crumb.resize(written > 0 ? static_cast<size_t>(written) : 0);
         out.search_crumb = crumb.empty() ? l10n::Get(l10n::StringId::Search) : crumb;
-        // Keep pulse:search:... so the address bar is one segment, not C:\ splits.
+        // Keep keel:search:... so the address bar is one segment, not C:\ splits.
         out.path = tab->current_path;
     }
     if (!out.banner_message.empty()) {
@@ -2146,8 +2146,8 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
     out.search_snippets = tab->search_snippets;
     out.recent_filter = tab->recent_filter;
     out.recent_total = out.is_recent && places ? places->recent_items.size() : 0;
-    // Phones: the breadcrumb splits the pulse:device: path (此电脑 › 手机 › …).
-    // FTP: keep pulse:ftp: so SplitBreadcrumb can walk segments; the address editor
+    // Phones: the breadcrumb splits the keel:device: path (此电脑 › 手机 › …).
+    // FTP: keep keel:ftp: so SplitBreadcrumb can walk segments; the address editor
     // shows ftp:// via FtpAddressBarText (ShowAddressEditor).
     if (virtual_kind == L"device" || virtual_kind == L"ftp") out.path = tab->current_path;
     if (virtual_kind == L"recycle") {
@@ -2501,7 +2501,7 @@ void FillWindowTabStrip(ui::WindowViewModel& vm, const WindowTabs& tabs) {
     vm.active_tab = static_cast<int>(tabs.active);
 }
 
-// Sidebar 标签 (pulse_tag_redesign §4): the favorites in slot order, then the
+// Sidebar 标签 (keel_tag_redesign §4): the favorites in slot order, then the
 // other tags under their groups (or every tag by group, or favorites only),
 // and 所有标签 › last. A group header row folds its tags; without groups the
 // tags list flat as before.
@@ -2745,7 +2745,8 @@ ui::WindowViewModel BuildWindowViewModel(const Pane& pane,
         };
         const auto starred_row = [](const StarredItem& entry, int indent) {
             ui::SidebarItem child;
-            child.label = TabTitle(entry.path);
+            child.label = StarredShownName(entry, TabTitle(entry.path));
+            if (!entry.label.empty()) child.tip = keel::path::FriendlyPathText(entry.path);
             child.path = entry.path;
             child.indent = indent;
             child.starred_child = true;
@@ -2880,4 +2881,4 @@ ui::WindowViewModel BuildWindowViewModel(const Pane& pane,
     return vm;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

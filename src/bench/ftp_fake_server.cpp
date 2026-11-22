@@ -7,7 +7,7 @@
 #include <cstdio>
 #include <sstream>
 
-namespace pulse::test {
+namespace keel::test {
 namespace {
 
 constexpr const char* kModify = "20260101120000";
@@ -296,7 +296,7 @@ void FakeFtpServer::Session(SOCKET control, int conn) {
         return text;
     };
 
-    reply("220 pulse fake ftp");
+    reply("220 keel fake ftp");
     std::string line;
     while (read_line(line)) {
         const size_t space = line.find(' ');
@@ -496,4 +496,4 @@ void FakeFtpServer::Session(SOCKET control, int conn) {
     closesocket(control);
 }
 
-} // namespace pulse::test
+} // namespace keel::test

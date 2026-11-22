@@ -89,9 +89,9 @@
 #include <unordered_set>
 #include <utility>
 
-using namespace pulse;
+using namespace keel;
 
-namespace pulse {
+namespace keel {
 std::vector<ui::FluentMenuItem> BuildTitleTabOverflowItems(AppState& state) {
     const auto vm = BuildVm(state, false);
     const auto hidden = state.renderer.HiddenTitleTabs(vm, static_cast<float>(state.compositor.Width()));
@@ -368,7 +368,7 @@ static std::wstring DropLaunchProgramAt(const app::Tab& tab, int index) {
 static DWORD FolderDropEffect(DWORD key_state, const std::vector<std::wstring>& sources,
                               const std::wstring& dest, DWORD allowed, DWORD preferred_effect);
 
-// The phone folder Pulse's own drag-out started in (StartDragOut): its rows
+// The phone folder Keel's own drag-out started in (StartDragOut): its rows
 // released over that same folder are not a target, as in Explorer.
 static std::wstring g_drag_device_dir;
 
@@ -708,7 +708,7 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
         if (allowed & DROPEFFECT_COPY) return DROPEFFECT_COPY;
         return DROPEFFECT_NONE;
     } else if (hit.region == ui::HitTestResult::SidebarItem && !hit.path.empty()) {
-        if (hit.path.starts_with(L"pulse:tag:")) {
+        if (hit.path.starts_with(L"keel:tag:")) {
             if (!(allowed & DROPEFFECT_COPY)) return DROPEFFECT_NONE;
             s.dropDestDir = hit.path;
             s.dropSidebar = hit.index;
@@ -720,9 +720,9 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
             InvalidateRect(s.hwnd, nullptr, FALSE);
             return DROPEFFECT_COPY;
         }
-        if (hit.path.starts_with(L"pulse:workspace:")) {
+        if (hit.path.starts_with(L"keel:workspace:")) {
             std::wstring kind, rest;
-            app::ParsePulsePath(hit.path, &kind, &rest);
+            app::ParseKeelPath(hit.path, &kind, &rest);
             int wi = _wtoi(rest.c_str());
             if (wi >= 0 && wi < static_cast<int>(s.places.workspaces.size()))
                 s.dropDestDir = s.places.workspaces[static_cast<size_t>(wi)].root;
@@ -730,7 +730,7 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
                 s.dropDestDir.clear();
         } else if (fs::IsFtpPath(hit.path)) {
             s.dropDestDir = hit.path;
-        } else if (hit.path.starts_with(L"pulse:")) {
+        } else if (hit.path.starts_with(L"keel:")) {
             s.dropDestDir.clear();
         } else {
             s.dropDestDir = hit.path;
@@ -815,7 +815,7 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
         return DROPEFFECT_NONE;
     }
     // A combined tag view takes a drop as its 且 tags (none: no drop).
-    if (s.dropDestDir.starts_with(L"pulse:tags:")) {
+    if (s.dropDestDir.starts_with(L"keel:tags:")) {
         if (!(allowed & DROPEFFECT_COPY) || !TagViewDropTags(s, s.dropDestDir, nullptr))
             return RejectDropTarget(s);
         s.dropBadge = l10n::Get(l10n::StringId::DropTag).c_str();
@@ -828,13 +828,13 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
     // Recycle Bin) takes nothing: show "no drop" rather than a copy badge for
     // a drop that DropExecute refuses. Tag views take tags; a writable phone
     // folder takes files through the shell.
-    if (fs::IsVirtualPath(s.dropDestDir) && !s.dropDestDir.starts_with(L"pulse:tag:") &&
+    if (fs::IsVirtualPath(s.dropDestDir) && !s.dropDestDir.starts_with(L"keel:tag:") &&
         !DeviceDropFolder(s.dropDestDir) && !FtpDropFolder(s.dropDestDir)) {
         return RejectDropTarget(s);
     }
     // A folder released on its own row (or into its own subtree) is not a
     // target: Explorer shows "no drop" there, and the move would fail.
-    if (!s.dropDestDir.starts_with(L"pulse:") && ui::DropIntoOwnFolder(sources, s.dropDestDir)) {
+    if (!s.dropDestDir.starts_with(L"keel:") && ui::DropIntoOwnFolder(sources, s.dropDestDir)) {
         s.dropRow = -1;
         s.dropPaneIndex = -1;
         s.dropBreadcrumb = -1;
@@ -883,7 +883,7 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
     return effect;
 }
 
-// Pulse's own drag-out is running (StartDragOut): its sources are never an
+// Keel's own drag-out is running (StartDragOut): its sources are never an
 // archive manager's temporary extraction (#55).
 static bool g_internal_drag = false;
 
@@ -1063,15 +1063,15 @@ DWORD DropExecute(AppState& s, const std::vector<std::wstring>& sources,
         StagePaths(s, sources, tray_move);
         return DROPEFFECT_COPY;
     }
-    if (dest.starts_with(L"pulse:tags:")) {
+    if (dest.starts_with(L"keel:tags:")) {
         std::vector<std::wstring> tag_ids;
         if (!TagViewDropTags(s, dest, &tag_ids)) return DROPEFFECT_NONE;
         ApplyDropTags(s, tag_ids, sources);
         return DROPEFFECT_COPY;
     }
-    if (dest.starts_with(L"pulse:tag:")) {
+    if (dest.starts_with(L"keel:tag:")) {
         std::wstring kind, rest;
-        app::ParsePulsePath(dest, &kind, &rest);
+        app::ParseKeelPath(dest, &kind, &rest);
         const int ti = s.places.FindTagIndex(s.places.ResolveTagRef(rest));
         if (ti >= 0) ApplyDropTags(s, {s.places.tags[static_cast<size_t>(ti)].id}, sources);
         return DROPEFFECT_COPY;
@@ -1085,8 +1085,8 @@ DWORD DropExecute(AppState& s, const std::vector<std::wstring>& sources,
     const bool device_dest = DeviceDropFolder(dest);
     if ((device_dest || ShellItemDrag(sources)) && (effect == DROPEFFECT_COPY || effect == DROPEFFECT_MOVE) &&
         (effect & allowed)) {
-        // Into a phone, or a phone's items into a folder: a Pulse task run by
-        // Explorer's engine (WPD), with Pulse's progress and conflict dialog.
+        // Into a phone, or a phone's items into a folder: a Keel task run by
+        // Explorer's engine (WPD), with Keel's progress and conflict dialog.
         // The source never deletes: a move is reported as optimized (the
         // task moves the items itself).
         if (!device_dest && !FolderDropAllowed(dest)) return DROPEFFECT_NONE;
@@ -1186,12 +1186,12 @@ void StartDragOut(AppState& s) {
     if (!caps.copy && !caps.cut) return;
     const bool device = IsDeviceTab(tab);
     // A phone's rows drag their shell items (Explorer's MTP data object), so
-    // the desktop, Explorer and Pulse's own panes all copy them over WPD.
+    // the desktop, Explorer and Keel's own panes all copy them over WPD.
     std::vector<std::wstring> paths = device ? SelectedShellIds(*tab) : SelectedFullPaths(*tab);
     if (paths.empty()) return;
     if (!device) {
         for (auto& path : paths) {
-            // Keep pulse:ftp: so Pulse-to-Pulse drops go through FtpCopyOne.
+            // Keep keel:ftp: so Keel-to-Keel drops go through FtpCopyOne.
             if (!fs::IsFtpPath(path)) path = ClipboardPath(path);
         }
     }
@@ -1732,7 +1732,7 @@ void StartSmoothScroll(AppState& s, float delta, bool horizontal) {
     if (s.scrollAnimating && s.scrollHorizontal != horizontal) CancelScrollAnimation(s);
     s.scrollHorizontal = horizontal;
 
-    // Preserve the distance from earlier wheel pulses. Restarting from the
+    // Preserve the distance from earlier wheel keels. Restarting from the
     // partially animated position discards most of a fast wheel gesture.
     if (s.scrollAnimating) {
         UpdateSmoothScroll(s);
@@ -1777,7 +1777,7 @@ void UpdateSmoothScroll(AppState& s, const HoverPointerApi& api) {
         s.scrollAnimating = false;
     } else {
         // Exponential response is independent of timer jitter and accepts a
-        // moving target without resetting its easing curve on every pulse.
+        // moving target without resetting its easing curve on every keel.
         const float response = 1.0f - static_cast<float>(
             std::exp(-elapsed / AppState::kScrollResponseMs));
         position += remaining * response;
@@ -1988,7 +1988,7 @@ LRESULT HandleMouseMove(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         if (!s) return DefWindowProcW(hwnd, msg, wParam, lParam);
         int mx = GET_X_LPARAM(lParam);
         int my = GET_Y_LPARAM(lParam);
-        if (AiAssistantMouseMove(*s, mx, my)) {   // Pulse 助手 owns its panel
+        if (AiAssistantMouseMove(*s, mx, my)) {   // Keel 助手 owns its panel
             if (s->hoverRegion != 0 || s->hoverRow >= 0 || !s->tooltipText.empty())
                 HandleMouseLeave(s, hwnd, WM_MOUSELEAVE, 0, 0);
             return 0;
@@ -2051,7 +2051,7 @@ LRESULT HandleMouseMove(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         // 系统右键菜单 preview item held: follow the pointer.
         if (SysCtxPreviewDragMove(*s, mx, my, wParam)) return 0;
 
-        // Pulse menu preview row held on the 右键菜单 page: follow the pointer.
+        // Keel menu preview row held on the 右键菜单 page: follow the pointer.
         if (s->settings.menu_drag_item() >= 0) {
             if (!(wParam & MK_LBUTTON)) {
                 s->settings.EndMenuDrag(); // capture lost without WM_LBUTTONUP
@@ -3102,7 +3102,7 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
         int my = GET_Y_LPARAM(lParam);
         DismissSidebarPeekOutside(*s, mx, my);
         if (!s->workspaceRenameRoot.empty()) HideWorkspaceRenameOverlay(*s, true);
-        if (AiAssistantMouseDown(*s, mx, my)) return 0;   // Pulse 助手
+        if (AiAssistantMouseDown(*s, mx, my)) return 0;   // Keel 助手
         if (DismissPathEditorOutside(*s, mx, my)) return 0;  // chose a 别名 suggestion
         if (ClickFilterTagSuggestion(*s, mx, my)) return 0;  // the filter box's # completion
         s->fileClick.InterruptForPress();
@@ -3305,7 +3305,7 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
             return 0;
         }
         if (hit.region == ui::HitTestResult::StatusBarAi) {   // outside the chain below: C1061
-            pulse::AiChipClicked(*s);
+            keel::AiChipClicked(*s);
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
         }
@@ -3456,7 +3456,7 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 }
             }
         } else if (hit.region == ui::HitTestResult::Tab && hit.index >= 0) {
-            pulse::ArmTabDoubleClick(*s, static_cast<size_t>(hit.index));
+            keel::ArmTabDoubleClick(*s, static_cast<size_t>(hit.index));
             SwitchTab(*s, hit.index);
             s->tabDragPending = true;
             s->tabDragging = false;
@@ -3663,6 +3663,10 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
             PressNewButton(*s, hit.region == ui::HitTestResult::NewButtonArrow);
         } else if (hit.region == ui::HitTestResult::BreadcrumbSegment ||
                    hit.region == ui::HitTestResult::BreadcrumbArrow) {
+            if (hit.pane_index >= 0) {
+                if (app::Pane* pane = PaneAtSlot(*s, hit.pane_index))
+                    if (pane != s->pane) FocusPane(*s, pane);
+            }
             if (hit.region == ui::HitTestResult::BreadcrumbArrow) {
                 POINT anchor{static_cast<LONG>(hit.control_bounds.left), static_cast<LONG>(hit.control_bounds.bottom)};
                 ClientToScreen(hwnd, &anchor);
@@ -3774,7 +3778,7 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
         } else if (hit.region == ui::HitTestResult::RowNewTab && hit.index >= 0) {
             if (app::Tab* tab = ActiveTab(*s)) {
                 const std::wstring p = EntryFullPath(*tab, hit.index);
-                if (!p.empty()) OpenFolderTab(*s, p);
+                if (!p.empty()) NewTab(*s, p);
             }
         } else if (hit.region == ui::HitTestResult::RowMore && hit.index >= 0) {
             if (app::Tab* tab = ActiveTab(*s)) {
@@ -3850,9 +3854,9 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
             if (!vm.details.path.empty()) {
                 const std::wstring target = vm.details.path;
                 if (vm.details.is_dir) {
-                    OpenFolderTab(*s, target);
+                    NewTab(*s, target);
                 } else {
-                    OpenFolderTab(*s, fs::ParentPath(target));
+                    NewTab(*s, fs::ParentPath(target));
                     if (app::Tab* tab = ActiveTab(*s)) {
                         std::wstring leaf = target;
                         if (leaf.starts_with(L"\\\\?\\UNC\\")) leaf = L"\\\\" + leaf.substr(8);
@@ -3974,6 +3978,10 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
             if (!s->addressSearching) BeginSearchEditAt(*s, mx, my);
             else SetFocus(s->hwndAddressEdit);
         } else if (hit.region == ui::HitTestResult::AddressBar) {
+            if (hit.pane_index >= 0) {
+                if (app::Pane* pane = PaneAtSlot(*s, hit.pane_index))
+                    if (pane != s->pane) FocusPane(*s, pane);
+            }
             if (s->addressSearching) {
                 SetForegroundWindow(GetAncestor(s->hwndAddressEdit, GA_ROOT));
                 SetFocus(s->hwndAddressEdit);
@@ -4044,7 +4052,7 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
             }
         } else if (hit.region == ui::HitTestResult::SidebarItemAction) {
             std::wstring kind, rest;
-            if (app::ParsePulsePath(hit.path, &kind, &rest) && kind == L"workspace")
+            if (app::ParseKeelPath(hit.path, &kind, &rest) && kind == L"workspace")
                 s->places.UnpinWorkspace(_wtoi(rest.c_str()));
             InvalidateRect(hwnd, nullptr, FALSE);
         } else if (hit.region == ui::HitTestResult::SidebarItemExpand) {
@@ -4137,7 +4145,7 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 s->pinDragPath = hit.path;
                 s->pinDragRun = hit.index;
                 SetCapture(hwnd);
-            } else if (hit.path.starts_with(L"pulse:workspace:")) {
+            } else if (hit.path.starts_with(L"keel:workspace:")) {
                 s->pinDragPending = true;
                 s->pinDragActive = false;
                 s->pinDragStartPt = POINT{mx, my};
@@ -4223,7 +4231,7 @@ static bool HandlePaneHeaderBlankDoubleClick(AppState& s, const ui::HitTestResul
 LRESULT HandleLButtonDblClk(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (!s) return DefWindowProcW(hwnd, msg, wParam, lParam);
         s->fileClick.CancelRename();
-        // Pulse 助手: a double click is a second click on its buttons.
+        // Keel 助手: a double click is a second click on its buttons.
         if (AiAssistantMouseOther(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) {
             AiAssistantMouseDown(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
             return 0;
@@ -4262,7 +4270,7 @@ LRESULT HandleLButtonDblClk(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPA
         if (hit.pane_index >= 0 && PaneAtSlot(*s, hit.pane_index) != s->pane) double_item = {};
         const auto double_action = s->fileClick.DoubleClick(double_item,
             static_cast<uint32_t>(GetMessageTime()), GetDoubleClickTime());
-        pulse::diagnostics::runtime::Event("file_double_click", {
+        keel::diagnostics::runtime::Event("file_double_click", {
             {"row_hit", hit.region == ui::HitTestResult::Row},
             {"details_view", double_tab && double_tab->view_mode == ui::ViewMode::Details},
             {"column_layout", double_tab && double_tab->column_layout},
@@ -4279,7 +4287,7 @@ LRESULT HandleLButtonDblClk(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPA
             return 0;
         }
         if (HandleWindowIdentityDoubleClick(*s, hit, POINT{mx, my})) return 0;  // M7c: rename, recolor
-        if (pulse::HandleTabDoubleClick(*s, hit)) return 0;
+        if (keel::HandleTabDoubleClick(*s, hit)) return 0;
         if (HandlePaneHeaderBlankDoubleClick(*s, hit)) {
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
@@ -4369,11 +4377,11 @@ LRESULT HandleLButtonDblClk(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPA
             return 0;
         }
         if (hit.region == ui::HitTestResult::SidebarItem &&
-            hit.path.starts_with(L"pulse:tag:")) {
+            hit.path.starts_with(L"keel:tag:")) {
             ResetSidebarPinDrag(*s);
             if (GetCapture() == hwnd) ReleaseCapture();
             std::wstring kind, rest;
-            app::ParsePulsePath(hit.path, &kind, &rest);
+            app::ParseKeelPath(hit.path, &kind, &rest);
             ShowTagRenameOverlay(*s, s->places.ResolveTagRef(rest));
         } else if ((hit.region == ui::HitTestResult::Row || hit.region == ui::HitTestResult::RowFolderSize) &&
                    hit.index >= 0) {
@@ -4391,6 +4399,10 @@ LRESULT HandleLButtonDblClk(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPA
                 ExecuteFileClickOpen(*s, double_item, (wParam & MK_SHIFT) != 0, false);
         } else if (hit.region == ui::HitTestResult::AddressBar ||
                    hit.region == ui::HitTestResult::BreadcrumbSegment) {
+            if (hit.pane_index >= 0) {
+                if (app::Pane* pane = PaneAtSlot(*s, hit.pane_index))
+                    if (pane != s->pane) FocusPane(*s, pane);
+            }
             ShowOmnibar(*s, OmnibarMode::Path);
         }
         return 0;
@@ -4403,7 +4415,7 @@ LRESULT HandleLButtonUp(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         if (const BlankDeselect armed = std::exchange(g_blank_deselect, BlankDeselect{});
             s && armed.armed && !BlankDeselectMoved(armed.start, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)))
             BlankClickDeselect(*s, POINT{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)}, armed.maximize);
-        if (s && AiAssistantMouseUp(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;   // Pulse 助手
+        if (s && AiAssistantMouseUp(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;   // Keel 助手
         if (s && ToolbarPinDragging()) {   // picker T3c
             EndToolbarPinDrag(*s, false);
             return 0;
@@ -4522,13 +4534,13 @@ LRESULT HandleLButtonUp(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 // middle button does.
                 const bool ctrl = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
                 if (!was_active && workspace_parent >= 0) {
-                    if (ctrl) OpenFolderTab(*s, path);
+                    if (ctrl) NewBackgroundTab(*s, path);
                     else ActivateWorkspacePane(*s, workspace_parent, workspace_pane);
                 } else if (!was_active && WorkspaceIndexFromPath(path) >= 0 && ctrl)
                     OpenWorkspaceNewTab(*s, WorkspaceIndexFromPath(path));
                 else if (!was_active && !path.empty() && !tab_row && ctrl && !qa_drag_key.empty() &&
                     !IsSidebarTagPath(path))
-                    OpenFolderTab(*s, path);
+                    NewBackgroundTab(*s, path);
                 else if (!was_active && !path.empty() && !tab_row &&
                     !(IsSidebarTagPath(path) && CombineSidebarTagClick(*s, path)))
                     NavigateTo(*s, path);
@@ -4856,13 +4868,13 @@ LRESULT HandleCaptureChanged(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LP
 LRESULT HandleRButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (!s) return DefWindowProcW(hwnd, msg, wParam, lParam);
         if (!s->workspaceRenameRoot.empty()) HideWorkspaceRenameOverlay(*s, true);
-        if (AiAssistantMouseOther(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;   // Pulse 助手
+        if (AiAssistantMouseOther(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;   // Keel 助手
         DismissPathEditorOutside(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         if (s->filterEditing) HideFilterEditor(*s, true);
         s->blankClickTab = nullptr;
         CancelFileClick(*s);
         // Prefetch the Explorer verbs for the menu that WM_RBUTTONUP will
-        // open: pulse_shell builds the COM menu during the press + fade-in.
+        // open: keel_shell builds the COM menu during the press + fade-in.
         int mx = GET_X_LPARAM(lParam);
         int my = GET_Y_LPARAM(lParam);
         ui::WindowViewModel vm = BuildVm(*s);
@@ -4899,7 +4911,7 @@ LRESULT HandleRButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
 
 LRESULT HandleRButtonUp(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         if (!s) return DefWindowProcW(hwnd, msg, wParam, lParam);
-        if (AiAssistantMouseOther(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) {   // Pulse 助手
+        if (AiAssistantMouseOther(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) {   // Keel 助手
             AiAssistantContextMenu(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
             return 0;
         }
@@ -4913,7 +4925,7 @@ LRESULT HandleRButtonUp(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         }
         POINT sp{ mx, my };
         ClientToScreen(hwnd, &sp);
-        // Toolbar selection chip: the same Pulse item menu as a right-clicked row.
+        // Toolbar selection chip: the same Keel item menu as a right-clicked row.
         if (hit.region == ui::HitTestResult::ToolbarSelAction) {
             ShowItemContextMenu(*s, sp);
             return 0;
@@ -4991,6 +5003,10 @@ LRESULT HandleRButtonUp(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             }
             shown = true;
         } else if (hit.region == ui::HitTestResult::BreadcrumbSegment && !hit.path.empty()) {
+            if (hit.pane_index >= 0) {
+                if (app::Pane* pane = PaneAtSlot(*s, hit.pane_index))
+                    if (pane != s->pane) FocusPane(*s, pane);
+            }
             ShowBreadcrumbMenu(*s, hit.path, sp);
             shown = true;
         } else if (hit.region == ui::HitTestResult::TrayShelf &&
@@ -5013,20 +5029,20 @@ LRESULT HandleRButtonUp(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             }
             InvalidateRect(hwnd, nullptr, FALSE);
             std::wstring virtual_kind;
-            const bool curated = tab && app::ParsePulsePath(
+            const bool curated = tab && app::ParseKeelPath(
                 tab->current_path, &virtual_kind, nullptr) &&
                 (virtual_kind == L"starred" || virtual_kind == L"recent");
             if (curated) {
                 ShowCuratedItemMenu(*s, EntryFullPath(*tab, hit.index),
-                                    virtual_kind == L"recent", sp);
+                                    virtual_kind == L"recent", sp, virtual_kind == L"starred");
             } else {
                 ShowItemContextMenu(*s, sp);
             }
             shown = true;
         } else if (hit.region == ui::HitTestResult::SidebarItem &&
-                   hit.path.starts_with(L"pulse:tag:")) {
+                   hit.path.starts_with(L"keel:tag:")) {
             std::wstring kind, rest;
-            app::ParsePulsePath(hit.path, &kind, &rest);
+            app::ParseKeelPath(hit.path, &kind, &rest);
             const app::TagId id = s->places.ResolveTagRef(rest);
             if (!id.empty()) ShowTagSidebarMenu(*s, id, sp);
             shown = true;
@@ -5043,9 +5059,9 @@ LRESULT HandleRButtonUp(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             ShowRecyclePlaceMenu(*s, sp);
             shown = true;
         } else if (hit.region == ui::HitTestResult::SidebarItem &&
-                   hit.path.starts_with(L"pulse:workspace:")) {
+                   hit.path.starts_with(L"keel:workspace:")) {
             std::wstring kind, rest;
-            app::ParsePulsePath(hit.path, &kind, &rest);
+            app::ParseKeelPath(hit.path, &kind, &rest);
             ShowWorkspaceMenu(*s, _wtoi(rest.c_str()), sp);
             shown = true;
         } else if (const auto* row = WorkspacePaneRow(vm, hit)) {
@@ -5075,16 +5091,22 @@ LRESULT HandleRButtonUp(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
                 s->context_menu.Close();
                 return 0;
             }
-            if (s->places.IsQuickAccessPinned(hit.path)) {
+            const app::StarredItem* starred = s->places.FindStarred(hit.path);
+            // A row in 收藏夹 keeps this menu even when the path is also pinned
+            // to quick access. The quick-access section keeps its own menu.
+            if (starred && hit.sidebar_section == static_cast<int>(app::SidebarSectionId::Starred)) {
+                ShowCuratedItemMenu(*s, hit.path, false, sp, true);
+                shown = true;
+            } else if (s->places.IsQuickAccessPinned(hit.path)) {
                 ShowQuickAccessMenu(*s, hit.path, sp);
                 s->context_menu.Close();
                 return 0;
-            }
-            const app::StarredItem* starred = s->places.FindStarred(hit.path);
-            const app::SidebarEntry* quick_access = QuickAccessEntryForPath(*s, hit.path);
-            if (starred || quick_access) {
-                ShowCuratedItemMenu(*s, hit.path, false, sp);
-                shown = true;
+            } else {
+                const app::SidebarEntry* quick_access = QuickAccessEntryForPath(*s, hit.path);
+                if (starred || quick_access) {
+                    ShowCuratedItemMenu(*s, hit.path, false, sp);
+                    shown = true;
+                }
             }
         } else if (hit.region == ui::HitTestResult::SidebarHeader ||
                    hit.region == ui::HitTestResult::SidebarBlank) {
@@ -5143,7 +5165,7 @@ LRESULT HandleMouseWheel(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM
             POINT wp{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
             ScreenToClient(hwnd, &wp);
             if (AiAssistantWheel(*s, wp.x, wp.y, GET_WHEEL_DELTA_WPARAM(wParam), msg == WM_MOUSEHWHEEL))
-                return 0;   // Pulse 助手's conversation scrolls
+                return 0;   // Keel 助手's conversation scrolls
         }
         {
             // 地址栏 out of edit mode: a path longer than the bar scrolls under
@@ -5151,7 +5173,9 @@ LRESULT HandleMouseWheel(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM
             POINT ap{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
             ScreenToClient(hwnd, &ap);
             const float width = static_cast<float>(s->compositor.Width());
-            const D2D1_RECT_F addr = s->renderer.AddressBarRect(width);
+            const ui::WindowViewModel wheel_vm = BuildVm(*s, false);
+            D2D1_RECT_F addr = s->renderer.FocusedPaneAddress(wheel_vm);
+            if (addr.right <= addr.left) addr = s->renderer.AddressBarRect(width);
             const float notches = static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float>(WHEEL_DELTA);
             if (static_cast<float>(ap.y) >= addr.top && static_cast<float>(ap.y) < addr.bottom &&
                 static_cast<float>(ap.x) >= addr.left && static_cast<float>(ap.x) < addr.right &&
@@ -5329,15 +5353,15 @@ LRESULT HandleKeyDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         if (wParam == VK_ESCAPE && DismissPaneLayoutControls(*s)) return 0;
         if (wParam == VK_ESCAPE && s->undoHistoryOpen) { s->undoHistoryOpen = false; InvalidateRect(hwnd, nullptr, FALSE); return 0; }
         if (wParam == VK_ESCAPE && AiAssistantEscape(*s)) return 0;
-        if (AiAssistantSelectionKey(*s, wParam)) return 0;   // Pulse 助手: Ctrl+C / Ctrl+A on its text
-        if (AiAssistantMenuKey(*s, wParam)) return 0;   // the 思考强度 slider's keys   // Pulse 助手's model menu
+        if (AiAssistantSelectionKey(*s, wParam)) return 0;   // Keel 助手: Ctrl+C / Ctrl+A on its text
+        if (AiAssistantMenuKey(*s, wParam)) return 0;   // the 思考强度 slider's keys   // Keel 助手's model menu
         if (wParam == VK_ESCAPE && SysCtxPreviewDragCancel(*s)) return 0;
         if (wParam == VK_ESCAPE && CancelMarquee(*s)) {
             InvalidateRect(hwnd, nullptr, FALSE);
             return 0;
         }
         if (wParam == VK_ESCAPE && s->settings.menu_drag_item() >= 0) {
-            // Esc puts a dragged Pulse menu preview row back.
+            // Esc puts a dragged Keel menu preview row back.
             s->settings.EndMenuDrag();
             if (GetCapture() == hwnd) ReleaseCapture();
             InvalidateRect(hwnd, nullptr, FALSE);
@@ -5483,9 +5507,9 @@ LRESULT HandleKeyDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             case A::None: break;
             }
         } else if (ctrl && !shift && !alt && wParam == L'J') {
-            AiAssistantHotkey(*s);   // Pulse 助手: open + focus, focus, or collapse
+            AiAssistantHotkey(*s);   // Keel 助手: open + focus, focus, or collapse
         } else if (ctrl && !shift && !alt && wParam == L'H') {
-            AiAssistantHistoryKey(*s);   // Pulse 助手 › 历史对话
+            AiAssistantHistoryKey(*s);   // Keel 助手 › 历史对话
         } else if (ctrl && !shift && !alt && wParam == L'B') {
             ToggleSidebarCollapsed(*s);
         } else if (ctrl && shift && !alt && wParam == L'B') {
@@ -5678,4 +5702,4 @@ LRESULT HandleKeyDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-} // namespace pulse
+} // namespace keel

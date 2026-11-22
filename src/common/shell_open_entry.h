@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::shell_open_entry {
+namespace keel::shell_open_entry {
 inline constexpr wchar_t kArgument[] = L"--shell-open";
 inline constexpr wchar_t kThisPc[] = L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
 inline constexpr wchar_t kRecycleBin[] = L"::{645FF040-5081-101B-9F08-00AA002F954E}";
@@ -26,7 +26,7 @@ inline std::wstring Quote(std::wstring_view value) {
 inline std::wstring Parse(int argc, const wchar_t* const* argv) {
     if (argc != 3 || !argv || !argv[1] || !argv[2] || std::wstring_view(argv[1]) != kArgument) return {};
     std::wstring target(argv[2]);
-    if (target == L"pulse:win-e" || target == kThisPc || target == kRecycleBin) return target;
+    if (target == L"keel:win-e" || target == kThisPc || target == kRecycleBin) return target;
     // A registry "%1" with a trailing separator reaches CommandLineToArgvW
     // with a literal final quote. Quotes cannot belong to a filesystem path.
     if (!target.empty() && target.back() == L'\"') target.pop_back();
@@ -39,7 +39,7 @@ inline std::wstring Parse(int argc, const wchar_t* const* argv) {
 
 inline std::wstring NativeCommand(const std::wstring& explorer, const std::wstring& target) {
     if (target.empty()) return {};
-    return Quote(explorer) + L" /n,/e," + Quote(target == L"pulse:win-e" ? std::wstring(kThisPc) : target);
+    return Quote(explorer) + L" /n,/e," + Quote(target == L"keel:win-e" ? std::wstring(kThisPc) : target);
 }
 
 inline DWORD OpenNative(const std::wstring& target, decltype(&CreateProcessW) create = &CreateProcessW) {

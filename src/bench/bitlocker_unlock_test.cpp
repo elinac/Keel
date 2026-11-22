@@ -1,6 +1,6 @@
 // bitlocker_unlock_test.cpp — the system unlock prompt for a locked drive (#13.4).
-// Real prompts only: set PULSE_TEST_BITLOCKER_DRIVE=W (a locked BitLocker
-// volume) and PULSE_TEST_BITLOCKER_PASSWORD. The unlock step runs an elevated
+// Real prompts only: set KEEL_TEST_BITLOCKER_DRIVE=W (a locked BitLocker
+// volume) and KEEL_TEST_BITLOCKER_PASSWORD. The unlock step runs an elevated
 // Unlock-BitLocker in place of typing the password; the volume stays unlocked.
 #include "../app/bitlocker_unlock.h"
 #include "../fs/bitlocker_volume.h"
@@ -40,7 +40,7 @@ int PromptCount(bool kill) {
     return count;
 }
 
-// Keeps pumping like Pulse's UI thread: the prompt is launched with this
+// Keeps pumping like Keel's UI thread: the prompt is launched with this
 // window as its owner, which needs the owner's thread to answer.
 void Pump(DWORD ms) {
     const ULONGLONG deadline = GetTickCount64() + ms;
@@ -67,15 +67,15 @@ bool WaitForPrompt(DWORD ms) {
 
 // Pumps until the result arrives; nullptr on timeout. `target` gets the
 // window the result was posted to.
-std::unique_ptr<pulse::app::BitLockerUnlockResult> WaitForResult(DWORD ms, HWND* target = nullptr) {
+std::unique_ptr<keel::app::BitLockerUnlockResult> WaitForResult(DWORD ms, HWND* target = nullptr) {
     const ULONGLONG deadline = GetTickCount64() + ms;
     while (GetTickCount64() < deadline) {
         MSG msg{};
         while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
             if (msg.message == kResultMessage) {
                 if (target) *target = msg.hwnd;
-                return std::unique_ptr<pulse::app::BitLockerUnlockResult>(
-                    reinterpret_cast<pulse::app::BitLockerUnlockResult*>(msg.lParam));
+                return std::unique_ptr<keel::app::BitLockerUnlockResult>(
+                    reinterpret_cast<keel::app::BitLockerUnlockResult*>(msg.lParam));
             }
             DispatchMessageW(&msg);
         }
@@ -102,47 +102,47 @@ bool ElevatedUnlock(const std::wstring& drive, const std::wstring& password) {
 
 int main() {
     wchar_t drive_text[4]{}, password[256]{};
-    if (!GetEnvironmentVariableW(L"PULSE_TEST_BITLOCKER_DRIVE", drive_text, 4) ||
-        !GetEnvironmentVariableW(L"PULSE_TEST_BITLOCKER_PASSWORD", password, 256)) {
-        std::printf("[SKIP] PULSE_TEST_BITLOCKER_DRIVE / PULSE_TEST_BITLOCKER_PASSWORD not set\n");
+    if (!GetEnvironmentVariableW(L"KEEL_TEST_BITLOCKER_DRIVE", drive_text, 4) ||
+        !GetEnvironmentVariableW(L"KEEL_TEST_BITLOCKER_PASSWORD", password, 256)) {
+        std::printf("[SKIP] KEEL_TEST_BITLOCKER_DRIVE / KEEL_TEST_BITLOCKER_PASSWORD not set\n");
         return 0;
     }
     const std::wstring drive(1, static_cast<wchar_t>(towupper(drive_text[0])));
     const std::wstring root = drive + L":\\";
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     HWND hwnd = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
-    Check(hwnd && pulse::fs::IsBitLockerLocked(root), "fixture: drive starts locked");
+    Check(hwnd && keel::fs::IsBitLockerLocked(root), "fixture: drive starts locked");
     PromptCount(true);
 
-    Check(!pulse::app::StartBitLockerUnlock(hwnd, kResultMessage, L"\\\\server\\share"),
+    Check(!keel::app::StartBitLockerUnlock(hwnd, kResultMessage, L"\\\\server\\share"),
           "no prompt for paths without a drive");
     // 1. The user closes the prompt without unlocking. Multi-window M3e: the
     // prompt's owner (the waiting window) and the result's receiver (the host)
     // are different windows.
     HWND owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, nullptr,
                                  nullptr);
-    Check(pulse::app::StartBitLockerUnlock(owner, hwnd, kResultMessage, root + L"folder\\file.txt"),
+    Check(keel::app::StartBitLockerUnlock(owner, hwnd, kResultMessage, root + L"folder\\file.txt"),
           "unlock wait starts");
-    Check(!pulse::app::StartBitLockerUnlock(hwnd, kResultMessage, root), "second request for the same drive is merged");
+    Check(!keel::app::StartBitLockerUnlock(hwnd, kResultMessage, root), "second request for the same drive is merged");
     Check(WaitForPrompt(8000), "system unlock prompt (bdeunlock) is shown");
     Pump(500);
     PromptCount(true);
     HWND receiver = nullptr;
     auto cancelled = WaitForResult(10000, &receiver);
-    Check(cancelled && cancelled->root == root && !cancelled->unlocked && pulse::fs::IsBitLockerLocked(root),
+    Check(cancelled && cancelled->root == root && !cancelled->unlocked && keel::fs::IsBitLockerLocked(root),
           "closing the prompt reports the drive as still locked");
     Check(receiver == hwnd, "the result goes to the notify window, not the prompt's owner");
     if (owner) DestroyWindow(owner);
 
     // 2. The user enters the password (elevated Unlock-BitLocker stands in).
-    Check(pulse::app::StartBitLockerUnlock(hwnd, kResultMessage, root), "unlock wait restarts after a cancel");
+    Check(keel::app::StartBitLockerUnlock(hwnd, kResultMessage, root), "unlock wait restarts after a cancel");
     Check(WaitForPrompt(8000), "prompt is shown again");
     const ULONGLONG started = GetTickCount64();
     Check(ElevatedUnlock(drive, password), "elevated unlock launched");
     auto unlocked = WaitForResult(90000);
     const double seconds = (GetTickCount64() - started) / 1000.0;
     Check(unlocked && unlocked->root == root && unlocked->unlocked, "unlocking reports success with the drive root");
-    Check(!pulse::fs::IsBitLockerLocked(root) && GetFileAttributesW((root + L"hello.txt").c_str()) != INVALID_FILE_ATTRIBUTES,
+    Check(!keel::fs::IsBitLockerLocked(root) && GetFileAttributesW((root + L"hello.txt").c_str()) != INVALID_FILE_ATTRIBUTES,
           "the drive's files are readable after the result");
     std::printf("unlock reported %.1f s after the password was submitted\n", seconds);
     PromptCount(true);

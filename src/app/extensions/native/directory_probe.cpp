@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 bool Wait(const std::function<bool()> &ready, DWORD milliseconds = 12000) {
     const auto deadline = GetTickCount64() + milliseconds;
@@ -29,9 +29,9 @@ std::wstring Text(HWND window) {
 }
 bool RunDirectoryProbe(AppState &owner, const std::wstring &directory) {
     wchar_t profile[32768]{};
-    const auto length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", profile, 32768);
+    const auto length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", profile, 32768);
     if (!owner.isolatedTest || !length || length >= 32768 ||
-        !GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0)) return false;
+        !GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0)) return false;
     const std::filesystem::path output(directory), root = std::filesystem::path(profile) / L"fixture";
     const auto relative = output.lexically_normal().lexically_relative(std::filesystem::path(profile).lexically_normal());
     if (relative.empty() || relative.is_absolute() || *relative.begin() == L".." || relative == L".") return false;
@@ -130,7 +130,7 @@ bool RunDirectoryProbe(AppState &owner, const std::wstring &directory) {
         opened = click("open-item") && Wait([&] { const auto *value = ActiveTab(owner); return value && !value->loading &&
             value->current_path.find(L"folder-child") != std::wstring::npos; });
     }
-    check(opened, "real table keyboard selection opens snapshot folder through normal Pulse navigation");
+    check(opened, "real table keyboard selection opens snapshot folder through normal Keel navigation");
     check(click("close-directory") && Wait([&] { return rows().empty() && label("status-label") == L"cancelled"; }),
         "closing directory cancels requests clears rows and detaches watch");
     std::ofstream(root/L"B"/L"after-close.txt", std::ios::binary) << "closed-watch-fixture\n";

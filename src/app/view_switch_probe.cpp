@@ -9,8 +9,8 @@
 #include <filesystem>
 #include <vector>
 
-using namespace pulse;
-namespace pulse::ui {
+using namespace keel;
+namespace keel::ui {
 struct ThumbnailCacheTestAccess {
     struct Counts { size_t pending, queued; uint64_t uploads; };
     static Counts Read(ThumbnailCache& cache) {
@@ -81,7 +81,7 @@ void RecordViewSwitchFrame(AppState& state, double total_ms, HRESULT draw_status
 
 int RunViewSwitchProbe(AppState& state, const wchar_t* output) {
     std::vector<wchar_t> data(32768);
-    if (!state.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data.data(), static_cast<DWORD>(data.size()))) return 2;
+    if (!state.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data.data(), static_cast<DWORD>(data.size()))) return 2;
     const auto base = std::filesystem::path(data.data()).lexically_normal();
     const auto log_path = std::filesystem::path(output).lexically_normal();
     auto* tab = ActiveTab(state);
@@ -105,8 +105,8 @@ int RunViewSwitchProbe(AppState& state, const wchar_t* output) {
     fprintf(log, "# SUMMARY round,target,entries,command_ms,first_present_ms,frames,total_p95,total_max,draw_p95,present_p95,gap_p95,gap_max\n");
     ChooseViewMode(state, ui::ViewMode::Details);
     if (!Settle(state, 500)) return 4;
-    if (GetEnvironmentVariableW(L"PULSE_TEST_THUMBNAIL_SWITCH", nullptr, 0)) {
-        const bool functional = GetEnvironmentVariableW(L"PULSE_TEST_THUMBNAIL_FUNCTIONAL", nullptr, 0) != 0;
+    if (GetEnvironmentVariableW(L"KEEL_TEST_THUMBNAIL_SWITCH", nullptr, 0)) {
+        const bool functional = GetEnvironmentVariableW(L"KEEL_TEST_THUMBNAIL_FUNCTIONAL", nullptr, 0) != 0;
         if (functional) fprintf(log, "# FUNCTIONAL mode: successful EndDraw frames; no presentation-performance claims\n");
         for (const auto source : {ui::ViewMode::MediumIcons, ui::ViewMode::LargeIcons}) {
             state.renderer.EvictThumbnails();

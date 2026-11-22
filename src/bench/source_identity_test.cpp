@@ -8,7 +8,7 @@
 #include <string>
 
 int main(int argc, char** argv) {
-    pulse::ui::PreviewTextIdentity identity;
+    keel::ui::PreviewTextIdentity identity;
     int table = 0, tree = 0, failures = 0;
     auto check = [&](bool ok, const char* name) {
         printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);

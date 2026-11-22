@@ -9,10 +9,10 @@
 
 #include <cwchar>
 
-namespace pulse {
+namespace keel {
 namespace {
 
-// File format: {"pulse_tags": 1, "groups": [{"name"}], "tags": [{"id",
+// File format: {"keel_tags": 1, "groups": [{"name"}], "tags": [{"id",
 // "name", "color": "#RRGGBB", "group": name, "favorite", "paths": [...]}]}
 constexpr int kLibraryVersion = 1;
 
@@ -48,8 +48,8 @@ std::wstring GroupIdByName(AppState& s, const std::wstring& name) {
 
 void ExportTagLibrary(AppState& s) {
     std::wstring file;
-    if (!PickJsonFile(s.hwnd, true, L"pulse-tags.json", file)) return;
-    std::wstring out = L"{\n  \"pulse_tags\": " + std::to_wstring(kLibraryVersion) + L",\n  \"groups\": [";
+    if (!PickJsonFile(s.hwnd, true, L"keel-tags.json", file)) return;
+    std::wstring out = L"{\n  \"keel_tags\": " + std::to_wstring(kLibraryVersion) + L",\n  \"groups\": [";
     for (size_t i = 0; i < s.places.tag_groups.size(); ++i) {
         out += i ? L", {\"name\": " : L"{\"name\": ";
         Quoted(s.places.tag_groups[i].name, out);
@@ -75,7 +75,7 @@ void ExportTagLibrary(AppState& s) {
         out += L", \"paths\": [";
         for (size_t p = 0; p < tag.paths.size(); ++p) {
             if (p) out += L", ";
-            Quoted(pulse::path::FriendlyPathText(tag.paths[p]), out);
+            Quoted(keel::path::FriendlyPathText(tag.paths[p]), out);
         }
         out += L"]}";
     }
@@ -89,10 +89,10 @@ void ExportTagLibrary(AppState& s) {
 
 void ImportTagLibrary(AppState& s) {
     std::wstring file;
-    if (!PickJsonFile(s.hwnd, false, L"pulse-tags.json", file)) return;
+    if (!PickJsonFile(s.hwnd, false, L"keel-tags.json", file)) return;
     std::wstring text;
     const std::wstring tags_raw = ReadUtf8File(file, text) ? json::ExtractArray(text, L"tags") : std::wstring{};
-    if (json::ExtractInt(text, L"pulse_tags", 0) < 1 || tags_raw.empty()) {
+    if (json::ExtractInt(text, L"keel_tags", 0) < 1 || tags_raw.empty()) {
         Toast(s, l10n::Get(l10n::StringId::TagLibraryBadFile), file);
         return;
     }
@@ -142,4 +142,4 @@ void ImportTagLibrary(AppState& s) {
     Toast(s, Formatted(l10n::StringId::TagLibraryImported, tag_count, item_count),
           skipped > 0 ? Formatted(l10n::StringId::TagLibrarySkipped, skipped) : std::wstring{});
 }
-} // namespace pulse
+} // namespace keel

@@ -10,7 +10,7 @@
 #include <set>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 constexpr ULONGLONG kQuietAfterSuccessMs = 15000;
@@ -126,4 +126,4 @@ std::wstring NetworkConnectErrorText(DWORD error) {
     }
 }
 
-} // namespace pulse::app
+} // namespace keel::app

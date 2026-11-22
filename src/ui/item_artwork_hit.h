@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct ItemArtworkKey {
     uint64_t generation = 0;
     int source = -1;

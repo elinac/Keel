@@ -1,5 +1,5 @@
 // window_placement_test.cpp — saved window rectangle round trip.
-// Regression: with a taskbar or app bar docked at the top, Pulse opened higher
+// Regression: with a taskbar or app bar docked at the top, Keel opened higher
 // on every launch because rcNormalPosition (workspace coordinates) was passed
 // to CreateWindowEx (screen coordinates).
 #include "../app/window_placement.h"
@@ -7,7 +7,7 @@
 #include <shellapi.h>
 #include <cstdio>
 
-using namespace pulse::app;
+using namespace keel::app;
 
 static int g_pass = 0, g_fail = 0;
 
@@ -49,7 +49,7 @@ static LONG RelaunchDrift(HINSTANCE inst, const wchar_t* cls, const RECT& start,
 }
 
 int main() {
-    // Same awareness as pulse.exe (per-monitor v2). The target API level is
+    // Same awareness as keel.exe (per-monitor v2). The target API level is
     // Windows 8.1, so resolve the Windows 10 entry point at run time.
     using SetContext = BOOL(WINAPI*)(DPI_AWARENESS_CONTEXT);
     if (auto set = reinterpret_cast<SetContext>(
@@ -130,7 +130,7 @@ int main() {
     WNDCLASSW wc{};
     wc.lpfnWndProc = Proc;
     wc.hInstance = inst;
-    wc.lpszClassName = L"PulsePlacementTest";
+    wc.lpszClassName = L"KeelPlacementTest";
     RegisterClassW(&wc);
     {
         // Not snapped (normal or maximized): the saved rectangle stays rcNormalPosition.

@@ -7,7 +7,7 @@
 #include <windows.h>
 #include <wincred.h>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring LowerHost(std::wstring host) {
@@ -55,7 +55,7 @@ std::wstring HashKey(const std::wstring& text) {
     return std::wstring(out, 12);
 }
 
-std::wstring CredTarget(const std::wstring& id) { return L"Pulse:ftp:" + id; }
+std::wstring CredTarget(const std::wstring& id) { return L"Keel:ftp:" + id; }
 
 std::wstring UserForMatch(bool anonymous, const std::wstring& user) {
     if (anonymous) return L"anonymous";
@@ -246,4 +246,4 @@ bool FtpConnections::DeletePassword(const std::wstring& id) {
     return CredDeleteW(CredTarget(id).c_str(), CRED_TYPE_GENERIC, 0) == TRUE;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

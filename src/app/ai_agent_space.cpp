@@ -1,8 +1,8 @@
-// ai_agent_space.cpp - Pulse 助手's freeing space (D): the disk card, the scan and the cleanup.
+// ai_agent_space.cpp - Keel 助手's freeing space (D): the disk card, the scan and the cleanup.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 double Gb(uint64_t bytes) { return static_cast<double>(bytes) / kGiB; }
@@ -243,8 +243,8 @@ json::Value DiskJson(const app::ai::DiskUsage& du) {
     }
     o.set("biggest", std::move(top));
     if (!du.indexed)
-        o.set("note", "Pulse's index has no folder sizes for this drive (文件夹大小 is off or not ready), so only the totals are known.");
-    o.set("shown", "Pulse shows this as a card: do not repeat the numbers as a list; one or two sentences on what stands out.");
+        o.set("note", "Keel's index has no folder sizes for this drive (文件夹大小 is off or not ready), so only the totals are known.");
+    o.set("shown", "Keel shows this as a card: do not repeat the numbers as a list; one or two sentences on what stands out.");
     return o;
 }
 
@@ -356,7 +356,7 @@ void SyncClean(AppState& s, SpaceClean& sc, bool bump, size_t upto = SIZE_MAX) {
     // An open 查看 tab keeps its selection in step.
     if (app::Tab* tab = ActiveTab(s)) {
         std::wstring kind, rest;
-        if (app::ParsePulsePath(tab->current_path, &kind, &rest) && kind == L"ai-list") {
+        if (app::ParseKeelPath(tab->current_path, &kind, &rest) && kind == L"ai-list") {
             const uint32_t id = static_cast<uint32_t>(wcstoul(rest.c_str(), nullptr, 10));
             if (id >= sc.list_base && id < sc.list_base + sc.scan.cats.size() && tab->snapshot) {
                 const size_t c = id - sc.list_base;
@@ -395,7 +395,7 @@ void OpenCleanList(AppState& s, SpaceClean& sc, size_t c) {
     }
     const uint32_t id = sc.list_base + static_cast<uint32_t>(c);
     app::ai::PutAiList(id, Fill(Text(I::AiClListTab), L"{cat}", Text(CleanTitleId(cat.kind))), std::move(rows));
-    NavigateTo(s, L"pulse:ai-list:" + std::to_wstring(id));
+    NavigateTo(s, L"keel:ai-list:" + std::to_wstring(id));
 }
 
 void CleanClick(AppState& s, ui::AiPanelPart part, int row, int file) {
@@ -523,8 +523,8 @@ std::function<void(AppState&)> MakeCleanUndo(std::shared_ptr<SpaceClean> sc) {
             RefreshCleanLists(s3);
             if (c3.agent)
                 c3.agent->pending_note = sc->dup
-                    ? L"(The user clicked Undo in Pulse: the duplicate copies find_duplicates moved to the Recycle Bin are back where they were.)"
-                    : L"(The user clicked Undo in Pulse: the files find_cleanup moved to the Recycle Bin are back where they were.)";
+                    ? L"(The user clicked Undo in Keel: the duplicate copies find_duplicates moved to the Recycle Bin are back where they were.)"
+                    : L"(The user clicked Undo in Keel: the files find_cleanup moved to the Recycle Bin are back where they were.)";
             Redraw(s3);
             return -1;
         });
@@ -822,7 +822,7 @@ void AskPurge(AppState& s, std::shared_ptr<SpaceClean> sc) {
             AiChatSetChip(c4, ui::StatusAiState::Done,
                           Fill(Fill(Text(I::AiClChipFreed), L"{d}", std::wstring(1, sc->drive)), L"{gb}", Gb1(free)));
             if (c4.agent)
-                c4.agent->pending_note = L"(In Pulse the user permanently deleted the " + Int(freed_files) +
+                c4.agent->pending_note = L"(In Keel the user permanently deleted the " + Int(freed_files) +
                                          (sc->dup ? L" duplicate copies that find_duplicates" : L" files that find_cleanup") +
                                          L" had moved to the Recycle Bin; " +
                                          std::wstring(1, sc->drive) + L": now has " + Gb1(free) + L" GB free.)";
@@ -1015,7 +1015,7 @@ void ToolFindCleanup(AppState& s, const app::ai::ModelToolCall& call, const json
                         for (auto& r : cb->clean.rows) r.open = false;
                     }
                     AddToolResult(a3, sc->call_id,
-                                  ToolOutcome::Fail("user_denied", "The user declined the cleanup in Pulse; nothing was "
+                                  ToolOutcome::Fail("user_denied", "The user declined the cleanup in Keel; nothing was "
                                                                    "moved. Do not offer the same cleanup again; ask what "
                                                                    "they would like instead."));
                     ++a3.call_index;
@@ -1036,4 +1036,4 @@ void ToolFindCleanup(AppState& s, const app::ai::ModelToolCall& call, const json
 }
 } // namespace ai_agent
 
-} // namespace pulse
+} // namespace keel

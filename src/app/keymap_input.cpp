@@ -2,7 +2,7 @@
 
 #include <cstring>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 constexpr int kModifierKeys[] = {
@@ -83,4 +83,4 @@ ModifierOverride::~ModifierOverride() {
     SetKeyboardState(now);
 }
 
-} // namespace pulse::app
+} // namespace keel::app

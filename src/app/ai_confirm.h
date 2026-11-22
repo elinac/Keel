@@ -1,5 +1,5 @@
-// ai_confirm.h - The questions Pulse asks for AI clients: may this client
-// connect, and may it create this file. Asked with Pulse's confirm dialog on
+// ai_confirm.h - The questions Keel asks for AI clients: may this client
+// connect, and may it create this file. Asked with Keel's confirm dialog on
 // the UI thread (WM_AI_UI_TASK), one question at a time; the asking broker
 // thread waits and gives up on a timeout, a cancelled call or the service
 // stopping - never waiting on the UI thread itself, which may be the one
@@ -12,7 +12,7 @@
 #include <vector>
 #include <windows.h>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 enum class ConnectAnswer { Allow, Session, Deny };
 enum class CreateAnswer { Allow, AlwaysHere, Deny, Timeout };
@@ -33,4 +33,4 @@ bool BringAiQuestionToFront();
 void NoteMcpQuestion(HWND dialog);
 void ForgetMcpQuestion(HWND dialog);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

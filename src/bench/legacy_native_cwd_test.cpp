@@ -11,7 +11,7 @@ int main(int argc, char** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const bool adapter = argc > 4 && std::string(argv[4]) == "adapter";
     bool consumed = true; std::atomic<bool> child_observed = false;
-    const pulse::shell_bridge::LegacyDialogFactory factory = [](bool save,IFileDialog** out){IUnknown* object=nullptr;HRESULT hr=pulse::shell_bridge::CreateSystemLegacyDialog(save,&object);if(SUCCEEDED(hr)){hr=object->QueryInterface(IID_PPV_ARGS(out));object->Release();}return hr;};
+    const keel::shell_bridge::LegacyDialogFactory factory = [](bool save,IFileDialog** out){IUnknown* object=nullptr;HRESULT hr=keel::shell_bridge::CreateSystemLegacyDialog(save,&object);if(SUCCEEDED(hr)){hr=object->QueryInterface(IID_PPV_ARGS(out));object->Release();}return hr;};
     const bool ansi = argc > 1 && std::string(argv[1]) == "ansi";
     const bool nochange = argc > 2 && std::string(argv[2]) == "nochange";
     const bool full = argc > 3 && std::string(argv[3]) == "full";
@@ -54,14 +54,14 @@ int main(int argc, char** argv) {
         const auto directory = (full?before:selected).string();
         OPENFILENAMEA ofn{}; ofn.lStructSize = sizeof(ofn); ofn.lpstrFile = buffer; ofn.nMaxFile = small_buffer ? 12 : 1024;
         ofn.lpstrInitialDir = directory.c_str(); ofn.lpstrFilter = "Text\0*.txt\0\0"; ofn.Flags = flags;
-        if(adapter)consumed=pulse::shell_bridge::RunLegacyComDialog(&ofn,false,factory,result);else result = GetOpenFileNameA(&ofn);
+        if(adapter)consumed=keel::shell_bridge::RunLegacyComDialog(&ofn,false,factory,result);else result = GetOpenFileNameA(&ofn);
     } else {
         wchar_t buffer[1024] = L"probe.txt";if(navigate)wcscpy_s(buffer,L"navigated");if(full)wcscpy_s(buffer,file.c_str());
         OPENFILENAMEW ofn{}; ofn.lStructSize = sizeof(ofn); ofn.lpstrFile = buffer; ofn.nMaxFile = small_buffer ? 12 : 1024;
         ofn.lpstrInitialDir = full?before.c_str():selected.c_str(); ofn.lpstrFilter = L"Text\0*.txt\0\0"; ofn.Flags = flags;
-        if(adapter)consumed=pulse::shell_bridge::RunLegacyComDialog(&ofn,false,factory,result);else result = GetOpenFileNameW(&ofn);
+        if(adapter)consumed=keel::shell_bridge::RunLegacyComDialog(&ofn,false,factory,result);else result = GetOpenFileNameW(&ofn);
     }
-    const DWORD error = adapter ? pulse::shell_bridge::legacy_dialog_error::Query(&CommDlgExtendedError) : CommDlgExtendedError(); const auto after = std::filesystem::current_path();
+    const DWORD error = adapter ? keel::shell_bridge::legacy_dialog_error::Query(&CommDlgExtendedError) : CommDlgExtendedError(); const auto after = std::filesystem::current_path();
     done = true; click.join(); std::filesystem::current_path(original);
     std::printf("adapter=%u consumed=%u %s nochange=%u accepted=%u error=%lu cwd_before=%u cwd_selected=%u\n", adapter,consumed,ansi ? "A" : "W", nochange, result, error, after == before, after == selected);
     DeleteFileW(file.c_str()); RemoveDirectoryW(child.c_str()); RemoveDirectoryW(selected.c_str()); RemoveDirectoryW(before.c_str()); RemoveDirectoryW(root.c_str());

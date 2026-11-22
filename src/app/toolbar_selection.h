@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Saved in prefs: never rename or reorder. Append new actions at the end.
 inline constexpr std::wstring_view kSelectionActionIds[] = {
@@ -45,4 +45,4 @@ inline std::vector<std::wstring> DefaultToolbarSelection() {
     return {L"batch_rename", L"compare", L"open_path", L"tags", L"copy_path", L"new_tab", L"properties"};
 }
 
-} // namespace pulse::app
+} // namespace keel::app

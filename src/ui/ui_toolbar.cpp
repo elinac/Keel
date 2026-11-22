@@ -7,9 +7,9 @@
 #include <algorithm>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
-// Toolbar motion (pulse_motion_v2, the sidebar's and menus' plate): one hover
+// Toolbar motion (keel_motion_v2, the sidebar's and menus' plate): one hover
 // plate per row glides between the buttons under the pointer - the navigation
 // buttons, the address bar's breadcrumb segments, and the command row - and
 // fades in and out at the ends. The state lives here, per renderer; frames are
@@ -366,7 +366,7 @@ D2D1_COLOR_F MainRenderer::PrepareIconTones(const Theme& theme, bool dark) {
     using command_icons::Tone;
     const auto set=[this](Tone tone,D2D1_COLOR_F color) { icon_tone_colors_[static_cast<size_t>(tone)]=color; };
     // A slightly softer ink than body text, and one accent part per icon in
-    // its command's colour (pulse_toolbar_icons.html, 分类色). Navigation and
+    // its command's colour (keel_toolbar_icons.html, 分类色). Navigation and
     // the clipboard follow the user's accent, as a foreground: a touch deeper
     // on light, lifted on dark; the other hues are fixed per theme.
     const D2D1_COLOR_F ink=dark ? D2D1::ColorF(1.0f,1.0f,1.0f,0.86f) : HexColor(0x3A465E);
@@ -469,7 +469,7 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
                          enabled ? ink : theme.text_disabled);
         }
     }
-    if (!searchOverlay) {
+    if (!searchOverlay && AddressBarRect(rect.right).right - AddressBarRect(rect.right).left > 8.0f * scale_) {
         // Breadcrumb address bar: segments clickable, empty area -> edit mode.
         D2D1_RECT_F addrRc = AddressBarRect(rect.right);
         // Frame precedes inline refresh/search buttons so it cannot paint over them.
@@ -668,10 +668,14 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
                     addrRc.bottom - addrRc.top);
             }
         }
-        if (FavoritesButtonShown() && !vm.address_editing && !vm.address_searching) {
-            // ★⌄: the favorites dropdown while the 收藏栏 is hidden; filled
-            // when the current folder is starred.
-            const D2D1_RECT_F fb = AddressFavoritesRect(rect.right);
+        dc->PopAxisAlignedClip();
+    }
+    if (FavoritesButtonShown() && !vm.address_editing && !vm.address_searching) {
+        // ★⌄: the favorites dropdown while the 收藏栏 is hidden; filled
+        // when the current folder is starred. Sits just left of search
+        // now that the path is on each pane.
+        const D2D1_RECT_F fb = AddressFavoritesRect(rect.right);
+        if (fb.right > fb.left) {
             if (IsHovered(vm, HitTestResult::AddressFavorites))
                 painter_.FillRoundedRect(fb, theme.radius_control * scale_, theme.fill_hover);
             DrawIconText(fb.left + 2 * scale_, fb.top, 16 * scale_, fb.bottom - fb.top,
@@ -680,7 +684,6 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
             DrawIconText(fb.left + 15 * scale_, fb.top, 12 * scale_, fb.bottom - fb.top, L"\xE70D", L"",
                          theme.text_secondary, kIconSmall);
         }
-        dc->PopAxisAlignedClip();
     }
     DrawAddressSearchChrome(vm, rect.right, theme);
     MakeBrush(dc,theme.stroke_divider,brStrokeDivider_);
@@ -726,14 +729,14 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
     // A phone folder takes 新建文件夹 but no text document (CreateDeviceFolder).
     const bool text_primary=new_primary_==1 && new_last_text_;
     const bool primary_enabled=connect || (text_primary ? vm.pane.can_create : vm.pane.can_create_folder);
-    const std::wstring label=connect ? pulse::l10n::Get(pulse::l10n::StringId::ConnectServer) : NewButtonLabel();
+    const std::wstring label=connect ? keel::l10n::Get(keel::l10n::StringId::ConnectServer) : NewButtonLabel();
     const std::wstring primary_glyph=connect ? std::wstring(L"\xE968") : std::wstring(NewButtonGlyph());
     const D2D1_RECT_F newArrow=NewArrowSegment(layout.create,compact);
     fluent::ButtonSpec create;
     create.bounds=layout.create; create.text=compact ? std::wstring_view{} : std::wstring_view{label};
     create.glyph=primary_glyph.c_str(); create.kind=fluent::ButtonKind::Primary;
     create.drop_down=true;
-    // This PC, Pulse views: nothing can be created there.
+    // This PC, Keel views: nothing can be created there.
     create.state.enabled=primary_enabled;
     create.skip_glyph=true;   // drawn below at the toolbar's icon size
     painter_.DrawButton(create);
@@ -1274,6 +1277,81 @@ void MainRenderer::DrawFavoritesBar(const WindowViewModel& vm, const D2D1_RECT_F
         painter_.DrawText(L"\u00BB",D2D1::RectF(m.left+10*scale_,m.top,m.right,m.bottom),
                           compositor_->SmallFormat(),theme.text_secondary);
         if (vm.favorites_bar_focus==static_cast<int>(vm.favorites_bar.size())) draw_focus(m);
+    }
+}
+
+void MainRenderer::DrawPaneAddress(const WindowViewModel& vm, const PaneViewModel& pane,
+                                   const D2D1_RECT_F& pane_rect, int pane_index, bool focused,
+                                   const Theme& theme) {
+    if (!compositor_) return;
+    const D2D1_RECT_F addr = PaneAddressRect(pane_rect, pane, vm.layout_controls.zoom_index >= 0);
+    if (addr.right - addr.left < 8.0f * scale_ || addr.bottom <= addr.top) return;
+    ID2D1DeviceContext* dc = compositor_->Dc();
+    const bool here = vm.hover_pane_index == pane_index;
+    const bool hot = here && (IsHovered(vm, HitTestResult::AddressBar) ||
+                               IsHovered(vm, HitTestResult::BreadcrumbSegment) ||
+                               IsHovered(vm, HitTestResult::BreadcrumbArrow));
+    const D2D1_COLOR_F fill = (focused && vm.address_editing && !vm.address_searching) || hot
+        ? theme.fill_input : WithAlpha(theme.fill_input, 0.72f);
+    painter_.FillRoundedRect(addr, theme.radius_control * scale_, fill);
+    painter_.StrokeRoundedRect(addr, theme.radius_control * scale_,
+                               hot ? theme.accent : theme.stroke_card, scale_);
+    if (focused && vm.address_editing && !vm.address_searching) return;
+    std::vector<BreadcrumbPlaced> placed;
+    BreadcrumbStrip strip;
+    BreadcrumbLayoutIn(pane, addr, focused, placed, &strip);
+    dc->PushAxisAlignedClip(addr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    if (strip.overflow > 0.0f) {
+        const D2D1_RECT_F view = D2D1::RectF(strip.view.left, addr.top, strip.view.right, addr.bottom);
+        dc->PushAxisAlignedClip(view, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+    }
+    for (size_t i = 0; i < placed.size(); ++i) {
+        const auto& seg = placed[i];
+        const bool hover = here && (int)i == vm.breadcrumb_hover;
+        if ((int)i == vm.breadcrumb_drop && here) {
+            MakeBrush(dc, theme.accent, brAccent_);
+            dc->DrawRoundedRectangle(D2D1::RoundedRect(seg.rc, theme.radius_control * scale_,
+                                                       theme.radius_control * scale_),
+                                     brAccent_.get(), 2.0f * scale_);
+        } else if (hover) {
+            MakeBrush(dc, theme.fill_hover, brFillHover_);
+            FillRoundedRect(dc, brFillHover_.get(), seg.rc.left, seg.rc.top,
+                            seg.rc.right - seg.rc.left, seg.rc.bottom - seg.rc.top,
+                            theme.radius_control * scale_);
+        }
+        if (i + 1 < placed.size() || (!pane.is_query_search &&
+            (pane.path.empty() || !fs::IsVirtualPath(pane.path)))) {
+            const float chX = seg.rc.right;
+            if (here && IsHovered(vm, HitTestResult::BreadcrumbArrow, static_cast<int>(i))) {
+                MakeBrush(dc, theme.fill_hover, brFillHover_);
+                FillRoundedRect(dc, brFillHover_.get(), chX, seg.rc.top,
+                                14.0f * scale_, seg.rc.bottom - seg.rc.top, theme.radius_control * scale_);
+            }
+            DrawIconText(chX, addr.top, 14.0f * scale_, addr.bottom - addr.top,
+                         kIconChevronRight, L">",
+                         seg.ghost ? WithAlpha(theme.text_secondary, 0.55f) : theme.text_secondary, kIconSmall);
+        }
+        float text_left = seg.rc.left + 8 * scale_;
+        if (seg.alias) {
+            const float m = kAliasMarkDip * scale_;
+            const float my = std::round((seg.rc.top + seg.rc.bottom - m) * 0.5f);
+            const float mx = std::round(text_left);
+            painter_.DrawAliasMark(D2D1::RectF(mx, my, mx + m, my + m));
+            text_left += kCrumbAliasMarkDip * scale_;
+        }
+        MakeBrush(dc, !seg.ghost || hover ? theme.text : WithAlpha(theme.text_secondary, 0.85f), brText_);
+        DrawTextEndEllipsis(compositor_, compositor_->AddressFormat(), brText_.get(), seg.text,
+                            text_left, seg.rc.top, (std::max)(0.0f, seg.rc.right - text_left),
+                            seg.rc.bottom - seg.rc.top);
+    }
+    if (strip.overflow > 0.0f) dc->PopAxisAlignedClip();
+    dc->PopAxisAlignedClip();
+    if (placed.empty() && !pane.path.empty()) {
+        MakeBrush(dc, theme.text, brText_);
+        DrawTextEndEllipsis(compositor_, compositor_->AddressFormat(), brText_.get(), pane.path,
+                            addr.left + 12.0f * scale_, addr.top,
+                            (std::max)(0.0f, addr.right - addr.left - 20.0f * scale_),
+                            addr.bottom - addr.top);
     }
 }
 

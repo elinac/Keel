@@ -3,7 +3,7 @@
 #include "../common/path_utils.h"
 #include <cwctype>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 bool IsOfflinePlaceholder(DWORD attrs) {
     // Previews never recall (common/file_placeholder.h). A vanished path
@@ -22,7 +22,7 @@ std::wstring ExtensionOf(const std::wstring& path) {
 }
 
 std::wstring ShellPath(const std::wstring& path) {
-    return pulse::path::StripExtendedPathPrefix(path);
+    return keel::path::StripExtendedPathPrefix(path);
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

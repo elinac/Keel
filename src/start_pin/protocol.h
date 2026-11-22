@@ -4,9 +4,9 @@
 #include <string>
 #include <cstdint>
 
-namespace pulse::start_pin {
+namespace keel::start_pin {
 inline constexpr wchar_t kClass[] = L"{B3C9ED45-7A51-48A2-9DF1-D46BA187A312}";
-inline constexpr wchar_t kPipePrefix[] = L"\\\\.\\pipe\\Pulse.StartPin.";
+inline constexpr wchar_t kPipePrefix[] = L"\\\\.\\pipe\\Keel.StartPin.";
 inline constexpr DWORD kTimeout = 15000;
 struct Request { uint32_t version = 1; uint32_t pin = 0; uint32_t characters = 0; };
 struct Handle {

@@ -4,7 +4,7 @@
 #include "../../app_runtime.h"
 #include <filesystem>
 #include <fstream>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 void Pump() {
     MSG message{};
@@ -27,7 +27,7 @@ std::wstring Text(HWND window) {
 }
 }
 bool RunReactiveProbe(AppState& owner, const std::wstring& directory) {
-    if (!owner.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0)) return false;
+    if (!owner.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0)) return false;
     auto* ui = OwnerUi(owner.hwnd);
     if (!ui || !OwnerActive(owner.hwnd)) return false;
     const std::filesystem::path output(directory);

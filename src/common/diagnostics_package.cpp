@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace pulse::diagnostics {
+namespace keel::diagnostics {
 namespace {
 enum Stage : unsigned { Destination = 1, CreatePackage, CollectUser, CollectService, Summary, Archive };
 void Failure(Stage stage, DWORD code) {
@@ -42,7 +42,7 @@ bool ExportSupportPackage(ExportOptions options, const std::wstring& parent,
         if (attrs & FILE_ATTRIBUTE_REPARSE_POINT) return fail(ERROR_REPARSE_TAG_INVALID);
         SYSTEMTIME now{}; GetLocalTime(&now);
         wchar_t stem[96]{};
-        swprintf_s(stem, L"Pulse-diagnostics-%04u%02u%02u-%02u%02u%02u-%lu",
+        swprintf_s(stem, L"Keel-diagnostics-%04u%02u%02u-%02u%02u%02u-%lu",
             now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond, GetCurrentProcessId());
         stage = CreatePackage;
         for (unsigned attempt = 0; attempt < 100; ++attempt) {
@@ -68,12 +68,12 @@ bool ExportSupportPackage(ExportOptions options, const std::wstring& parent,
         }
         stage = Summary;
         std::ofstream summary(fs::path(result.directory) / L"feedback-summary.txt", std::ios::binary);
-        summary << "Pulse diagnostic feedback package\r\n\r\nUser logs: "
+        summary << "Keel diagnostic feedback package\r\n\r\nUser logs: "
             << (result.user_complete ? "exported" : "partial or unavailable")
             << "\r\nIndex service logs: " << (!include_service ? "not requested" :
                 result.service_complete ? "exported" : "unavailable or administrator permission declined")
             << "\r\nCrash dumps: " << (options.include_dumps ? "explicitly included; may contain private information" : "excluded")
-            << "\r\n\r\nSend Pulse-diagnostics.zip after reviewing it.\r\n"
+            << "\r\n\r\nSend Keel-diagnostics.zip after reviewing it.\r\n"
                "User/summary.txt and User/support-report.json, when available, describe failures and missing evidence.\r\n"
                "An exported file set does not guarantee every process or event was captured.\r\n";
         if (!result.user_complete) {
@@ -90,7 +90,7 @@ bool ExportSupportPackage(ExportOptions options, const std::wstring& parent,
         stage = Archive;
         DWORD archive_error = ERROR_SUCCESS;
         const bool archived = CreateSupportArchive(result.directory,
-            (fs::path(result.directory) / L"Pulse-diagnostics.zip").wstring(), &error, &archive_error);
+            (fs::path(result.directory) / L"Keel-diagnostics.zip").wstring(), &error, &archive_error);
         runtime::Event("diagnostics_export_archive", {{"ok", archived}});
         if (!archived) return fail(archive_error);
         if (!result.user_complete) {

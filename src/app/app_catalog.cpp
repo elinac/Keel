@@ -13,7 +13,7 @@
 #include <thread>
 #include <unordered_set>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring Fold(std::wstring_view text) {
@@ -208,4 +208,4 @@ std::shared_ptr<const std::vector<AppEntry>> AppCatalog::Apps() const {
     return state_->apps;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -1,7 +1,7 @@
 #pragma once
 // window_overview_view.h - The window overview (multi-window M7e,
 // Ctrl+Shift+O) drawn over the window it was opened in: a header with the
-// "merge all" and "done" buttons, one card per Pulse window with its color,
+// "merge all" and "done" buttons, one card per Keel window with its color,
 // name and tabs, and a dashed "new window" card. A dragged tab follows the
 // cursor and the card it would land on is highlighted. The app
 // (app/window_overview_ui.h) owns the state and forwards input while it is
@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct Theme;
 
@@ -110,4 +110,4 @@ private:
     float format_scale_ = 0.0f;
 };
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

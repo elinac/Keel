@@ -7,7 +7,7 @@
 #include "legacy_dialog_error.h"
 #include "file_dialog_ui_provider.h"
 #include <mutex>
-#if defined(PULSE_DIALOG_UI_PROOF)
+#if defined(KEEL_DIALOG_UI_PROOF)
 #include "runtime_child_observer.h"
 #include "legacy_call_observer.h"
 #include <mutex>
@@ -27,9 +27,9 @@
 #include <cstring>
 
 namespace {
-namespace shell = pulse::shell_bridge;
-namespace config = pulse::shell_bridge::runtime;
-namespace wire = pulse::ipc::picker;
+namespace shell = keel::shell_bridge;
+namespace config = keel::shell_bridge::runtime;
+namespace wire = keel::ipc::picker;
 std::wstring AdminDrivePath(std::wstring path) {
     // Canonical emits extended drive paths. Do not normalize UNC or devices.
     if (path.size() >= 7 && path.compare(0, 4, LR"(\\?\)") == 0 &&
@@ -174,7 +174,7 @@ bool TokenSafe(bool allow_elevated = false) noexcept {
     TOKEN_ELEVATION elevation{}; DWORD size = 0, container = 0;
     if (!GetTokenInformation(process.value, TokenElevation, &elevation, sizeof(elevation), &size) ||
         (bool(elevation.TokenIsElevated) != allow_elevated) ||
-        pulse::security::CheckUnrestrictedToken(process.value) != ERROR_SUCCESS ||
+        keel::security::CheckUnrestrictedToken(process.value) != ERROR_SUCCESS ||
         !GetTokenInformation(process.value, TokenIsAppContainer, &container, sizeof(container), &size) || container) return false;
     alignas(TOKEN_MANDATORY_LABEL) BYTE buffer[1024]{};
     if (!GetTokenInformation(process.value, TokenIntegrityLevel, buffer, sizeof(buffer), &size)) return false;
@@ -202,7 +202,7 @@ bool Verify(Configuration& state, const shell::ContractDecision& decision, const
     Log(state, reason, options, category, entry);
     return accepted;
 }
-#if defined(PULSE_RUNTIME_ENTRY_TEST)
+#if defined(KEEL_RUNTIME_ENTRY_TEST)
 std::function<void(shell::FileDialogBridgeServices&)> legacy_test_services;
 #endif
 shell::FileDialogBridgeServices Services(Configuration* state, const char* entry) {
@@ -214,7 +214,7 @@ shell::FileDialogBridgeServices Services(Configuration* state, const char* entry
     });
     services.inprocess_provider = state->ui_provider;
     services.save_access_policy = shell::AccessPolicy::LocalSaveV1;
-#if defined(PULSE_DIALOG_UI_PROOF)
+#if defined(KEEL_DIALOG_UI_PROOF)
     services.on_native_reason = [state, entry](const char* reason, const IID* iid) {
         char detail[384]{};
         if (iid) {
@@ -299,7 +299,7 @@ auto CallNativeCommonDialog(Function original, Input input) -> decltype(original
     __try {
         return original(input);
     } __finally {
-        // A nested Pulse file dialog must not replace the outer native source.
+        // A nested Keel file dialog must not replace the outer native source.
         shell::legacy_dialog_error::UseNative();
     }
 }
@@ -336,7 +336,7 @@ BOOL RouteLegacy(Ofn* input, Original original, bool save, const char* entry) {
     shell::legacy_dialog_error::UseNative();
     auto* state = current.load(std::memory_order_acquire);
     bool enabled = state && !Disabled(*state);
-#if defined(PULSE_RUNTIME_ENTRY_TEST)
+#if defined(KEEL_RUNTIME_ENTRY_TEST)
     if (state && legacy_test_services) enabled = true;
 #endif
     if (enabled) {
@@ -347,7 +347,7 @@ BOOL RouteLegacy(Ofn* input, Original original, bool save, const char* entry) {
                 HRESULT hr = shell::CreateSystemLegacyDialog(saving, &native);
                 if (FAILED(hr)) return hr;
                 try { auto services = Services(state, entry);
-#if defined(PULSE_RUNTIME_ENTRY_TEST)
+#if defined(KEEL_RUNTIME_ENTRY_TEST)
                     if (legacy_test_services) legacy_test_services(services);
 #endif
                     hr = shell::WrapNativeFileDialog(saving ? shell::DialogFactory::Save : shell::DialogFactory::Open,
@@ -510,16 +510,16 @@ std::string DllAnsiPath(HMODULE module) {
 }
 std::atomic<const std::wstring*> early_authority_control{nullptr};
 bool EarlyChildEnabled() noexcept {
-    if (pulse::dialog_admin::IsElevated()) return false;
+    if (keel::dialog_admin::IsElevated()) return false;
     if (current.load(std::memory_order_acquire)) return ChildEnabled();
     return initialization.load(std::memory_order_acquire) == E_PENDING;
 }
 bool ResolveEarlyChildRouting(config::EarlyChildRouting& output) noexcept {
     try {
         if (!EarlyChildEnabled() || install_result.load() != NO_ERROR) return false;
-        const auto nonce = Environment(L"PULSE_DIALOG_NONCE");
-        const auto host = Canonical(Environment(L"PULSE_DIALOG_HOST"), false);
-        const auto control = Canonical(Environment(L"PULSE_DIALOG_CONTROL"), true);
+        const auto nonce = Environment(L"KEEL_DIALOG_NONCE");
+        const auto host = Canonical(Environment(L"KEEL_DIALOG_HOST"), false);
+        const auto control = Canonical(Environment(L"KEEL_DIALOG_CONTROL"), true);
         if (host.empty() || control.empty() ||
             config::ValidateBoundChildRouting(control, host, nonce) != ERROR_SUCCESS) return false;
         // Query our already mapped image; no LoadLibrary, worker join or COM
@@ -568,17 +568,17 @@ bool ResolveEarlyChildRouting(config::EarlyChildRouting& output) noexcept {
             reinterpret_cast<LPCWSTR>(&Initialize), &pinned)) {
             initialization = HRESULT_FROM_WIN32(GetLastError()); return 0;
         }
-        const auto nonce = Environment(L"PULSE_DIALOG_NONCE");
+        const auto nonce = Environment(L"KEEL_DIALOG_NONCE");
         GUID parsed{};
         if (nonce.size() != 38 || FAILED(CLSIDFromString(nonce.c_str(), &parsed))) return 0;
-        const auto host = Canonical(Environment(L"PULSE_DIALOG_HOST"), false);
-        const auto control = Canonical(Environment(L"PULSE_DIALOG_CONTROL"), true);
+        const auto host = Canonical(Environment(L"KEEL_DIALOG_HOST"), false);
+        const auto control = Canonical(Environment(L"KEEL_DIALOG_CONTROL"), true);
         if (host.empty() || control.empty()) return 0;
         // Elevation, not untrusted session bytes, determines the read boundary.
-        if (pulse::dialog_admin::IsElevated()) {
-            DWORD error = pulse::dialog_admin::VerifyProtectedPath(AdminDrivePath(control), true);
-            if (!error) error = pulse::dialog_admin::VerifyProtectedPath(AdminDrivePath(std::filesystem::path(control).parent_path().wstring()), true);
-            if (!error) error = pulse::dialog_admin::VerifyProtectedPath(AdminDrivePath(control + L"\\" + config::kSessionFile), false);
+        if (keel::dialog_admin::IsElevated()) {
+            DWORD error = keel::dialog_admin::VerifyProtectedPath(AdminDrivePath(control), true);
+            if (!error) error = keel::dialog_admin::VerifyProtectedPath(AdminDrivePath(std::filesystem::path(control).parent_path().wstring()), true);
+            if (!error) error = keel::dialog_admin::VerifyProtectedPath(AdminDrivePath(control + L"\\" + config::kSessionFile), false);
             if (error) { initialization = HRESULT_FROM_WIN32(error); return 0; }
         }
         auto session = std::make_unique<config::Session>();
@@ -611,15 +611,15 @@ bool ResolveEarlyChildRouting(config::EarlyChildRouting& output) noexcept {
             Canonical(session->launcher_path, false).empty()) return 0;
         const bool admin = session->reserved == config::kAdminSession;
         if (admin) {
-            DWORD error = pulse::dialog_admin::IsElevated() ? ERROR_SUCCESS : ERROR_ELEVATION_REQUIRED;
+            DWORD error = keel::dialog_admin::IsElevated() ? ERROR_SUCCESS : ERROR_ELEVATION_REQUIRED;
             if (!error && !TokenSafe(true)) error = ERROR_ACCESS_DENIED;
             const auto bundle_root = std::filesystem::path(AdminDrivePath(host)).parent_path();
-            if (!error) error = pulse::dialog_admin::VerifyProtectedTree(bundle_root.wstring());
-            if (!error) error = pulse::dialog_admin::VerifyProtectedPath(AdminDrivePath(control), true);
-            if (!error) error = pulse::dialog_admin::VerifyProtectedPath(AdminDrivePath(std::filesystem::path(control).parent_path().wstring()), true);
-            if (!error) error = pulse::dialog_admin::VerifyProtectedPath(AdminDrivePath(control + L"\\" + config::kSessionFile), false);
-            pulse::dialog_bundle::BundleLease bundle;
-            if (!error) error = pulse::dialog_bundle::VerifyBundle(bundle_root.wstring(), {}, bundle);
+            if (!error) error = keel::dialog_admin::VerifyProtectedTree(bundle_root.wstring());
+            if (!error) error = keel::dialog_admin::VerifyProtectedPath(AdminDrivePath(control), true);
+            if (!error) error = keel::dialog_admin::VerifyProtectedPath(AdminDrivePath(std::filesystem::path(control).parent_path().wstring()), true);
+            if (!error) error = keel::dialog_admin::VerifyProtectedPath(AdminDrivePath(control + L"\\" + config::kSessionFile), false);
+            keel::dialog_bundle::BundleLease bundle;
+            if (!error) error = keel::dialog_bundle::VerifyBundle(bundle_root.wstring(), {}, bundle);
             wchar_t module[32768]{};
             const DWORD count = GetModuleFileNameW(pinned, module, 32768);
             if (!error && (!count || count >= 32768 ||
@@ -672,7 +672,7 @@ bool ResolveEarlyChildRouting(config::EarlyChildRouting& output) noexcept {
         if (published) {
             StartupDiagnostics(*published);
             Log(*published, child_configured ? "child-routing-configured" : "child-routing-unavailable-native", 0, 0, "CreateProcessW");
-#if defined(PULSE_DIALOG_UI_PROOF)
+#if defined(KEEL_DIALOG_UI_PROOF)
             Log(*published, "public-create-hooks-installed", 4, 0, "runtime");
             Log(*published, "legacy-com-adapters-installed", 4, 0, "runtime");
 #endif
@@ -680,7 +680,7 @@ bool ResolveEarlyChildRouting(config::EarlyChildRouting& output) noexcept {
             const auto child_snapshot = config::ReadChildRoutingDiagnostics();
             Log(*published, "child-observed-startup-count", static_cast<unsigned>(child_snapshot.calls),
                 static_cast<unsigned>(child_snapshot.dropped), "CreateProcessW");
-#if defined(PULSE_DIALOG_UI_PROOF)
+#if defined(KEEL_DIALOG_UI_PROOF)
             Log(*published, "public-create-observed-startup-count", static_cast<unsigned>(child_snapshot.total_calls),
                 static_cast<unsigned>(child_snapshot.total_dropped), "runtime");
 #endif
@@ -689,9 +689,9 @@ bool ResolveEarlyChildRouting(config::EarlyChildRouting& output) noexcept {
     return 0;
 }
 }
-extern "C" HRESULT WINAPI PulseFileDialogRuntimeQuery(PulseFileDialogRuntimeStatus* output, uint32_t size) noexcept {
+extern "C" HRESULT WINAPI KeelFileDialogRuntimeQuery(KeelFileDialogRuntimeStatus* output, uint32_t size) noexcept {
     if (!output || size != sizeof(*output)) return E_INVALIDARG;
-    PulseFileDialogRuntimeStatus status;
+    KeelFileDialogRuntimeStatus status;
     status.process_id = GetCurrentProcessId();
     status.installed_entries = install_result == NO_ERROR ? kCoverage : 0;
     status.initialization = initialization.load();
@@ -701,7 +701,7 @@ extern "C" HRESULT WINAPI PulseFileDialogRuntimeQuery(PulseFileDialogRuntimeStat
     *output = status;
     return S_OK;
 }
-#ifndef PULSE_RUNTIME_ENTRY_TEST
+#ifndef KEEL_RUNTIME_ENTRY_TEST
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID) {
     if (reason != DLL_PROCESS_ATTACH || DetourIsHelperProcess()) return TRUE;
     config::SetEarlyChildRoutingResolver(ResolveEarlyChildRouting);
@@ -733,7 +733,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID) {
         if (result == NO_ERROR) result = DetourAttach(reinterpret_cast<PVOID*>(&original_FindTextA), reinterpret_cast<PVOID>(HookFindTextA));
         if (result == NO_ERROR) result = DetourAttach(reinterpret_cast<PVOID*>(&original_ReplaceTextW), reinterpret_cast<PVOID>(HookReplaceTextW));
         if (result == NO_ERROR) result = DetourAttach(reinterpret_cast<PVOID*>(&original_ReplaceTextA), reinterpret_cast<PVOID>(HookReplaceTextA));
-#if defined(PULSE_DIALOG_UI_PROOF)
+#if defined(KEEL_DIALOG_UI_PROOF)
         // Imported public exports are already resolved by the loader. No module
         // loading, environment parsing or logging occurs under loader lock.
         if (result == NO_ERROR) result = DetourAttach(reinterpret_cast<PVOID*>(&config::original_observed_create_a), reinterpret_cast<PVOID>(config::ObserveCreateProcessA));

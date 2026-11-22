@@ -27,7 +27,7 @@ LONG CALLBACK TraceEmbeddedPreviewException(EXCEPTION_POINTERS* exception) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
-namespace pulse::ui {
+namespace keel::ui {
 struct DetailsPreviewProbe {
     static size_t Matches(const QuickPreviewWindow& preview) { return preview.find_matches_.size(); }
     static uint64_t Generation(const QuickPreviewWindow& preview) { return preview.generation_; }
@@ -49,28 +49,28 @@ struct DetailsPreviewProbe {
 }
 
 int RunImagePreviewProbe(const std::filesystem::path& source, const std::filesystem::path& output) {
-    using Probe = pulse::ui::DetailsPreviewProbe;
+    using Probe = keel::ui::DetailsPreviewProbe;
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
     std::filesystem::create_directories(output);
-    SetEnvironmentVariableW(L"PULSE_TEST_THUMB_CACHE", L"off");
-    pulse::diagnostics::runtime::Initialize(output.wstring(), "image-probe");
-    const HWND owner = CreateWindowExW(0, L"STATIC", L"Pulse image preview test", WS_OVERLAPPEDWINDOW,
+    SetEnvironmentVariableW(L"KEEL_TEST_THUMB_CACHE", L"off");
+    keel::diagnostics::runtime::Initialize(output.wstring(), "image-probe");
+    const HWND owner = CreateWindowExW(0, L"STATIC", L"Keel image preview test", WS_OVERLAPPEDWINDOW,
         60, 60, 850, 600, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     ShowWindow(owner, SW_SHOWNOACTIVATE);
     int failures = 0;
     for (bool embedded : {false, true}) {
         const auto cold = std::filesystem::absolute(source);
         for (int attempt = 0; attempt < 2; ++attempt) {
-            pulse::ui::QuickPreviewWindow preview;
+            keel::ui::QuickPreviewWindow preview;
             const bool initialized = embedded ? preview.InitializeEmbedded(owner, WM_APP + 189, WM_APP + 190, 0)
                 : preview.Initialize(owner, WM_APP + 189, WM_APP + 190, 0);
             if (!initialized) { ++failures; continue; }
-            pulse::ui::QuickPreviewItem item;
+            keel::ui::QuickPreviewItem item;
             item.path = cold.wstring(); item.name = cold.filename().wstring(); item.size = std::filesystem::file_size(cold);
             const auto start = GetTickCount64();
             if (embedded) preview.ShowEmbedded(item, RECT{10, 10, 790, 530}, false, false);
-            else preview.Show(item, false, pulse::ui::WindowEffect::None, false, nullptr, false);
+            else preview.Show(item, false, keel::ui::WindowEffect::None, false, nullptr, false);
             while (!Probe::BitmapReady(preview) && GetTickCount64() - start < 15000) Pump(10);
             const bool ready = Probe::BitmapReady(preview);
             std::cout << (ready ? "[PASS] " : "[FAIL] ") << "image mode=" << (embedded ? "embedded" : "full")
@@ -86,19 +86,19 @@ int RunImagePreviewProbe(const std::filesystem::path& source, const std::filesys
         }
     }
     DestroyWindow(owner);
-    pulse::diagnostics::runtime::Shutdown();
+    keel::diagnostics::runtime::Shutdown();
     CoUninitialize();
     return failures ? 1 : 0;
 }
 
 int RunEmbeddedPreviewTests(const std::filesystem::path& output) {
-    using Probe = pulse::ui::DetailsPreviewProbe;
+    using Probe = keel::ui::DetailsPreviewProbe;
     const auto exception_handler = AddVectoredExceptionHandler(1, TraceEmbeddedPreviewException);
     using SetAwareness = BOOL(WINAPI*)(DPI_AWARENESS_CONTEXT);
     const auto set_awareness = reinterpret_cast<SetAwareness>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
     if (set_awareness) set_awareness(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     std::filesystem::create_directories(output);
     const auto profile = std::filesystem::absolute(output / L"profile");
     std::filesystem::create_directories(profile);
@@ -117,9 +117,9 @@ int RunEmbeddedPreviewTests(const std::filesystem::path& output) {
         if (!ok) ++failures;
     };
     {
-        pulse::GlobalSearchWindow window;
+        keel::GlobalSearchWindow window;
         window.SetContext({});
-        auto& state = pulse::GlobalSearchWindowTestPeer::Get(window);
+        auto& state = keel::GlobalSearchWindowTestPeer::Get(window);
         state.dark = false; state.scale = 1; state.context.show_apps = false;
         const bool created = state.Create();
         check(created, "create live embedded-preview owner");

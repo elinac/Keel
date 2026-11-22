@@ -13,7 +13,7 @@
 #include <filesystem>
 #include <stdexcept>
 #include <vector>
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace fs = std::filesystem;
 namespace {
 int failures = 0;

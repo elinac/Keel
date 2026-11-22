@@ -2,7 +2,7 @@
 #include "index_protocol.h"
 #include <algorithm>
 
-namespace pulse::index {
+namespace keel::index {
 // Keep this object alive through the actual eject operation. Closing its pipes
 // revokes only these connections' leases; destruction never waits for the service.
 class VolumeReleaseLease {

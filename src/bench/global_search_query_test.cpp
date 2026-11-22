@@ -4,7 +4,7 @@
 #include <iostream>
 
 int main() {
-    using namespace pulse::app;
+    using namespace keel::app;
     int failures = 0;
     auto check = [&](bool ok, const char* name) { std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << '\n'; if (!ok) ++failures; };
     auto value = [&](const wchar_t* input, double expected, double ans = 0) {
@@ -24,18 +24,18 @@ int main() {
     const auto date = EvaluateGlobalSearchCalculation(L"今天+30天");
     check(date && !date->has_value && date->text.size() == 10, "calendar calculation");
     const auto natural = NormalizeGlobalSearchQuery(L"上周的图片");
-    const auto parsed = pulse::index::ParseQuery(natural);
-    check(pulse::index::QueryHasExtFilter(parsed) && pulse::index::QueryUsesAttrs(parsed), "last week image filters reach query parser");
+    const auto parsed = keel::index::ParseQuery(natural);
+    check(keel::index::QueryHasExtFilter(parsed) && keel::index::QueryUsesAttrs(parsed), "last week image filters reach query parser");
     check(NormalizeGlobalSearchQuery(L"\"今天的图片\"") == L"\"今天的图片\"", "quoted names preserved");
     check(NormalizeGlobalSearchQuery(L"path:C:\\test 图片") == L"path:C:\\test 图片", "explicit query preserved");
     const auto chips = ParseGlobalSearchQuery(L"品牌 上周的图片");
     check(chips.tokens.size() == 1 && chips.tokens[0].start == 3 && chips.tokens[0].length == 5, "removable token retains source span");
     check(NormalizeGlobalSearchQuery(L"今天的图片备份") == L"今天的图片备份", "natural filter requires word boundary");
-    const auto with_name = pulse::index::ParseQuery(NormalizeGlobalSearchQuery(L"上周的图片 品牌"));
-    check(pulse::index::QueryHasNameFilter(with_name) && pulse::index::QueryHasExtFilter(with_name) && pulse::index::QueryUsesAttrs(with_name), "natural filters preserve trailing name");
-    const auto size_query = pulse::index::ParseQuery(NormalizeGlobalSearchQuery(L"size:>10mb"));
-    check(pulse::index::QueryUsesAttrs(size_query), "explicit size unit filter retained");
-    check(pulse::index::QueryUsesAttrs(pulse::index::ParseQuery(NormalizeGlobalSearchQuery(L">10mb"))), "smart size unit filter compiled");
+    const auto with_name = keel::index::ParseQuery(NormalizeGlobalSearchQuery(L"上周的图片 品牌"));
+    check(keel::index::QueryHasNameFilter(with_name) && keel::index::QueryHasExtFilter(with_name) && keel::index::QueryUsesAttrs(with_name), "natural filters preserve trailing name");
+    const auto size_query = keel::index::ParseQuery(NormalizeGlobalSearchQuery(L"size:>10mb"));
+    check(keel::index::QueryUsesAttrs(size_query), "explicit size unit filter retained");
+    check(keel::index::QueryUsesAttrs(keel::index::ParseQuery(NormalizeGlobalSearchQuery(L">10mb"))), "smart size unit filter compiled");
     const auto converted = EvaluateGlobalSearchCalculation(L"5kg to lb");
     check(converted && converted->alternatives.size() == 3 && value(converted->alternatives[0].query.c_str(), 5000), "alternate unit pills retain original source precision");
     check(MatchGlobalSearchCommands(L">").size() == 6 && MatchGlobalSearchCommands(L"主题").empty(), "commands require prefix");

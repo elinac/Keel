@@ -7,9 +7,9 @@ std::vector<unsigned> events;
 constexpr UINT kListing = WM_APP + 800;
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg == kListing) { events.push_back(100); return 0; }
-    if (msg == pulse::WM_DEFERRED_STARTUP) {
+    if (msg == keel::WM_DEFERRED_STARTUP) {
         events.push_back(static_cast<unsigned>(wp));
-        if (wp < 2) pulse::app::ScheduleStartupIdle(hwnd, static_cast<UINT>(wp + 1));
+        if (wp < 2) keel::app::ScheduleStartupIdle(hwnd, static_cast<UINT>(wp + 1));
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
@@ -27,7 +27,7 @@ int main() {
     WNDCLASSW wc{};
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpfnWndProc = WindowProc;
-    wc.lpszClassName = L"PulseStartupIdleTest";
+    wc.lpszClassName = L"KeelStartupIdleTest";
     if (!RegisterClassW(&wc)) return 2;
     const auto create = [&] {
         return CreateWindowW(wc.lpszClassName, L"", 0, 0, 0, 0, 0,
@@ -35,7 +35,7 @@ int main() {
     };
     HWND window = create();
     if (!window) return 2;
-    pulse::app::ScheduleStartupIdle(window, 0);
+    keel::app::ScheduleStartupIdle(window, 0);
     Sleep(20); // The timer is due before the directory result is posted.
     PostMessageW(window, kListing, 0, 0);
     Pump(150);
@@ -45,7 +45,7 @@ int main() {
     events.clear();
     window = create();
     if (!window) return 2;
-    pulse::app::ScheduleStartupIdle(window, 0);
+    keel::app::ScheduleStartupIdle(window, 0);
     DestroyWindow(window);
     Pump(80);
     const bool closed = events.empty();

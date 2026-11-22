@@ -4,12 +4,12 @@
 #include <fstream>
 #include <cstdio>
 
-namespace pulse::ui {
+namespace keel::ui {
 bool SaveDragStackReference(const std::vector<std::wstring>&, bool, DWORD, const std::wstring&, const wchar_t*, float);
 }
 
-int RunDragReferenceProbe(pulse::AppState& s) {
-    using namespace pulse;
+int RunDragReferenceProbe(keel::AppState& s) {
+    using namespace keel;
     namespace filesystem = std::filesystem;
     const auto output = (filesystem::current_path() / L"bench_data/drag_undo_review").lexically_normal();
     filesystem::create_directories(output);
@@ -68,7 +68,7 @@ int RunDragReferenceProbe(pulse::AppState& s) {
         check(s.dropBadge == L"移动到「发布」\tCtrl 复制", "HTML move label and separate small hint match exactly");
         check(ResolveDropTarget(s,source,point,MK_CONTROL,allowed,0)==DROPEFFECT_COPY,"Ctrl changes row drop to copy");
         check(s.dropBadge == L"复制到「发布」", "HTML same-volume copy has no extra hint");
-        const std::vector<std::wstring> cross_source{L"Z:\\pulse-drag-reference\\source.txt"};
+        const std::vector<std::wstring> cross_source{L"Z:\\keel-drag-reference\\source.txt"};
         check(ResolveDropTarget(s,cross_source,point,0,allowed,0)==DROPEFFECT_COPY &&
             s.dropBadge == L"复制到「发布」\t跨磁盘默认复制 · Shift 移动", "HTML cross-volume copy hint matches exactly");
         check(ResolveDropTarget(s,source,point,MK_SHIFT,allowed,0)==DROPEFFECT_MOVE,"Shift changes row drop to move");

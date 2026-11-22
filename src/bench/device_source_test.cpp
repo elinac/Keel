@@ -1,4 +1,4 @@
-// device_source_test.cpp - Phones, D1: pulse:device: paths, the fake device
+// device_source_test.cpp - Phones, D1: keel:device: paths, the fake device
 // source contract (what ShellDeviceSource must also do) and the device
 // thread. The fake phones live in a temp folder that is removed afterwards;
 // the real shell source is only listed (read-only), never written.
@@ -20,7 +20,7 @@
 #include <thread>
 #include <vector>
 
-using namespace pulse::fs;
+using namespace keel::fs;
 
 namespace {
 
@@ -70,25 +70,25 @@ DeviceError Collect(DeviceSource& source, const DevicePath& folder, Collected& o
 }
 
 void PathTests() {
-    const auto parsed = ParseDevicePath(L"pulse:device:0123456789AB\\Internal shared storage\\DCIM\\Camera");
+    const auto parsed = ParseDevicePath(L"keel:device:0123456789AB\\Internal shared storage\\DCIM\\Camera");
     Check(parsed && parsed->device == L"0123456789ab" && parsed->storage == L"Internal shared storage" &&
               parsed->parts.size() == 2 && parsed->parts[1] == L"Camera",
           "path: device key (case-folded), storage and parts parse");
-    Check(parsed && FormatDevicePath(*parsed) == L"pulse:device:0123456789ab\\Internal shared storage\\DCIM\\Camera",
+    Check(parsed && FormatDevicePath(*parsed) == L"keel:device:0123456789ab\\Internal shared storage\\DCIM\\Camera",
           "path: format round-trips");
-    const auto root = ParseDevicePath(L"pulse:device:0123456789ab\\");
-    Check(root && root->IsDeviceRoot() && FormatDevicePath(*root) == L"pulse:device:0123456789ab",
+    const auto root = ParseDevicePath(L"keel:device:0123456789ab\\");
+    Check(root && root->IsDeviceRoot() && FormatDevicePath(*root) == L"keel:device:0123456789ab",
           "path: device root, trailing backslash tolerated");
-    const auto storage = ParseDevicePath(L"PULSE:DEVICE:0123456789ab\\SD");
+    const auto storage = ParseDevicePath(L"KEEL:DEVICE:0123456789ab\\SD");
     Check(storage && storage->IsStorageRoot() && !storage->IsDeviceRoot(), "path: storage root; prefix case-insensitive");
     bool rejected = true;
-    for (const wchar_t* bad : {L"pulse:device:", L"pulse:device:xyz", L"pulse:device:0123456789abc",
-                               L"pulse:device:0123456789ab\\\\DCIM", L"pulse:device:0123456789ab\\a\\..\\b",
-                               L"pulse:device:0123456789ab\\.", L"pulse:device:0123456789ab\\a/b",
-                               L"pulse:recycle", L"C:\\Users"})
+    for (const wchar_t* bad : {L"keel:device:", L"keel:device:xyz", L"keel:device:0123456789abc",
+                               L"keel:device:0123456789ab\\\\DCIM", L"keel:device:0123456789ab\\a\\..\\b",
+                               L"keel:device:0123456789ab\\.", L"keel:device:0123456789ab\\a/b",
+                               L"keel:recycle", L"C:\\Users"})
         rejected = rejected && !ParseDevicePath(bad);
     Check(rejected, "path: bad keys, empty / dot segments, slashes and other paths are rejected");
-    Check(IsDevicePath(L"pulse:device:0123456789ab") && !IsDevicePath(L"pulse:devices") && !IsDevicePath(L"C:\\"),
+    Check(IsDevicePath(L"keel:device:0123456789ab") && !IsDevicePath(L"keel:devices") && !IsDevicePath(L"C:\\"),
           "path: IsDevicePath");
     const std::wstring key = DeviceKeyFor(L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}\\\\?\\usb#vid_2717&pid_ff40#abc");
     Check(IsValidDeviceKey(key) && key == DeviceKeyFor(L"::{20d04fe0-3aea-1069-a2d8-08002b30309d}\\\\?\\USB#VID_2717&PID_FF40#ABC") &&
@@ -143,8 +143,8 @@ void FakeSourceTests(const std::wstring& root) {
     Check(iphone && iphone->kind == DeviceKind::IPhone && iphone->storages.size() == 1 && iphone->storages[0].read_only,
           "fake: iPhone storage is read-only");
     Check(pixel && SkipsStorageLevel(*pixel) && mi && !SkipsStorageLevel(*mi) &&
-              DeviceOpenTarget(*pixel) == L"pulse:device:" + pixel->key + L"\\Internal storage" &&
-              DeviceOpenTarget(*mi) == L"pulse:device:" + mi->key && DeviceOpenTarget(*locked) == L"pulse:device:" + locked->key,
+              DeviceOpenTarget(*pixel) == L"keel:device:" + pixel->key + L"\\Internal storage" &&
+              DeviceOpenTarget(*mi) == L"keel:device:" + mi->key && DeviceOpenTarget(*locked) == L"keel:device:" + locked->key,
           "fake: single-storage phones open straight into the storage");
     Check(mi && mi->key == DeviceKeyFor(L"fake:xiaomi") && source->ListDevices() == devices,
           "fake: keys are stable across listings");
@@ -159,7 +159,7 @@ void FakeSourceTests(const std::wstring& root) {
     Check(!photos.rows.empty() && photos.rows[0].name == L"IMG_0000.jpg" && !photos.rows[0].is_dir &&
               photos.rows[0].size == 1 && photos.rows[0].full_path == FormatDevicePath(DeviceChild(camera, L"IMG_0000.jpg")) &&
               photos.rows[0].mtime.dwHighDateTime != 0,
-          "enumerate: rows carry name, size, time and their pulse:device: path");
+          "enumerate: rows carry name, size, time and their keel:device: path");
     Collected storage_root;
     Check(Collect(*source, DevicePath{mi->key, L"SD card", {}}, storage_root) == DeviceError::None &&
               storage_root.rows.size() == 1 && storage_root.rows[0].name == L"Music" && storage_root.rows[0].is_dir,
@@ -331,7 +331,7 @@ int main(int argc, char** argv) {
         for (size_t i = 0; i < snapshots.size(); ++i) {
             std::vector<DirEntry> entries(1);
             entries.front().name = L"Drive";
-            pulse::app::AppendThisPcDevices(entries, snapshots[i]);
+            keel::app::AppendThisPcDevices(entries, snapshots[i]);
             size_t device_rows = 0;
             for (const auto& entry : entries) if (entry.pc_device) ++device_rows;
             Check(device_rows == snapshots[i].size() && entries.size() == snapshots[i].size() + 1
@@ -342,7 +342,7 @@ int main(int argc, char** argv) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     wchar_t temp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, temp);
-    const std::wstring root = std::wstring(temp) + L"pulse_device_test_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring root = std::wstring(temp) + L"keel_device_test_" + std::to_wstring(GetCurrentProcessId());
     MakeDir(root);
     PathTests();
     FakeSourceTests(root);

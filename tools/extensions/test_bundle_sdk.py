@@ -84,7 +84,7 @@ class BundleSdkTests(unittest.TestCase):
     def test_declarative_bundle_has_no_script_engine_payload(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            preview = root / "Pulse.ExtensionPreview.exe"
+            preview = root / "Keel.ExtensionPreview.exe"
             image = bytearray(128)
             image[:2] = b"MZ"
             image[60:64] = (64).to_bytes(4, "little")
@@ -100,8 +100,8 @@ class BundleSdkTests(unittest.TestCase):
                     patch.object(sdk.template_catalog, "names", return_value=()), \
                     patch.object(sdk, "root_readme", return_value=b"SDK"), patch.object(sdk, "portable_documents"):
                 files = sdk.collect(root, preview)
-            self.assertIn("bin/Pulse.ExtensionPreview.exe", files)
-            self.assertNotIn("bin/Pulse.ExtensionHost.exe", files)
+            self.assertIn("bin/Keel.ExtensionPreview.exe", files)
+            self.assertNotIn("bin/Keel.ExtensionHost.exe", files)
             self.assertFalse(any("quickjs" in name.lower() for name in files))
 
     def test_archive_budgets(self):
@@ -126,7 +126,7 @@ class BundleSdkTests(unittest.TestCase):
                 sdk.regular_bytes(path)
 
     def test_existing_output_refused_before_host_execution(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(sdk.pulse_ext, 'host_call') as host:
+        with tempfile.TemporaryDirectory() as directory, patch.object(sdk.keel_ext, 'host_call') as host:
             with self.assertRaises(ValueError):
                 sdk.build(Path('missing.exe'), Path('missing-preview.exe'), Path(directory))
             host.assert_not_called()

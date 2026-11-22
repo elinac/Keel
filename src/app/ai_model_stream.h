@@ -16,7 +16,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 struct ModelEndpoint {
     std::wstring base_url = L"https://api.deepseek.com";
@@ -82,4 +82,4 @@ struct ModelProbe {
 };
 ModelProbe ProbeModelService(ModelEndpoint endpoint);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

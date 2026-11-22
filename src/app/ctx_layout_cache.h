@@ -3,7 +3,7 @@
 // Persistent layout of Explorer context menus (右键菜单优化方案 §4.2, C4a).
 //
 // The rows of the last complete host answer per menu key survive restarts in
-// %LOCALAPPDATA%\Pulse\ctx_layout.bin, so the first right-click of a type in
+// %LOCALAPPDATA%\Keel\ctx_layout.bin, so the first right-click of a type in
 // a session is painted at its final size instead of growing as the handlers
 // answer. Labels are stored with the selected item's names replaced by
 // markers ({name}: 压缩到 "a.zip" -> 压缩到 "<stem>.zip") and filled with the
@@ -27,7 +27,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Names a handler may build labels from. One selected item: its file name and
 // stem. Several: the folder they are in. Background menus: the folder itself.
@@ -107,7 +107,7 @@ bool ParseCtxLayout(const uint8_t* data, size_t size, std::wstring_view build,
 // About 30 RegQueryInfoKey calls; background threads only.
 uint64_t CtxLayoutFingerprint(const std::wstring& base_key);
 
-// %LOCALAPPDATA%\Pulse\ctx_layout.bin; PULSE_CTX_LAYOUT_PATH overrides it.
+// %LOCALAPPDATA%\Keel\ctx_layout.bin; KEEL_CTX_LAYOUT_PATH overrides it.
 std::wstring CtxLayoutCachePath();
 
 // Reads the file and keeps the keys whose fingerprint still matches.
@@ -120,4 +120,4 @@ bool SaveCtxLayoutFile(const std::wstring& path, std::wstring_view build,
                        const CtxLayoutMap& layout, const CtxFingerprintFn& fingerprint,
                        const std::function<bool()>& keep_going = {});
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <objbase.h>
 
-namespace pulse {
+namespace keel {
 namespace {
 namespace hp = app::hot_entry_probe;
 struct Probe {
@@ -55,10 +55,10 @@ void Sample(AppState& state) {
 }
 }
 bool PrepareHotEntryProbe(AppState& state) {
-    if (Env(L"PULSE_TEST_LIVE_SHELL_ENTRY") == L"1") {
+    if (Env(L"KEEL_TEST_LIVE_SHELL_ENTRY") == L"1") {
         wchar_t executable[32768]{};
         if (!GetModuleFileNameW(nullptr, executable, ARRAYSIZE(executable))) return false;
-        const auto fixture = Canonical(Env(L"PULSE_TEST_DATA_DIR"));
+        const auto fixture = Canonical(Env(L"KEEL_TEST_DATA_DIR"));
         const auto bench = Canonical(std::filesystem::path(executable).parent_path().parent_path() / L"bench_data");
         if (fixture.empty() || bench.empty() ||
             !Same(Canonical(std::filesystem::path(fixture).parent_path()), bench) ||
@@ -68,12 +68,12 @@ bool PrepareHotEntryProbe(AppState& state) {
         detail::HotEntryDataDirectory::directory_ = fixture;
         return true;
     }
-    const auto nonce = Env(L"PULSE_TEST_HOT_ENTRY");
+    const auto nonce = Env(L"KEEL_TEST_HOT_ENTRY");
     if (nonce.empty()) return true;
-    if (!Env(L"PULSE_TEST_STARTUP_FAIL").empty()) return false;
+    if (!Env(L"KEEL_TEST_STARTUP_FAIL").empty()) return false;
     GUID guid{};
     if (nonce.size() != 38 || FAILED(CLSIDFromString(nonce.c_str(), &guid))) return false;
-    const auto role = Env(L"PULSE_TEST_HOT_SLOT");
+    const auto role = Env(L"KEEL_TEST_HOT_SLOT");
     int slot = -1;
     if (role != L"primary") {
         if (role.size() != 1 || role[0] < L'0' || role[0] >= L'0' + static_cast<int>(hp::kSenders)) return false;
@@ -87,7 +87,7 @@ bool PrepareHotEntryProbe(AppState& state) {
     const auto count = GetModuleFileNameW(nullptr, executable, ARRAYSIZE(executable));
     if (!count || count >= ARRAYSIZE(executable)) return false;
     const auto bench = Canonical(std::filesystem::path(executable).parent_path().parent_path() / L"bench_data");
-    const auto fixture = Canonical(Env(L"PULSE_TEST_DATA_DIR"));
+    const auto fixture = Canonical(Env(L"KEEL_TEST_DATA_DIR"));
     if (bench.empty() || !Same(fixture, bench + L"\\hot-entry-" + nonce)) return false;
     app::entry_probe::Contract contract;
     HANDLE file = CreateFileW((std::filesystem::path(fixture) / app::entry_probe::kContractFile).c_str(),
@@ -99,8 +99,8 @@ bool PrepareHotEntryProbe(AppState& state) {
     CloseHandle(file);
     if (!read_ok || contract.magic != app::entry_probe::kMagic || contract.size != sizeof(contract) ||
         contract.kind != app::entry_probe::Kind::Folder || contract.reserved || contract.nonce[39] ||
-        contract.pulse_path[4095] || contract.target_path[4095] || nonce != contract.nonce ||
-        !Same(Canonical(contract.pulse_path), Canonical(executable)) ||
+        contract.keel_path[4095] || contract.target_path[4095] || nonce != contract.nonce ||
+        !Same(Canonical(contract.keel_path), Canonical(executable)) ||
         !Same(Canonical(contract.target_path), fixture + L"\\folder") ||
         !Same(Canonical(std::filesystem::path(fixture) / L"folder"), fixture + L"\\folder")) return false;
     const auto other = Canonical(std::filesystem::path(fixture) / L"folder-other");
@@ -118,9 +118,9 @@ bool PrepareHotEntryProbe(AppState& state) {
     detail::HotEntryDataDirectory::directory_ = fixture;
     state.isolatedTest = true;
     state.isolatedTestPersist = false;
-    SetEnvironmentVariableW(L"PULSE_TEST_PERSIST", nullptr);
-    SetEnvironmentVariableW(L"PULSE_TEST_EXPLORER_TAKEOVER", nullptr);
-    SetEnvironmentVariableW(L"PULSE_TEST_SHELL_WINDOWS", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_PERSIST", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_EXPLORER_TAKEOVER", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_SHELL_WINDOWS", nullptr);
     return true;
 }
 std::wstring_view HotEntryProbeMutexName() { return Current().mutex; }
@@ -146,12 +146,12 @@ void InitializeHotEntryProbe(AppState& state) {
     state.appPrefs.persist = false;
     state.appPrefs.auto_check_updates = false;
     state.appPrefs.integration_enabled = false;
-    state.appPrefs.open_folders_in_pulse = false;
+    state.appPrefs.open_folders_in_keel = false;
     state.appPrefs.take_over_explorer_windows = false;
     // These values must come from the driver's private app.json, not a
     // synthetic navigation or a change to the user's launch policy.
     if (state.appPrefs.external_open != 1 || state.appPrefs.open_win_e != 1 ||
-        state.appPrefs.open_pulse_icon != 0 || state.appPrefs.open_this_pc != 0 || state.appPrefs.new_window_shows != 1)
+        state.appPrefs.open_keel_icon != 0 || state.appPrefs.open_this_pc != 0 || state.appPrefs.new_window_shows != 1)
         InterlockedExchange(&Current().shared->failed, 1);
 }
 void HotEntryProbePresented(AppState& state) {
@@ -196,7 +196,7 @@ void TickHotEntryProbe(AppState& state) {
     if (probe.mutex.empty() || probe.slot >= 0) return;
     Sample(state);
     if (GetTickCount64() - probe.started >= 90000) InterlockedExchange(&probe.shared->failed, 1);
-    if (hp::Read(probe.shared->stop) || hp::Read(probe.shared->failed)) PostMessageW(state.hwnd, WM_EXIT_PULSE, 0, 0);
+    if (hp::Read(probe.shared->stop) || hp::Read(probe.shared->failed)) PostMessageW(state.hwnd, WM_EXIT_KEEL, 0, 0);
     else InvalidateRect(state.hwnd, nullptr, FALSE); // Observe an actual Present; never synthesize completion/navigation.
 }
 }

@@ -3,8 +3,8 @@
 #include <delayimp.h>
 #include "optional_lumatext_binding.h"
 
-namespace pulse::ui {
-#if defined(PULSE_HAS_LUMATEXT)
+namespace keel::ui {
+#if defined(KEEL_HAS_LUMATEXT)
 inline bool ResolveLumaImports(HMODULE importer, HMODULE expected) noexcept {
     __try {
         return detail::VerifyLumaDelayBinding(importer, expected, false) &&

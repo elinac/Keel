@@ -17,12 +17,12 @@
 #include <string>
 #include <vector>
 
-using pulse::AppState;
-using pulse::ActiveTab;
-using pulse::FtpAddressBarText;
-using pulse::GoBack;
-using pulse::GoForward;
-using pulse::NavigateTo;
+using keel::AppState;
+using keel::ActiveTab;
+using keel::FtpAddressBarText;
+using keel::GoBack;
+using keel::GoForward;
+using keel::NavigateTo;
 
 namespace {
 
@@ -41,9 +41,9 @@ bool PumpUntil(AppState& s, const std::function<bool()>& ready, DWORD timeout_ms
     return ready();
 }
 
-pulse::app::FtpConnection Conn(const wchar_t* user, uint16_t port, pulse::app::FtpSecurity security,
+keel::app::FtpConnection Conn(const wchar_t* user, uint16_t port, keel::app::FtpSecurity security,
                                bool anonymous = false) {
-    pulse::app::FtpConnection c;
+    keel::app::FtpConnection c;
     c.name = user;
     c.host = L"127.0.0.1";
     c.port = port;
@@ -64,18 +64,18 @@ void Check(FILE* out, int& fail, bool ok, const char* name) {
 } // namespace
 
 int RunFtpAcceptUiProbe(AppState& s, FILE* out) {
-    using pulse::app::FtpRegistry;
-    using pulse::app::FtpSaveRequest;
-    using pulse::app::FtpSecurity;
-    using pulse::app::ServerAddress;
-    using pulse::app::ServerAddressKind;
-    using pulse::fs::FormatFtpPath;
-    using pulse::l10n::StringId;
-    using pulse::net::FtpError;
-    using pulse::ops::FtpMaterializeForOpen;
-    using pulse::ops::OpDescribe;
-    using pulse::ops::OpRequest;
-    using pulse::ops::OpType;
+    using keel::app::FtpRegistry;
+    using keel::app::FtpSaveRequest;
+    using keel::app::FtpSecurity;
+    using keel::app::ServerAddress;
+    using keel::app::ServerAddressKind;
+    using keel::fs::FormatFtpPath;
+    using keel::l10n::StringId;
+    using keel::net::FtpError;
+    using keel::ops::FtpMaterializeForOpen;
+    using keel::ops::OpDescribe;
+    using keel::ops::OpRequest;
+    using keel::ops::OpType;
 
     int fail = 0;
     auto& registry = FtpRegistry::Instance();
@@ -87,8 +87,8 @@ int RunFtpAcceptUiProbe(AppState& s, FILE* out) {
         bare.kind = ServerAddressKind::Ftp;
         bare.scheme = L"ftp";
         bare.host = L"127.0.0.1";
-        bare.port = 2121;
-        bare.user = L"pulse-a";
+        bare.port = 21;
+        bare.user = L"keel-a";
         bare.security = FtpSecurity::None;
         bare.remote_path = L"测试目录";
         bool needs = false;
@@ -96,11 +96,11 @@ int RunFtpAcceptUiProbe(AppState& s, FILE* out) {
         Check(out, fail, !denied && needs, "unsaved address needs connect dialog");
 
         FtpSaveRequest req;
-        req.connection = Conn(L"pulse-a", 2121, FtpSecurity::None);
-        req.password = L"pulse-a-secret";
+        req.connection = Conn(L"keel-a", 21, FtpSecurity::None);
+        req.password = L"keel-a-secret";
         req.remember_password = true;
         const std::wstring id = registry.SaveConnection(req);
-        Check(out, fail, !id.empty(), "save pulse-a connection");
+        Check(out, fail, !id.empty(), "save keel-a connection");
 
         const std::wstring root = FormatFtpPath({id, {}});
         const std::wstring sub = FormatFtpPath({id, {L"子目录"}});
@@ -112,7 +112,7 @@ int RunFtpAcceptUiProbe(AppState& s, FILE* out) {
         Check(out, fail, listed, "navigate lists FTP root");
 
         const std::wstring bar = FtpAddressBarText(root);
-        Check(out, fail, bar.find(L"ftp://pulse-a@127.0.0.1:2121") == 0, "address bar shows ftp://");
+        Check(out, fail, bar.find(L"ftp://keel-a@127.0.0.1") == 0, "address bar shows ftp://");
 
         NavigateTo(s, sub);
         PumpUntil(s, [&] {
@@ -141,7 +141,7 @@ int RunFtpAcceptUiProbe(AppState& s, FILE* out) {
         copy.sources = {FormatFtpPath({id, {L"readme.txt"}})};
         copy.dest_dir = FormatFtpPath({id, {L"子目录"}});
         const std::wstring title = OpDescribe(copy);
-        Check(out, fail, title.find(pulse::l10n::Get(StringId::FtpViaThisPc)) != std::wstring::npos,
+        Check(out, fail, title.find(keel::l10n::Get(StringId::FtpViaThisPc)) != std::wstring::npos,
               "same-server copy title has via-this-PC");
 
         // Open file materialize through the product helper.
@@ -179,10 +179,10 @@ int RunFtpAcceptUiProbe(AppState& s, FILE* out) {
 
         registry.Remove(id);
         DeleteFileW(local.c_str());
-        DeleteFileW((local + L".pulse-open").c_str());
+        DeleteFileW((local + L".keel-open").c_str());
         DeleteFileW(big_local.c_str());
     }
 
-    std::fprintf(out, "pulse_ftp_accept_ui_probe: %s\n", fail ? "FAILED" : "PASSED");
+    std::fprintf(out, "keel_ftp_accept_ui_probe: %s\n", fail ? "FAILED" : "PASSED");
     return fail == 0 ? 0 : 1;
 }

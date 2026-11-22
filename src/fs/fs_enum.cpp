@@ -8,6 +8,7 @@
 #include <chrono>
 // fs_enum.cpp
 #include "fs_enum.h"
+#include "ftp_path.h"
 #include "drive_label.h"
 #include "bitlocker_volume.h"
 #include "bounded_enumeration.h"
@@ -26,7 +27,7 @@
 
 #pragma comment(lib, "shlwapi.lib")
 
-namespace pulse::fs {
+namespace keel::fs {
 
 DWORD ReadReparseTag(const std::wstring& path) {
     WIN32_FIND_DATAW data{};
@@ -66,7 +67,7 @@ struct NtIoStatusBlock {
 
 using NtPioApcRoutine = VOID (NTAPI*)(PVOID ApcContext, NtIoStatusBlock* IoStatusBlock, ULONG Reserved);
 
-using pulse::fs::NtFileFullDirInformation;
+using keel::fs::NtFileFullDirInformation;
 
 enum NtFileInformationClass : int {
     NtFileFullDirectoryInformation = 2,
@@ -129,7 +130,13 @@ static void InitNtApi() {
 }
 
 bool IsVirtualPath(const std::wstring& path) {
-    return path.starts_with(L"pulse:");
+    return path.starts_with(L"keel:");
+}
+
+bool IsPlaceablePath(const std::wstring& path) {
+    if (path.empty()) return false;
+    if (!IsVirtualPath(path)) return true;
+    return IsFtpPath(path);
 }
 
 bool IsUncPath(const std::wstring& path) {
@@ -339,7 +346,7 @@ static void EnumerateNtQuery(const std::wstring& path, std::vector<DirEntry>& ou
         if (iosb.Information > buffer.size()) throw std::runtime_error("Invalid NT directory buffer size");
         auto* info = reinterpret_cast<NtFileFullDirInformation*>(buffer.data());
         for (;;) {
-            pulse::fs::ValidateNtDirectoryRecord(info, static_cast<size_t>(iosb.Information) -
+            keel::fs::ValidateNtDirectoryRecord(info, static_cast<size_t>(iosb.Information) -
                 static_cast<size_t>(reinterpret_cast<BYTE*>(info) - buffer.data()));
             DirEntry e;
             e.name.assign(info->FileName, info->FileNameLength / sizeof(WCHAR));
@@ -654,4 +661,4 @@ void EnumerateDirectory(const std::wstring& path, std::vector<DirEntry>& out, co
     out = std::move(request->entries);
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

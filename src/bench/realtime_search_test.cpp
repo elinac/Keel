@@ -6,10 +6,10 @@
 #include <algorithm>
 
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse;
+    using namespace keel;
     const std::wstring filter = argc == 2 ? argv[1] : L"all";
     if (argc > 2 || (filter != L"all" && filter != L"content" && filter != L"filename" && filter != L"dedup")) {
-        std::cerr << "Usage: pulse_realtime_search_test.exe [all|content|filename|dedup]" << std::endl;
+        std::cerr << "Usage: keel_realtime_search_test.exe [all|content|filename|dedup]" << std::endl;
         return 2;
     }
     const auto base = std::filesystem::absolute(std::filesystem::path(L"../bench_data") /
@@ -24,14 +24,14 @@ int wmain(int argc, wchar_t** argv) {
         std::cerr << "[FAIL] isolate profile error=" << GetLastError() << std::endl;
         return 1;
     }
-    SetEnvironmentVariableW(L"PULSE_SEARCH_TRACE", (base / L"trace.csv").c_str());
+    SetEnvironmentVariableW(L"KEEL_SEARCH_TRACE", (base / L"trace.csv").c_str());
     const auto token = std::to_wstring(GetCurrentProcessId());
-    const auto pipe_name = L"\\\\.\\pipe\\PulseIndex.Test." + token;
-    if (!SetEnvironmentVariableW(L"PULSE_INDEX_FEED_PIPE", pipe_name.c_str())) {
+    const auto pipe_name = L"\\\\.\\pipe\\KeelIndex.Test." + token;
+    if (!SetEnvironmentVariableW(L"KEEL_INDEX_FEED_PIPE", pipe_name.c_str())) {
         std::cerr << "[FAIL] set isolated feed pipe error=" << GetLastError() << std::endl;
         return 1;
     }
-    const auto exe = std::filesystem::absolute(L"Pulse.Index.exe");
+    const auto exe = std::filesystem::absolute(L"Keel.Index.exe");
     std::wstring command = L"\"" + exe.wstring() + L"\" --test-host " + token + L" \"" + root.wstring() + L"\" \"" + filename_cache.wstring() + L"\"";
     STARTUPINFOW startup{sizeof(startup)}; PROCESS_INFORMATION host{};
     std::wcout << L"[INFO] stage=launch exe=" << exe << L" root=" << root
@@ -47,7 +47,7 @@ int wmain(int argc, wchar_t** argv) {
     s.hwnd = CreateWindowExW(0, L"STATIC", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, nullptr, nullptr);
     s.window_tabs.EnsureDefault(); s.pane = s.window_tabs.Active()->FocusedPane();
     auto& tab = *ActiveTab(s);
-    const std::wstring query = L"content:pulserealtime";
+    const std::wstring query = L"content:keelrealtime";
     tab.current_path = app::MakeSearchPath(query);
     s.index.Start(nullptr,0,0,pipe_name);
     index::ContentIndexConfig config; config.roots = {{root.wstring()}};
@@ -97,7 +97,7 @@ int wmain(int argc, wchar_t** argv) {
     diagnose(connected ? "host-ready" : "host-connect-failed");
     std::ofstream report(base / L"latency.csv"); report << "operation,iteration,milliseconds,success\n";
     wchar_t baseline[8]{};
-    const bool record_only = GetEnvironmentVariableW(L"PULSE_REALTIME_BASELINE", baseline, 8) != 0;
+    const bool record_only = GetEnvironmentVariableW(L"KEEL_REALTIME_BASELINE", baseline, 8) != 0;
     const int repeats = record_only ? 10 : 100;
     auto summarize = [&](std::vector<ULONGLONG> values, const char* label, ULONGLONG target) {
         if (values.empty()) { check(false, label); return; }
@@ -115,7 +115,7 @@ int wmain(int argc, wchar_t** argv) {
         const auto file = root / L"live.txt";
         for (int i = 0; i < repeats; ++i) {
             auto start = GetTickCount64();
-            { std::ofstream out(file); out << "pulserealtime " << i; }
+            { std::ofstream out(file); out << "keelrealtime " << i; }
             bool ok = wait([&] { return !tab.search_content_active && tab.EntryCount() == 1; }, 5000);
             auto elapsed = GetTickCount64() - start; creates.push_back(elapsed);
             report << "text_create," << i << ',' << elapsed << ',' << ok << '\n';
@@ -135,13 +135,13 @@ int wmain(int argc, wchar_t** argv) {
     if (connected && (filter == L"all" || filter == L"dedup")) {
         const auto dir = root / L"dedup";
         std::filesystem::create_directories(dir);
-        const std::wstring needle = L"pulsededup";
+        const std::wstring needle = L"keeldedup";
         tab.current_path = app::MakeSearchPath(needle);
         tab.ClearSelection();
         RequestSearchPage(s, tab, needle, true);
         check(wait([&] { return !tab.loading && !tab.pending_generation; }, 10000), "dedup: subscription returns initial page");
-        const auto a = dir / L"pulsededup-a.txt", b = dir / L"pulsededup-b.txt";
-        const auto c = dir / L"pulsededup-c.txt", d = dir / L"pulsededup-d.txt";
+        const auto a = dir / L"keeldedup-a.txt", b = dir / L"keeldedup-b.txt";
+        const auto c = dir / L"keeldedup-c.txt", d = dir / L"keeldedup-d.txt";
         auto write = [](const std::filesystem::path& path) { std::ofstream out(path); out << 1; return out.good(); };
         auto selected = [&](const std::filesystem::path& path) {
             for (size_t i = 0; i < tab.EntryCount(); ++i)
@@ -172,11 +172,11 @@ int wmain(int argc, wchar_t** argv) {
         wait([&] { return tab.EntryCount() == 0; }, 5000);
     }
     if (connected && filter != L"content" && filter != L"dedup") {
-        tab.current_path = app::MakeSearchPath(L"pulserealtime");
-        RequestSearchPage(s,tab,L"pulserealtime",true);
+        tab.current_path = app::MakeSearchPath(L"keelrealtime");
+        RequestSearchPage(s,tab,L"keelrealtime",true);
         check(wait([&]{return !tab.loading && !tab.pending_generation;},10000),"filename subscription returns initial page");
         std::vector<ULONGLONG> name_create, name_delete, name_rename, name_move;
-        const auto source = root / L"pulserealtime.txt", renamed = root / L"pulserealtime-renamed.txt";
+        const auto source = root / L"keelrealtime.txt", renamed = root / L"keelrealtime-renamed.txt";
         const auto subdirectory = root / L"subdirectory";
         std::filesystem::create_directories(subdirectory);
         const auto moved = subdirectory / renamed.filename();

@@ -12,10 +12,10 @@
 
 #if defined(_M_X64) || defined(_M_AMD64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2) || defined(__SSE2__)
 #include <emmintrin.h>
-#define PULSE_ICC_SSE2 1
+#define KEEL_ICC_SSE2 1
 #endif
 
-namespace pulse::preview::icc {
+namespace keel::preview::icc {
 
 // Larger embedded profiles are ignored (press CMYK runs ~0.5 MB).
 constexpr size_t kProfileLimit = 4u * 1024u * 1024u;
@@ -214,7 +214,7 @@ public:
         const float* blue = decode_[2];
         uint32_t last_in = 0xFFFFFFFFu;   // never a 24-bit colour
         uint8_t out_b = 0, out_g = 0, out_r = 0;
-#ifdef PULSE_ICC_SSE2
+#ifdef KEEL_ICC_SSE2
         // Lanes 0..2 hold the red, green and blue results of one pixel.
         const __m128 column_r = _mm_setr_ps(matrix_[0][0], matrix_[1][0], matrix_[2][0], 0.0f);
         const __m128 column_g = _mm_setr_ps(matrix_[0][1], matrix_[1][1], matrix_[2][1], 0.0f);
@@ -233,7 +233,7 @@ public:
             const uint32_t colour = uint32_t{bgra[0]} | uint32_t{bgra[1]} << 8 | uint32_t{bgra[2]} << 16;
             if (colour != last_in) {
                 last_in = colour;
-#ifdef PULSE_ICC_SSE2
+#ifdef KEEL_ICC_SSE2
                 __m128 v = _mm_add_ps(_mm_add_ps(_mm_mul_ps(column_r, _mm_set1_ps(red[bgra[2]])),
                                                  _mm_mul_ps(column_g, _mm_set1_ps(green[bgra[1]]))),
                                       _mm_mul_ps(column_b, _mm_set1_ps(blue[bgra[0]])));
@@ -261,4 +261,4 @@ private:
     float matrix_[3][3]{};
 };
 
-} // namespace pulse::preview::icc
+} // namespace keel::preview::icc

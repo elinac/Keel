@@ -8,9 +8,9 @@
 #include <cstdio>
 
 namespace fs = std::filesystem;
-namespace guard = pulse::extensions::native::crash_guard;
+namespace guard = keel::extensions::native::crash_guard;
 namespace {
-pulse::extensions::Manifest manifest;
+keel::extensions::Manifest manifest;
 bool enabled = true;
 int failures = 0;
 void Check(bool ok, const char* name) {
@@ -36,7 +36,7 @@ DWORD Run(const fs::path& exe, const fs::path& root, const fs::path& dll, const 
     CloseHandle(process.hProcess);
     return code;
 }
-using Click = void (PULSE_CALL*)();
+using Click = void (KEEL_CALL*)();
 Click click = nullptr;
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == WM_COMMAND && LOWORD(wparam) == 1 && HIWORD(wparam) == BN_CLICKED) {
@@ -49,7 +49,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpara
 
 // Replace only package discovery in this component host; the module loader,
 // crash reporter, crash guard and restart persistence are production code.
-namespace pulse::extensions {
+namespace keel::extensions {
 size_t PackageCount() { return 1; }
 const Manifest* PackageManifest(size_t index) { return index == 0 ? &manifest : nullptr; }
 void SetPackageEnabled(size_t index, bool value) { if (index == 0) enabled = value; }
@@ -60,7 +60,7 @@ int wmain(int argc, wchar_t** argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     if (argc == 4) {
         const fs::path root = argv[1];
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", root.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", root.c_str());
         manifest.id = "test.native-crash";
         manifest.name = "Native crash fixture";
         manifest.native.emplace();
@@ -75,28 +75,28 @@ int wmain(int argc, wchar_t** argv) {
             return fs::exists(root / "extensions" / "crash-disabled.txt") ? 14 : 0;
         }
         if (!enabled || !notices.empty()) return 15;
-        if (!pulse::crash::Initialize({pulse::crash::ProcessRole::Test, false, root.wstring()})) return 16;
-        pulse::extensions::native::Module module;
-        const PulseHostV1 host{sizeof(host), PULSE_ABI_VERSION_1, nullptr,
-            [](void*, PulseStringView, uint32_t, void*, uint32_t) -> PulseStatus { return PULSE_ERROR_UNAVAILABLE; }};
+        if (!keel::crash::Initialize({keel::crash::ProcessRole::Test, false, root.wstring()})) return 16;
+        keel::extensions::native::Module module;
+        const KeelHostV1 host{sizeof(host), KEEL_ABI_VERSION_1, nullptr,
+            [](void*, KeelStringView, uint32_t, void*, uint32_t) -> KeelStatus { return KEEL_ERROR_UNAVAILABLE; }};
         {
             guard::ActivationScope activation(0);
-            if (module.Load(fs::absolute(argv[2]).wstring(), host) != PULSE_OK) return 17;
+            if (module.Load(fs::absolute(argv[2]).wstring(), host) != KEEL_OK) return 17;
             if (!guard::TrackModule(0, module.Library())) return 18;
-            if (module.Activate() != PULSE_OK) return 19;
+            if (module.Activate() != KEEL_OK) return 19;
         }
         if (mode == L"healthy") {
             guard::ForgetModule(0);
             module.Close();
-            pulse::crash::Shutdown();
+            keel::crash::Shutdown();
             return fs::exists(root / "extensions" / "native-activating.txt") ? 20 : 0;
         }
-        click = reinterpret_cast<Click>(GetProcAddress(module.Library(), "PulseCrashClick"));
+        click = reinterpret_cast<Click>(GetProcAddress(module.Library(), "KeelCrashClick"));
         if (!click) return 21;
         WNDCLASSW wc{};
         wc.lpfnWndProc = WindowProc;
         wc.hInstance = GetModuleHandleW(nullptr);
-        wc.lpszClassName = L"PulseCrashGuardTest";
+        wc.lpszClassName = L"KeelCrashGuardTest";
         if (!RegisterClassW(&wc)) return 22;
         HWND window = CreateWindowW(wc.lpszClassName, L"Crash callback test", 0,
             0, 0, 200, 100, nullptr, nullptr, wc.hInstance, nullptr);

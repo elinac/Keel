@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 bool SamePath(const std::wstring& left, const std::wstring& right) {
@@ -333,4 +333,4 @@ size_t DuplicateScanSession::ExtraCount() const {
     return count;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -6,7 +6,7 @@
 #include "quick_access.h"
 #include "../common/picker_places_snapshot.h"
 
-namespace pulse {
+namespace keel {
 inline bool HandlePickerManagePlaces(AppState& s, const COPYDATASTRUCT* data) {
     picker_places::ManagePlacesRequest request;
     if (!picker_places::DecodeManagePlaces(data, request) || s.places.load_failed) return false;

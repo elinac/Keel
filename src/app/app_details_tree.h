@@ -3,7 +3,7 @@
 #pragma once
 #include "app_runtime.h"
 
-namespace pulse {
+namespace keel {
 
 // Builds every pane's tree view for its current snapshot and starts listing
 // newly opened folders. Cheap when nothing changed; called from BuildVm.
@@ -32,4 +32,4 @@ bool PointOnDetailsTreeChevron(AppState& s, int pane_index, POINT point);
 // Snack action: undoes the last recursive expansion.
 void UndoDetailsTreeExpand(AppState& s);
 
-} // namespace pulse
+} // namespace keel

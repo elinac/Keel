@@ -16,7 +16,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -68,17 +68,17 @@ std::wstring ResolveIndirect(const std::wstring& s) {
     return {};
 }
 
-// Verbs that duplicate Pulse built-ins or are not user-facing.
+// Verbs that duplicate Keel built-ins or are not user-facing.
 bool IsSkippedStaticVerb(const std::wstring& lower, bool background) {
     if (lower == L"opennew" || lower == L"printto" || lower == L"find") return true;
     return ipc::IsBuiltinContextVerb(lower, background);
 }
 
 std::wstring KnownVerbDisplay(const std::wstring& lower) {
-    if (lower == L"edit") return pulse::l10n::Get(pulse::l10n::StringId::ShellEdit).c_str();
-    if (lower == L"print") return pulse::l10n::Get(pulse::l10n::StringId::ShellPrint).c_str();
-    if (lower == L"preview") return pulse::l10n::Get(pulse::l10n::StringId::ShellPreview).c_str();
-    if (lower == L"runas") return pulse::l10n::Get(pulse::l10n::StringId::ShellRunAs).c_str();
+    if (lower == L"edit") return keel::l10n::Get(keel::l10n::StringId::ShellEdit).c_str();
+    if (lower == L"print") return keel::l10n::Get(keel::l10n::StringId::ShellPrint).c_str();
+    if (lower == L"preview") return keel::l10n::Get(keel::l10n::StringId::ShellPreview).c_str();
+    if (lower == L"runas") return keel::l10n::Get(keel::l10n::StringId::ShellRunAs).c_str();
     return {};
 }
 
@@ -286,7 +286,7 @@ bool ResolveOpenWithApp(const std::wstring& exe_name, StaticVerb& out) {
         HKEY_CLASSES_ROOT, L"Applications\\" + exe_name, L"FriendlyAppName"));
     if (friendly.empty()) friendly = ExeFriendlyName(path);
     if (friendly.empty()) friendly = ExeBaseName(exe_name);
-    out.display = pulse::l10n::Get(pulse::l10n::StringId::ShellOpenApp);
+    out.display = keel::l10n::Get(keel::l10n::StringId::ShellOpenApp);
     const size_t placeholder = out.display.find(L"{app}");
     if (placeholder != std::wstring::npos) out.display.replace(placeholder, 5, friendly);
     out.app_path = path;
@@ -466,7 +466,7 @@ std::vector<StaticVerb> EnumerateStaticVerbs(const std::wstring& ext) {
     // The ProgID the shell itself resolves for the type (its menu uses that
     // one). Hand-reading UserChoice / HKCR\.ext diverges from it: .dwg with an
     // empty UserChoice resolved to CADFile in Explorer but AutoCAD.Drawing.26
-    // here, so Pulse showed 打印 and a signature verb Explorer did not.
+    // here, so Keel showed 打印 and a signature verb Explorer did not.
     std::wstring progid;
     {
         wchar_t resolved[256]{};
@@ -513,7 +513,7 @@ std::vector<StaticVerb> EnumerateStaticVerbs(const std::wstring& ext) {
 
     StaticVerb open_as;
     open_as.verb = L"openas";
-    open_as.display = pulse::l10n::Get(pulse::l10n::StringId::ShellOpenWith);
+    open_as.display = keel::l10n::Get(keel::l10n::StringId::ShellOpenWith);
     // Seeding can run in a process without resources (the installer); an empty
     // row is dropped by the menu, which hid 打开方式 completely.
     if (open_as.display.empty()) open_as.display = L"Open with...";
@@ -619,7 +619,7 @@ void ResolveStaticVerbIcons(std::vector<StaticVerb>& verbs) {
 std::wstring MachineStaticVerbCachePath() {
     wchar_t dir[MAX_PATH]{};
     if (FAILED(SHGetFolderPathW(nullptr, CSIDL_COMMON_APPDATA, nullptr, 0, dir))) return {};
-    std::wstring path = std::wstring(dir) + L"\\Pulse";
+    std::wstring path = std::wstring(dir) + L"\\Keel";
     CreateDirectoryW(path.c_str(), nullptr);
     return path + L"\\shell-verbs.bin";
 }
@@ -755,4 +755,4 @@ common::MenuIconRef ProgramMenuIcon(const std::wstring& reference) {
     return reference.empty() ? nullptr : CachedMenuIcon(reference);
 }
 
-} // namespace pulse::app
+} // namespace keel::app

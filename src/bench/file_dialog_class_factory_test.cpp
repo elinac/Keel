@@ -11,7 +11,7 @@
 #include <thread>
 #include <wrl/client.h>
 
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 using Microsoft::WRL::ComPtr;
 namespace {
 int checks = 0, failures = 0;

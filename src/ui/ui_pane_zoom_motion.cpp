@@ -1,7 +1,7 @@
 #include "ui_renderer_internal.h"
 #include "pane_layout_strip.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 float ZoomEase(float t, float x1=.2f, float y1=.8f, float x2=.2f, float y2=1) {
     const auto cubic=[](float a,float b,float x) {const float q=1-x;return 3*q*q*x*a+3*q*x*x*b+x*x*x;};

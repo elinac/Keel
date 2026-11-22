@@ -2,13 +2,13 @@
 // window_identity_ui.h - Multi-window M7c (plan section 8.3): a window's name
 // and color on screen. With two or more windows the title bar shows a color
 // dot and the name (double-click or right-click edits both), the window title
-// reads "name - Pulse" and the taskbar button carries a dot in the window's
+// reads "name - Keel" and the taskbar button carries a dot in the window's
 // color. With one window none of it shows. Rules: window_identity.h.
 #include <windows.h>
 
 #include <string>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ui {
 struct HitTestResult;
@@ -39,4 +39,4 @@ bool HandleWindowIdentityDoubleClick(AppState& s, const ui::HitTestResult& hit, 
 // The editor: a name field (empty: automatic again), the six colors and
 // "use the automatic name". Opens at `screen`.
 void ShowWindowIdentityMenu(AppState& s, POINT screen);
-}  // namespace pulse
+}  // namespace keel

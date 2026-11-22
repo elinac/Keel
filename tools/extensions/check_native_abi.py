@@ -18,12 +18,12 @@ def normalized(text):
 def inventory(include):
     data = {'headers': [], 'types': {}, 'constants': {}, 'macros': {}}
     forwards = set()
-    for path in sorted((include / 'pulse').glob('*.h')):
+    for path in sorted((include / 'keel').glob('*.h')):
         data['headers'].append(path.name)
         source = re.sub(r'/\*.*?\*/|//[^\n]*', '', path.read_text(encoding='utf-8'), flags=re.S)
         source = source.replace('\\\n', '')
         for line in source.splitlines():
-            match = re.match(r'\s*#define\s+(PULSE_\w+)(.*)', line)
+            match = re.match(r'\s*#define\s+(KEEL_\w+)(.*)', line)
             if match and match[2].strip():
                 data['macros'].setdefault(match[1], []).append(normalized(match[2]))
         source = re.sub(r'^\s*#.*$', '', source, flags=re.M)
@@ -40,7 +40,7 @@ def inventory(include):
                 if not declaration:
                     continue
                 declarations.append(normalized(declaration))
-                callback = re.fullmatch(r'.+?\(\s*PULSE_CALL\s*\*\s*(\w+)\s*\)\s*\([^;]*\)', declaration, re.S)
+                callback = re.fullmatch(r'.+?\(\s*KEEL_CALL\s*\*\s*(\w+)\s*\)\s*\([^;]*\)', declaration, re.S)
                 if callback:
                     fields.append(callback[1])
                 else:
@@ -57,8 +57,8 @@ def inventory(include):
             data['types'][name] = {'fields': fields, 'declarations': declarations}
             return ''
 
-        source = re.sub(r'(?:typedef\s+)?struct\s+(Pulse\w+)\s*\{([^{}]*)\}\s*(Pulse\w+)?\s*;', structure, source, flags=re.S)
-        forward_pattern = r'typedef\s+struct\s+(Pulse\w+)\s+\1\s*;'
+        source = re.sub(r'(?:typedef\s+)?struct\s+(Keel\w+)\s*\{([^{}]*)\}\s*(Keel\w+)?\s*;', structure, source, flags=re.S)
+        forward_pattern = r'typedef\s+struct\s+(Keel\w+)\s+\1\s*;'
         forwards.update(re.findall(forward_pattern, source))
         source = re.sub(forward_pattern, '', source)
 
@@ -66,7 +66,7 @@ def inventory(include):
             for item in match[1].split(','):
                 if not item.strip():
                     continue
-                constant = re.fullmatch(r'\s*(PULSE_\w+)\s*=\s*(.+?)\s*', item, re.S)
+                constant = re.fullmatch(r'\s*(KEEL_\w+)\s*=\s*(.+?)\s*', item, re.S)
                 if not constant or constant[1] in data['constants']:
                     raise ValueError('Unsupported/duplicate enum: ' + item)
                 data['constants'][constant[1]] = normalized(constant[2])
@@ -76,8 +76,8 @@ def inventory(include):
 
         def alias(match):
             declaration = match[1].strip()
-            callback = re.search(r'\(\s*PULSE_CALL\s*\*\s*(Pulse\w+)\s*\)', declaration)
-            simple = re.fullmatch(r'\w+\s+(Pulse\w+)', declaration)
+            callback = re.search(r'\(\s*KEEL_CALL\s*\*\s*(Keel\w+)\s*\)', declaration)
+            simple = re.fullmatch(r'\w+\s+(Keel\w+)', declaration)
             name = callback[1] if callback else simple[1] if simple else None
             if not name or name in data['types']:
                 raise ValueError('Unsupported/duplicate typedef: ' + declaration)
@@ -101,7 +101,7 @@ def snapshot(include, build):
               '#if !defined(_MSC_VER) || !defined(_M_X64) || defined(__clang__)',
               '#error This baseline requires Windows x64 Microsoft MSVC', '#endif',
               '#pragma pack(push, 1)']
-    source += [f'#include <pulse/{header}>' for header in data['headers']]
+    source += [f'#include <keel/{header}>' for header in data['headers']]
     source += ['struct PackingSentinel { char byte; unsigned long long value; };',
                'static_assert(offsetof(PackingSentinel, value) == 1);', '#pragma pack(pop)',
                'template<class T> const char* TypeName() { return __FUNCSIG__; }', 'int main() {',

@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::fs {
+namespace keel::fs {
 namespace {
 
 std::wstring FileNameOf(const std::wstring& path) {
@@ -87,8 +87,8 @@ static bool ReadRecycleIndexCancellable(const std::wstring& index_path, RecycleI
     if (name.size() < 3 || name[0] != L'$' || (name[1] != L'I' && name[1] != L'i'))
         return false;
     out.index_path = index_path;
-    pulse::recycle::IndexRecord record;
-    if (!pulse::recycle::ReadIndex(index_path, record)) return false;
+    keel::recycle::IndexRecord record;
+    if (!keel::recycle::ReadIndex(index_path, record)) return false;
     out.original_path = std::move(record.original_path);
     out.size = record.size;
     out.deleted = record.deleted;
@@ -186,4 +186,4 @@ void EnumerateRecycleBin(std::vector<DirEntry>& out, RecycleBinInfo* info) {
     EnumerateRecycleBin(out, info, {});
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

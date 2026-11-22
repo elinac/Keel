@@ -8,13 +8,13 @@
 #include <algorithm>
 #include <thread>
 #include <chrono>
-using namespace pulse::preview;
+using namespace keel::preview;
 using Bytes = std::vector<uint8_t>;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* name) { std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << '\n'; failures += !ok; }
-using pulse_test::gif_fixture::Word;
-using pulse_test::gif_fixture::Frame;
+using keel_test::gif_fixture::Word;
+using keel_test::gif_fixture::Frame;
 Bytes Animation(uint32_t count = 4, uint8_t base = 0) {
     Bytes out{'G','I','F','8','9','a'}; Word(out, 4); Word(out, 2);
     out.insert(out.end(), {0x81,0,0, 255,0,0, 0,255,0, 0,0,255, 255,255,255});

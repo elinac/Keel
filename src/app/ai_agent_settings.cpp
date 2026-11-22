@@ -1,8 +1,8 @@
-// ai_agent_settings.cpp - Pulse 助手's change_settings: Pulse's settings, old -> new, with undo.
+// ai_agent_settings.cpp - Keel 助手's change_settings: Keel's settings, old -> new, with undo.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 using app::actions::SetChoice;
 using app::actions::SettingsPageTitle;
@@ -52,7 +52,7 @@ void ToolChangeSettings(AppState& s, const app::ai::ModelToolCall& call, const j
         };
         if (id == "assistant_permissions" || id == "always_allow" || id == "connections" || id == "api_key") {
             deny_own = true;
-            fail("locked: only the user can change this in Pulse's settings; Pulse showed them why");
+            fail("locked: only the user can change this in Keel's settings; Keel showed them why");
             continue;
         }
         const SetDef* d = FindSetting(id);
@@ -76,7 +76,7 @@ void ToolChangeSettings(AppState& s, const app::ai::ModelToolCall& call, const j
         if (index < 0) { fail("invalid value"); continue; }
         if (id == "confirm_delete" && index == 0) {
             deny_delete = true;
-            fail("locked: the delete confirmation can never be turned off by the assistant; Pulse showed the user why");
+            fail("locked: the delete confirmation can never be turned off by the assistant; Keel showed the user why");
             continue;
         }
         SetChange sc;
@@ -96,7 +96,7 @@ void ToolChangeSettings(AppState& s, const app::ai::ModelToolCall& call, const j
         if (sc.to != want) {
             // The setter refused (a hidden prerequisite, a failed registry write).
             if (sc.to != sc.from) ApplySetting(s, *d, ChoiceIndex(*d, sc.from));
-            fail("Pulse could not change it");
+            fail("Keel could not change it");
             continue;
         }
         rep.set("ok", true);
@@ -165,7 +165,7 @@ void ToolChangeSettings(AppState& s, const app::ai::ModelToolCall& call, const j
             v.to = SettingText(*sc.def, sc.to);
             if (sc.def->flags & kSetSys) v.tag = Text(I::AiSetSys);
             r.changes.push_back(std::move(v));
-            fm_on |= std::string_view(sc.def->id) == "open_folders_with_pulse" && sc.to != 0;
+            fm_on |= std::string_view(sc.def->id) == "open_folders_with_keel" && sc.to != 0;
         }
         if (fm_on) r.warn = Text(I::AiSetWarnFm);
         r.deny = Text(I::AiAsstUndo);
@@ -196,7 +196,7 @@ void ToolChangeSettings(AppState& s, const app::ai::ModelToolCall& call, const j
                     st.appPrefs.theme_mode = it->theme_raw;   // the legacy session theme stays legacy
                     st.appPrefs.Save();
                 }
-                fm_back |= std::string_view(d.id) == "open_folders_with_pulse" && it->to != 0;
+                fm_back |= std::string_view(d.id) == "open_folders_with_keel" && it->to != 0;
             }
             st.settings.SetAssistantMarks({});
             AiChat& c3 = Chat(st);
@@ -216,7 +216,7 @@ void ToolChangeSettings(AppState& s, const app::ai::ModelToolCall& call, const j
             AiChatSetChip(c3, ui::StatusAiState::Done, Text(I::AiAsstUndone));
             if (c3.agent)
                 c3.agent->pending_note =
-                    L"(The user clicked Undo in Pulse: every setting of the last run_actions call is back as it was.)";
+                    L"(The user clicked Undo in Keel: every setting of the last run_actions call is back as it was.)";
             Redraw(st);
         };
         AddToolResult(ag, call_id, out);
@@ -228,4 +228,4 @@ void ToolChangeSettings(AppState& s, const app::ai::ModelToolCall& call, const j
 }
 } // namespace ai_agent
 
-} // namespace pulse
+} // namespace keel

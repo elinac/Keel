@@ -15,7 +15,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum class SelectionKind : uint8_t {
     None,           // nothing selected
@@ -23,10 +23,10 @@ enum class SelectionKind : uint8_t {
     Drives,         // This PC drive rows
     Launchers,      // This PC program icons (网盘程序入口): open only
     NetworkShares,  // the share list of \\server
-    NetworkPlaces,  // pulse:networks (pinned and system network locations)
+    NetworkPlaces,  // keel:networks (pinned and system network locations)
     Recycle,        // Recycle Bin items
     Device,         // a phone's files and storages: Explorer's verbs via the shell host
-    Ftp,            // pulse:ftp: remote files (dedicated transfer path, not CopyFile2)
+    Ftp,            // keel:ftp: remote files (dedicated transfer path, not CopyFile2)
 };
 
 struct SelectionCaps {
@@ -41,7 +41,7 @@ struct SelectionCaps {
     bool any_remote = false;     // mapped network drive
     bool any_locked = false;     // BitLocker volume not unlocked yet
     bool all_locked = false;
-    // Networks view: some selected rows are Pulse's own pins.
+    // Networks view: some selected rows are Keel's own pins.
     bool any_network_pin = false;
 };
 
@@ -91,7 +91,7 @@ inline SelectionCaps ComputeSelectionCaps(const Tab& tab, const PlacesCatalog* p
     }
     std::wstring kind;
     std::wstring rest;
-    if (ParsePulsePath(tab.current_path, &kind, &rest) && kind == L"device") {
+    if (ParseKeelPath(tab.current_path, &kind, &rest) && kind == L"device") {
         // Phone files: what Explorer offers for them, run by the shell host
         // on their shell ids. A device root lists its storages: copy only.
         caps.kind = SelectionKind::Device;
@@ -120,7 +120,7 @@ inline SelectionCaps ComputeSelectionCaps(const Tab& tab, const PlacesCatalog* p
         // Connection root itself is not deletable (paste/create stay allowed).
         for (int index : tab.SelectedIndices()) {
             if (index < 0 || static_cast<size_t>(index) >= tab.EntryCount()) continue;
-            const auto parsed = pulse::fs::ParseFtpPath(tab.EntryAt(static_cast<size_t>(index)).full_path);
+            const auto parsed = keel::fs::ParseFtpPath(tab.EntryAt(static_cast<size_t>(index)).full_path);
             if (parsed && parsed->IsRoot()) {
                 caps.del = false;
                 caps.cut = false;
@@ -195,4 +195,4 @@ inline SelectionCaps ComputeSelectionCaps(const Tab& tab, const PlacesCatalog* p
     return caps;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

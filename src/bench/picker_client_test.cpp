@@ -5,7 +5,7 @@
 #include <thread>
 #include "../common/current_user_security.h"
 
-using namespace pulse::ipc::picker;
+using namespace keel::ipc::picker;
 namespace {
 int checks = 0, failures = 0, ticks = 0;
 HANDLE cancellation = nullptr;
@@ -38,7 +38,7 @@ LRESULT CALLBACK OwnerProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
         if (destroy_on_timer && host_ready && WaitForSingleObject(host_ready, 0) == WAIT_OBJECT_0) {
             destroy_on_timer = false;
             DestroyWindow(window);
-            replacement = CreateWindowW(L"PulsePickerClientOwner", L"replacement", WS_OVERLAPPED,
+            replacement = CreateWindowW(L"KeelPickerClientOwner", L"replacement", WS_OVERLAPPED,
                 0, 0, 100, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
             EnableWindow(replacement, FALSE);
             return 0;
@@ -57,7 +57,7 @@ int FakeHost(const wchar_t* pipe, const wchar_t* parent_pid) {
     const auto& body = std::get<Request>(request.body);
     if (body.filename == u"crash") return 7;
     if (body.filename == u"hang") {
-        const auto ready_name = std::wstring(L"Local\\PulsePickerClientReady.") + parent_pid;
+        const auto ready_name = std::wstring(L"Local\\KeelPickerClientReady.") + parent_pid;
         PipeHandle ready(OpenEventW(EVENT_MODIFY_STATE, FALSE, ready_name.c_str()));
         if (ready) SetEvent(ready.Get());
         Sleep(60000); return 8;
@@ -84,7 +84,7 @@ LRESULT CALLBACK ExternalProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
         if (wp == 1) EnableWindow(window, TRUE);
         if (wp == 2) {
             DestroyWindow(window);
-            HWND replacement_window = CreateWindowW(L"PulsePickerExternalOwner", L"disabled replacement", WS_OVERLAPPED | WS_DISABLED,
+            HWND replacement_window = CreateWindowW(L"KeelPickerExternalOwner", L"disabled replacement", WS_OVERLAPPED | WS_DISABLED,
                 0, 0, 100, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
             if (external_shared) external_shared->replacement = reinterpret_cast<UINT_PTR>(replacement_window);
         }
@@ -99,7 +99,7 @@ int ExternalOwnerChild(const wchar_t* mapping_name, const wchar_t* ready_name) {
     auto* data = static_cast<ExternalShared*>(MapViewOfFile(mapping.Get(), FILE_MAP_ALL_ACCESS, 0, 0, sizeof(ExternalShared)));
     if (!data) return 12;
     external_shared = data;
-    WNDCLASSW wc{}; wc.lpfnWndProc = ExternalProc; wc.lpszClassName = L"PulsePickerExternalOwner"; wc.hInstance = GetModuleHandleW(nullptr);
+    WNDCLASSW wc{}; wc.lpfnWndProc = ExternalProc; wc.lpszClassName = L"KeelPickerExternalOwner"; wc.hInstance = GetModuleHandleW(nullptr);
     RegisterClassW(&wc);
     HWND window = CreateWindowW(wc.lpszClassName, L"owned child disabled window", WS_OVERLAPPED | WS_DISABLED,
         0, 0, 100, 100, nullptr, nullptr, wc.hInstance, nullptr);
@@ -121,9 +121,9 @@ struct ExternalFixture {
     bool started = false;
     explicit ExternalFixture(const wchar_t* executable) {
         static LONG serial = 0;
-        const auto prefix = L"Local\\PulsePickerExternal." + std::to_wstring(GetCurrentProcessId()) + L"." +
+        const auto prefix = L"Local\\KeelPickerExternal." + std::to_wstring(GetCurrentProcessId()) + L"." +
             std::to_wstring(InterlockedIncrement(&serial));
-        pulse::CurrentUserSecurityAttributes security;
+        keel::CurrentUserSecurityAttributes security;
         if (!security) return;
         mapping.Reset(CreateFileMappingW(INVALID_HANDLE_VALUE, security.get(), PAGE_READWRITE, 0, sizeof(ExternalShared), prefix.c_str()));
         const auto ready_name = prefix + L".ready";
@@ -159,11 +159,11 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 4 && std::wstring_view(argv[1]) == L"--owner-fixture") return ExternalOwnerChild(argv[2], argv[3]);
     // The client appends the caller's owner HWND when it has one.
     if ((argc == 4 || argc == 5) && std::wstring_view(argv[1]) == L"--picker-host") return FakeHost(argv[2], argv[3]);
-    const auto name = L"PulsePickerClientTest." + std::to_wstring(GetCurrentProcessId());
+    const auto name = L"KeelPickerClientTest." + std::to_wstring(GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop && SetThreadDesktop(desktop), "isolated desktop selected");
     if (!desktop) return 1;
-    WNDCLASSW wc{}; wc.lpfnWndProc = OwnerProc; wc.lpszClassName = L"PulsePickerClientOwner";
+    WNDCLASSW wc{}; wc.lpfnWndProc = OwnerProc; wc.lpszClassName = L"KeelPickerClientOwner";
     wc.hInstance = GetModuleHandleW(nullptr);
     RegisterClassW(&wc);
     HWND owner = CreateWindowW(wc.lpszClassName, L"isolated owner", WS_OVERLAPPED, 0, 0, 100, 100,
@@ -217,7 +217,7 @@ int wmain(int argc, wchar_t** argv) {
     PipeHandle cancel(CreateEventW(nullptr, TRUE, TRUE, nullptr));
     Check(StatusOf(RunPickerClient(executable, request, owner, cancel.Get())) == Status::Cancelled, "pre-cancelled request returns without host");
     ResetEvent(cancel.Get()); cancellation = cancel.Get();
-    const auto ready_name = L"Local\\PulsePickerClientReady." + std::to_wstring(GetCurrentProcessId());
+    const auto ready_name = L"Local\\KeelPickerClientReady." + std::to_wstring(GetCurrentProcessId());
     PipeHandle ready(CreateEventW(nullptr, TRUE, FALSE, ready_name.c_str()));
     host_ready = ready.Get();
     body.filename = u"hang";
@@ -286,7 +286,7 @@ int wmain(int argc, wchar_t** argv) {
         Check(remote.started && owner_pid == remote.pid && owner_pid != GetCurrentProcessId() && owner_thread != GetCurrentThreadId(),
             "actual separate-process disabled owner fixture");
         if (remote.started) {
-            const wchar_t* property = L"Pulse.PickerClient.OwnerGuard";
+            const wchar_t* property = L"Keel.PickerClient.OwnerGuard";
             const HANDLE existing_marker = reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(0x1234));
             const bool marked = SetPropW(remote.Window(), property, existing_marker) != FALSE;
             Check(marked, "seed pre-existing external window property");

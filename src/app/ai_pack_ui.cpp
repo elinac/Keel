@@ -9,7 +9,7 @@
 #include "../common/text_format.h"
 #include "../ui/confirm_dialog.h"
 
-namespace pulse {
+namespace keel {
 namespace {
 
 using l10n::StringId;
@@ -69,7 +69,7 @@ bool AskInstall(AppState& s, app::AiPackState state) {
     return ui::ShowConfirmDialogEx(s.hwnd, spec, s.darkMode, s.accentColor) == ui::ConfirmChoice::Confirm;
 }
 
-// After Pulse was updated: replace an installed pack quietly when the user
+// After Keel was updated: replace an installed pack quietly when the user
 // lets packs update themselves. Only installed.json is read here, never the
 // file, so this costs nothing at startup.
 void MaybeUpdateInBackground(AppState& s) {
@@ -128,12 +128,12 @@ void TickAiPackInstall(AppState& s) {
         checked_update = true;
         MaybeUpdateInBackground(s);
     }
-    // Screenshot fixture: the failure card of PULSE_TEST_PACK_FAILURE (a
+    // Screenshot fixture: the failure card of KEEL_TEST_PACK_FAILURE (a
     // PackFailure value), once, in an isolated test instance.
     static bool fixture_shown = false;
     wchar_t fixture[8]{};
     if (!fixture_shown && s.isolatedTest && s.hwnd &&
-        GetEnvironmentVariableW(L"PULSE_TEST_PACK_FAILURE", fixture, ARRAYSIZE(fixture))) {
+        GetEnvironmentVariableW(L"KEEL_TEST_PACK_FAILURE", fixture, ARRAYSIZE(fixture))) {
         fixture_shown = true;
         const auto failure = static_cast<app::PackFailure>(_wtoi(fixture));
         const DWORD error = failure == app::PackFailure::Network ? 12029u
@@ -170,4 +170,4 @@ bool RetryAiPackInstall(AppState& s) {
     return started;
 }
 
-} // namespace pulse
+} // namespace keel

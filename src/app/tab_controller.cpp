@@ -8,15 +8,15 @@
 #include <functional>
 #include <memory>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
-const wchar_t* TabText(pulse::l10n::StringId id) {
-    return pulse::l10n::Get(id).c_str();
+const wchar_t* TabText(keel::l10n::StringId id) {
+    return keel::l10n::Get(id).c_str();
 }
 
-using Text = pulse::l10n::StringId;
+using Text = keel::l10n::StringId;
 
 constexpr uint32_t kPalette[] = {
     0xE74856, 0xF7630C, 0xFFB900, 0x6CCB5F,
@@ -278,9 +278,9 @@ void TabController::ShowTabMenu(WindowTabs& tabs, int tab_index, POINT screen_pt
     items.push_back(MenuItem(CmdTabNewRight, TabText(Text::TabNewRight), L"\xE710"));
     items.push_back(MenuItem(CmdTabDuplicate, TabText(Text::TabDuplicate), L"\xE8C8"));
     items.push_back(MenuItem(CmdTabRename,
-        pulse::l10n::Get(pulse::l10n::StringId::TabRename).c_str(), L"\xE8AC"));
+        keel::l10n::Get(keel::l10n::StringId::TabRename).c_str(), L"\xE8AC"));
     ui::FluentMenuItem colors;
-    colors.text = pulse::l10n::Get(pulse::l10n::StringId::TabColor);
+    colors.text = keel::l10n::Get(keel::l10n::StringId::TabColor);
     ui::FluentMenuItem palette;
     for (int i = 0; i < static_cast<int>(std::size(kPalette)); ++i) {
         ui::FluentMenuSwatch swatch;
@@ -291,7 +291,7 @@ void TabController::ShowTabMenu(WindowTabs& tabs, int tab_index, POINT screen_pt
     }
     colors.children.push_back(std::move(palette));
     colors.children.push_back(MenuItem(CmdTabColorNone,
-        pulse::l10n::Get(pulse::l10n::StringId::TabColorNone).c_str()));
+        keel::l10n::Get(keel::l10n::StringId::TabColorNone).c_str()));
     items.push_back(std::move(colors));
     items.push_back(MenuItem(CmdTabPin,
         TabText(tab.pinned ? Text::TabUnpin : Text::TabPin), L"\xE718"));
@@ -330,14 +330,14 @@ void TabController::ShowTabMenu(WindowTabs& tabs, int tab_index, POINT screen_pt
                        current ? current->current_path : L"C:\\");
     } else if (command == CmdTabRename) {
         std::wstring draft = LayoutTabTitle(tab);
-        menu.SetFilterPlaceholder(pulse::l10n::Get(pulse::l10n::StringId::TabNameHint));
+        menu.SetFilterPlaceholder(keel::l10n::Get(keel::l10n::StringId::TabNameHint));
         menu.SetInitialFilterText(draft);
         menu.SetFilterMinWidth(320.0f);
         const auto build = [&](const std::wstring& query) {
             draft = query;
             return std::vector<ui::FluentMenuItem>{
-                MenuItem(CmdTabNameSave, pulse::l10n::Get(pulse::l10n::StringId::TabNameSave).c_str()),
-                MenuItem(CmdTabNameReset, pulse::l10n::Get(pulse::l10n::StringId::TabNameReset).c_str())};
+                MenuItem(CmdTabNameSave, keel::l10n::Get(keel::l10n::StringId::TabNameSave).c_str()),
+                MenuItem(CmdTabNameReset, keel::l10n::Get(keel::l10n::StringId::TabNameReset).c_str())};
         };
         const int choice = menu.TrackPopup(screen_pt, build(draft), build);
         menu.SetFilterPlaceholder(TabText(Text::TabMenuSearch));
@@ -407,4 +407,4 @@ bool TabController::RunTabCommand(WindowTabs& tabs, int tab_index, int command, 
     return true;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

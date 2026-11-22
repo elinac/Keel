@@ -1,4 +1,4 @@
-"""Verify AI authority rejection and real native confirmation in an isolated Pulse window."""
+"""Verify AI authority rejection and real native confirmation in an isolated Keel window."""
 import argparse
 import json
 import os
@@ -9,7 +9,7 @@ from live_dev_check import child_process
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     output = args.output.resolve()
@@ -20,13 +20,13 @@ def main():
     guarded = fixture / 'guard.txt'
     original = b'isolated AI authorization fixture\n'
     guarded.write_bytes(original)
-    env = {key: value for key, value in os.environ.items() if not key.startswith('PULSE_')}
-    env.update(LOCALAPPDATA=str(output / 'local-app-data'), PULSE_TEST_DATA_DIR=str(profile),
-               PULSE_TEST_EXTENSION_CAPTURE=str(output / 'capture'), PULSE_TEST_AI_AUTHORIZATION='1')
+    env = {key: value for key, value in os.environ.items() if not key.startswith('KEEL_')}
+    env.update(LOCALAPPDATA=str(output / 'local-app-data'), KEEL_TEST_DATA_DIR=str(profile),
+               KEEL_TEST_EXTENSION_CAPTURE=str(output / 'capture'), KEEL_TEST_AI_AUTHORIZATION='1')
     root = Path(__file__).resolve().parents[2]
     manifest = root / 'examples/extensions/workflow-navigation/manifest.json'
     with (output / 'process.log').open('wb') as log:
-        process = subprocess.Popen([str(args.pulse.resolve()), '--test-instance', '--extension-manifest',
+        process = subprocess.Popen([str(args.keel.resolve()), '--test-instance', '--extension-manifest',
                                     str(manifest), str(fixture)], env=env, stdout=log, stderr=subprocess.STDOUT)
         try:
             code = process.wait(timeout=120)
@@ -35,7 +35,7 @@ def main():
                 process.terminate()
                 process.wait(timeout=15)
             raise
-    if child_process(process.pid, ('pulse.index.exe', 'pulse.content.exe')) is not None:
+    if child_process(process.pid, ('keel.index.exe', 'keel.content.exe')) is not None:
         raise RuntimeError('Isolated AI probe left a per-user search helper running')
     report = (output / 'capture/report.txt').read_text(encoding='utf-8')
     images = sorted((output / 'capture').glob('*.png'))

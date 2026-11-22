@@ -18,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct RegistryWatchKey {
     HKEY root = nullptr;
@@ -56,4 +56,4 @@ private:
     HANDLE thread_ = nullptr;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

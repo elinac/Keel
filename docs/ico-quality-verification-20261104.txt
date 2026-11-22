@@ -21,18 +21,18 @@ old low-quality results without clearing PNG/JPEG or all user thumbnails. Actual
 low-resolution-only icons are not rejected from caching.
 
 Validation:
-- pulse_icon_decode_test: 93 PASS. Actual preview-host IPC, ascending/descending
+- keel_icon_decode_test: 93 PASS. Actual preview-host IPC, ascending/descending
   directories, explicit entries identified by pixel colour, ICO/CUR, budgeted grid
   requests 48/96/144/256/512, bad payload bounds, genuine 16-only source.
-- pulse_thumbnail_writer_test --icon-cache-version: 20 PASS. Real old entries miss;
+- keel_thumbnail_writer_test --icon-cache-version: 20 PASS. Real old entries miss;
   fresh high-resolution entries remain warm hits; PNG/JPEG keys/entries unchanged.
 - Public sample through real host: before 16x16, after 256x256 at request 256.
 - 24 direct budgeted preview requests: QPC median 1.366ms, maximum 9.740ms on this
-  machine. This bypasses Pulse's thumbnail disk cache; OS file caching may be warm.
+  machine. This bypasses Keel's thumbnail disk cache; OS file caching may be warm.
   These timings are not a guarantee for other machines or other icon files.
 - Inspected equal-size comparison generated from real before/after host rasters.
   bench_data/ico-quality/comparison.png
-- Relevant Release targets built: pulse, Pulse.Preview, PulsePickerUiProof.
+- Relevant Release targets built: keel, Keel.Preview, KeelPickerUiProof.
 
 Evidence in bench_data/ico-quality/: wic-order.log, decode-test.log, cache-test.log,
 sample-after.log, timing.log, build-final.log, before.bmp, after.bmp, package.log.

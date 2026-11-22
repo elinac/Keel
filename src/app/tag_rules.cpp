@@ -22,7 +22,7 @@
 #include <thread>
 #include <unordered_set>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 struct TagRule {
@@ -52,7 +52,7 @@ struct Watch {
 };
 std::vector<std::unique_ptr<Watch>> g_watches;
 
-std::wstring RulesPath() { return app::GetPulseDataDir() + L"\\tag_rules.json"; }
+std::wstring RulesPath() { return app::GetKeelDataDir() + L"\\tag_rules.json"; }
 
 bool SameText(std::wstring_view a, std::wstring_view b) {
     return a.size() == b.size() &&
@@ -403,7 +403,7 @@ bool HandleTagRulesCommand(AppState& s, const std::wstring& tag_id, int command,
     rule.tag_id = tag_id;
     if (!PickFolder(s, rule.folder, l10n::Get(l10n::StringId::TagRulePickFolder).c_str(), L"tag_rule") || rule.folder.empty())
         return true;
-    rule.folder = pulse::path::FriendlyPathText(rule.folder);
+    rule.folder = keel::path::FriendlyPathText(rule.folder);
     // One step for both: type the name part or .ext, pick 提示 / 自动.
     constexpr int kAsk = 31950;
     constexpr int kAuto = 31951;
@@ -507,4 +507,4 @@ int RunTagRuleReuseTest() {
     std::printf("[%s] Tag watcher root diff, retained thread, 1200 notifications, bounded reconciliation\n", ok ? "PASS" : "FAIL");
     return ok ? 0 : 1;
 }
-} // namespace pulse
+} // namespace keel

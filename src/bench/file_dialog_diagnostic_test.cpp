@@ -1,6 +1,6 @@
 #include "../shell_bridge/file_dialog_diagnostic.h"
 #include <iostream>
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 int main() {
     int failed = 0;
     const auto check = [&](bool ok) { if (!ok) ++failed; };

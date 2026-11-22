@@ -2,7 +2,7 @@
 
 ## 安装布局
 
-主程序仍安装在根目录。第三方程序加载的对话框组件及其完整运行依赖位于 `DialogBridge/<manifest SHA256>/`，其中包含独立的 `pulse.exe`。目录名由清单原始字节的 SHA256 决定，不使用产品版本号作为唯一身份。
+主程序仍安装在根目录。第三方程序加载的对话框组件及其完整运行依赖位于 `DialogBridge/<manifest SHA256>/`，其中包含独立的 `keel.exe`。目录名由清单原始字节的 SHA256 决定，不使用产品版本号作为唯一身份。
 
 根目录 `dialog-current.json` 只包含 schema、directory、manifest_sha256。默认配置每次重新解析该入口，不把解析结果持久化为手动选择。用户明确选择的实验组件路径仍单独保存。
 
@@ -24,11 +24,11 @@
 
 ## 定向验证入口
 
-- `pulse_dialog_bundle_test --installed-pointer`：入口解析、资源隔离及恶意/损坏入口。
-- `pulse_dialog_management_controller_test --installed-default`：默认配置不固定某个构建；测试程序需位于隔离安装根。
-- `pulse_dialog_management_controller_test --auto-bundle <bundle>`：手动选择与自动注册状态。
-- `pulse_setup_dialog_migration_test`：迁移事务、外部注册变更、恢复边界。
-- `pulse_setup_dialog_versions_test --suite <A> <B> <C>`：真实外部文件锁、重复安装、失败回滚、中断恢复和旧版本清理。
+- `keel_dialog_bundle_test --installed-pointer`：入口解析、资源隔离及恶意/损坏入口。
+- `keel_dialog_management_controller_test --installed-default`：默认配置不固定某个构建；测试程序需位于隔离安装根。
+- `keel_dialog_management_controller_test --auto-bundle <bundle>`：手动选择与自动注册状态。
+- `keel_setup_dialog_migration_test`：迁移事务、外部注册变更、恢复边界。
+- `keel_setup_dialog_versions_test --suite <A> <B> <C>`：真实外部文件锁、重复安装、失败回滚、中断恢复和旧版本清理。
 - `scripts/test_dialog_version_upgrade.py`：真实宿主保持存活，连续升级 A→B→C，分别验证旧宿主重复打开和新宿主打开实际对话框。
 
 测试使用独立目录及测试注册适配器，不改本机用户的真实注册和安装目录。真实 UI 宿主探针验证的是组件加载、窗口及生命周期，不等同于所有第三方软件的兼容性认证。
@@ -46,7 +46,7 @@
 
 初次指针并发测试错误地使用单次覆盖重命名，Windows 返回 5；改为安装器实际的“旧入口移入备份、发布新入口”事务后通过，未放宽原地写入保护。受限测试账户的注册创建失败，以及其 UI 环境下 Show 失败，均保留日志；更换当前桌面用户创建的独立夹具后，注册与真实窗口测试通过。未据此更改产品校验或宣称覆盖所有桌面环境。
 
-交付安装包：`dist/PulseSetup-1.0.58-test-dialog-versions-20261102.exe`，12,782,792 字节。
+交付安装包：`dist/KeelSetup-1.0.58-test-dialog-versions-20261102.exe`，12,782,792 字节。
 
 SHA256：`b8b905c76ed8a36bc175d5d953d64039a113bf3fbf9e750f72ac4c2803cc7a34`。
 

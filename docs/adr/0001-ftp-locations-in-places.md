@@ -1,0 +1,5 @@
+# Allow FTP locations in favorites, quick access, and workspaces
+
+Pulse treats all `pulse:` URLs as virtual and previously refused them in `places.json` (starred, quick access, workspaces). Phase-1 FTP already uses internal `pulse:ftp:<id>\…` paths and only pins whole connections on the network page. We decided phase 2 may store **FTP locations** in starred items and quick access (same allow rules), then in workspaces (including mixed local/UNC + FTP panes). Identity stays `pulse:ftp:<id>\…`; opening reuses connection open rules (silent login when credentials exist, else connect dialog; Missing when the connection record is gone). Removing a connection cascades away starred/quick-access entries for that id. Connection-dialog fields stay the phase-1 minimum; this does not reopen FlashFXP-style site-manager scope.
+
+**Considered options:** keep virtual-path ban forever; store `ftp://user@host/path` instead of `pulse:ftp:`; allow favorites but not workspaces. Rejected: forever-ban blocks the agreed UX; parallel URL forms duplicate the connection ledger; favorites-only would still leave workspace as a second exception later.

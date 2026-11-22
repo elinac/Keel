@@ -1,7 +1,7 @@
 """Stage three packs beside one installer release; never upload anything.
 
 Run on Windows after building the pack directories. The generated catalog is
-compiled into Pulse; both compressed and installed bytes are pinned by SHA-256.
+compiled into Keel; both compressed and installed bytes are pinned by SHA-256.
 """
 import argparse
 import ctypes as ct
@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 
 SYMBOLS = {'ffmpeg': 'Media', 'images': 'Image', 'raw': 'Raw'}
-TOOLS = {'ffmpeg': 'ffmpeg.exe', 'images': 'pulse-imgpack.exe', 'raw': 'pulse-rawpack.exe'}
+TOOLS = {'ffmpeg': 'ffmpeg.exe', 'images': 'keel-imgpack.exe', 'raw': 'keel-rawpack.exe'}
 MAX_FILE = 256 * 1024 * 1024
 
 
@@ -99,7 +99,7 @@ def main():
             lines.append(f'    {{L"{path.name}", {len(data)}, L"{digest}", {len(packed)}, L"{packed_hash}", L"{name}"}},')
             release_files.append(dict(name=name, size=len(packed), sha256=packed_hash))
         lines += ['};', f'inline constexpr PackRelease k{symbol}PackRelease{{L"{key}", L"{args.version}", L"{base}", k{symbol}PackFiles, std::size(k{symbol}PackFiles)}};', '']
-        manifest_name = f'pulse-pack-{key}-{args.version}.json'
+        manifest_name = f'keel-pack-{key}-{args.version}.json'
         manifest = dict(id=key, version=args.version, release_tag=args.tag, files=files)
         (args.output / manifest_name).write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         print(f'{key}: {len(files)} verified files, {sum(f["packed_size"] for f in files)} download bytes')

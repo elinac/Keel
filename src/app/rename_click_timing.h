@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 inline bool RenameClickReady(ULONGLONG now, ULONGLONG due) {
     if (!due || now < due) return false;
     // The frame pump can run the UI timer ahead of queued input. Let a

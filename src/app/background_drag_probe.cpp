@@ -8,7 +8,7 @@
 
 namespace {
 struct InputTrace {
-    pulse::AppState& state;
+    keel::AppState& state;
     FILE* log;
     static LRESULT CALLBACK Proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp,
                                  UINT_PTR, DWORD_PTR data) {
@@ -36,14 +36,14 @@ struct InputTrace {
 };
 }
 
-int RunBackgroundDragProbe(pulse::AppState& s, FILE* log) {
-    using namespace pulse;
+int RunBackgroundDragProbe(keel::AppState& s, FILE* log) {
+    using namespace keel;
     auto* tab = ActiveTab(s);
     wchar_t pid_text[32]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_BACKGROUND_DROP_PID", pid_text, ARRAYSIZE(pid_text));
+    GetEnvironmentVariableW(L"KEEL_TEST_BACKGROUND_DROP_PID", pid_text, ARRAYSIZE(pid_text));
     const DWORD expected_pid = wcstoul(pid_text, nullptr, 10);
     HWND target = nullptr;
-    while ((target = FindWindowExW(nullptr, target, L"PulseBackgroundDropProbe", nullptr)) != nullptr) {
+    while ((target = FindWindowExW(nullptr, target, L"KeelBackgroundDropProbe", nullptr)) != nullptr) {
         DWORD pid = 0;
         GetWindowThreadProcessId(target, &pid);
         if (expected_pid && pid == expected_pid) break;
@@ -195,7 +195,7 @@ int RunBackgroundDragProbe(pulse::AppState& s, FILE* log) {
         ScreenToClient(s.hwnd, &actual);
         const auto current_vm = BuildVm(s, false);
         const auto hit = s.renderer.HitTest(current_vm, bounds, static_cast<float>(actual.x), static_cast<float>(actual.y));
-        fprintf(log, "[STATE] stage=%s foreground=%p pulse=%p receiver=%p deferred=%d pending_file=%d pending_band=%d selected=%zu selected_index=%d cursor=(%ld,%ld) requested=(%ld,%ld) hit_region=%d hit_index=%d grip=%d capture=%p activation_tick=%llu\n",
+        fprintf(log, "[STATE] stage=%s foreground=%p keel=%p receiver=%p deferred=%d pending_file=%d pending_band=%d selected=%zu selected_index=%d cursor=(%ld,%ld) requested=(%ld,%ld) hit_region=%d hit_index=%d grip=%d capture=%p activation_tick=%llu\n",
             stage, static_cast<void*>(GetForegroundWindow()), static_cast<void*>(s.hwnd), static_cast<void*>(target),
             s.deferredFileActivation, s.listSelection.PendingFile(), s.listSelection.PendingBand(),
             static_cast<size_t>(tab->SelectedCount()), tab->selected_index, actual.x, actual.y, client.x, client.y,
@@ -210,14 +210,14 @@ int RunBackgroundDragProbe(pulse::AppState& s, FILE* log) {
     pump(70);
     trace("click-down");
     check(safe_drag_surface() && owned(start, s.hwnd) && s.listSelection.PendingFile() && s.deferredFileActivation,
-        "background file press arms drag while receiver stays above Pulse");
+        "background file press arms drag while receiver stays above Keel");
     check(!s.fileClick.SingleOpen(), "activation click does not arm single-click open");
-    if (!check(owned(start, s.hwnd), "click release remains over isolated Pulse")) return 1;
+    if (!check(owned(start, s.hwnd), "click release remains over isolated Keel")) return 1;
     if (!check(mouse(start, MOUSEEVENTF_LEFTUP), "physical click release delivered")) return 1;
     cleanup.pressed = false;
     pump(120);
     check(GetForegroundWindow() == s.hwnd && !s.deferredFileActivation && GetCapture() != s.hwnd,
-        "plain release activates Pulse and releases capture");
+        "plain release activates Keel and releases capture");
     for (int cancel = 0; cancel < 2; ++cancel) {
         // Each scenario is a separate gesture, not the second half of a double click.
         pump(static_cast<ULONGLONG>(GetDoubleClickTime()) + 100);
@@ -273,7 +273,7 @@ int RunBackgroundDragProbe(pulse::AppState& s, FILE* log) {
         input.join();
         pump(100);
         if (!check(injected, "physical drag input delivered")) return 1;
-        fprintf(log, "[STATE] null_foreground_samples=%u receiver_ole_null_samples=%lld target_above_pulse=%d\n",
+        fprintf(log, "[STATE] null_foreground_samples=%u receiver_ole_null_samples=%lld target_above_keel=%d\n",
             null_foreground_samples.load(), static_cast<long long>(SendMessageW(target, WM_APP + 5, 0, 0)), target_above_source());
         check(GetForegroundWindow() == target && target_above_source() && SendMessageW(target, WM_APP + 4, 0, 0) == 0,
             "external receiver finishes foreground with no foreign foreground during OLE drag");

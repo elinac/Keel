@@ -2,7 +2,7 @@
 #include "drive_kind.h"
 #include <iterator>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 namespace detail {
 inline bool SchedulingPrefix(std::wstring_view value, std::wstring_view prefix) {
@@ -63,4 +63,4 @@ inline bool NeedsBoundedEnumeration(std::wstring_view path) {
     });
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

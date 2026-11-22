@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::ui {
+namespace keel::ui {
 // The view owns the text; a revision changes whenever its searchable body changes.
 class PreviewTextIdentity {
 public:

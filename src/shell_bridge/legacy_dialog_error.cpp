@@ -1,6 +1,6 @@
 #include "legacy_dialog_error.h"
 
-namespace pulse::shell_bridge::legacy_dialog_error {
+namespace keel::shell_bridge::legacy_dialog_error {
 namespace {
 thread_local bool bridge_active = false;
 thread_local DWORD bridge_error = 0;

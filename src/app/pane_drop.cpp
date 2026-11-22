@@ -9,7 +9,7 @@
 #include <cmath>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 bool IsEdge(ContentDrop edge) {
     return edge == ContentDrop::Left || edge == ContentDrop::Top || edge == ContentDrop::Right ||
@@ -396,4 +396,4 @@ bool PutPaneBack(LayoutTab& tab, std::unique_ptr<LayoutTab> incoming, const Pane
         if (tab.panes[i].get() == added) tab.target_index = static_cast<int>(i);
     return true;
 }
-}  // namespace pulse::app
+}  // namespace keel::app

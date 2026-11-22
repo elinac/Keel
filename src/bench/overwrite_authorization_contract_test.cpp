@@ -89,33 +89,33 @@ int wmain() {
     const auto target = root / L"target.txt", stage = root / L"stage.txt", saved = root / L"approved.txt";
     if (!Write(target, "approved") || !Write(stage, "replacement")) return 2;
 
-    pulse::ops::RenameIdentity authorized{};
-    if (pulse::ops::CaptureRenameIdentity(target.wstring(), authorized) != ERROR_SUCCESS ||
+    keel::ops::RenameIdentity authorized{};
+    if (keel::ops::CaptureRenameIdentity(target.wstring(), authorized) != ERROR_SUCCESS ||
         !MoveFileW(target.c_str(), saved.c_str()) || !Write(target, "unrelated")) return 2;
-    const DWORD stale = pulse::ops::RenameIdentified(target.wstring(), L"should-not-move.txt", authorized);
+    const DWORD stale = keel::ops::RenameIdentified(target.wstring(), L"should-not-move.txt", authorized);
     Check(stale == ERROR_FILE_INVALID && Read(target) == "unrelated" && !fs::exists(root / L"should-not-move.txt"),
           "existing handle-bound rename rejects a substituted file identity");
     Check(ReplaceFileW(target.c_str(), stage.c_str(), nullptr, 0, nullptr, nullptr) &&
           Read(target) == "replacement" && Read(saved) == "approved",
           "path-based ReplaceFileW replaces the current occupant, not the earlier approved object");
 
-    pulse::ops::RenameIdentity before_edit{};
-    if (pulse::ops::CaptureRenameIdentity(target.wstring(), before_edit) != ERROR_SUCCESS ||
+    keel::ops::RenameIdentity before_edit{};
+    if (keel::ops::CaptureRenameIdentity(target.wstring(), before_edit) != ERROR_SUCCESS ||
         !Write(target, "user edited")) return 2;
-    const DWORD renamed_edit = pulse::ops::RenameIdentified(target.wstring(), L"edited.txt", before_edit);
+    const DWORD renamed_edit = keel::ops::RenameIdentified(target.wstring(), L"edited.txt", before_edit);
     Check(renamed_edit == ERROR_SUCCESS && Read(root / L"edited.txt") == "user edited",
           "identity-only authorization does not detect in-place content modification");
     const auto versioned = root / L"versioned.txt";
     if (!Write(versioned, "12345678")) return 2;
-    pulse::ops::UndoFileVersion metadata_only, too_large, hashed;
+    keel::ops::UndoFileVersion metadata_only, too_large, hashed;
     DWORD error = ERROR_SUCCESS;
-    Check(pulse::ops::CaptureUndoFileVersion(versioned.wstring(), metadata_only, error) && !metadata_only.has_sha256,
+    Check(keel::ops::CaptureUndoFileVersion(versioned.wstring(), metadata_only, error) && !metadata_only.has_sha256,
           "default receipt avoids full-file hashing");
-    Check(pulse::ops::CaptureUndoFileVersion(versioned.wstring(), too_large, error, 4) && !too_large.has_sha256,
+    Check(keel::ops::CaptureUndoFileVersion(versioned.wstring(), too_large, error, 4) && !too_large.has_sha256,
           "hash budget skips a larger file without reading its content");
-    Check(pulse::ops::CaptureUndoFileVersion(versioned.wstring(), hashed, error, 8) && hashed.has_sha256,
+    Check(keel::ops::CaptureUndoFileVersion(versioned.wstring(), hashed, error, 8) && hashed.has_sha256,
           "explicit budget captures a SHA receipt for a bounded file");
-    pulse::ops::UndoFileLease lease;
+    keel::ops::UndoFileLease lease;
     const bool acquired = lease.Acquire(versioned.wstring(), hashed, error);
     Check(acquired, "unchanged file acquires the identity and version lease");
     const auto moved_during_lease = root / L"moved-while-leased.txt";
@@ -138,14 +138,14 @@ int wmain() {
     if (!restored) return 2;
     Check(!lease.Acquire(versioned.wstring(), hashed, error),
           "same-size in-place edit with restored write time invalidates the old receipt");
-    pulse::ops::UndoFileVersion hash_only_check;
-    if (!pulse::ops::CaptureUndoFileVersion(versioned.wstring(), hash_only_check, error)) return 2;
+    keel::ops::UndoFileVersion hash_only_check;
+    if (!keel::ops::CaptureUndoFileVersion(versioned.wstring(), hash_only_check, error)) return 2;
     hash_only_check.sha256 = hashed.sha256;
     hash_only_check.has_sha256 = true;
     Check(!lease.Acquire(versioned.wstring(), hash_only_check, error) && error == ERROR_FILE_INVALID,
           "SHA independently rejects changed bytes even when supplied metadata matches");
-    pulse::ops::UndoFileVersion directory_receipt;
-    Check(!pulse::ops::CaptureUndoFileVersion(root.wstring(), directory_receipt, error) && error == ERROR_NOT_SUPPORTED,
+    keel::ops::UndoFileVersion directory_receipt;
+    Check(!keel::ops::CaptureUndoFileVersion(root.wstring(), directory_receipt, error) && error == ERROR_NOT_SUPPORTED,
           "directory identity cannot authorize recursive deletion of new children");
     wprintf(L"[INFO] retained fixture: %ls\n", root.c_str());
     return failed ? 1 : 0;

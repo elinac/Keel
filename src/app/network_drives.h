@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct MappedNetworkDrive {
     wchar_t letter = 0;      // L'Z'
@@ -16,4 +16,4 @@ struct MappedNetworkDrive {
 // Sorted by drive letter. Empty when the system reports none or on error.
 std::vector<MappedNetworkDrive> ReadMappedNetworkDrives();
 
-} // namespace pulse::app
+} // namespace keel::app

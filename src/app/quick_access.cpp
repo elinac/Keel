@@ -13,7 +13,7 @@
 #include "../ui/color_picker.h"
 #include "../ops/clipboard.h"
 
-namespace pulse {
+namespace keel {
 namespace {
 
 // Local command of the quick-access menus; outside the MenuCmd range.
@@ -107,7 +107,7 @@ void ShowQuickAccessEditor(AppState& s, POINT point) {
         // 添加文件夹…: pick, add the row, and reopen with the edits so far.
         std::wstring picked;
         if (PickFolder(s, picked, l10n::Get(l10n::StringId::QuickAccessChooseFolder).c_str(), L"quick_access") &&
-            !picked.empty() && !fs::IsVirtualPath(picked)) {
+            !picked.empty() && fs::IsPlaceablePath(picked)) {
             const std::wstring path = fs::NormalizePath(picked);
             const bool listed = std::any_of(rows.begin(), rows.end(), [&](const auto& row) {
                 return !row.builtin && _wcsicmp(row.key.c_str(), path.c_str()) == 0;
@@ -155,7 +155,7 @@ void CommitQuickAccessDrag(AppState& s, const std::wstring& key, size_t gap) {
 std::vector<std::wstring> QuickAccessTargets(const app::Tab* tab, bool background) {
     if (!tab || IsRecycleTab(tab)) return {};
     if (background) {
-        if (tab->current_path.empty() || fs::IsVirtualPath(tab->current_path)) return {};
+        if (!fs::IsPlaceablePath(tab->current_path)) return {};
         return {tab->current_path};
     }
     if (!tab->snapshot) return {};
@@ -164,7 +164,7 @@ std::vector<std::wstring> QuickAccessTargets(const app::Tab* tab, bool backgroun
         if (index < 0 || static_cast<size_t>(index) >= tab->EntryCount() ||
             !tab->EntryAt(static_cast<size_t>(index)).is_dir) return {};
         auto path = EntryFullPath(*tab, index);
-        if (path.empty() || fs::IsVirtualPath(path)) return {};
+        if (!fs::IsPlaceablePath(path)) return {};
         paths.push_back(std::move(path));
     }
     return paths;
@@ -175,7 +175,7 @@ void AppendQuickAccessCommand(AppState& s, std::vector<ui::FluentMenuItem>& item
     if (paths.empty()) return;
     const bool all_pinned = std::all_of(paths.begin(), paths.end(),
         [&](const auto& path) { return s.places.IsQuickAccessPinned(path); });
-    const std::wstring key = L"pulse:quick-access";
+    const std::wstring key = L"keel:quick-access";
     if (s.ctxMenuPrefs.RecordSeen(key, l10n::Get(l10n::StringId::PinQuickAccess),
                                 false, ipc::CtxMenuCategory::Software, false))
         s.ctxMenuPrefs.Save();
@@ -222,7 +222,7 @@ void ShowQuickAccessMenu(AppState& s, const std::wstring& path, POINT point) {
     app::ApplyBuiltinMenuPrefs(items, s.ctxMenuPrefs, app::BuiltinMenuSurface::Item);
     const int command = s.menu->TrackPopup(point, std::move(items));
     if (command == app::CmdOpen) NavigateTo(s, path);
-    else if (command == app::CmdOpenInNewTab) OpenFolderTab(s, path);
+    else if (command == app::CmdOpenInNewTab) NewTab(s, path);
     else if (command == kEditQuickAccessCommand) ShowQuickAccessEditor(s, point);
     else HandleQuickAccessCommand(s, command, {path});
 }
@@ -232,8 +232,7 @@ void ShowQuickAccessAddMenu(AppState& s, POINT point) {
     constexpr int kAddCurrent = 1, kChoose = 2, kFilesHint = 3;
     const app::Tab* tab = ActiveTab(s);
     std::wstring here;
-    if (tab && !IsRecycleTab(tab) && !tab->current_path.empty() &&
-        !fs::IsVirtualPath(tab->current_path))
+    if (tab && !IsRecycleTab(tab) && fs::IsPlaceablePath(tab->current_path))
         here = tab->current_path;
     ui::FluentMenuItem current;
     current.command = kAddCurrent;
@@ -457,7 +456,7 @@ void ShowWorkspacePaneMenu(AppState& s, int workspace, int pane, POINT point) {
     const std::wstring path = saved.pane_paths.empty() ? saved.root : saved.pane_paths[static_cast<size_t>(pane)];
     const int command = s.menu->TrackPopup(point, items);
     if (command == 1) ActivateWorkspacePane(s, workspace, pane);
-    else if (command == 2) OpenFolderTab(s, path);
+    else if (command == 2) NewTab(s, path);
     else if (command == 3) ops::WriteClipboardText(path);
     else if (command == 4 || command == 5) {
         workspace = s.places.FindWorkspace(root);
@@ -485,7 +484,7 @@ void ShowNetworkPlaceMenu(AppState& s, const std::wstring& unc, POINT point) {
     if (command == app::CmdOpen) {
         NavigateTo(s, unc);
     } else if (command == app::CmdRenameNetwork) {
-        RenameNetworkPin(s, unc);  // 重命名: Pulse's name only
+        RenameNetworkPin(s, unc);  // 重命名: Keel's name only
     } else if (command == app::CmdUnpinQuickAccess && s.places.UnpinNetwork(unc)) {
         // The Network view lists the pins too.
         ForEachPane(s, [&](app::Pane& pane) {

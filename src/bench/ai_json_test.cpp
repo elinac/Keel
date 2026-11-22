@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <string>
 
-using namespace pulse;
+using namespace keel;
 
 namespace {
 int g_failed = 0, g_passed = 0;

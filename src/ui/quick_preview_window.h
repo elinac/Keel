@@ -25,7 +25,7 @@
 #include <vector>
 #include <deque>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class QuickPreviewWindow {
 public:
@@ -600,4 +600,4 @@ private:
     fluent::Painter find_painter_;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

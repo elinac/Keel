@@ -12,8 +12,8 @@
 #include <string>
 #include <string_view>
 
-using namespace pulse;
-using namespace pulse::app::ai;
+using namespace keel;
+using namespace keel::app::ai;
 using L = ThinkLevel;
 
 namespace {

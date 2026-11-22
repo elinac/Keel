@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 class Handle {
   public:
@@ -359,7 +359,7 @@ struct AuditPersistence::Impl {
                 if (!error.empty()) { ++status.failures; status.last_error = error; }
             }
             if (!error.empty()) {
-                const std::string message = "Pulse extension audit: " + error + "\n";
+                const std::string message = "Keel extension audit: " + error + "\n";
                 OutputDebugStringA(message.c_str());
             }
         }
@@ -387,7 +387,7 @@ struct AuditPersistence::Impl {
         if (!error.empty()) {
             std::lock_guard lock(mutex);
             ++status.failures; status.last_error = error;
-            const std::string message = "Pulse extension audit shutdown: " + error + "\n";
+            const std::string message = "Keel extension audit shutdown: " + error + "\n";
             OutputDebugStringA(message.c_str());
         }
     }
@@ -486,8 +486,8 @@ void SetPersistentExtensionAuditStartupFailure(bool missing_root) {
     unavailable_status = {};
     unavailable_status.failures = 1;
     unavailable_status.last_error = missing_root ? "data_root_unavailable" : "worker_start_failed";
-    OutputDebugStringA(missing_root ? "Pulse extension audit: data_root_unavailable\n" :
-                                    "Pulse extension audit: worker_start_failed\n");
+    OutputDebugStringA(missing_root ? "Keel extension audit: data_root_unavailable\n" :
+                                    "Keel extension audit: worker_start_failed\n");
 }
 void PersistExtensionAudit(std::string_view package, std::string_view operation, std::string_view outcome) {
     if (host_audit) host_audit->Enqueue(package, operation, outcome);

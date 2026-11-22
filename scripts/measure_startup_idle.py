@@ -22,19 +22,19 @@ for name in ('profile', 'temp'):
     (root/name).mkdir()
 env = os.environ.copy()
 for key in list(env):
-    if key.startswith('PULSE_TEST_'):
+    if key.startswith('KEEL_TEST_'):
         del env[key]
-env.update(PULSE_TEST_DATA_DIR=str(root/'profile'), TEMP=str(root/'temp'), TMP=str(root/'temp'),
-           PULSE_STARTUP_TRACE='1', PULSE_TEST_P1_SCOPE='selection',
-           PULSE_TEST_STARTUP_PERF=str(root/'probe.csv'), PULSE_TEST_STARTUP_TARGET=str(Path(a.target).resolve()))
-if a.text_baseline: env['PULSE_TEST_TEXT_BASELINE']='1'
-if a.startup_only: env['PULSE_TEST_STARTUP_ONLY']='1'
-if a.minimize or a.hide: env['PULSE_TEST_IDLE_MINIMIZE']='1'
-if a.hide: env['PULSE_TEST_IDLE_HIDE']='1'
-if a.hidden_repaint: env['PULSE_TEST_HIDDEN_REPAINT']='1'
-if a.hidden_baseline: env['PULSE_TEST_HIDDEN_RENDER_BASELINE']='1'
-if a.hidden_navigate: env['PULSE_TEST_HIDDEN_NAVIGATE']='1'
-if a.hidden_scroll: env['PULSE_TEST_HIDDEN_SCROLL']='1'
+env.update(KEEL_TEST_DATA_DIR=str(root/'profile'), TEMP=str(root/'temp'), TMP=str(root/'temp'),
+           KEEL_STARTUP_TRACE='1', KEEL_TEST_P1_SCOPE='selection',
+           KEEL_TEST_STARTUP_PERF=str(root/'probe.csv'), KEEL_TEST_STARTUP_TARGET=str(Path(a.target).resolve()))
+if a.text_baseline: env['KEEL_TEST_TEXT_BASELINE']='1'
+if a.startup_only: env['KEEL_TEST_STARTUP_ONLY']='1'
+if a.minimize or a.hide: env['KEEL_TEST_IDLE_MINIMIZE']='1'
+if a.hide: env['KEEL_TEST_IDLE_HIDE']='1'
+if a.hidden_repaint: env['KEEL_TEST_HIDDEN_REPAINT']='1'
+if a.hidden_baseline: env['KEEL_TEST_HIDDEN_RENDER_BASELINE']='1'
+if a.hidden_navigate: env['KEEL_TEST_HIDDEN_NAVIGATE']='1'
+if a.hidden_scroll: env['KEEL_TEST_HIDDEN_SCROLL']='1'
 exe = Path(a.exe).resolve()
 process = subprocess.Popen([str(exe), '--test-instance', str(Path(a.initial).resolve())],
                            cwd=exe.parent, env=env)

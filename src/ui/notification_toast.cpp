@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 // Short, wall-clock bounded motion avoids a long spring tail under load.
 constexpr float kRiseDip = 6.0f, kSinkDip = 6.0f, kUnfurlFrom = 0.90f, kExitTiltDeg = 0.0f;

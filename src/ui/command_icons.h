@@ -11,7 +11,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace pulse::ui::command_icons {
+namespace keel::ui::command_icons {
 
 // One optical grid for application commands. Shell file icons and artwork keep
 // their own rendering paths. Geometry also works without the D2D SVG interface.
@@ -27,7 +27,7 @@ enum class Icon {
     Panel, PanelClose, Check, Eye, Info, Home, Tray, Pin, Link,
     Palette, Sliders, Warning, Lock, OpenExternal, StarFilled, More,
     SplitSingle, SplitStacked, SplitThree, SplitFour, Contrast, SwapHorizontal, SwapVertical,
-    // One shape per command (pulse_toolbar_redesign §7): the commands that had
+    // One shape per command (keel_toolbar_redesign §7): the commands that had
     // to share a Segoe glyph, and the ones only the font used to draw.
     CopyPath, BatchRename, SelectWild, Compare, ApplyAll, AdvSearch, CopyToPane, MoveToPane,
     FolderGo, FolderAdd, FolderGroup, FolderDissolve, FolderSize, Workspace, Toolbar, Sidebar,
@@ -37,12 +37,12 @@ enum class Icon {
     PinFavorites, PinQuickAccess, PinWorkspace, PinNetwork, PinToolbar,
     // 分组 (Segoe F168) and a program without an icon (Segoe ECAA).
     GroupBy, App, FolderList,
-    // The other Segoe glyphs Pulse shows (menus, settings, dialogs), drawn on
+    // The other Segoe glyphs Keel shows (menus, settings, dialogs), drawn on
     // the same grid and stroke so no icon comes from the font.
     Reset, TextName, Package, Unpin, Stack, Video, Cloud, Error, Merge, Pause, Play,
     Send, VBar, Move, Power, Bulb, Pointer, Import, Export, Bolt, Camera, FavBar,
     FullScreen, Save, Unlock, Eject, Skip, Disconnect, Music, Wrench, Timer, Help, Puzzle,
-    // The Pulse assistant (command palette hand-off), filled in the accent.
+    // The Keel assistant (command palette hand-off), filled in the accent.
     Sparkle,
     // Settings rows, assistant setup, cloud states and actions that still fell
     // back to the font: Segoe Wifi, Microphone, Checkbox, Highlight, Permissions,
@@ -808,7 +808,7 @@ inline ID2D1PathGeometry* BuildPinnedGeometry(ID2D1Factory* factory, Icon icon) 
 }
 
 // ---------------------------------------------------------------------------
-// Two-tone designs (Pulse 工具栏图标 mockup, https://claude.ai/artifact/7FnZXLUEEbUfVwsCR4tFmU).
+// Two-tone designs (Keel 工具栏图标 mockup, https://claude.ai/artifact/7FnZXLUEEbUfVwsCR4tFmU).
 // The icons listed in kDesigns are drawn from this SVG path data instead of
 // BuildGeometry: a body in the ink plus at most one accent part (the
 // clipboard's clip, the rename caret, the bin's lid, the plus of New). Without
@@ -1163,7 +1163,7 @@ inline constexpr Design kDesigns[] = {
     {Icon::Lock, Tone::Place, 238, 3, 241, 0},  // 锁定
     {Icon::Check, Tone::None, 241, 1, 242, 0},  // 完成
     {Icon::Close, Tone::None, 242, 2, 244, 0},  // 关闭
-    {Icon::Sparkle, Tone::Nav, 244, 2, 246, 0},  // Pulse 助手
+    {Icon::Sparkle, Tone::Nav, 244, 2, 246, 0},  // Keel 助手
 };
 
 inline const Design* DesignFor(Icon icon) noexcept {
@@ -1530,4 +1530,4 @@ inline bool Draw(ID2D1RenderTarget* target, ID2D1Brush* brush,
     return DrawTwoTone(target, brush, nullptr, stroke, icon, bounds, opacity, width);
 }
 
-} // namespace pulse::ui::command_icons
+} // namespace keel::ui::command_icons

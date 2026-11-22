@@ -8,11 +8,11 @@
 #include "../ui/form_dialog.h"
 #include "../common/localization.h"
 #include "../common/json_value.h"
-#include "../../sdk/native/include/pulse/abi.h"
-#include "pulse_version.h"
+#include "../../sdk/native/include/keel/abi.h"
+#include "keel_version.h"
 #include <filesystem>
 
-namespace pulse {
+namespace keel {
 namespace {
 using Id = l10n::StringId;
 namespace store = extensions::store;
@@ -65,12 +65,12 @@ public:
         if (root.empty() && persist && extensions::PackageCount() == 0) {
             wchar_t base[32768]{};
             const auto count = GetEnvironmentVariableW(L"LOCALAPPDATA", base, 32768);
-            if (count && count < 32768) root = std::filesystem::path(base) / L"Pulse" / L"extensions";
+            if (count && count < 32768) root = std::filesystem::path(base) / L"Keel" / L"extensions";
         }
         if (!root.empty() && !root.is_absolute()) root.clear();
         if (!root.empty()) {
             cache = root.parent_path() / L"extension-catalog.cache";
-            installer = std::make_unique<store::InstallService>(store::InstallServiceConfig{root, PULSE_VERSION_STRING_A, PULSE_SDK_PREVIEW});
+            installer = std::make_unique<store::InstallService>(store::InstallServiceConfig{root, KEEL_VERSION_STRING_A, KEEL_SDK_PREVIEW});
             management = std::make_unique<ExtensionManagementUi>(root);
         }
         catalog.Refresh(cache);
@@ -197,7 +197,7 @@ void FillExtensionStoreView(AppState& s, ui::WindowViewModel& vm) {
         item.version = json::Wide(release.version);
         item.size = SizeText(release.package.size);
         item.button_label = Text(Id::DownloadAndInstall);
-        const bool compatible = store::IsReleaseCompatible(release, PULSE_VERSION_STRING_A, PULSE_SDK_PREVIEW);
+        const bool compatible = store::IsReleaseCompatible(release, KEEL_VERSION_STRING_A, KEEL_SDK_PREVIEW);
         item.action_enabled = controller->installer && !view.busy && compatible;
         if (!compatible) item.status = Text(Id::ExtensionStoreIncompatible);
         else if (!controller->installer) item.status = Text(Id::ExtensionStoreUnavailable);

@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::shell {
+namespace keel::shell {
 
 struct PackagedCtxVerb {
     CLSID clsid{};
@@ -53,7 +53,7 @@ HRESULT CreateExplorerCommandMenu(IExplorerCommand* command, IShellItemArray* it
 // IServiceProvider::QueryService(SID_SFolderView) gives an IFolderView whose
 // GetFolder returns `folder` (the folder shown, for a background click the
 // folder itself). PowerToys New+ finds its target this way and did nothing
-// in Pulse without one (#58-6). Everything else reports E_NOTIMPL.
+// in Keel without one (#58-6). Everything else reports E_NOTIMPL.
 HRESULT CreateFolderViewSite(PCIDLIST_ABSOLUTE folder, IUnknown** out);
 
-} // namespace pulse::shell
+} // namespace keel::shell

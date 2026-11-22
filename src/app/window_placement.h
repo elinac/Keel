@@ -5,7 +5,7 @@
 
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // GetWindowPlacement reports rcNormalPosition in workspace coordinates: they
 // are relative to the work area of the window's monitor, so a taskbar or
@@ -51,4 +51,4 @@ RECT MoveToWorkArea(const RECT& rect, const RECT& from_work, const RECT& to_work
 RECT PlaceSessionWindow(const RECT& saved, bool on_monitor, const RECT& work,
                         const std::vector<RECT>& taken, int offset);
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -1,4 +1,4 @@
-# Pulse · P2 菜单资源生命周期实机回归
+# Keel · P2 菜单资源生命周期实机回归
 
 日期：2026-10-06。项目：`<repo>`。
 
@@ -67,15 +67,15 @@
 
 - 生产修改：`src/shell_host/main.cpp`。
 - 测试：`src/bench/shell_worker_lifecycle_test.cpp`，及对应 CMake target。
-- 补丁：`pulse-review/p2-menu-worker.patch`，已在本地修复前基线通过 `git apply --check`，未重复应用到已修改的 Windows 工作树。
+- 补丁：`keel-review/p2-menu-worker.patch`，已在本地修复前基线通过 `git apply --check`，未重复应用到已修改的 Windows 工作树。
 - Windows 报告：`docs/review-p2-menu-worker-2026-10-06.md`。
 - 基线：`bench_data/p2-worker-baseline-*`、`p2-close-baseline-*`。
 - 修复中间证据：`p2-worker-fixed-*`、`p2-close-fixed-*`、`p2-close-worker-compat.*`。
 - 最终证据：`bench_data/p2-menu-worker-final-{build,worker,close,template,transfer,session,startup,generation,partial,shell,protocol,command}.log/.exit`，以及 `p2-menu-worker-final-diff.log/.exit`。
 
 检查点 SHA-256（后续构建可能改变）：
-- `build_st/pulse_shell.exe`：`F9983F4F39A2D880C88FEF3AB24BAE9E3FA9341E20DDA8575EC03504ABF89D25`
-- `build_st/pulse_shell_worker_lifecycle_test.exe`：`EB3EC50C12DCA38964462019F471E901DC7EC0ACF45840F35B07D8552B3CEA5E`
+- `build_st/keel_shell.exe`：`F9983F4F39A2D880C88FEF3AB24BAE9E3FA9341E20DDA8575EC03504ABF89D25`
+- `build_st/keel_shell_worker_lifecycle_test.exe`：`EB3EC50C12DCA38964462019F471E901DC7EC0ACF45840F35B07D8552B3CEA5E`
 
 ## 边界
 

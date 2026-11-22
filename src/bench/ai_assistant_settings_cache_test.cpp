@@ -9,12 +9,12 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 4 && std::wstring(argv[1]) == L"--fallback") {
         CHECK(SetEnvironmentVariableW(L"LOCALAPPDATA", argv[2]));
         bool malformed = false;
-        const auto loaded = pulse::app::ai::LoadSettings(&malformed);
+        const auto loaded = keel::app::ai::LoadSettings(&malformed);
         CHECK(!malformed && loaded.enabled == (std::wstring(argv[3]) == L"1"));
         return 0;
     }
-    pulse::app::AssistantSettingsFields cache;
-    pulse::app::ai::Settings settings;
+    keel::app::AssistantSettingsFields cache;
+    keel::app::ai::Settings settings;
     struct Provider { const char* id; const wchar_t* url; };
     const std::vector<Provider> providers{{"a", L"https://a"}, {"b", L"https://b"}};
     int reads = 0;
@@ -45,36 +45,36 @@ int wmain(int argc, wchar_t** argv) {
     CHECK(cache.setup_urls.size() == 2 && cache.SetupUrl("a") == L"https://a");
     const auto fixture = std::filesystem::absolute(std::filesystem::path("bench_data") /
         ("assistant-cache-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64())));
-    CHECK(std::filesystem::create_directories(fixture / "Pulse" / "ai"));
+    CHECK(std::filesystem::create_directories(fixture / "Keel" / "ai"));
     struct Cleanup {
         std::filesystem::path path;
         ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); }
     } cleanup{fixture};
     CHECK(SetEnvironmentVariableW(L"LOCALAPPDATA", fixture.c_str()));
-    CHECK(pulse::app::ai::SettingsPath() == (fixture / "Pulse" / "ai" / "ai.json").wstring());
+    CHECK(keel::app::ai::SettingsPath() == (fixture / "Keel" / "ai" / "ai.json").wstring());
     auto write = [&](const char* text) {
-        std::ofstream stream(fixture / "Pulse" / "ai" / "ai.json", std::ios::binary);
+        std::ofstream stream(fixture / "Keel" / "ai" / "ai.json", std::ios::binary);
         stream << text;
         return stream.good();
     };
     CHECK(write(R"({"assistant":{"voice":{"mic":"disk-one"}}})"));
-    settings = pulse::app::ai::LoadSettings();
+    settings = keel::app::ai::LoadSettings();
     fill(6101, 2);
     CHECK(cache.voice_mic == "disk-one");
     CHECK(write(R"({"assistant":{"voice":{"mic":"disk-two"}}})"));
-    settings = pulse::app::ai::LoadSettings();
+    settings = keel::app::ai::LoadSettings();
     fill(6102, 2);
     CHECK(cache.voice_mic == "disk-one");
     fill(8101, 2);
     CHECK(cache.voice_mic == "disk-two");
     CHECK(write("{"));
     bool malformed = false;
-    settings = pulse::app::ai::LoadSettings(&malformed);
+    settings = keel::app::ai::LoadSettings(&malformed);
     CHECK(malformed);
     fill(8102, 3);
     CHECK(cache.voice_mic.empty());
-    CHECK(std::filesystem::remove(fixture / "Pulse" / "ai" / "ai.json"));
-    settings = pulse::app::ai::LoadSettings(&malformed);
+    CHECK(std::filesystem::remove(fixture / "Keel" / "ai" / "ai.json"));
+    settings = keel::app::ai::LoadSettings(&malformed);
     CHECK(!malformed && settings.assistant.voice.mic.empty());
     const auto isolated_exe = fixture / "fallback-test.exe";
     wchar_t executable[32768]{};

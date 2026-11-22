@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 
 std::wstring Expand(const wchar_t* text) {
@@ -55,4 +55,4 @@ std::wstring CombineShortcutArguments(std::wstring_view own, std::wstring_view d
     return combined;
 }
 
-} // namespace pulse::ops
+} // namespace keel::ops

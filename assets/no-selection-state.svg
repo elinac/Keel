@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240" fill="none">
   <title>No selection</title>
-  <desc>A standing document and a pointer in the Pulse empty-state style.</desc>
+  <desc>A standing document and a pointer in the Keel empty-state style.</desc>
   <defs>
     <radialGradient id="ground" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(160 207) scale(92 10)">
       <stop stop-color="#000000" stop-opacity="0.2"/><stop offset="1" stop-color="#000000" stop-opacity="0"/>

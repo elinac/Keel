@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct FileOperationCallbacks {
     std::function<void()> cancel;
@@ -238,4 +238,4 @@ enum class LockedItemChoice { Cancel, Retry, EndAndRetry, Skip };
 LockedItemChoice ShowLockedItemDialog(HWND owner, const LockedItemInfo& info, bool dark,
                                       D2D1_COLOR_F accent);
 
-} // namespace pulse::ui
+} // namespace keel::ui

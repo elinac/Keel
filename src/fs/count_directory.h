@@ -3,7 +3,7 @@
 #include <limits>
 #include <string>
 
-namespace pulse::fs {
+namespace keel::fs {
 // Synchronous provider: call behind the bounded provider layer. Retains one
 // native find record irrespective of the number of children.
 inline int CountDirectoryChildren(const std::wstring& path, bool show_hidden,

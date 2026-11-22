@@ -15,7 +15,7 @@ from live_dev_check import close_window, child_process
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     output = args.output.absolute()
@@ -41,9 +41,9 @@ def main():
         {'id': hashlib.sha256(public).hexdigest(), 'publicKey': public.hex()}]}
     policy_file = root / 'signature-policy.json'
     policy_file.write_text(json.dumps(policy), encoding='utf-8')
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('PULSE_')}
-    env['PULSE_TEST_DATA_DIR'] = str(profile)
-    command = [str(args.pulse.absolute()), '--test-instance', '--extension-store', str(root)]
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith('KEEL_')}
+    env['KEEL_TEST_DATA_DIR'] = str(profile)
+    command = [str(args.keel.absolute()), '--test-instance', '--extension-store', str(root)]
     def launch(label, accepted=True):
         with (output / (label + '.log')).open('wb') as log:
             process = subprocess.Popen(command, env=env, stdout=log, stderr=log,
@@ -56,7 +56,7 @@ def main():
                     check(process.poll() is None and main_window(process.pid), label + ': verified native window opens')
                     close_window(process.pid)
                     check(process.wait(timeout=20) == 0, label + ': native session closes normally')
-                    check(child_process(process.pid, ('pulse.index.exe', 'pulse.content.exe')) is None,
+                    check(child_process(process.pid, ('keel.index.exe', 'keel.content.exe')) is None,
                           label + ': no orphaned search helper')
                 else:
                     check(not main_window(process.pid) and process.wait(timeout=10) == 2,

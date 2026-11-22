@@ -4,10 +4,10 @@
 
 ## 交付
 
-- 安装包：`<repo>\dist\PulseSetup-1.0.32-memory3.exe`
+- 安装包：`<repo>\dist\KeelSetup-1.0.32-memory3.exe`
 - 大小：7,881,339 B（约 7.52 MiB）。
 - SHA-256：`AD0C08BF520D12D8E9C4234561A362144105A58F226D0074F1B6CC69BDBCEEE7`
-- 清单：`dist/PulseSetup-1.0.32-memory3.manifest.json`，包含七个主要输入二进制的大小/哈希与旧安装包哈希。
+- 清单：`dist/KeelSetup-1.0.32-memory3.manifest.json`，包含七个主要输入二进制的大小/哈希与旧安装包哈希。
 - 产品版本仍为 1.0.32；memory3 是文件名中的测试变体标记，AppId 与升级路径未改变。
 
 本次只打包，不修改生产源码，不重建或重复运行已通过的测试，不执行安装包。
@@ -19,15 +19,15 @@
 打包前确认：
 
 - 主程序与索引程序哈希均匹配 `bench_data/usn-queue-fix-20260918/results.json` 中完成 **50 PASS / 0 FAIL** 验证的构建产物。
-- Release 配置、`PULSE_WITH_SELFTEST=OFF`；主程序二进制通过无嵌入自测分发器检查。
+- Release 配置、`KEEL_WITH_SELFTEST=OFF`；主程序二进制通过无嵌入自测分发器检查。
 - 索引程序包含既有采样字段和新 USN capacity/charged/peak 字段。
-- 安装脚本与读取版本一致。直接调用 Inno Setup 6.7.3，指定独立 `/FPulseSetup-1.0.32-memory3` 输出；没有覆盖旧包。
+- 安装脚本与读取版本一致。直接调用 Inno Setup 6.7.3，指定独立 `/FKeelSetup-1.0.32-memory3` 输出；没有覆盖旧包。
 
 ISCC 成功，打包命令退出 0。存在原有的 admin 安装模式使用 HKCU 区域警告；本轮未修改这部分安装行为。
 
 打包后确认七个主要输入二进制未改变，原版、memory、memory2 三个安装包哈希均未改变。另行重读新安装包，大小及 SHA-256 与清单一致。此次核验的是打包输入和安装包文件本身，未通过解包再次核验内部文件，也未执行安装流程。
 
-最终只读检查：`PulseIndex` 为 Running / PID 25024；已安装的主程序及索引程序哈希仍与 memory2 一致。助手没有安装、停止或重启服务。
+最终只读检查：`KeelIndex` 为 Running / PID 25024；已安装的主程序及索引程序哈希仍与 memory2 一致。助手没有安装、停止或重启服务。
 
 ## 用户测试与后续观察
 

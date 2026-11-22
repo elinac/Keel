@@ -4,7 +4,7 @@
 #include <limits>
 #include <optional>
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 
 enum class ReplyOutcome { Invalid, Continue, Veto, Retry, Failed, Closed, Accept };
 
@@ -123,4 +123,4 @@ private:
     bool ready_ = false, terminal_ = false, closed_ = false;
 };
 
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

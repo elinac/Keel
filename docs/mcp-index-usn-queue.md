@@ -6,7 +6,7 @@
 
 已修复源码并完成受影响的 Release 生产目标构建；最终定向测试 **50 PASS / 0 FAIL**，另有原始 JSON 解析检查通过。此次没有生成安装包、覆盖安装目录或重启服务。
 
-验证结束时，已安装的 `PulseIndex` 仍为 **Running / PID 25024**，主程序和索引程序哈希仍与 memory2 安装包一致。当前运行的服务尚未使用本轮修复，不能把隔离测试收益直接当作实机内存降幅。
+验证结束时，已安装的 `KeelIndex` 仍为 **Running / PID 25024**，主程序和索引程序哈希仍与 memory2 安装包一致。当前运行的服务尚未使用本轮修复，不能把隔离测试收益直接当作实机内存降幅。
 
 ## 问题与修复
 
@@ -48,10 +48,10 @@ Windows x64 / MSVC，257 个包，每包 160 B。旧行为作为独立参考与�
 
 | 检查 | PASS | FAIL | 范围 |
 |---|---:|---:|---|
-| `pulse_usn_packet_queue_test` | 23 | 0 | 小包容量、所有权、FIFO、游标、整包批次、精确预算、粘滞错误、异常长度、分配失败、20 万节点销毁、并发、唤醒、重叠 I/O 生命周期、JSON 字段 |
-| `pulse_index_engine_test --usn-only` | 10 | 0 | 隔离夹具调用真实 CatchUpVolume；创建/重命名/删除顺序及路径、游标提交、头部包、溢出错误传播、两条流统计聚合与清零 |
-| `pulse_index_engine_test --feed-only` | 16 | 0 | 分页、保留缺口、代际切换、历史不丢失、既有内存/时序日志 |
-| `pulse_change_feed_memory_test --probe` | 1 | 0 | 5000 次进程内存采样，0 次普通 C++ 分配，3.111 ms |
+| `keel_usn_packet_queue_test` | 23 | 0 | 小包容量、所有权、FIFO、游标、整包批次、精确预算、粘滞错误、异常长度、分配失败、20 万节点销毁、并发、唤醒、重叠 I/O 生命周期、JSON 字段 |
+| `keel_index_engine_test --usn-only` | 10 | 0 | 隔离夹具调用真实 CatchUpVolume；创建/重命名/删除顺序及路径、游标提交、头部包、溢出错误传播、两条流统计聚合与清零 |
+| `keel_index_engine_test --feed-only` | 16 | 0 | 分页、保留缺口、代际切换、历史不丢失、既有内存/时序日志 |
+| `keel_change_feed_memory_test --probe` | 1 | 0 | 5000 次进程内存采样，0 次普通 C++ 分配，3.111 ms |
 | **合计** | **50** | **0** | 不包含首轮重复执行的 23 PASS |
 
 额外用 PowerShell 解析未经过终端换行的原始 JSON：USN 字段值正确，原有 6 个阶段采样点保留。采样函数的 0 分配不包含 JSON 字符串构造或队列操作。
@@ -62,10 +62,10 @@ Engine 溢出用例注入流错误以验证消费端不推进游标；实际预�
 
 ## 构建、诊断与变更范围
 
-构建：Release / Ninja / MSVC 14.51.36231，`PULSE_WITH_SELFTEST=OFF`，并行度 2。
+构建：Release / Ninja / MSVC 14.51.36231，`KEEL_WITH_SELFTEST=OFF`，并行度 2。
 
 ```text
-cmake --build build --target pulse_usn_packet_queue_test pulse_index_engine_test pulse_change_feed_memory_test pulse_index pulse --parallel 2
+cmake --build build --target keel_usn_packet_queue_test keel_index_engine_test keel_change_feed_memory_test keel_index keel --parallel 2
 ```
 
 该构建退出 0，输出无编译/链接警告或错误；没有运行全量构建脚本或全量自测。`git diff --check` 未报告空白错误；Git 提示部分工作副本文件未来会做 LF→CRLF 转换，这不是编译警告。
@@ -83,8 +83,8 @@ cmake --build build --target pulse_usn_packet_queue_test pulse_index_engine_test
 
 本轮构建产物 SHA-256：
 
-- `build/pulse.exe`：`7AFCE39CBBC0E808E821ADC8FE5E7282D6EFE69C6D6F8F15AAC0EB3A4D1D9C11`
-- `build/Pulse.Index.exe`：`6D9317D1ED55416A9C920C31D730BAD8285CD7430FAAC08EFFF5067B32B74B80`
+- `build/keel.exe`：`7AFCE39CBBC0E808E821ADC8FE5E7282D6EFE69C6D6F8F15AAC0EB3A4D1D9C11`
+- `build/Keel.Index.exe`：`6D9317D1ED55416A9C920C31D730BAD8285CD7430FAAC08EFFF5067B32B74B80`
 
 验证结束时的已安装产物 SHA-256（仍为 memory2）：
 

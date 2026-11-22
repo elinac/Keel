@@ -21,7 +21,7 @@
 #include <wrl/client.h>
 #include <array>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 bool IsShortcut(std::wstring_view name) {
@@ -189,7 +189,7 @@ PickerListing ReadListing(const std::wstring& path, PickerMode mode, const Picke
         PickerEntry entry;
         entry.source = i;
         entry.name = source.name;
-        entry.path = !source.full_path.empty() ? pulse::path::FriendlyPathText(source.full_path)
+        entry.path = !source.full_path.empty() ? keel::path::FriendlyPathText(source.full_path)
                                                : prefix + source.name;
         entry.modified = source.mtime;
         if (path.empty()) {
@@ -721,7 +721,7 @@ void PickerLoader::CheckSaveAccess(uint64_t generation, SaveConfirmationSnapshot
             // Do not retry or remove a pathname after an uncertain close/delete.
             if (access.cleanup == SaveAccessCleanup::Unconfirmed || access.cleanup_error) {
                 wchar_t diagnostic[192]{};
-                swprintf_s(diagnostic, L"Pulse LocalSave cleanup failure stage=%u error=%lu cleanup=%lu primary=%lu\n",
+                swprintf_s(diagnostic, L"Keel LocalSave cleanup failure stage=%u error=%lu cleanup=%lu primary=%lu\n",
                     static_cast<unsigned>(access.stage), access.error, access.cleanup_error, access.primary_error);
                 OutputDebugStringW(diagnostic);
             }
@@ -745,4 +745,4 @@ std::unique_ptr<PickerValidation> PickerLoader::TakeValidation(LPARAM lparam) {
     return std::unique_ptr<PickerValidation>(reinterpret_cast<PickerValidation*>(lparam));
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct ToolbarPickerTile {
     std::wstring glyph;          // tools: the command icon
@@ -123,4 +123,4 @@ bool ToolbarPickerOpen() noexcept;
 void ToolbarPickerActivate();
 void CloseToolbarPicker();
 
-} // namespace pulse::ui
+} // namespace keel::ui

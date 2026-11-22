@@ -1,6 +1,6 @@
-Pulse 用户反馈处理与验证（2026-11-02）
+Keel 用户反馈处理与验证（2026-11-02）
 
-范围：依据 Downloads/Pulse-用户反馈需求与Bug整理-2026-11-02.md，先处理有可靠代码证据的现有问题。
+范围：依据 Downloads/Keel-用户反馈需求与Bug整理-2026-11-02.md，先处理有可靠代码证据的现有问题。
 用户明确：缺少可靠信息的反馈暂放。原文的建议顺序、功能提案不是自动实施指令。
 未修改用户文件、清空实际回收站或变更系统接管注册。测试使用独立夹具。
 
@@ -24,17 +24,17 @@ T072 大文件复制吞吐、T074 桌面回收站图标/清空菜单、T034 跨�
 T070 分组条对齐、T058 Unity拖动、T015 滚动/复选框动画、T062 大目录动画、T066 目录树动画、
 T024 空格预览延迟、T025 视频抽搐、T060 任务栏预设窗口、T055 快捷方式接管版本差异、
 T043 第三方目录跳转、T077 特定菜单扩展、T047 跳转条空白区域、T067 修改文件后的排序。
-T007“Windows更新后Pulse丢失”和其他含义不明反馈保留待补信息；52项功能/体验/安全提案未纳入这轮缺陷修复。
+T007“Windows更新后Keel丢失”和其他含义不明反馈保留待补信息；52项功能/体验/安全提案未纳入这轮缺陷修复。
 
 实际验证结果（均为定向检查，没有跑全量历史回归）
-- Release pulse及所涉测试目标构建通过；本轮最终增量无新增编译警告。首次大范围重编曾显示既有app_input.cpp pointer_moved未使用警告，未作为本轮无关修复。
-- pulse_group_selection_plan_test：15项通过，真实隔离文件移动、冲突保留、UNC/扩展路径、跨父目录拒绝及重命名身份边界。
-- pulse_create_rename_intent_test：已有模型及真实操作测试通过。
-- PULSE_TEST_OPERATION_INTENT_UI：真实菜单分发、OpsManager归组、展开树刷新、原生EDIT目标全部通过，进程正常退出（0）。日志bench_data/m12023_operation_intent_ui_test.log。
-- pulse_ops_test --delete-completion-only：占用失败、成功、混合结果三组24项通过，exit=0。用真实FinishedTask核对终态；共享的生产离场门控不隐藏失败项。
-- pulse_recycle_refresh_test：9项通过，真实隔离目录Shell通知、1000次请求合并、过期结果拒绝、取消注册和服务消息路由。没有实际清空用户回收站；桌面图标T074仍未复现。
-- pulse_rename_click_timing_test：7项真实Win32消息队列测试通过。
-- pulse_hover_motion_test：既有悬停运动和新增动画延时/等待/循环/失败/身份/隐藏边界通过。
+- Release keel及所涉测试目标构建通过；本轮最终增量无新增编译警告。首次大范围重编曾显示既有app_input.cpp pointer_moved未使用警告，未作为本轮无关修复。
+- keel_group_selection_plan_test：15项通过，真实隔离文件移动、冲突保留、UNC/扩展路径、跨父目录拒绝及重命名身份边界。
+- keel_create_rename_intent_test：已有模型及真实操作测试通过。
+- KEEL_TEST_OPERATION_INTENT_UI：真实菜单分发、OpsManager归组、展开树刷新、原生EDIT目标全部通过，进程正常退出（0）。日志bench_data/m12023_operation_intent_ui_test.log。
+- keel_ops_test --delete-completion-only：占用失败、成功、混合结果三组24项通过，exit=0。用真实FinishedTask核对终态；共享的生产离场门控不隐藏失败项。
+- keel_recycle_refresh_test：9项通过，真实隔离目录Shell通知、1000次请求合并、过期结果拒绝、取消注册和服务消息路由。没有实际清空用户回收站；桌面图标T074仍未复现。
+- keel_rename_click_timing_test：7项真实Win32消息队列测试通过。
+- keel_hover_motion_test：既有悬停运动和新增动画延时/等待/循环/失败/身份/隐藏边界通过。
 - PDF基线注入失败exit=1，修复后exit=0；12份PDF连续切换、快速取消、空上下文恢复和一次恢复失败后的自动重试通过。
   build/feedback-PDF_SWITCH-final.log；最终截图bench_data/pdf-switch-28420-429658765/final-pdf.png已目视检查，页面及缩略图正常。首次截图纯黑是测试在Present之后读取轮换缓冲区，已改为提交前捕获并增加彩色页面像素断言，未把纯黑截图算通过。
 - 真实两帧GIF解码及悬停绘制、隐藏停止通过（exit=0）；build/feedback-HOVER_GIF-final.log。

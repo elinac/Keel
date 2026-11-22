@@ -22,13 +22,13 @@ void Pump() {
         }
     }
 }
-std::string Copy(PulseStringView value) { return value.length ? std::string(value.data, value.length) : std::string(); }
+std::string Copy(KeelStringView value) { return value.length ? std::string(value.data, value.length) : std::string(); }
 struct Events {
     unsigned calls = 0, depth = 0, maximum_depth = 0;
     uint64_t revision = 0;
     std::map<std::string, std::pair<std::string, uint32_t>> changes;
     std::function<void(uint64_t)> action;
-    static void PULSE_CALL Receive(void *context, uint64_t panel, const PulseUiStateBatch *batch) {
+    static void KEEL_CALL Receive(void *context, uint64_t panel, const KeelUiStateBatch *batch) {
         auto &self = *static_cast<Events *>(context);
         ++self.calls;
         ++self.depth;
@@ -43,19 +43,19 @@ struct Events {
     }
 };
 struct Fixture {
-    PulseUiModelNode root = Node(PULSE_UI_MODEL_STACK, "root");
-    std::array<PulseUiModelNode, 5> children{Node(PULSE_UI_MODEL_TEXT_INPUT, "input"),
-                                             Node(PULSE_UI_MODEL_CHECKBOX, "check"),
-                                             Node(PULSE_UI_MODEL_SELECT, "select"), Node(PULSE_UI_MODEL_TEXT, "output"),
-                                             Node(PULSE_UI_MODEL_BUTTON, "toggle")};
-    std::array<PulseStringView, 2> choices{S("One"), S("Two")};
-    std::array<PulseUiState, 5> states{{{S("name"), S("initial")},
+    KeelUiModelNode root = Node(KEEL_UI_MODEL_STACK, "root");
+    std::array<KeelUiModelNode, 5> children{Node(KEEL_UI_MODEL_TEXT_INPUT, "input"),
+                                             Node(KEEL_UI_MODEL_CHECKBOX, "check"),
+                                             Node(KEEL_UI_MODEL_SELECT, "select"), Node(KEEL_UI_MODEL_TEXT, "output"),
+                                             Node(KEEL_UI_MODEL_BUTTON, "toggle")};
+    std::array<KeelStringView, 2> choices{S("One"), S("Two")};
+    std::array<KeelUiState, 5> states{{{S("name"), S("initial")},
                                         {S("flag"), S("false")},
                                         {S("selection"), S("0")},
                                         {S("output"), S("idle")},
                                         {S("toggle"), S("false")}}};
-    PulseStringView command = S("changed");
-    PulseUiModelTree tree{};
+    KeelStringView command = S("changed");
+    KeelUiModelTree tree{};
     Fixture() {
         root.children = {1, children.data(), static_cast<uint32_t>(children.size())};
         children[0].text = T("Name");
@@ -81,7 +81,7 @@ struct Fixture {
 };
 } // namespace
 int wmain() {
-    pulse::compat::EnableDpiAwareness();
+    keel::compat::EnableDpiAwareness();
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)))
         return 2;
     HWND owner = CreateWindowExW(0, L"STATIC", L"Native events fixture", WS_OVERLAPPEDWINDOW, 0, 0, 800, 600, nullptr,
@@ -93,18 +93,18 @@ int wmain() {
     ShowWindow(owner, SW_SHOWNOACTIVATE);
     {
         bool alive = true;
-        pulse::extensions::native::UiAdapter adapter(owner, false, D2D1::ColorF(0x0078d4), 1, [&] { return alive; });
-        PulseUiModelV1 api{};
-        PulseUiModelV1 model{};
-        PulseUiEventsV1 events{};
-        Check(adapter.QueryModel(PULSE_UI_MODEL_VERSION, &api, sizeof(api)) == PULSE_OK &&
-                  adapter.QueryModel(PULSE_UI_MODEL_VERSION, &model, sizeof(model)) == PULSE_OK &&
-                  adapter.QueryEvents(PULSE_UI_EVENTS_VERSION_1, &events, sizeof(events)) == PULSE_OK,
+        keel::extensions::native::UiAdapter adapter(owner, false, D2D1::ColorF(0x0078d4), 1, [&] { return alive; });
+        KeelUiModelV1 api{};
+        KeelUiModelV1 model{};
+        KeelUiEventsV1 events{};
+        Check(adapter.QueryModel(KEEL_UI_MODEL_VERSION, &api, sizeof(api)) == KEEL_OK &&
+                  adapter.QueryModel(KEEL_UI_MODEL_VERSION, &model, sizeof(model)) == KEEL_OK &&
+                  adapter.QueryEvents(KEEL_UI_EVENTS_VERSION_1, &events, sizeof(events)) == KEEL_OK,
               "query independent typed UI events interface");
-        Check(adapter.QueryEvents(2, &events, sizeof(events)) == PULSE_ERROR_ABI, "events version mismatch rejected");
+        Check(adapter.QueryEvents(2, &events, sizeof(events)) == KEEL_ERROR_ABI, "events version mismatch rejected");
         Fixture fixture;
         uint64_t panel = 0;
-        Check(model.create(api.context, S("State events"), &fixture.tree, &panel) == PULSE_OK,
+        Check(model.create(api.context, S("State events"), &fixture.tree, &panel) == KEEL_OK,
               "create real editable host controls");
         if (!panel) {
             adapter.Stop();
@@ -115,12 +115,12 @@ int wmain() {
         Pump();
         Events all, user, program;
         uint64_t all_token = 0, user_token = 0, program_token = 0;
-        Check(events.subscribe_state(events.context, panel, {}, PULSE_UI_STATE_ALL, Events::Receive, &all,
-                                     &all_token) == PULSE_OK &&
-                  events.subscribe_state(events.context, panel, S("name"), PULSE_UI_STATE_USER, Events::Receive, &user,
-                                         &user_token) == PULSE_OK &&
-                  events.subscribe_state(events.context, panel, {}, PULSE_UI_STATE_PROGRAMMATIC, Events::Receive,
-                                         &program, &program_token) == PULSE_OK,
+        Check(events.subscribe_state(events.context, panel, {}, KEEL_UI_STATE_ALL, Events::Receive, &all,
+                                     &all_token) == KEEL_OK &&
+                  events.subscribe_state(events.context, panel, S("name"), KEEL_UI_STATE_USER, Events::Receive, &user,
+                                         &user_token) == KEEL_OK &&
+                  events.subscribe_state(events.context, panel, {}, KEEL_UI_STATE_PROGRAMMATIC, Events::Receive,
+                                         &program, &program_token) == KEEL_OK,
               "subscribe all keys and specific source filters");
         Pump();
         Check(!all.calls, "subscription does not synthesize initial changes");
@@ -131,12 +131,12 @@ int wmain() {
         Check(!all.calls, "user change callback waits until native notification returns");
         Pump();
         Check(all.calls == 1 && user.calls == 1 && !program.calls && all.changes["name"].first == "typed" &&
-                  all.changes["name"].second == PULSE_UI_STATE_USER,
+                  all.changes["name"].second == KEEL_UI_STATE_USER,
               "edit commit emits typed user-source event");
         struct NestedNotification {
             Events *events;
             bool deferred = false;
-            static void PULSE_CALL Run(void *context, uint64_t, PulseStringView) {
+            static void KEEL_CALL Run(void *context, uint64_t, KeelStringView) {
                 auto &self = *static_cast<NestedNotification *>(context);
                 const auto before = self.events->calls;
                 Pump();
@@ -159,12 +159,12 @@ int wmain() {
                   all.changes["flag"].first == "true" && all.changes["selection"].first == "1" &&
                   all.revision > initial_revision,
               "same-turn input checkbox selection changes coalesce with final values and increasing revision");
-        PulseUiState changes[]{{S("name"), S("program")}, {S("output"), S("done")}};
+        KeelUiState changes[]{{S("name"), S("program")}, {S("output"), S("done")}};
         api.set_states(api.context, panel, changes, 2);
         Check(program.calls == 0, "programmatic transaction is also deferred");
         Pump();
         Check(program.calls == 1 && user.calls == 2 && all.changes.size() == 2 &&
-                  all.changes["name"].second == PULSE_UI_STATE_PROGRAMMATIC,
+                  all.changes["name"].second == KEEL_UI_STATE_PROGRAMMATIC,
               "programmatic batch is distinct from user edits");
         const auto stable_calls = all.calls;
         api.set_states(api.context, panel, changes, 2);
@@ -180,13 +180,13 @@ int wmain() {
               "IME end commits once through ordinary user event");
         SetWindowTextW(input, L"removed");
         const auto before_unsubscribe = user.calls;
-        Check(api.unsubscribe(api.context, user_token) == PULSE_OK, "existing UI unsubscribe removes event token");
+        Check(api.unsubscribe(api.context, user_token) == KEEL_OK, "existing UI unsubscribe removes event token");
         Pump();
         Check(user.calls == before_unsubscribe, "unsubscribe suppresses already queued change");
         Events late;
         uint64_t late_token = 0;
         SetWindowTextW(input, L"before-subscribe");
-        events.subscribe_state(events.context, panel, {}, PULSE_UI_STATE_ALL, Events::Receive, &late, &late_token);
+        events.subscribe_state(events.context, panel, {}, KEEL_UI_STATE_ALL, Events::Receive, &late, &late_token);
         Pump();
         Check(!late.calls, "new subscriber cannot receive changes queued before registration");
         events.unsubscribe(events.context, late_token);
@@ -194,7 +194,7 @@ int wmain() {
         all.action = [&](uint64_t current) {
             inside = adapter.InCallback();
             if (all.changes.contains("name")) {
-                PulseUiState value{S("output"), S("callback-result")};
+                KeelUiState value{S("output"), S("callback-result")};
                 api.set_states(api.context, current, &value, 1);
                 Pump(); // A DLL can pump messages; this must not recursively enter its own event.
             }
@@ -207,15 +207,15 @@ int wmain() {
         all.action = {};
         SetWindowTextW(input, L"pending-update");
         const auto before_update = all.calls;
-        Check(model.update(model.context, panel, &fixture.tree) == PULSE_OK,
+        Check(model.update(model.context, panel, &fixture.tree) == KEEL_OK,
               "successful tree update keeps real model valid");
         Pump();
         Check(all.calls == before_update, "tree update discards pre-update pending delivery");
         Events retained;
         uint64_t retained_token = 0;
-        events.subscribe_state(events.context, panel, S("name"), PULSE_UI_STATE_USER, Events::Receive, &retained,
+        events.subscribe_state(events.context, panel, S("name"), KEEL_UI_STATE_USER, Events::Receive, &retained,
                                &retained_token);
-        Check(model.update(model.context, panel, &fixture.tree) == PULSE_OK,
+        Check(model.update(model.context, panel, &fixture.tree) == KEEL_OK,
               "identical model update preserves valid subscriptions");
         SetWindowTextW(adapter.NodeWindow("input"), L"after-update");
         Pump();
@@ -223,18 +223,18 @@ int wmain() {
               "all-key and surviving-key subscriptions receive new input after update");
         Events removed;
         uint64_t removed_token = 0;
-        events.subscribe_state(events.context, panel, S("toggle"), PULSE_UI_STATE_ALL, Events::Receive, &removed,
+        events.subscribe_state(events.context, panel, S("toggle"), KEEL_UI_STATE_ALL, Events::Receive, &removed,
                                &removed_token);
         fixture.root.children.count = 4;
         fixture.tree.state_count = 4;
-        Check(model.update(model.context, panel, &fixture.tree) == PULSE_OK,
+        Check(model.update(model.context, panel, &fixture.tree) == KEEL_OK,
               "model update can remove a control and its state key");
-        Check(events.unsubscribe(events.context, removed_token) == PULSE_ERROR_STATE,
+        Check(events.unsubscribe(events.context, removed_token) == KEEL_ERROR_STATE,
               "deleted-key subscription token is retired");
         const auto retained_before = retained.calls;
         bool updated_inside = false;
         all.action = [&](uint64_t current) {
-            updated_inside = model.update(model.context, current, &fixture.tree) == PULSE_OK;
+            updated_inside = model.update(model.context, current, &fixture.tree) == KEEL_OK;
         };
         SetWindowTextW(adapter.NodeWindow("input"), L"update-in-callback");
         Pump();
@@ -245,7 +245,7 @@ int wmain() {
         Pump();
         Check(retained.calls == retained_before + 1,
               "retained listener resumes on a fresh batch after reentrant update");
-        Check(events.unsubscribe(events.context, retained_token) == PULSE_OK,
+        Check(events.unsubscribe(events.context, retained_token) == KEEL_OK,
               "surviving-key token remains valid for explicit unsubscribe");
         Events closer, after_close;
         uint64_t close_token = 0, after_token = 0;
@@ -253,15 +253,15 @@ int wmain() {
             inside = adapter.InCallback();
             api.close(api.context, current);
         };
-        events.subscribe_state(events.context, panel, {}, PULSE_UI_STATE_ALL, Events::Receive, &closer, &close_token);
-        events.subscribe_state(events.context, panel, {}, PULSE_UI_STATE_ALL, Events::Receive, &after_close,
+        events.subscribe_state(events.context, panel, {}, KEEL_UI_STATE_ALL, Events::Receive, &closer, &close_token);
+        events.subscribe_state(events.context, panel, {}, KEEL_UI_STATE_ALL, Events::Receive, &after_close,
                                &after_token);
         SetWindowTextW(adapter.NodeWindow("input"), L"close");
         Pump();
         Check(closer.calls == 1 && inside && !after_close.calls && !adapter.InCallback(),
               "callback closing panel prevents later listeners and safely exits unload gate");
-        Check(events.subscribe_state(events.context, panel, {}, PULSE_UI_STATE_ALL, Events::Receive, &all,
-                                     &all_token) == PULSE_ERROR_STATE,
+        Check(events.subscribe_state(events.context, panel, {}, KEEL_UI_STATE_ALL, Events::Receive, &all,
+                                     &all_token) == KEEL_ERROR_STATE,
               "closed panel rejects subscription");
         adapter.Stop();
     }

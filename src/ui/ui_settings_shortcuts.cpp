@@ -9,7 +9,7 @@
 
 // Settings > 快捷键 (page 7). Geometry and texts: settings_shortcuts_layout.h;
 // data: app::ShortcutSettings.
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
@@ -400,4 +400,4 @@ float MainRenderer::SettingsShortcutsRevealDelta(const WindowViewModel& vm, floa
     return 0.0f;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

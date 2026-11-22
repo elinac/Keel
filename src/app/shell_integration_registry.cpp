@@ -8,8 +8,8 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
-#ifdef PULSE_INTEGRATION_TEST
+namespace keel::app {
+#ifdef KEEL_INTEGRATION_TEST
 static thread_local IntegrationWriteHook write_hook = nullptr;
 void SetIntegrationWriteHookForTesting(IntegrationWriteHook hook) { write_hook = hook; }
 #endif
@@ -28,7 +28,7 @@ void Fail(ShellIntegrationFailureKind kind, const std::wstring& key = {}, const 
     t_failure.status = status;
 }
 
-constexpr wchar_t kBackupRoot[] = L"Software\\Pulse\\ShellIntegration\\Backups\\v1\\";
+constexpr wchar_t kBackupRoot[] = L"Software\\Keel\\ShellIntegration\\Backups\\v1\\";
 constexpr DWORD kSnapshotMagic = 0x31534950; // PIS1; one atomic REG_BINARY value per group.
 
 struct Value {
@@ -88,7 +88,7 @@ bool Read(const std::wstring& key, const std::wstring& name, Value& value) {
 }
 
 bool Write(const std::wstring& key, const std::wstring& name, const Value& value) {
-#ifdef PULSE_INTEGRATION_TEST
+#ifdef KEEL_INTEGRATION_TEST
     if (write_hook && !write_hook(key, name)) {
         Fail(ShellIntegrationFailureKind::WriteError, key, name, ERROR_WRITE_FAULT);
         return false;
@@ -179,7 +179,7 @@ std::vector<Binding> Bindings(const std::wstring& group, const std::wstring& exe
     if (group == L"WinE") {
         shell = L"Software\\Classes\\CLSID\\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\\shell";
         verb = shell + L"\\opennewwindow";
-        line = prefix + (legacy_command ? L"--win-e" : L"pulse:win-e");
+        line = prefix + (legacy_command ? L"--win-e" : L"keel:win-e");
     } else if (group == L"ThisPc") {
         shell = L"Software\\Classes\\CLSID\\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\\shell";
         verb = shell + L"\\open";
@@ -198,7 +198,7 @@ std::vector<Binding> Bindings(const std::wstring& group, const std::wstring& exe
                                 {verb + L"\\command", L"DelegateExecute", String(L"")}};
     if (group != L"WinE") result.push_back({shell, L"", String(L"open")});
     if (group == L"Directory" || group == L"Drive")
-        result.push_back({verb, L"DelegateExecute", String(L"")}); // compatibility with old Pulse values
+        result.push_back({verb, L"DelegateExecute", String(L"")}); // compatibility with old Keel values
     return result;
 }
 
@@ -211,7 +211,7 @@ std::vector<std::wstring> Groups(ShellIntegrationKind kind) {
 }
 
 void ImportLegacyBackup(const std::vector<Binding>& bindings, size_t i, Value& before) {
-    const wchar_t* name = i == 1 ? L"PulseBackupDelegateExecute" : L"PulseBackup";
+    const wchar_t* name = i == 1 ? L"KeelBackupDelegateExecute" : L"KeelBackup";
     Value backup;
     if (i > 2 || !Read(bindings[i].key, name, backup) || !backup.exists ||
         (backup.type != REG_SZ && backup.type != REG_EXPAND_SZ)) return;
@@ -238,12 +238,12 @@ bool Flush(const std::wstring& key, bool missing_ok = false) {
     return result == ERROR_SUCCESS;
 }
 
-// Menu cleanup tools hide a verb with these values (Pulse's 系统右键菜单 page
-// writes the same ones but never on open). On the open verb that Pulse makes
-// the Directory/Drive default they hide Pulse itself, and Explorer then runs
+// Menu cleanup tools hide a verb with these values (Keel's 系统右键菜单 page
+// writes the same ones but never on open). On the open verb that Keel makes
+// the Directory/Drive default they hide Keel itself, and Explorer then runs
 // the first other verb instead - Visual Studio's AnyCode in #228. Stock
 // Windows has no Directory\shell\open or Drive\shell\open, so there they
-// only ever hide Pulse's command: taking over removes them, and while one is
+// only ever hide Keel's command: taking over removes them, and while one is
 // present the takeover is not in effect. Kept out of Bindings(): the
 // snapshot format is fixed by its count.
 // Tools also set NeverDefault, Extended (Shift only), OnlyInBrowserWindow or
@@ -303,7 +303,7 @@ bool LegacyResidue(std::vector<Binding>& bindings, std::vector<Value>& current) 
             const bool absent = i == 0 || (i == 1 && (group == std::wstring_view(L"Directory") ||
                                                                      group == std::wstring_view(L"Drive")));
             if (!SameValue(actual, absent ? Value{} : binding.desired)) return false;
-            for (const auto* name : {L"PulseBackup", L"PulseBackupDelegateExecute"})
+            for (const auto* name : {L"KeelBackup", L"KeelBackupDelegateExecute"})
                 if (!Read(binding.key, name, legacy) || legacy.exists) return false;
             bindings.push_back(binding);
             current.push_back(std::move(actual));
@@ -313,11 +313,11 @@ bool LegacyResidue(std::vector<Binding>& bindings, std::vector<Value>& current) 
             auto verb = group_bindings.front().key;
             verb.resize(verb.rfind(L'\\'));
             Value value;
-            for (const auto* name : {L"DelegateExecute", L"PulseBackup", L"PulseBackupDelegateExecute"})
+            for (const auto* name : {L"DelegateExecute", L"KeelBackup", L"KeelBackupDelegateExecute"})
                 if (!Read(verb, name, value) || value.exists) return false;
             if (group == std::wstring_view(L"WinE")) {
                 verb.resize(verb.rfind(L'\\'));
-                for (const auto* name : {L"", L"PulseBackup", L"PulseBackupDelegateExecute"})
+                for (const auto* name : {L"", L"KeelBackup", L"KeelBackupDelegateExecute"})
                     if (!Read(verb, name, value) || value.exists) return false;
             }
         }
@@ -472,7 +472,7 @@ bool ApplyGroup(const std::wstring& group, const std::wstring& exe, bool on) {
     Snapshot previous;
     const bool valid = Decode(stored, bindings.size(), previous);
     const bool command_ours = ShellCommandTargetsExecutable(Text(current[0]), exe);
-    // The snapshot proves Pulse wrote the command in place, possibly another
+    // The snapshot proves Keel wrote the command in place, possibly another
     // copy of it (an older install folder, a portable or development build):
     // turning off or uninstalling this copy gives that back too, and turning on
     // keeps the original values instead of recording the other copy's command.
@@ -525,7 +525,7 @@ bool ApplyGroup(const std::wstring& group, const std::wstring& exe, bool on) {
         return true;
     }
 
-    if (!command_ours && !owned && !removed_anchor) return true; // no evidence that these values belong to Pulse
+    if (!command_ours && !owned && !removed_anchor) return true; // no evidence that these values belong to Keel
     if (!valid) {
         // Migrate available legacy text through the same ownership checks.
         previous.before.resize(bindings.size());
@@ -535,7 +535,7 @@ bool ApplyGroup(const std::wstring& group, const std::wstring& exe, bool on) {
             previous.written.push_back(i == 0 ? current[i] : bindings[i].desired);
         }
     }
-    if (valid && !owned && !removed_anchor) { // someone edited Pulse's command
+    if (valid && !owned && !removed_anchor) { // someone edited Keel's command
         Fail(ShellIntegrationFailureKind::ChangedByOther, bindings[0].key, bindings[0].name);
         return false;
     }
@@ -590,7 +590,7 @@ bool ShellCommandTargetsExecutable(const std::wstring& command, const std::wstri
 std::wstring ShellIntegrationCommandExecutable(ShellIntegrationKind kind) {
     const auto groups = Groups(kind);
     if (groups.empty()) return {};
-    const auto bindings = Bindings(groups.front(), L"pulse.exe");
+    const auto bindings = Bindings(groups.front(), L"keel.exe");
     Value actual;
     if (!Read(bindings.front().key, bindings.front().name, actual) || !actual.exists) return {};
     const std::wstring command = Text(actual);
@@ -691,7 +691,7 @@ bool HasShellIntegrationOwnership(ShellIntegrationKind kind, const std::wstring&
         Snapshot snapshot;
         const bool proven = Read(std::wstring(kBackupRoot) + group, L"Snapshot", stored) &&
             Decode(stored, bindings.size(), snapshot);
-        // Another copy of Pulse wrote it (ApplyGroup): this copy restores it.
+        // Another copy of Keel wrote it (ApplyGroup): this copy restores it.
         if (actual.exists) {
             if (proven && SameValue(actual, snapshot.written[0])) return true;
             continue;
@@ -882,4 +882,4 @@ bool UpgradeShellIntegration(ShellIntegrationKind kind, const std::wstring& prev
     return ok;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

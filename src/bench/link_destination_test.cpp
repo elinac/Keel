@@ -41,8 +41,8 @@ static bool MakeAdvertisedShortcut(const std::filesystem::path& path, const std:
     EXP_DARWIN_LINK block{};
     block.dbh.cbSize = sizeof(block);
     block.dbh.dwSignature = EXP_DARWIN_ID_SIG;
-    strcpy_s(block.szDarwinID, "pulse-fixture-not-a-product");
-    wcscpy_s(block.szwDarwinID, L"pulse-fixture-not-a-product");
+    strcpy_s(block.szDarwinID, "keel-fixture-not-a-product");
+    wcscpy_s(block.szwDarwinID, L"keel-fixture-not-a-product");
     DWORD flags = 0;
     if (FAILED(data->AddDataBlock(&block)) || FAILED(data->GetFlags(&flags)) ||
         FAILED(data->SetFlags(flags | SLDF_HAS_DARWINID))) return false;
@@ -55,8 +55,8 @@ static bool MakeToolShortcut(const std::filesystem::path& path, const std::files
     Microsoft::WRL::ComPtr<IShellLinkW> link;
     if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER,
         IID_PPV_ARGS(&link))) || FAILED(link->SetPath(target.c_str())) ||
-        FAILED(link->SetArguments(L"--profile-directory=\"Profile 2\" %PULSE_LNK_FIXTURE%")) ||
-        FAILED(link->SetWorkingDirectory(L"%PULSE_LNK_FIXTURE%\\work"))) return false;
+        FAILED(link->SetArguments(L"--profile-directory=\"Profile 2\" %KEEL_LNK_FIXTURE%")) ||
+        FAILED(link->SetWorkingDirectory(L"%KEEL_LNK_FIXTURE%\\work"))) return false;
     Microsoft::WRL::ComPtr<IShellLinkDataList> data;
     DWORD flags = 0;
     if (FAILED(link.As(&data)) || FAILED(data->GetFlags(&flags)) ||
@@ -89,8 +89,8 @@ static bool MakeJunction(const std::filesystem::path& path, const std::filesyste
 }
 
 static void TestNotifyRefresh(const std::filesystem::path& root,
-    const std::vector<pulse::fs::DirEntry>& initial, bool junction, bool symlink) {
-    using namespace pulse;
+    const std::vector<keel::fs::DirEntry>& initial, bool junction, bool symlink) {
+    using namespace keel;
     const auto event = [](DWORD action, const wchar_t* name, const wchar_t* old_name = L"") {
         fs::DirNotifyEvent result;
         result.action = action;
@@ -171,7 +171,7 @@ static void TestNotifyRefresh(const std::filesystem::path& root,
 }
 
 static int TestRemoteNotify() {
-    using namespace pulse;
+    using namespace keel;
     const auto root = std::filesystem::absolute(L"bench_data/remote-notify-" +
         std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(root);
@@ -180,12 +180,12 @@ static int TestRemoteNotify() {
     initial.name = L"plain.txt";
     initial.size = 123;
     const wchar_t letter[] = {fs::DriveLetterOf(root.wstring()), 0};
-    SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", root.c_str());
-    SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", letter);
+    SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", root.c_str());
+    SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", letter);
     Check(fs::IsRemoteLikeDrive(root.wstring()), "isolated drive is classified remote-like");
     for (const auto& folder : {root.wstring(), fs::NormalizePath(root.wstring()),
-            std::wstring(L"\\\\pulse-offline.invalid\\share"),
-            std::wstring(L"\\\\?\\UNC\\pulse-offline.invalid\\share")}) {
+            std::wstring(L"\\\\keel-offline.invalid\\share"),
+            std::wstring(L"\\\\?\\UNC\\keel-offline.invalid\\share")}) {
         for (const DWORD action : {FILE_ACTION_ADDED, FILE_ACTION_MODIFIED, FILE_ACTION_RENAMED_NEW_NAME}) {
             fs::DirNotifyEvent event;
             event.action = action;
@@ -217,8 +217,8 @@ static int TestRemoteNotify() {
             ui::SortDirection::Asc) == app::NotifyPatch::NeedFullEnum && entries.size() == 1 &&
             entries[0].size == initial.size, "mixed remote batch does not partially mutate snapshot");
     }
-    SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", nullptr);
-    SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr);
     fs::DirNotifyEvent modified;
     modified.action = FILE_ACTION_MODIFIED;
     modified.name = initial.name;
@@ -231,7 +231,7 @@ static int TestRemoteNotify() {
 }
 
 static int TestBoundedLinks() {
-    using namespace pulse::app;
+    using namespace keel::app;
     std::vector<int> entries{1, 2, 3};
     ResolveLinkBatch(entries, [](int& value) { value += 10; }, [] { return false; });
     Check(entries == std::vector<int>({11, 12, 13}), "completed link metadata is retained");
@@ -268,14 +268,14 @@ static int TestBoundedLinks() {
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     Check(SUCCEEDED(com), "initialize shortcut fixture COM");
     const auto shortcut = root / L"offline.lnk";
-    Check(MakeShortcut(shortcut, L"\\\\192.0.2.1\\pulse-unreachable\\target.txt"), "create offline network shortcut");
-    pulse::fs::DirEntry entry;
+    Check(MakeShortcut(shortcut, L"\\\\192.0.2.1\\keel-unreachable\\target.txt"), "create offline network shortcut");
+    keel::fs::DirEntry entry;
     const auto before = std::chrono::steady_clock::now();
     Check(!ResolveLink(shortcut.wstring(), entry) && entry.link_target.empty() &&
         !entry.link_destination.empty() && std::chrono::steady_clock::now() - before < std::chrono::milliseconds(500),
         "offline shortcut preserves destination without probing target");
-    std::vector<pulse::fs::DirEntry> listing;
-    pulse::fs::EnumerateDirectory(root.wstring(), listing);
+    std::vector<keel::fs::DirEntry> listing;
+    keel::fs::EnumerateDirectory(root.wstring(), listing);
     const auto batch_start = std::chrono::steady_clock::now();
     ResolveLinksInPlace(root.wstring(), listing, {});
     Check(listing.size() == 1 && std::chrono::steady_clock::now() - batch_start < std::chrono::milliseconds(500),
@@ -289,11 +289,11 @@ int main(int argc, char** argv) {
     if (argc == 2 && strcmp(argv[1], "--bounded-links") == 0) return TestBoundedLinks();
     if (argc == 3 && strcmp(argv[1], "--shortcut-latency") == 0) {
         const auto root = std::filesystem::absolute(std::filesystem::path(argv[2]));
-        std::vector<pulse::fs::DirEntry> entries;
+        std::vector<keel::fs::DirEntry> entries;
         const auto start = std::chrono::steady_clock::now();
-        pulse::fs::EnumerateDirectory(root.wstring(), entries);
+        keel::fs::EnumerateDirectory(root.wstring(), entries);
         const auto listed = std::chrono::steady_clock::now();
-        pulse::app::ResolveLinksInPlace(root.wstring(), entries, {});
+        keel::app::ResolveLinksInPlace(root.wstring(), entries, {});
         const auto resolved = std::chrono::steady_clock::now();
         const auto count = std::count_if(entries.begin(), entries.end(), [](const auto& entry) {
             return !entry.link_target.empty();
@@ -304,7 +304,7 @@ int main(int argc, char** argv) {
         return entries.size() == 265 && count == 265 ? 0 : 1;
     }
     if (argc == 2 && strcmp(argv[1], "--remote-notify-only") == 0) return TestRemoteNotify();
-    using namespace pulse;
+    using namespace keel;
     const auto root = std::filesystem::absolute(L"bench_data/link-destination-" +
         std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(root / L"target");
@@ -364,11 +364,11 @@ int main(int argc, char** argv) {
     virtual_url.name = L"site.URL";
     virtual_url.full_path = (root / L"site.URL").wstring();
     std::vector<fs::DirEntry> virtual_entries{virtual_url};
-    app::ResolveLinksInPlace(L"pulse:search:", virtual_entries, {});
+    app::ResolveLinksInPlace(L"keel:search:", virtual_entries, {});
     Check(virtual_entries[0].link_destination == find(L"site.URL").link_destination,
         "virtual listing uses its explicit full path");
     DeleteFileW((root / L"site.URL").c_str());
-    app::ResolveLinksInPlace(L"pulse:search:", virtual_entries, {});
+    app::ResolveLinksInPlace(L"keel:search:", virtual_entries, {});
     Check(virtual_entries[0].link_destination.empty(), "deleted URL clears old destination");
     fs::DirEntry reused;
     Check(app::ResolveLink((root / L"live.lnk").wstring(), reused) && reused.link_target_size != 0,
@@ -398,7 +398,7 @@ int main(int argc, char** argv) {
         app::IsInstallerCachePath(L"\\\\?\\C:\\Windows\\Installer\\a.msi", L"C:\\Windows"),
         "files in the Windows Installer cache are recognised");
     // Items dropped on a program shortcut keep what the shortcut adds (ops::ShortcutLaunch).
-    SetEnvironmentVariableW(L"PULSE_LNK_FIXTURE", L"C:\\fixture");
+    SetEnvironmentVariableW(L"KEEL_LNK_FIXTURE", L"C:\\fixture");
     Check(MakeToolShortcut(root / L"tool.lnk", root / L"mainapp.exe"), "create shortcut with arguments");
     ops::ShortcutLaunch launch;
     Check(ops::ReadShortcutLaunch((root / L"tool.lnk").wstring(), launch) &&
@@ -416,7 +416,7 @@ int main(int argc, char** argv) {
         ops::CombineShortcutArguments(L"--x", L"") == L"--x" &&
         ops::CombineShortcutArguments(L" ", L"").empty(),
         "shortcut arguments come before the dropped items");
-    SetEnvironmentVariableW(L"PULSE_LNK_FIXTURE", nullptr);
+    SetEnvironmentVariableW(L"KEEL_LNK_FIXTURE", nullptr);
     Check(!app::IsInstallerCachePath(L"C:\\Windows\\Installer", L"C:\\Windows") &&
         !app::IsInstallerCachePath(L"C:\\Windows\\InstallerX\\a.exe", L"C:\\Windows") &&
         !app::IsInstallerCachePath(L"C:\\Program Files\\App\\app.exe", L"C:\\Windows") &&

@@ -8,9 +8,9 @@
 
 namespace {
 using Microsoft::WRL::ComPtr;
-using pulse::ipc::picker::Operation;
-using pulse::shell_bridge::CreatePickerShellItem;
-using pulse::shell_bridge::CreatePickerShellItemArray;
+using keel::ipc::picker::Operation;
+using keel::shell_bridge::CreatePickerShellItem;
+using keel::shell_bridge::CreatePickerShellItemArray;
 int failures = 0;
 void Check(bool condition, const char* label) {
     std::printf("[%s] %s\n", condition ? "PASS" : "FAIL", label);
@@ -44,15 +44,15 @@ bool SamePath(IShellItem* item, const std::filesystem::path& expected, bool none
     if (!item) return false;
     PWSTR path = nullptr;
     const HRESULT hr = item->GetDisplayName(SIGDN_FILESYSPATH, &path);
-    bool same = SUCCEEDED(hr) && path && pulse::path::EqualInsensitive(
-        pulse::path::StripExtendedPathPrefix(path), expected.wstring());
+    bool same = SUCCEEDED(hr) && path && keel::path::EqualInsensitive(
+        keel::path::StripExtendedPathPrefix(path), expected.wstring());
     // Real Shell objects may expose an 8.3 spelling for paths beyond MAX_PATH.
     // Establish object identity, not just a plausible-looking shortened string.
     if (!same && SUCCEEDED(hr) && path) {
-        const std::filesystem::path actual(pulse::path::StripExtendedPathPrefix(path));
+        const std::filesystem::path actual(keel::path::StripExtendedPathPrefix(path));
         if (nonexistent_save) {
             same = Missing(actual) && Missing(expected) &&
-                pulse::path::EqualInsensitive(actual.filename().wstring(), expected.filename().wstring()) &&
+                keel::path::EqualInsensitive(actual.filename().wstring(), expected.filename().wstring()) &&
                 SameObject(actual.parent_path(), expected.parent_path());
         } else same = SameObject(actual, expected);
         if (same) std::printf("[INFO] Shell spelling differs: same %s identity verified (actual=%zu expected=%zu units).\n",
@@ -113,15 +113,15 @@ int main(int argc, char** argv) {
             ULONG written = 0;
             provider->stream->Write("provider bytes", 14, &written);
             LARGE_INTEGER zero{}; provider->stream->Seek(zero, STREAM_SEEK_SET, nullptr);
-            Check(SUCCEEDED(pulse::picker_shell::ValidateStream(provider.Get())) && provider->binds == 1 && provider->read_only,
+            Check(SUCCEEDED(keel::picker_shell::ValidateStream(provider.Get())) && provider->binds == 1 && provider->read_only,
                 "stream validation obtains BHID_Stream using read-only bind context");
             ULARGE_INTEGER position{}; provider->stream->Seek(zero, STREAM_SEEK_CUR, &position);
             Check(position.QuadPart == 0, "stream validation does not consume provider content");
             provider->bind_result = STG_E_SHAREVIOLATION;
-            Check(pulse::picker_shell::Error(pulse::picker_shell::ValidateStream(provider.Get())) == ERROR_SHARING_VIOLATION,
+            Check(keel::picker_shell::Error(keel::picker_shell::ValidateStream(provider.Get())) == ERROR_SHARING_VIOLATION,
                 "provider storage sharing error retains sharing callback semantics");
             provider->bind_result = E_ACCESSDENIED;
-            Check(pulse::picker_shell::Error(pulse::picker_shell::ValidateStream(provider.Get())) == ERROR_ACCESS_DENIED,
+            Check(keel::picker_shell::Error(keel::picker_shell::ValidateStream(provider.Get())) == ERROR_ACCESS_DENIED,
                 "provider access failure remains an access error");
         }
         ComPtr<IShellItem> item;
@@ -133,13 +133,13 @@ int main(int argc, char** argv) {
         Check(item && FAILED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && !path, "virtual item has no fabricated filesystem path");
         CoTaskMemFree(path);
         std::wstring name;
-        Check(SUCCEEDED(pulse::picker_shell::Name(item.Get(), SIGDN_DESKTOPABSOLUTEPARSING, name)) && pulse::picker_shell::IsParsingName(name), "virtual result retains reparsable Shell identity");
+        Check(SUCCEEDED(keel::picker_shell::Name(item.Get(), SIGDN_DESKTOPABSOLUTEPARSING, name)) && keel::picker_shell::IsParsingName(name), "virtual result retains reparsable Shell identity");
         ComPtr<IShellItemArray> array;
         Check(SUCCEEDED(CreatePickerShellItemArray(Operation::PickFolder, {recycle}, &array, false, FOS_ALLNONSTORAGEITEMS)), "real virtual result array construction");
         Check(FAILED(CreatePickerShellItem(Operation::PickFolder, recycle, &item)) && !item, "legacy filesystem policy still rejects virtual item");
         Check(CreatePickerShellItem(Operation::PickFolder, recycle, &item, false, FOS_ALLNONSTORAGEITEMS | FOS_FORCEFILESYSTEM) == E_INVALIDARG && !item, "mutually exclusive Shell options rejected");
         Check(FAILED(CreatePickerShellItem(Operation::PickFolder, recycle, &item, false, stream_options)) && !item, "streamable policy does not accept arbitrary virtual folder");
-        using pulse::picker_shell::IsSelectable;
+        using keel::picker_shell::IsSelectable;
         Check(IsSelectable(SFGAO_STREAM, false, stream_options) && !IsSelectable(0, false, stream_options), "streamable policy requires source SFGAO_STREAM");
         Check(IsSelectable(SFGAO_STREAM | SFGAO_FOLDER, false, stream_options), "streamable folder can be returned as a file");
         Check(IsSelectable(0, false, FOS_ALLNONSTORAGEITEMS) && !IsSelectable(SFGAO_STREAM, false, stream_options | FOS_FORCEFILESYSTEM), "all-items and forced-filesystem retain distinct semantics");

@@ -5,7 +5,7 @@
 #include "../ui/file_operation_dialog.h"
 #include <algorithm>
 
-namespace pulse {
+namespace keel {
 
 bool LockedItemOwnersClosable(const ops::OpStatus& status) {
     return !status.lock_owners.empty() &&
@@ -53,4 +53,4 @@ void PromptLockedItem(AppState& s, const ops::OpStatus& status) {
     }
 }
 
-} // namespace pulse
+} // namespace keel

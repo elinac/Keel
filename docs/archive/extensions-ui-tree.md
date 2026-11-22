@@ -13,10 +13,10 @@ text/progress 的 binding 可引用允许的只读 context 或 `state.<key>`。t
 在仓库根目录执行（先构建对应宿主）：
 
 ```powershell
-python tools/extensions/pulse_ext.py --pulse build-extensions/pulse.exe validate examples/extensions/ui-tree/manifest.json
-python tools/extensions/pulse_ext.py --pulse build-extensions/pulse.exe test examples/extensions/ui-tree/manifest.json
-python tools/extensions/pulse_ext.py --pulse build-extensions/pulse.exe --preview-host build-extensions/Pulse.ExtensionPreview.exe preview examples/extensions/ui-tree/manifest.json --output bench_data/ui-tree-preview
-python tools/extensions/pulse_ext.py --pulse build-extensions/pulse.exe dev examples/extensions/ui-tree/manifest.json --profile bench_data/ui-tree-profile
+python tools/extensions/keel_ext.py --keel build-extensions/keel.exe validate examples/extensions/ui-tree/manifest.json
+python tools/extensions/keel_ext.py --keel build-extensions/keel.exe test examples/extensions/ui-tree/manifest.json
+python tools/extensions/keel_ext.py --keel build-extensions/keel.exe --preview-host build-extensions/Keel.ExtensionPreview.exe preview examples/extensions/ui-tree/manifest.json --output bench_data/ui-tree-preview
+python tools/extensions/keel_ext.py --keel build-extensions/keel.exe dev examples/extensions/ui-tree/manifest.json --profile bench_data/ui-tree-profile
 ```
 
 validate 使用真实宿主验证清单，test 检查作者契约（不执行界面交互），preview 向新目录导出六张模拟预览，dev 使用隔离配置运行交互宿主。预览输出目录必须不存在；截图不能代替输入、切换、键盘焦点、滚动及窄窗口行为验证。安装和打包步骤见 [SDK 快速入门](../extensions-sdk-quickstart.md)，在明确接受清单能力后安装。

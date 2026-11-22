@@ -5,7 +5,7 @@
 // out as a row under the command row; the sidebar's 收藏夹 is the same list
 // standing up. Hidden by default, Ctrl+Shift+B or 自定义工具栏 shows it; while
 // it is hidden the address bar ends in ★⌄, the same list as a dropdown.
-namespace pulse {
+namespace keel {
 // Pushes the renderer flag and fills vm.favorites_bar. Called by BuildVm.
 void FillFavoritesBar(AppState& s, ui::WindowViewModel& vm);
 void ToggleFavoritesBar(AppState& s);
@@ -44,7 +44,7 @@ const std::wstring& FavoritesBarDropGroup();
 void ShowStarredGroupMenu(AppState& s, const std::wstring& group_id, POINT screen);
 // 放进分组 › 新建分组…: a group holding this starred folder, then its menu to name it.
 void CreateStarredGroupAndEdit(AppState& s, const std::wstring& path, POINT screen);
-// Middle click: a group's path (pulse:star-group:) opens all its folders in
+// Middle click: a group's path (keel:star-group:) opens all its folders in
 // new tabs; false for any other path.
 bool OpenFavoritesGroupTabs(AppState& s, const std::wstring& path);
 // Keyboard (§8 键盘): F6 runs panes → 收藏栏 → the first pane again. On the bar

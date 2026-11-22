@@ -14,7 +14,7 @@ supported folder/readable selection, existing baseline and single-tab checks.
 These observer guards avoid closing unrelated tabs or untransferable views.
 
 Validation:
-- pulse and pulse_open_handoff_test affected targets built successfully.
+- keel and keel_open_handoff_test affected targets built successfully.
 - --keyboard-queue: 118 PASS on actual desktop, including native HWND geometry,
   accepted/rejected/repeat/release, failed post, cancellation and delivery queue.
 - Restricted initial run: 117 PASS, shell desktop lookup failed; retained log.

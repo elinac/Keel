@@ -57,31 +57,31 @@ int main() {
     };
     bool exists = true;
     fake::Reset();
-    check(pulse::setup::SwitchServiceRuntime(L"fixture", L"C:\\fixture\\Pulse.Index.exe", exists) == 0 &&
+    check(keel::setup::SwitchServiceRuntime(L"fixture", L"C:\\fixture\\Keel.Index.exe", exists) == 0 &&
         exists && fake::changes == 1 && fake::starts == 0 && fake::stopped_at_change && fake::policy_preserved &&
-        fake::binary == L"\"C:\\fixture\\Pulse.Index.exe\" --service",
+        fake::binary == L"\"C:\\fixture\\Keel.Index.exe\" --service",
         "stopped service switches runtime without starting or replacing account/security policy");
     fake::Reset(); fake::state = SERVICE_RUNNING;
-    check(pulse::setup::SwitchServiceRuntime(L"fixture", L"C:\\new.exe", exists) == 0 &&
+    check(keel::setup::SwitchServiceRuntime(L"fixture", L"C:\\new.exe", exists) == 0 &&
         fake::stops == 1 && fake::stopped_at_change && fake::starts == 0,
         "running old runtime stops before replacement and host decides subsequent state");
     fake::Reset(); fake::open_error = ERROR_SERVICE_DOES_NOT_EXIST;
-    check(pulse::setup::SwitchServiceRuntime(L"fixture", L"C:\\new.exe", exists) == 0 && !exists &&
+    check(keel::setup::SwitchServiceRuntime(L"fixture", L"C:\\new.exe", exists) == 0 && !exists &&
         fake::changes == 0 && fake::starts == 0, "missing service is explicitly delegated to creation");
     fake::Reset(); fake::open_error = ERROR_ACCESS_DENIED;
-    check(pulse::setup::SwitchServiceRuntime(L"fixture", L"C:\\new.exe", exists) == ERROR_ACCESS_DENIED && exists,
+    check(keel::setup::SwitchServiceRuntime(L"fixture", L"C:\\new.exe", exists) == ERROR_ACCESS_DENIED && exists,
         "access error never masquerades as missing service");
     fake::Reset(); fake::config_error = ERROR_ACCESS_DENIED;
-    check(pulse::setup::SwitchServiceRuntime(L"fixture", L"C:\\new.exe", exists) == ERROR_ACCESS_DENIED && !fake::starts,
+    check(keel::setup::SwitchServiceRuntime(L"fixture", L"C:\\new.exe", exists) == ERROR_ACCESS_DENIED && !fake::starts,
         "runtime configuration failure is retained without a start attempt");
     fake::Reset(); SERVICE_STATUS_PROCESS status{};
-    check(pulse::setup::ReadServiceStatus(L"fixture", status) == 0 && status.dwCurrentState == SERVICE_STOPPED,
+    check(keel::setup::ReadServiceStatus(L"fixture", status) == 0 && status.dwCurrentState == SERVICE_STOPPED,
         "finish summary sees actual stopped state");
     fake::state = SERVICE_RUNNING;
-    check(pulse::setup::ReadServiceStatus(L"fixture", status) == 0 && status.dwCurrentState == SERVICE_RUNNING,
+    check(keel::setup::ReadServiceStatus(L"fixture", status) == 0 && status.dwCurrentState == SERVICE_RUNNING,
         "finish summary sees actual running state");
     fake::query_error = ERROR_ACCESS_DENIED;
-    check(pulse::setup::ReadServiceStatus(L"fixture", status) == ERROR_ACCESS_DENIED && status.dwCurrentState == 0,
+    check(keel::setup::ReadServiceStatus(L"fixture", status) == ERROR_ACCESS_DENIED && status.dwCurrentState == 0,
         "status failure cannot reuse stale running state");
     return failures ? 1 : 0;
 }

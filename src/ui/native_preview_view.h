@@ -2,7 +2,7 @@
 #include "thumbnail_cache.h"
 #include <optional>
 
-namespace pulse::ui {
+namespace keel::ui {
 class ExtensionPanel;
 // One independent consumer per Quick Look or embedded details preview.
 class NativePreviewView {

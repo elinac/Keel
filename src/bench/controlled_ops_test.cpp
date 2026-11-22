@@ -7,8 +7,8 @@
 #include <cstdio>
 #include <limits>
 #include <string_view>
-using namespace pulse;
-namespace pulse::ops {
+using namespace keel;
+namespace keel::ops {
 struct OpsManagerAuditAccess {
  static std::wstring Journal(OpsManager& manager) {std::lock_guard lock(manager.mutex_);return manager.JournalJsonLocked();}
  static size_t Retained(OpsManager& manager) {
@@ -111,7 +111,7 @@ void RetentionChecks() {
   !std::filesystem::exists(active.root/"to"/"retained-queued.txt"),"released active and queued cancellation never commit their source files");
 }
 }
-int main(int argc,char** argv){pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");std::setvbuf(stdout,nullptr,_IONBF,0);
+int main(int argc,char** argv){keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");std::setvbuf(stdout,nullptr,_IONBF,0);
  if(argc==2&&std::string_view(argv[1])=="--retention"){
   try{RetentionChecks();}catch(const std::exception& error){std::printf("[FAIL] exception: %s\n",error.what());++failed;}
   std::printf("%d passed, %d failed\n",passed,failed);return failed?1:0;

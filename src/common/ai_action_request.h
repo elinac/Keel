@@ -2,7 +2,7 @@
 #include "json_value.h"
 #include <string>
 #include <string_view>
-namespace pulse::ai {
+namespace keel::ai {
 // Shared host/MCP envelope boundary. Action arguments never carry extension authority.
 inline bool IsAuthorityClaim(std::string_view key) {
     return key == "principal" || key == "caller" || key == "owner" || key == "package" || key == "ticket" ||
@@ -52,4 +52,4 @@ inline std::string ValidateActionRequest(const json::Value &args) {
     const auto *steps = args.find("steps");
     return steps ? ValidateActionSteps(*steps) : "steps is required";
 }
-} // namespace pulse::ai
+} // namespace keel::ai

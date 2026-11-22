@@ -1,7 +1,7 @@
 # Quick preview: in-preview file switching and inline file actions
 
 Date: 2026-09-21. Scope: `src/ui/quick_preview_window.{h,cpp}` plus the owner
-wiring in `src/app`. Built with `cmake --build build --target pulse` only.
+wiring in `src/app`. Built with `cmake --build build --target keel` only.
 
 ## What changed
 
@@ -61,14 +61,14 @@ wiring in `src/app`. Built with `cmake --build build --target pulse` only.
 
 ## Verification
 
-- `cmake --build build --target pulse` (via `scripts\vcvars.bat`): exit 0,
+- `cmake --build build --target keel` (via `scripts\vcvars.bat`): exit 0,
   26 steps, no warnings or errors under `/W4 /permissive- /utf-8`.
   Log: `build/preview-actions-check/build.log`.
 - `get_diagnostics` scoped to `src/ui/quick_preview_window.cpp` and `src/app`:
   0 errors, 0 warnings.
 - `git diff --check` on the seven touched files: clean. Patched files keep
   their existing CRLF endings.
-- `build/pulse.exe` sha256 `abf81dd0a3f5b2b3227ae1683b4035b64242e850e964d04bad158a709598e21b`.
+- `build/keel.exe` sha256 `abf81dd0a3f5b2b3227ae1683b4035b64242e850e964d04bad158a709598e21b`.
 - Not run (per AGENTS.md scope rule): full selftest, `build_release.bat`,
   installer packaging, unrelated test targets. Manual UI pass still advised:
   prev/next buttons, right-click menu on an image and on a text file, Delete
@@ -88,7 +88,7 @@ dedicated STA thread) covering the whole content area, so:
 - clicks on the overlay do not enter our thread's queue, so the menu's modal
   loop could not dismiss on them.
 
-Fixes (same build target, `build/pulse.exe` sha256
+Fixes (same build target, `build/keel.exe` sha256
 `8ef5c2ff561d1b2282e7feac70633b0d1fb2e8e0c4d3ef0ca08d7f90e65a262e`):
 
 - `preview_handler_host.cpp`: overlay `WM_CONTEXTMENU` is posted to the owner
@@ -104,7 +104,7 @@ Title-bar buttons and keyboard shortcuts were already unaffected (title bar is
 outside the overlay); right-click / "more" menu now works over video too.
 
 - Star toggling reuses `ToggleStarred`, which also refreshes starred views.
-- Delete inside a `pulse:starred` / search view removes the row via the
+- Delete inside a `keel:starred` / search view removes the row via the
   normal refresh path; if no neighbour remains the preview closes.
 - Menu strings reuse existing ids (`Open`, `Cut`, `Copy`, `CopyPath`, `Star`,
   `Unstar`, `Rename`, `Delete`, `Properties`); no new resources were added.

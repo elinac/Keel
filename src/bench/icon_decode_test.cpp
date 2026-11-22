@@ -41,7 +41,7 @@ void Save(const std::filesystem::path& path, const std::vector<uint8_t>& bytes) 
 }
 
 int main() {
-    using namespace pulse;
+    using namespace keel;
     int passed = 0, failed = 0;
     const auto check = [&](bool ok, const char* label) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);
@@ -51,7 +51,7 @@ int main() {
         (L"icon-decode-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     std::filesystem::create_directories(root);
     struct Cleanup { std::filesystem::path path; ~Cleanup() { std::error_code e; std::filesystem::remove_all(path, e); } } cleanup{root};
-    pulse_test::Host host;
+    keel_test::Host host;
     if (!host.Start()) { std::puts("[FAIL] preview host startup"); return 1; }
     for (const bool cursor : {false, true}) for (const bool reversed : {false, true}) {
         std::vector<unsigned> sizes{16, 24, 32, 48, 64, 96, 128, 256};
@@ -68,7 +68,7 @@ int main() {
             check(preview::MakeIconEntryFile(bytes, entries[i], cursor, single) &&
                   single.size() == entries[i].size + 22 && single[2] == 1 && single[4] == 1 && single[18] == 22,
                   "selected icon/cursor payload is isolated into one icon entry");
-            pulse_test::Result result;
+            keel_test::Result result;
             const bool received = host.Request(path.wstring(), result, MAXDWORD, 256,
                 ipc::PreviewRequestKind::Content, 0, static_cast<uint32_t>(i + 1));
             check(received && !result.response.status && result.response.width == sizes[i] &&
@@ -79,7 +79,7 @@ int main() {
         const auto best = preview::DefaultIconEntry(entries);
         host.SetBudgeted(true);
         for (const uint32_t request : {48u, 96u, 144u, 256u, 512u}) {
-            pulse_test::Result result;
+            keel_test::Result result;
             const auto begin = GetTickCount64();
             const bool received = host.Request(path.wstring(), result, MAXDWORD, request);
             check(received && !result.response.status && result.response.source_width == 256 &&
@@ -97,7 +97,7 @@ int main() {
     }
     const auto small_path = root / L"small.ico";
     Save(small_path, Icon({16}, false));
-    pulse_test::Result result;
+    keel_test::Result result;
     check(host.Request(small_path.wstring(), result, MAXDWORD, 256) && !result.response.status && result.response.width == 16,
           "legitimate small-only icon remains supported");
     std::printf("%d passed, %d failed\n", passed, failed);

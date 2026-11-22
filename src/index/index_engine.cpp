@@ -35,9 +35,9 @@
 #include <unordered_map>
 #include <utility>
 
-namespace pulse::index {
+namespace keel::index {
 
-#ifdef PULSE_INDEX_VOLUME_FAULT_TEST
+#ifdef KEEL_INDEX_VOLUME_FAULT_TEST
 namespace volume_fault_test {
 bool SnapshotFault(uint32_t stage);
 }
@@ -124,7 +124,7 @@ std::wstring StatusDriveProgress(wchar_t letter, size_t count) {
 }
 
 std::wstring Display(std::wstring p) {
-    return pulse::path::StripExtendedPathPrefix(p);
+    return keel::path::StripExtendedPathPrefix(p);
 }
 
 bool IsAdmin() {
@@ -355,7 +355,7 @@ uint32_t PairBucket(std::wstring_view name) {
 }
 
 bool IsIndexArtifactName(std::wstring_view name) {
-    return IsChangeJournalName(name) || (name.size() >= 11 && _wcsnicmp(name.data(), L"pulse-index", 11) == 0);
+    return IsChangeJournalName(name) || (name.size() >= 11 && _wcsnicmp(name.data(), L"keel-index", 11) == 0);
 }
 
 uint64_t FileIndexFrn(const std::wstring& path) {
@@ -375,7 +375,7 @@ uint64_t FileIndexFrn(const std::wstring& path) {
 uint64_t AlignUp(uint64_t v, uint64_t a) { return (v + a - 1) & ~(a - 1); }
 
 bool WriteAll(HANDLE h, const void* p, size_t n) {
-#ifdef PULSE_INDEX_VOLUME_FAULT_TEST
+#ifdef KEEL_INDEX_VOLUME_FAULT_TEST
     if (volume_fault_test::SnapshotFault(1)) return false;
 #endif
     const BYTE* b = static_cast<const BYTE*>(p);
@@ -1923,7 +1923,7 @@ bool Engine::CommitMappedFile(const std::wstring& path) {
         return IndexFailure(event, error, path);
     };
     auto move = [](const std::wstring& source, const std::wstring& target, uint32_t stage) {
-#ifdef PULSE_INDEX_VOLUME_FAULT_TEST
+#ifdef KEEL_INDEX_VOLUME_FAULT_TEST
         if (volume_fault_test::SnapshotFault(stage)) return false;
 #else
         (void)stage;
@@ -3382,7 +3382,7 @@ bool Engine::CatchUpVolume(VolState& v, bool* changed, bool* structural) {
 }
 
 bool Engine::IndexVolumeMft(const VolumeInfo& volume) {
-#ifdef PULSE_INDEX_VOLUME_FAULT_TEST
+#ifdef KEEL_INDEX_VOLUME_FAULT_TEST
     using volume_fault_test::OpenVolume;
     using volume_fault_test::CloseHandle;
     using volume_fault_test::QueryJournal;
@@ -3851,7 +3851,7 @@ void Engine::WalkTree(int32_t parent, const std::wstring& dir, int depth) {
 }
 
 void Engine::FullRebuild(const char* reason) {
-#ifdef PULSE_INDEX_VOLUME_FAULT_TEST
+#ifdef KEEL_INDEX_VOLUME_FAULT_TEST
     using volume_fault_test::ConfiguredVolumes;
     using volume_fault_test::IsAdmin;
 #endif
@@ -3879,7 +3879,7 @@ void Engine::FullRebuild(const char* reason) {
     IndexConfig config;
     std::wstring config_error;
     bool config_loaded = true;
-#ifdef PULSE_INDEX_VOLUME_FAULT_TEST
+#ifdef KEEL_INDEX_VOLUME_FAULT_TEST
     config_loaded = !volume_fault_test::SnapshotFault(5);
 #endif
     if (config_loaded && MachineIndexScope()) config_loaded = LoadMachineConfig(config, &config_error);
@@ -3892,7 +3892,7 @@ void Engine::FullRebuild(const char* reason) {
         finish();
         return;
     }
-#ifdef PULSE_INDEX_VOLUME_FAULT_TEST
+#ifdef KEEL_INDEX_VOLUME_FAULT_TEST
     const auto configured_volumes = ConfiguredVolumes();
 #else
     const auto configured_volumes = ConfiguredVolumes(config);
@@ -4566,6 +4566,6 @@ uint64_t Engine::ApplyNotifyLocked(const std::wstring& root, const BYTE* buf, DW
     return applied;
 }
 
-} // namespace pulse::index
+} // namespace keel::index
 
 #include "index_volume_pause_impl.h"

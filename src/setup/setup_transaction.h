@@ -1,7 +1,7 @@
 #pragma once
 // Replaces installed files as one unit. New files are extracted to
-// <app>\.pulse-setup\staging first; Commit() then moves each old file to
-// <app>\.pulse-setup\backup and the new one into place, journaling every step
+// <app>\.keel-setup\staging first; Commit() then moves each old file to
+// <app>\.keel-setup\backup and the new one into place, journaling every step
 // so a failure — or a crash/power loss on the next run — restores the
 // previous installation.
 
@@ -9,7 +9,7 @@
 #include <functional>
 #include <vector>
 
-namespace pulse::setup {
+namespace keel::setup {
 
 class FileTransaction {
 public:
@@ -39,4 +39,4 @@ private:
     std::vector<Step> steps_;
 };
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

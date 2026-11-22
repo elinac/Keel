@@ -10,7 +10,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 using SnapshotPtr = std::shared_ptr<const std::vector<DirEntry>>;
 
@@ -108,4 +108,4 @@ private:
     void NoteStale(const std::wstring& key);
 };
 
-} // namespace pulse::fs
+} // namespace keel::fs

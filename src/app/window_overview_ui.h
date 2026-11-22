@@ -11,7 +11,7 @@
 // The rules are app/window_overview.h, the drawing ui/window_overview_view.h.
 #include <windows.h>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 // Opens the overview, or closes it when it is open.
@@ -24,4 +24,4 @@ bool IsWindowOverviewKey(WPARAM vk);
 // 合并所有窗口 (Ctrl+Shift+J): every other window's tabs join this window, as
 // the overview's button does (one toast undoes it). False with one window.
 bool MergeAllWindows(AppState& s);
-}  // namespace pulse
+}  // namespace keel

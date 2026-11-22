@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <thread>
 
-using namespace pulse::ui;
+using namespace keel::ui;
 namespace {
 int checks = 0, failures = 0;
 void Check(bool ok, const char* name) {

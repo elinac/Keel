@@ -16,7 +16,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::test {
+namespace keel::test {
 
 struct FtpLogLine {
     int conn = 0;
@@ -91,7 +91,7 @@ private:
     bool hold_ = false;
 
     std::mutex cred_mutex_;
-    std::string user_ = "pulse";
+    std::string user_ = "keel";
     std::string pass_ = "secret";
 
     std::atomic_bool mlsd_enabled_{true};
@@ -105,4 +105,4 @@ private:
     std::atomic_int completed_transfers_{0};
 };
 
-} // namespace pulse::test
+} // namespace keel::test

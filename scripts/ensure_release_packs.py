@@ -63,7 +63,7 @@ def verify_independent(packs, repository, key, expected_version, gh=None):
     state = json.loads(gh('release', 'view', tag, '--repo', repository, '--json', 'isDraft'))
     if state.get('isDraft') is not False:
         raise ValueError('Independent pack release must be published')
-    with tempfile.TemporaryDirectory(prefix='pulse-verify-independent-pack-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='keel-verify-independent-pack-') as temporary:
         directory = Path(temporary)
         for entry in pack['files']:
             name = entry['download_name']
@@ -89,7 +89,7 @@ def ensure(packs, repository, tag, source_tag=None, asset_directory=None, gh=Non
         state = json.loads(gh('release', 'view', source_tag, '--repo', repository, '--json', 'isDraft'))
         if state['isDraft']:
             raise ValueError('Source pack release must be published')
-    with tempfile.TemporaryDirectory(prefix='pulse-release-packs-') as temporary:
+    with tempfile.TemporaryDirectory(prefix='keel-release-packs-') as temporary:
         root = Path(temporary)
         uploads = []
         for pack in packs:
@@ -105,7 +105,7 @@ def ensure(packs, repository, tag, source_tag=None, asset_directory=None, gh=Non
                        '--pattern', name, '--dir', str(root))
                     validate(root / name, entry)
                     uploads.append(str(root / name))
-            manifest = root / f"pulse-pack-{pack['id']}-{pack['version']}.json"
+            manifest = root / f"keel-pack-{pack['id']}-{pack['version']}.json"
             manifest.write_text(json.dumps(pack, indent=2) + '\n', encoding='utf-8')
             uploads.append(str(manifest))
         # No upload happens until all payload files match the compiled catalog.
@@ -116,7 +116,7 @@ def ensure(packs, repository, tag, source_tag=None, asset_directory=None, gh=Non
             for entry in pack['files']:
                 gh('release', 'download', tag, '--repo', repository, '--pattern', entry['download_name'], '--dir', str(verified))
                 validate(verified / entry['download_name'], entry)
-            name = f"pulse-pack-{pack['id']}-{pack['version']}.json"
+            name = f"keel-pack-{pack['id']}-{pack['version']}.json"
             gh('release', 'download', tag, '--repo', repository, '--pattern', name, '--dir', str(verified))
             if json.loads((verified / name).read_text(encoding='utf-8')) != pack:
                 raise ValueError(f'Remote manifest differs from catalog: {name}')

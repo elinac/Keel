@@ -5,19 +5,19 @@
 #include <shlobj.h>
 #include <vector>
 
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 constexpr wchar_t kClsid[] = L"{B3C9ED45-7A51-48A2-9DF1-D46BA187A312}";
 constexpr wchar_t kClass[] = L"Software\\Classes\\CLSID\\{B3C9ED45-7A51-48A2-9DF1-D46BA187A312}";
 constexpr wchar_t kServer[] = L"Software\\Classes\\CLSID\\{B3C9ED45-7A51-48A2-9DF1-D46BA187A312}\\InprocServer32";
-constexpr wchar_t kExtension[] = L"Software\\Classes\\.pulse-start-pin";
-constexpr wchar_t kProgId[] = L"Software\\Classes\\Pulse.StartPin.Request";
+constexpr wchar_t kExtension[] = L"Software\\Classes\\.keel-start-pin";
+constexpr wchar_t kProgId[] = L"Software\\Classes\\Keel.StartPin.Request";
 }
 
 bool RegisterStartPin(const std::wstring& app, std::wstring& error) {
-    const auto runtime_dll = InstalledRuntimeFile(app, L"pulse_start_pin.dll");
+    const auto runtime_dll = InstalledRuntimeFile(app, L"keel_start_pin.dll");
     if (runtime_dll.empty()) { error = L"Cannot resolve Start pin runtime."; return false; }
-    const std::wstring verb = std::wstring(kProgId) + L"\\shell\\PulseStartPin";
+    const std::wstring verb = std::wstring(kProgId) + L"\\shell\\KeelStartPin";
     const std::wstring command = verb + L"\\command";
     struct PreviousValue {
         std::wstring key, name;
@@ -65,8 +65,8 @@ bool RegisterStartPin(const std::wstring& app, std::wstring& error) {
     };
     const bool ok = write(kServer, L"", runtime_dll) &&
            write(kServer, L"ThreadingModel", L"Apartment") &&
-           write(kExtension, L"", L"Pulse.StartPin.Request") &&
-           write(verb.c_str(), L"", L"Pulse") &&
+           write(kExtension, L"", L"Keel.StartPin.Request") &&
+           write(verb.c_str(), L"", L"Keel") &&
            write(command.c_str(), L"", L"") &&
            write(command.c_str(), L"DelegateExecute", kClsid);
     if (!ok) {
@@ -110,9 +110,9 @@ bool UnregisterStartPin(const std::wstring& app, std::wstring& error) {
     const bool version_owned = dll->size() > prefix.size() &&
         CompareStringOrdinal(dll->data(), static_cast<int>(prefix.size()), prefix.c_str(), -1, TRUE) == CSTR_EQUAL &&
         IsDialogVersionFile(dll->substr(prefix.size())) &&
-        EqualsNoCase(dll->substr(dll->find_last_of(L"\\")+1), L"pulse_start_pin.dll");
-    if (!SameDirectory(*dll, root + L"\\pulse_start_pin.dll") && !version_owned) return true;
-    const std::wstring command = std::wstring(kProgId) + L"\\shell\\PulseStartPin\\command";
+        EqualsNoCase(dll->substr(dll->find_last_of(L"\\")+1), L"keel_start_pin.dll");
+    if (!SameDirectory(*dll, root + L"\\keel_start_pin.dll") && !version_owned) return true;
+    const std::wstring command = std::wstring(kProgId) + L"\\shell\\KeelStartPin\\command";
     auto owns = [&](const wchar_t* root, const wchar_t* key, const wchar_t* name, const wchar_t* expected) {
         HKEY handle = nullptr;
         const LSTATUS opened = RegOpenKeyExW(HKEY_LOCAL_MACHINE, root, 0, KEY_READ | KEY_WOW64_64KEY, &handle);
@@ -123,7 +123,7 @@ bool UnregisterStartPin(const std::wstring& app, std::wstring& error) {
         return value && EqualsNoCase(*value, expected);
     };
     // Absent roots permit retry after partial cleanup; unreadable or changed owners do not.
-    if (!owns(kExtension, kExtension, L"", L"Pulse.StartPin.Request") ||
+    if (!owns(kExtension, kExtension, L"", L"Keel.StartPin.Request") ||
         !owns(kProgId, command.c_str(), L"DelegateExecute", kClsid)) {
         error = L"Start pin association ownership changed or cannot be read; registration preserved.";
         return false;

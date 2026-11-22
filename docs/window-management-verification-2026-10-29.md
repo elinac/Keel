@@ -1,10 +1,10 @@
 # 窗口管理实现与验证（2026-10-29）
 
-工作树：`pulse58-integrated-fixes/pulse`，以 1.0.58 为基础。参考用户提供的 `窗口管理_效果图.html`。
+工作树：`keel58-integrated-fixes/keel`，以 1.0.58 为基础。参考用户提供的 `窗口管理_效果图.html`。
 
 ## 已实现
 
-- Pulse 图标、此电脑、Win+E 的独立打开规则；新窗口显示位置；显式跳转列表入口；忙窗口回退和隐藏/最小化恢复。
+- Keel 图标、此电脑、Win+E 的独立打开规则；新窗口显示位置；显式跳转列表入口；忙窗口回退和隐藏/最小化恢复。
 - 六种窗口排列：左右、上下、三列、平铺、主次、层叠。当前屏工作区、Shift 各屏分别排列、6 DIP 间距、最小尺寸、系统动画、8 秒撤销。
 - 单窗口时拆出相邻标签页或复制当前文件夹；失败回滚；撤销校验窗口生命周期和排列代际。
 - 标题栏窗口菜单、总览工具栏、空白标签栏右键、托盘、跳转列表、可绑定快捷键、命令面板及 AI `window.arrange`。
@@ -12,7 +12,7 @@
 
 ## 实际验证
 
-- Pulse 主程序最终增量构建成功，无新增编译警告：`build/window-management-search-build.log`。
+- Keel 主程序最终增量构建成功，无新增编译警告：`build/window-management-search-build.log`。
 - 真实窗口隔离回归：47 PASS / 0 FAIL / 0 SKIP，`build/window-management-probe/verified-results.txt`。
   - 打开规则、忙窗口回退、隐藏/最小化恢复、六种布局实际窗口矩形、严格撤销矩形及最大化状态、标签身份与顺序、外部进程窗口不受影响、清理。
 - 排列算法：30 PASS / 0 FAIL，`build/window-arrange-test-results.txt`。

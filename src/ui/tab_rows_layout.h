@@ -3,7 +3,7 @@
 #include <cmath>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct TabRowItem {
     float width = 120.0f;
@@ -95,4 +95,4 @@ inline TabRowsLayout ComputeTabRows(const std::vector<TabRowItem>& items,
     return result;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

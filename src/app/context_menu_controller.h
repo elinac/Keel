@@ -15,7 +15,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // What one reconciliation did to an open menu (ReconcileCtxDisplay).
 struct CtxReconcileStats {
@@ -256,4 +256,4 @@ private:
     ShellOperations operations_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

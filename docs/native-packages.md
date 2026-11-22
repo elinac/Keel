@@ -1,6 +1,6 @@
 # Native DLL packages
 
-Native packages load a trusted Windows x64 DLL inside the Pulse process. They have the process user's privileges; resource declarations are displayed at installation, not checked as per-call permissions. Review the source and binary provenance before explicitly consenting. `describe_extension_api`, manifest validation, SDK discovery and manifest generation never grant execution authority.
+Native packages load a trusted Windows x64 DLL inside the Keel process. They have the process user's privileges; resource declarations are displayed at installation, not checked as per-call permissions. Review the source and binary provenance before explicitly consenting. `describe_extension_api`, manifest validation, SDK discovery and manifest generation never grant execution authority.
 
 ## Manifest contract
 
@@ -15,31 +15,31 @@ The manifest accepts apiVersion, id, name, resources and native. Legacy commands
 }
 ```
 
-The `native` object is closed: the four fields above are required; an optional `files` array declares 1–63 additional DLLs or resources. Each item is exactly `{ "path": "7z.dll", "sha256": "<64 lowercase hex>" }`. Paths must be flat ASCII filenames (letters, digits, dot, underscore, hyphen), start with a letter or digit, and contain at most 128 bytes. Trailing dots, Windows device names, manifest.json/package.json and case-insensitive duplicates (including the entry DLL) are rejected. Omit files for a single-DLL package; an empty array is rejected. `library` is one ASCII filename matching `[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.dll`; paths, alternate streams, uppercase extensions and traversal are rejected. Windows device stems `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9` and `LPT1`–`LPT9` are rejected case-insensitively, including names such as `CON.extra.dll`. `sha256` is exactly 64 lowercase hexadecimal digits. JavaScript `runtime` and `runtime.invoke` have been removed and are rejected; executable packages use `native`. The DLL must be a regular non-reparse file, at most 64 MiB, with an x64 PE32+ DLL header. These structural checks do not prove that the DLL implements the ABI or that its code is trustworthy; activation additionally requires the public `PulsePluginEntryV1` ABI.
+The `native` object is closed: the four fields above are required; an optional `files` array declares 1–63 additional DLLs or resources. Each item is exactly `{ "path": "7z.dll", "sha256": "<64 lowercase hex>" }`. Paths must be flat ASCII filenames (letters, digits, dot, underscore, hyphen), start with a letter or digit, and contain at most 128 bytes. Trailing dots, Windows device names, manifest.json/package.json and case-insensitive duplicates (including the entry DLL) are rejected. Omit files for a single-DLL package; an empty array is rejected. `library` is one ASCII filename matching `[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.dll`; paths, alternate streams, uppercase extensions and traversal are rejected. Windows device stems `CON`, `PRN`, `AUX`, `NUL`, `COM1`–`COM9` and `LPT1`–`LPT9` are rejected case-insensitively, including names such as `CON.extra.dll`. `sha256` is exactly 64 lowercase hexadecimal digits. JavaScript `runtime` and `runtime.invoke` have been removed and are rejected; executable packages use `native`. The DLL must be a regular non-reparse file, at most 64 MiB, with an x64 PE32+ DLL header. These structural checks do not prove that the DLL implements the ABI or that its code is trustworthy; activation additionally requires the public `KeelPluginEntryV1` ABI.
 
 Multi-file packages support private DLL dependencies and resource files. Every declared file is hash-verified at installation, enable/rollback, host discovery and again before loading; DLL files also require an x64 PE header. The loader holds file and ancestor-directory handles until unload. Fully verified multi-file packages use `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32`; no process-wide search path is changed. Native code remains trusted in-process code, not isolated.
 
 ## Author and install
 
-Build a native SDK example or a plugin using the published `sdk/native/include/pulse` headers. Put the DLL in the desired package directory. The generation command reads an ordinary manifest template, computes the DLL hash, validates the result with the target host and atomically creates a new manifest beside the DLL. It never loads the DLL and refuses to overwrite an existing output:
+Build a native SDK example or a plugin using the published `sdk/native/include/keel` headers. Put the DLL in the desired package directory. The generation command reads an ordinary manifest template, computes the DLL hash, validates the result with the target host and atomically creates a new manifest beside the DLL. It never loads the DLL and refuses to overwrite an existing output:
 
 ```powershell
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json native-manifest examples/native/rename-panel/manifest.json --library C:/packages/rename/plugin.dll --output C:/packages/rename/manifest.json
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json install C:/packages/rename/manifest.json --allow-native
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json enable PACKAGE_ID --allow-native
+python tools/extensions/keel_ext.py --keel build/keel.exe --json native-manifest examples/native/rename-panel/manifest.json --library C:/packages/rename/plugin.dll --output C:/packages/rename/manifest.json
+python tools/extensions/keel_ext.py --keel build/keel.exe --json install C:/packages/rename/manifest.json --allow-native
+python tools/extensions/keel_ext.py --keel build/keel.exe --json enable PACKAGE_ID --allow-native
 ```
 
-Use the manifest's `id` for `PACKAGE_ID`. `--json` returns structured success/error objects, including generated manifest and binary hashes. The default store is `%LOCALAPPDATA%/Pulse/extensions`; add `--store C:/absolute/local/store` to every lifecycle command for an isolated store. Installation starts a new package disabled. Enabling is a separate explicit action. None of these authoring commands launches Pulse's normal UI or immediately invokes a plugin. Normal Pulse startup discovers this store; opening an enabled native package from the command palette activates its DLL. For an explicit store, `pulse_ext.py run --store STORE` uses the existing `--extension-store` host option and verifies enabled binaries before launching. It does not require an additional native startup flag or bypass prior installation/enable consent. Test instances use their isolated `PULSE_TEST_DATA_DIR/extensions` store and do not fall back to the user store.
+Use the manifest's `id` for `PACKAGE_ID`. `--json` returns structured success/error objects, including generated manifest and binary hashes. The default store is `%LOCALAPPDATA%/Keel/extensions`; add `--store C:/absolute/local/store` to every lifecycle command for an isolated store. Installation starts a new package disabled. Enabling is a separate explicit action. None of these authoring commands launches Keel's normal UI or immediately invokes a plugin. Normal Keel startup discovers this store; opening an enabled native package from the command palette activates its DLL. For an explicit store, `keel_ext.py run --store STORE` uses the existing `--extension-store` host option and verifies enabled binaries before launching. It does not require an additional native startup flag or bypass prior installation/enable consent. Test instances use their isolated `KEEL_TEST_DATA_DIR/extensions` store and do not fall back to the user store.
 
 Old archives containing declarative execution fields are rejected. Native packages use format v2 for a distributable archive containing exactly `manifest.json`, `package.json`, the entry DLL and all declared additional files. Native installation accepts either the archive or a manifest beside its DLL:
 
 ```powershell
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json pack C:/packages/rename/manifest.json --output C:/packages/rename.pulse-ext
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json verify C:/packages/rename.pulse-ext
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json install C:/packages/rename.pulse-ext --allow-native
+python tools/extensions/keel_ext.py --keel build/keel.exe --json pack C:/packages/rename/manifest.json --output C:/packages/rename.pulse-ext
+python tools/extensions/keel_ext.py --keel build/keel.exe --json verify C:/packages/rename.pulse-ext
+python tools/extensions/keel_ext.py --keel build/keel.exe --json install C:/packages/rename.pulse-ext --allow-native
 ```
 
-The v2 `package.json` contains `format: "pulse-extension-local"`, `formatVersion: 2`, the manifest `apiVersion` and `id`, `manifestSha256` for the exact UTF-8 manifest bytes, and `native: {library, sha256, files?}` matching the native declaration. Unknown metadata or ZIP members are rejected. The manifest hash binds all native fields; every declared file must match its recorded hash. Signatures, when configured, cover the exact manifest bytes and therefore bind the declared file hashes. Existing signature policy enforcement still applies. `verify` returns `authorizationReview.nativeCode` and `nativeExecutionConsentRequired` without granting consent or loading the DLL.
+The v2 `package.json` contains `format: "keel-extension-local"`, `formatVersion: 2`, the manifest `apiVersion` and `id`, `manifestSha256` for the exact UTF-8 manifest bytes, and `native: {library, sha256, files?}` matching the native declaration. Unknown metadata or ZIP members are rejected. The manifest hash binds all native fields; every declared file must match its recorded hash. Signatures, when configured, cover the exact manifest bytes and therefore bind the declared file hashes. Existing signature policy enforcement still applies. `verify` returns `authorizationReview.nativeCode` and `nativeExecutionConsentRequired` without granting consent or loading the DLL.
 
 Archive reads are bounded to 256 MiB + 256 KiB before ZIP parsing. A preflight bounds the directory to 2–66 members before allocating ZIP entry objects; ZIP64 and multidisk packages are rejected. The decompressed manifest, metadata and DLL limits are 64 KiB, 16 KiB and 64 MiB per file, with a 256 MiB total file budget. Only stored/deflated, unencrypted regular single-filename members are accepted. Duplicate names, directories, symlinks, traversal, alternate streams and extra files are rejected. Installation consumes the same immutable manifest and file snapshots validated from one archive read; it never extracts arbitrary ZIP paths or reopens the source archive after validation. Packing likewise hashes and packages the same captured file bytes.
 
@@ -53,10 +53,10 @@ From the extracted SDK root, replace the host, package, key paths and fingerprin
 
 ```powershell
 python tools/extensions/package_signing.py sign C:/packages/rename/manifest.json --private-key C:/Signing/private.blob --output C:/packages/rename.sig.json
-python tools/extensions/package_signing.py trust --store C:/PulseAuthor/signed-store --public-key C:/Signing/public.blob --fingerprint PUBLISHER_SHA256 --require-signed
-python tools/extensions/pulse_ext.py --pulse C:/PulsePreview/pulse.exe --json verify C:/packages/rename.pulse-ext --signature C:/packages/rename.sig.json --policy C:/PulseAuthor/signed-store/signature-policy.json
-python tools/extensions/pulse_ext.py --pulse C:/PulsePreview/pulse.exe --json install C:/packages/rename.pulse-ext --store C:/PulseAuthor/signed-store --signature C:/packages/rename.sig.json --allow-native
-python tools/extensions/pulse_ext.py --pulse C:/PulsePreview/pulse.exe --json enable PACKAGE_ID --store C:/PulseAuthor/signed-store --allow-native
+python tools/extensions/package_signing.py trust --store C:/KeelAuthor/signed-store --public-key C:/Signing/public.blob --fingerprint PUBLISHER_SHA256 --require-signed
+python tools/extensions/keel_ext.py --keel C:/KeelPreview/keel.exe --json verify C:/packages/rename.pulse-ext --signature C:/packages/rename.sig.json --policy C:/KeelAuthor/signed-store/signature-policy.json
+python tools/extensions/keel_ext.py --keel C:/KeelPreview/keel.exe --json install C:/packages/rename.pulse-ext --store C:/KeelAuthor/signed-store --signature C:/packages/rename.sig.json --allow-native
+python tools/extensions/keel_ext.py --keel C:/KeelPreview/keel.exe --json enable PACKAGE_ID --store C:/KeelAuthor/signed-store --allow-native
 ```
 
 `verify` must report both integrity verification and a trusted signature. Trust does not activate a DLL. `--require-signed` applies to the whole chosen store; do not use a production store for this walkthrough. Rotate keys by trusting the new fingerprint, distributing and verifying a newly signed release, then using `untrust --store STORE --fingerprint OLD_SHA256`. Removing trust does not unload an already running DLL; restart the host.
@@ -68,19 +68,19 @@ Publish the immutable `.pulse-ext`, detached signature, public key/fingerprint, 
 Generate a new manifest for the rebuilt DLL, then call `install` again with the same package ID and `--allow-native`. Every native installation, enable and rollback requires this explicit consent, including installation of a new DLL hash. `--accept-capabilities` remains a separate acknowledgement when a manifest upgrade adds declared capabilities; it does not substitute for native execution consent.
 
 ```powershell
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json install C:/packages/rename-v2/manifest.json --allow-native
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json rollback PACKAGE_ID --allow-native
-python tools/extensions/pulse_ext.py --json disable PACKAGE_ID
-python tools/extensions/pulse_ext.py --json uninstall PACKAGE_ID
+python tools/extensions/keel_ext.py --keel build/keel.exe --json install C:/packages/rename-v2/manifest.json --allow-native
+python tools/extensions/keel_ext.py --keel build/keel.exe --json rollback PACKAGE_ID --allow-native
+python tools/extensions/keel_ext.py --json disable PACKAGE_ID
+python tools/extensions/keel_ext.py --json uninstall PACKAGE_ID
 ```
 
-Upgrades preserve the package's enabled state and retain one `previousRevision` pointer. Rollback swaps active and previous manifest revisions after validating the target signature, identity and every file hash; a missing or damaged target file leaves the registry unchanged. Restart Pulse after changing an enabled native package: a loaded DLL is not hot-replaced. Deactivation/shutdown must cancel and join plugin workers and remove callbacks before unloading, as required by the native ABI.
+Upgrades preserve the package's enabled state and retain one `previousRevision` pointer. Rollback swaps active and previous manifest revisions after validating the target signature, identity and every file hash; a missing or damaged target file leaves the registry unchanged. Restart Keel after changing an enabled native package: a loaded DLL is not hot-replaced. Deactivation/shutdown must cancel and join plugin workers and remove callbacks before unloading, as required by the native ABI.
 
 Disable and uninstall do not require an intact DLL, so a damaged package can be removed from activation. Disabled missing or corrupt packages do not block management of other packages. Uninstall removes the registry entry but retains immutable revisions and binaries; it does not attempt to delete a loaded DLL.
 
 CLI enable/disable changes persistent registry state and takes effect on the next startup. Palette enable/disable changes the current process only; it does not persist to the registry. Each `(owner window, package)` has a separate native session. Two active packages in one window can be opened, closed and disabled independently. Loaded modules retain their startup revision until restart, including after an external upgrade or rollback.
 
-If automatic default-store discovery fails, Pulse starts with no packages from that transaction and keeps its core UI available. It records `extension-startup-status.json` beside the `extensions` directory, with `status` (`disabled` or `loaded`), `error`, `packageCount` and `timestampFileTime`. Repairing the store and restarting clears the old error on successful loading. An explicitly supplied invalid `--extension-store` remains a strict startup error (exit 2). The diagnostic file is a startup result, not a live list of DLL activation states.
+If automatic default-store discovery fails, Keel starts with no packages from that transaction and keeps its core UI available. It records `extension-startup-status.json` beside the `extensions` directory, with `status` (`disabled` or `loaded`), `error`, `packageCount` and `timestampFileTime`. Repairing the store and restarting clears the old error on successful loading. An explicitly supplied invalid `--extension-store` remains a strict startup error (exit 2). The diagnostic file is a startup result, not a live list of DLL activation states.
 
 ## Store layout and transaction
 
@@ -103,11 +103,11 @@ Mutation takes the existing exclusive store lock. Installation reads and verifie
 ## AI authoring prompt
 
 ```text
-Create a Pulse native package using only the public SDK headers and published interfaces.
-Target Windows x64 and export PulsePluginEntryV1. Declare every private DLL and resource with repeated native-manifest --file arguments.
+Create a Keel native package using only the public SDK headers and published interfaces.
+Target Windows x64 and export KeelPluginEntryV1. Declare every private DLL and resource with repeated native-manifest --file arguments.
 Use flat filenames and include dependencies and required licenses in the same package.
 Use only native executable packages; no JavaScript runtime field. Generate native.library and
-native.sha256 with pulse_ext.py native-manifest, then validate against the target host.
+native.sha256 with keel_ext.py native-manifest, then validate against the target host.
 Return the DLL path, manifest path, binary hash and explicit install/enable commands.
 Do not run those lifecycle commands without the user's explicit native-code consent.
 Discovery, validation and a successful build are not execution or UI verification.
@@ -119,31 +119,31 @@ Discovery, validation and a successful build are not execution or UI verificatio
 
 ## Archive reference sample
 
-The source-only `sdk/native/samples/archive` loads the real 7-Zip engine and registers extract/add-to-archive command entries using the selected file types. The extraction commands now use host-owned same-volume staging and commit; P1.5 real-host acceptance has passed. The add-to-archive command remains a labelled demonstration and does not create archives. The verify-archive task now performs real extraction to a private temporary directory, reports progress and removes temporary output; its installed-package host acceptance has passed. The staged publication path passed P1.5 acceptance independently of that verification evidence. Supply an x64 7-Zip distribution with `7z.dll`, `License.txt` and `NOTICE.txt`; SDK bundles do not redistribute that binary. Build with `cmake -S sdk/native/samples/archive -B archive-build -G Ninja -DPULSE_7ZIP_DIR=C:/7zip`, then `cmake --build archive-build` in an x64 MSVC environment. Generate its manifest beside the DLL:
+The source-only `sdk/native/samples/archive` loads the real 7-Zip engine and registers extract/add-to-archive command entries using the selected file types. The extraction commands now use host-owned same-volume staging and commit; P1.5 real-host acceptance has passed. The add-to-archive command remains a labelled demonstration and does not create archives. The verify-archive task now performs real extraction to a private temporary directory, reports progress and removes temporary output; its installed-package host acceptance has passed. The staged publication path passed P1.5 acceptance independently of that verification evidence. Supply an x64 7-Zip distribution with `7z.dll`, `License.txt` and `NOTICE.txt`; SDK bundles do not redistribute that binary. Build with `cmake -S sdk/native/samples/archive -B archive-build -G Ninja -DKEEL_7ZIP_DIR=C:/7zip`, then `cmake --build archive-build` in an x64 MSVC environment. Generate its manifest beside the DLL:
 
 ```powershell
-python tools/extensions/pulse_ext.py --pulse build/pulse.exe --json native-manifest sdk/native/samples/archive/manifest.json --library archive-build/pulse_archive.dll --file archive-build/7z.dll --file archive-build/License.txt --file archive-build/NOTICE.txt --output archive-build/manifest.json
+python tools/extensions/keel_ext.py --keel build/keel.exe --json native-manifest sdk/native/samples/archive/manifest.json --library archive-build/keel_archive.dll --file archive-build/7z.dll --file archive-build/License.txt --file archive-build/NOTICE.txt --output archive-build/manifest.json
 ```
 
-`--file` is repeatable and never copies or changes author files. MCP `native_package_stage` accepts a `files` array of workspace paths and copies them into its new staging directory before generating the manifest. `test_native_multifile.py` covers transaction, exact archive members, hashes and budgets; `test_native_multifile_ui.py --pulse HOST --sample-build ARCHIVE_BUILD --output NEW_DIRECTORY` exercises the real sample through install, upgrade, rollback and application capture.
+`--file` is repeatable and never copies or changes author files. MCP `native_package_stage` accepts a `files` array of workspace paths and copies them into its new staging directory before generating the manifest. `test_native_multifile.py` covers transaction, exact archive members, hashes and budgets; `test_native_multifile_ui.py --keel HOST --sample-build ARCHIVE_BUILD --output NEW_DIRECTORY` exercises the real sample through install, upgrade, rollback and application capture.
 
 ### Preview provider source packaging
 
-The source SDK includes `pulse/preview.h` and the archive sample's `archive_reader.h`, `archive_reader.cpp`, and `archive_reader_test.cpp`, alongside its CMake file. `-DPULSE_ARCHIVE_READER_TEST=ON` enables the standalone reader test; supply real archive fixtures as required by that test. The 7-Zip DLL and license notices remain explicit external inputs and are included in the generated package file/hash inventory, not redistributed in the source SDK.
+The source SDK includes `keel/preview.h` and the archive sample's `archive_reader.h`, `archive_reader.cpp`, and `archive_reader_test.cpp`, alongside its CMake file. `-DKEEL_ARCHIVE_READER_TEST=ON` enables the standalone reader test; supply real archive fixtures as required by that test. The 7-Zip DLL and license notices remain explicit external inputs and are included in the generated package file/hash inventory, not redistributed in the source SDK.
 
-`pulse.preview` is available in the current SDK preview 3. Registration/unregistration runs on the owner UI thread; provider callbacks run on host workers (at most two per instance), poll cancellation, and synchronously publish borrowed archive, premultiplied-BGRA bitmap, or UI-model data before returning. The host retains the DLL until callbacks finish. Do not retain a request or call UI APIs on those workers. `PULSE_PREVIEW_UI_MODEL` borrows `PulseUiModelTree` through `model`, which the host converts and copies on the worker. Quick Preview and Details render existing docked controls, with local state/actions and limits of 128 nodes, depth 8, and 64 KiB. Native command callbacks are unavailable (`command_count > 0` returns UNAVAILABLE); data sources, context bindings and data-operation actions remain unsupported. The P1.3 host acceptance covers both preview surfaces, light/dark rendering, rapid selection, local model actions and bitmap replacement. See the implementation roadmap for evidence. The verify-archive source now extracts to a private temporary directory and cleans it; P1.4 installed-package host acceptance has passed, and publishing output through staged commit passed P1.5 acceptance.
+`keel.preview` is available in the current SDK preview 3. Registration/unregistration runs on the owner UI thread; provider callbacks run on host workers (at most two per instance), poll cancellation, and synchronously publish borrowed archive, premultiplied-BGRA bitmap, or UI-model data before returning. The host retains the DLL until callbacks finish. Do not retain a request or call UI APIs on those workers. `KEEL_PREVIEW_UI_MODEL` borrows `KeelUiModelTree` through `model`, which the host converts and copies on the worker. Quick Preview and Details render existing docked controls, with local state/actions and limits of 128 nodes, depth 8, and 64 KiB. Native command callbacks are unavailable (`command_count > 0` returns UNAVAILABLE); data sources, context bindings and data-operation actions remain unsupported. The P1.3 host acceptance covers both preview surfaces, light/dark rendering, rapid selection, local model actions and bitmap replacement. See the implementation roadmap for evidence. The verify-archive source now extracts to a private temporary directory and cleans it; P1.4 installed-package host acceptance has passed, and publishing output through staged commit passed P1.5 acceptance.
 
-Provider unregistration is two-phase: `unregister_provider` immediately retires the provider and cancels its work, preventing new requests. It returns `PULSE_ERROR_STATE` while callbacks drain. Keep userdata alive and retry on the UI thread until `PULSE_OK`, or retain it through `destroy`; STATE is not permission to free callback state.
+Provider unregistration is two-phase: `unregister_provider` immediately retires the provider and cancels its work, preventing new requests. It returns `KEEL_ERROR_STATE` while callbacks drain. Keep userdata alive and retry on the UI thread until `KEEL_OK`, or retain it through `destroy`; STATE is not permission to free callback state.
 
 ### Task source packaging (P1.4 host acceptance passed)
 
-The source SDK includes `pulse/tasks.h` and the archive sample's `archive_tasks.h` / `archive_tasks.cpp`. Task descriptors carry copied title/type (1–128 UTF-8 bytes), a worker callback and optional UI cancellation callback. The host runs at most two workers with 16 retained tasks; terminal records can be released or evicted at capacity. Progress carries percent (0–100 or UINT32_MAX indeterminate), completed/total items and bytes, current_item (32768 UTF-8 bytes) and error (4096 bytes), copied during report.
+The source SDK includes `keel/tasks.h` and the archive sample's `archive_tasks.h` / `archive_tasks.cpp`. Task descriptors carry copied title/type (1–128 UTF-8 bytes), a worker callback and optional UI cancellation callback. The host runs at most two workers with 16 retained tasks; terminal records can be released or evicted at capacity. Progress carries percent (0–100 or UINT32_MAX indeterminate), completed/total items and bytes, current_item (32768 UTF-8 bytes) and error (4096 bytes), copied during report.
 
 The worker explicitly returns Completed/Partial/Failed/Cancelled. Cancellation is cooperative, never a rollback guarantee; reporting stays valid during cancellation cleanup until work returns, and a cleanup failure remains Failed. Keep userdata until terminal get/release or destroy. The verify-archive source performs real extraction into a private process/task temporary directory and cleans it on completion, cancellation or failure; cleanup failure remains Failed with diagnostic text. It does not publish output files. P1.4 installed-package host acceptance used a real 2 GiB extraction and covered success, failure, cancellation at 18 percent, disable cleanup, and the existing operation window/progress pill. Progress counts successful WriteFile bytes, including cancellation cleanup diagnostics. P1.5 staged extraction is implemented through the public interface and real-host acceptance has passed; compression remains a labelled demonstration. P1.5 installed, upgraded and rolled-back packages each passed the staged publication flow.
 
 ### Staged extraction lifecycle (P1.5 accepted)
 
-The archive sample queries public `pulse.staging` during entry. `extract-here` selects the archive parent lexically; `extract-to` uses the host directory chooser on the owner UI thread and copies its callback-borrowed UTF-8 result. Cancelling that chooser starts no task. Extraction commands register only `.7z` and `.rar`, matching the reader.
+The archive sample queries public `keel.staging` during entry. `extract-here` selects the archive parent lexically; `extract-to` uses the host directory chooser on the owner UI thread and copies its callback-borrowed UTF-8 result. Cancelling that chooser starts no task. Extraction commands register only `.7z` and `.rar`, matching the reader.
 
 The task worker requests a stage asynchronously, retains its Job userdata through the creation callback even after cancellation, and writes only into the host-created directory. After the reader closes its output handles it submits commit and polls every 10ms. The host owns final confirmation, ordinary conflict handling, file operations and undo. The sample preserves Completed/Partial/Failed/Cancelled and cancellation waits for commit termination before release. Extraction occupies 0–90 percent; publication remains at 90 until actual successful commit.
 
@@ -151,7 +151,7 @@ The task worker requests a stage asynchronously, retains its Job userdata throug
 
 Publication currently supports local absolute paths, including long paths; UNC and network destinations are unsupported. The host publishes via same-volume Move and retains the old destination before Replace. Generated-output undo/redo is session-only and is not serialized. If a redo destination is occupied, restoration fails conservatively without consuming its recovery item; retry after resolving the collision instead of silently choosing another filename while retaining the old history path.
 
-Stage cleanup and old-version retention are separate. Normal stage release does not delete `.pulse-generated-original-*` backups holding the user's pre-Replace content. These backups may remain beside the target after history eviction or application exit for manual recovery. Automatic backup garbage collection and crash-restored undo history are not promised. A retained old-version backup does not itself indicate failed stage cleanup.
+Stage cleanup and old-version retention are separate. Normal stage release does not delete `.keel-generated-original-*` backups holding the user's pre-Replace content. These backups may remain beside the target after history eviction or application exit for manual recovery. Automatic backup garbage collection and crash-restored undo history are not promised. A retained old-version backup does not itself indicate failed stage cleanup.
 
 Only `choose_destination` is UI-thread-only and calls back synchronously; `get` invokes its borrowed-snapshot callback synchronously on its calling thread. Other staging calls may originate on workers, and create/commit/release filesystem work runs on host workers. All callback views must be copied before return. P1.5 real-host acceptance has passed.
 
@@ -159,7 +159,7 @@ P1.5 evidence: 40 staging tests and 28 generated-output history tests passed. Se
 
 ### Embedded settings page (P1.6 accepted)
 
-The SDK includes `pulse/settings_pages.h` and archive_settings.h/.cpp. `pulse.settings.pages` V1 creates at most one existing UI-model page per package session under host extension settings. All calls/callbacks run on the owner UI thread; create copies title/model synchronously. query returns dedicated pulse.ui.model and pulse.ui.events tables for the page's panel ID, independent of the main engine panel; mount/data are unavailable. remove/stop invalidates IDs/subscriptions; retain callback userdata through callback return and copy borrowed values. Contexts remain valid through session destroy.
+The SDK includes `keel/settings_pages.h` and archive_settings.h/.cpp. `keel.settings.pages` V1 creates at most one existing UI-model page per package session under host extension settings. All calls/callbacks run on the owner UI thread; create copies title/model synchronously. query returns dedicated keel.ui.model and keel.ui.events tables for the page's panel ID, independent of the main engine panel; mount/data are unavailable. remove/stop invalidates IDs/subscriptions; retain callback userdata through callback return and copy borrowed values. Contexts remain valid through session destroy.
 
 The sample loads package resources on entry and atomically saves one versioned `archive.preferences` value through existing settings_get/settings_set (1024 UTF-8 byte maximum). It announces Saved only on completion. Version conflicts reload the latest version while retaining the draft and require explicit Save retry. Destruction cancels pending resource callbacks; committed settings are not rolled back.
 
@@ -178,16 +178,16 @@ P1.6 acceptance: 23 settings-page adapter checks and the public-header ABI layou
 
 ## P1.7 C++20 开发便利层（2026-11-08）
 
-包含 `pulse/client.hpp` 即可使用拥有数据的 `ModelNode`、`ModelRow`、`ModelColumn`、`ModelTree`，由构建器填写 present 和数组视图。控件仍是 Pulse 原生模型，宿主保留属性、可访问性标签及状态绑定验证。输入框、下拉框必须提供 text 标签；布局中另有文字标签不能替代它。
+包含 `keel/client.hpp` 即可使用拥有数据的 `ModelNode`、`ModelRow`、`ModelColumn`、`ModelTree`，由构建器填写 present 和数组视图。控件仍是 Keel 原生模型，宿主保留属性、可访问性标签及状态绑定验证。输入框、下拉框必须提供 text 标签；布局中另有文字标签不能替代它。
 
 ```cpp
-using namespace pulse::sdk;
-using N = PulseUiModelNode;
-auto tree = ModelTree(ModelNode(PULSE_UI_MODEL_STACK, "root").Children({
-    ModelNode(PULSE_UI_MODEL_TEXT_INPUT, "query")
+using namespace keel::sdk;
+using N = KeelUiModelNode;
+auto tree = ModelTree(ModelNode(KEEL_UI_MODEL_STACK, "root").Children({
+    ModelNode(KEEL_UI_MODEL_TEXT_INPUT, "query")
         .String(&N::text, "Search").String(&N::state, "query")}))
     .State("query", "");
-// model 为 Host::Query 得到的 PulseUiModelV1。
+// model 为 Host::Query 得到的 KeelUiModelV1。
 uint64_t panel = 0;
 auto status = model.create(model.context, View("Example"), &tree.Build(), &panel);
 ```
@@ -204,15 +204,15 @@ P1.8 UI API 收敛已完成（SDK 预览3）；P1.9 旧压缩下载包已移除�
 
 ## Host-drawn dialogs and official 7-Zip candidate (2026-11-09)
 
-`pulse.dialogs` V1 (`pulse/dialogs.h`) provides a host-owned modal form with title, optional message, optional copied UI-model tree and one to three footer buttons. Calls and callbacks are UI-thread-only. `show` returns immediately; the owner is disabled until closure. One dialog per package session is allowed. Width is DIP (default 480, clamped 360–720); height is the form area, not the entire window (default 240 with a model, capped at 640). Set an appropriate form height for labels, input controls, gaps and tree padding; a password form with a label and input uses 96 DIP in the official candidate.
+`keel.dialogs` V1 (`keel/dialogs.h`) provides a host-owned modal form with title, optional message, optional copied UI-model tree and one to three footer buttons. Calls and callbacks are UI-thread-only. `show` returns immediately; the owner is disabled until closure. One dialog per package session is allowed. Width is DIP (default 480, clamped 360–720); height is the form area, not the entire window (default 240 with a model, capped at 640). Set an appropriate form height for labels, input controls, gaps and tree padding; a password form with a label and input uses 96 DIP in the official candidate.
 
-`default_button` handles Enter unless the input is composing or Ctrl/Shift is held; `cancel_button` handles Esc and the close button. `PULSE_DIALOG_NO_BUTTON` closes with STATE and an empty button id. The optional state callback reports edits; `set_states` can update the form. `closed` reports all declared state values once on normal completion. Borrowed strings/states must be copied during callbacks; keep callback userdata alive until closure or session stop. Session stop destroys the dialog without calling `closed`, so a worker waiting for an answer must also poll task cancellation. UI-model commands are unavailable inside this form; use states and footer buttons. Text inputs with kind `password` mask their text. Owner-disabled modal prompts defer automatic operation-progress popups so progress does not obscure the prompt.
+`default_button` handles Enter unless the input is composing or Ctrl/Shift is held; `cancel_button` handles Esc and the close button. `KEEL_DIALOG_NO_BUTTON` closes with STATE and an empty button id. The optional state callback reports edits; `set_states` can update the form. `closed` reports all declared state values once on normal completion. Borrowed strings/states must be copied during callbacks; keep callback userdata alive until closure or session stop. Session stop destroys the dialog without calling `closed`, so a worker waiting for an answer must also poll task cancellation. UI-model commands are unavailable inside this form; use states and footer buttons. Text inputs with kind `password` mask their text. Owner-disabled modal prompts defer automatic operation-progress popups so progress does not obscure the prompt.
 
 The separate source at `extensions/7zip/` uses only public native SDK interfaces for commands, previews, tasks, settings, dialogs and staged publication. Its real engine is official 7-Zip 26.00 `7z.dll`; no NanaZip-exclusive codecs are promised. It supports smart/same-folder/chosen-destination extraction, archive testing, real archive creation (7z/zip/tar and compressed tar variants), encrypted archives, split volumes and CRC32/SHA-1/SHA-256. The old `sdk/native/samples/archive` demonstration is unchanged. New DLLs require regenerating the native manifest, repacking and resigning; a catalog signature never replaces verification of the downloaded package and its detached signature. Current candidate and verification limits are recorded in `docs/extension-store-7zip-handoff.md`; no public release is implied.
 
 Staging currently limits a commit to 4,096 top-level entries, 2,000,000 total entries and 1 GiB of accumulated UTF-8 path bytes (not file-content bytes). It rejects reparse or inaccessible entries. This enlarged counting budget does not promise bounded extraction size or free space, and million-entry publication performance has not been established. Normal release is asynchronous cleanup, not proof that the stage has already disappeared; cancellation never undoes already published output.
 
-GUI checks use `--test-instance` and isolated fixtures. In the current test environment, an independent native `CreateDirectoryW` probe is denied access to the default Windows temporary directory even outside Pulse; the cause has not been repaired. `PULSE_7ZIP_TEMP` names an explicit writable scratch directory for engine tests and nested archives. This override is diagnostic/test configuration, not evidence that the default-directory case passed. Never rewrite user directory permissions or substitute a silent success for this failure.
+GUI checks use `--test-instance` and isolated fixtures. In the current test environment, an independent native `CreateDirectoryW` probe is denied access to the default Windows temporary directory even outside Keel; the cause has not been repaired. `KEEL_7ZIP_TEMP` names an explicit writable scratch directory for engine tests and nested archives. This override is diagnostic/test configuration, not evidence that the default-directory case passed. Never rewrite user directory permissions or substitute a silent success for this failure.
 
 ## In-app installer and store integration (verification in progress)
 

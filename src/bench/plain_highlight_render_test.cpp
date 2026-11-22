@@ -27,7 +27,7 @@ struct HighlightTarget {
     }
 };
 
-void Draw(HighlightTarget& target, IDWriteTextLayout* layout, pulse::ui::PlainHighlightLines& index,
+void Draw(HighlightTarget& target, IDWriteTextLayout* layout, keel::ui::PlainHighlightLines& index,
           const std::vector<uint32_t>& matches, uint32_t length, float top, bool optimized) {
     auto first=matches.begin(),last=matches.end();
     uint32_t begin=0,end=0;
@@ -60,7 +60,7 @@ int main(int argc,char**) {
         layout->SetFontSize(32*scale,{0,25});
         for(uint32_t length:{1u,29u})for(bool dark:{false,true}) {
             std::vector<uint32_t> matches;for(uint32_t i=0;i+length<=text.size();i+=3)matches.push_back(i);
-            pulse::ui::PlainHighlightLines index;
+            keel::ui::PlainHighlightLines index;
             for(float top:{0.f,.25f,48.5f,999.f,10000.f}) {
                 auto expected=target.Render([&]{Draw(target,layout.Get(),index,matches,length,top,false);},dark);
                 auto actual=target.Render([&]{Draw(target,layout.Get(),index,matches,length,top,true);},dark);
@@ -70,7 +70,7 @@ int main(int argc,char**) {
         if(argc>1)for(size_t stride:{size_t{3},size_t{3000}}) {
             std::vector<uint32_t> matches;for(size_t i=0;i+29<=text.size();i+=stride)matches.push_back(static_cast<uint32_t>(i));
             for(int mode=0;mode<3;++mode) {
-                pulse::ui::PlainHighlightLines index;
+                keel::ui::PlainHighlightLines index;
                 const auto start=std::chrono::steady_clock::now();
                 for(int repeat=0;repeat<30;++repeat) {
                     if(mode==1)index.Reset();

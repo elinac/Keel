@@ -9,7 +9,7 @@
 #include <optional>
 #include <unordered_map>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -290,4 +290,4 @@ NotifyPatch ApplyPreparedDirNotifyBatch(std::vector<fs::DirEntry>& entries,
     return NotifyPatch::Applied;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

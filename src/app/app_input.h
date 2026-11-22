@@ -4,7 +4,7 @@
 #include "app_hover.h"
 #include "app_list_selection.h"
 
-namespace pulse {
+namespace keel {
 std::vector<ui::FluentMenuItem> BuildTitleTabOverflowItems(AppState& state);
 void ShowTitleTabOverflow(AppState& state, POINT anchor);
 bool HandleBrowserNavigation(AppState& s, LPARAM command);
@@ -57,4 +57,4 @@ float TagEaseInOutQuad(float t);
 void TickTabTransitions(AppState& s);
 void StartSmoothScroll(AppState& s, float delta, bool horizontal = false);
 void UpdateSmoothScroll(AppState& s, const HoverPointerApi& api = {});
-} // namespace pulse
+} // namespace keel

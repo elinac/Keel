@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct CtxMenuTiming {
     std::wstring key;                // static verb key: .dwg, :folder, :drive, :bg
@@ -78,4 +78,4 @@ inline std::string FormatCtxMenuTiming(const CtxMenuTiming& t, uint64_t tick_ms)
         ",\"shell_command\":" + flag(t.shell_command) + "}\n";
 }
 
-} // namespace pulse::app
+} // namespace keel::app

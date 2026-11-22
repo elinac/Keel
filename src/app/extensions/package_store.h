@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 inline constexpr size_t kMaxStorePackages = 32;
 inline constexpr size_t kMaxStoreRegistryBytes = 64 * 1024;
 struct PackageStoreResult {

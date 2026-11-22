@@ -13,8 +13,8 @@
 #include <cwctype>
 #include <psapi.h>
 
-namespace pulse::app { std::wstring GetPulseDataDir() { return {}; } }
-using namespace pulse;
+namespace keel::app { std::wstring GetKeelDataDir() { return {}; } }
+using namespace keel;
 namespace {
 bool ReferenceMatch(std::wstring text, std::wstring pattern) {
     for (auto& c : text) c = static_cast<wchar_t>(std::towlower(c));

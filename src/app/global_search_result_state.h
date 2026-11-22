@@ -2,7 +2,7 @@
 #include "../common/path_utils.h"
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 // A network provider failure only makes a search incomplete when network
 // results were expected: a configured network root or a live network walk.
 // Without either, the network agent has nothing to contribute, and an agent

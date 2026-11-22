@@ -1,5 +1,5 @@
 #include "../ui/shortcut_help.h"
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_PANE_HEADER_STANDALONE)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_PANE_HEADER_STANDALONE)
 #include "../ui/ui_renderer_internal.h"
 #include "../ui/pane_header_icons.h"
 #include "../common/windows_compat.h"
@@ -10,7 +10,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct PaneHeaderIconTest {
     static bool Toolbar(Compositor& compositor, MainRenderer& renderer, std::ofstream& log) {
         bool ok=true;
@@ -59,15 +59,14 @@ struct PaneHeaderIconTest {
                         "compact search overlay routes input and close before navigation");
                 } else {
                     const auto refresh = layout.navigation[3];
-                    check((layout.refresh_inside ? layout.address_text.right <= refresh.left &&
-                        refresh.right <= layout.address.right : layout.address.right <= refresh.left) &&
-                        refresh.right <= layout.search.left,
-                        "refresh is bounded after address text and before search without overlap");
+                    check(layout.address.right - layout.address.left <= 0.5f &&
+                        refresh.left + 0.5f >= layout.address.right &&
+                        (layout.search.right <= layout.search.left || refresh.right <= layout.search.left + 0.5f),
+                        "refresh sits with navigation, before search, and the toolbar has no path field");
                     check(hit(layout.navigation[3]) == HitTestResult::NavRefresh,
                         "relocated refresh routes to refresh action");
-                    check((layout.merged_search ? layout.address_text.right <= layout.search.left &&
-                        layout.search.right <= layout.address.right : layout.address.right+2*scale<=layout.search.left),
-                        "address text and search target do not overlap in separate or merged chrome");
+                    check(layout.search.right <= layout.search.left || layout.address.right + 2*scale <= layout.search.left,
+                        "the empty toolbar address and the search field do not overlap");
                     check(hit(layout.search)==HitTestResult::AddressSearch,"search entry remains accessible");
                 }
                 check(hit(layout.sort)==HitTestResult::ToolbarSort,"toolbar sort hit target");
@@ -261,7 +260,7 @@ struct PaneHeaderIconTest {
     }
 };
 }
-namespace pulse::app {
+namespace keel::app {
 bool RunPaneHeaderIconTest() {
     const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(hr)) return false;
@@ -271,10 +270,10 @@ bool RunPaneHeaderIconTest() {
     return ok;
 }
 }
-#ifdef PULSE_PANE_HEADER_STANDALONE
+#ifdef KEEL_PANE_HEADER_STANDALONE
 int wmain() {
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr),L"zh-CN");
-    return pulse::app::RunPaneHeaderIconTest() ? 0 : 1;
+    keel::l10n::Initialize(GetModuleHandleW(nullptr),L"zh-CN");
+    return keel::app::RunPaneHeaderIconTest() ? 0 : 1;
 }
 #endif
 #endif

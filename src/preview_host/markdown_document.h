@@ -3,7 +3,7 @@
 
 #include <string>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 // Parses Markdown (CommonMark plus the GitHub table, task list, strikethrough
 // and autolink extensions, plus $ / $$ and \( \) / \[ \] math spans) with md4c
@@ -11,7 +11,7 @@ namespace pulse::preview {
 // ipc::PreviewContentKind::Markdown, drawn by ui/markdown_view.cpp. One record
 // per line, fields separated by tabs; backslash, tab and newline inside a
 // field are escaped as \\ \t \n.
-//   PULSEMD \t 1
+//   KEELMD \t 1
 //   B \t kind \t arg \t quote \t indent \t marker \t text \t runs      leaf block
 //      kind   p paragraph, h heading (arg 1-6), c code (arg language), r rule,
 //             x raw HTML block, t table cell (arg l|c|r|-; marker h = header),
@@ -50,4 +50,4 @@ bool AppendMarkdownBlock(std::wstring& payload, size_t limit, wchar_t kind, cons
 // Marker l<label> on a code block: the notebook In/Out label in the gutter;
 // n<label>: a cell output (plain monospace text or a picture, no box).
 
-} // namespace pulse::preview
+} // namespace keel::preview

@@ -14,7 +14,7 @@
 #include <cmath>
 #include <cstdio>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -206,7 +206,7 @@ std::wstring WindowToJson(const WindowSessionSnapshot& w) {
     // M7c: "windowName" "" = named after its folders; unique keys, since
     // the lookups below also see the nested groups' "name" and "color".
     std::wstring name;
-    pulse::json::Escape(w.identity.name, name);
+    keel::json::Escape(w.identity.name, name);
     f << L"     \"windowName\":\"" << name << L"\",\"windowColor\":" << w.identity.color << L",\n";
     f << L"     \"activeTab\":" << w.active_layout_tab << L",\n";
     f << L"     \"tabGroups\":" << TabGroupsToJson(w.tab_groups) << L",\n";
@@ -227,7 +227,7 @@ std::wstring LayoutTabsToJson(const std::vector<LayoutTabSnapshot>& tabs) {
         out += L",\"marker_rgb\":" + std::to_wstring(tab.marker_rgb);
         out += L",\"title\":\"";
         std::wstring escaped;
-        pulse::json::Escape(tab.title, escaped);
+        keel::json::Escape(tab.title, escaped);
         out += escaped;
         out += L"\",\"layout\":" + std::to_wstring(tab.layout);
         out += L",\"focused\":" + std::to_wstring(tab.focused);
@@ -244,7 +244,7 @@ std::wstring LayoutTabsToJson(const std::vector<LayoutTabSnapshot>& tabs) {
             const PaneFolderSnapshot& pane = tab.panes[p];
             out += L"{\"path\":\"";
             escaped.clear();
-            pulse::json::Escape(pane.path, escaped);
+            keel::json::Escape(pane.path, escaped);
             out += escaped;
             out += L"\",\"view\":\"";
             out += ui::ViewModeName(pane.view);
@@ -272,7 +272,7 @@ std::wstring TabGroupsToJson(const std::vector<GroupSessionSnapshot>& groups) {
         out += L"{\"id\":" + std::to_wstring(grp.id);
         out += L",\"name\":\"";
         std::wstring escaped;
-        pulse::json::Escape(grp.name, escaped);
+        keel::json::Escape(grp.name, escaped);
         out += escaped;
         out += L"\",\"color\":" + std::to_wstring(grp.color_rgb);
         out += L",\"collapsed\":";
@@ -287,7 +287,7 @@ std::wstring TabGroupsToJson(const std::vector<GroupSessionSnapshot>& groups) {
 // (without the outer brackets); returns false on unbalanced input.
 static bool SplitTopLevelObjects(const std::wstring& body,
                                  std::vector<std::wstring>& out) {
-    return pulse::json::ForEachElement(L"[" + body + L"]", [&](const std::wstring& element) {
+    return keel::json::ForEachElement(L"[" + body + L"]", [&](const std::wstring& element) {
         if (!element.empty() && element.front() == L'{') out.push_back(element);
     });
 }
@@ -295,7 +295,7 @@ static bool SplitTopLevelObjects(const std::wstring& body,
 // The body (without brackets) of key's array value.
 static bool ExtractJsonArray(const std::wstring& json, const wchar_t* key,
                              std::wstring& body) {
-    const std::wstring array = pulse::json::ExtractArray(json, key);
+    const std::wstring array = keel::json::ExtractArray(json, key);
     if (array.size() < 2) return false;
     body = array.substr(1, array.size() - 2);
     return true;
@@ -313,11 +313,11 @@ bool ParseTabGroups(const std::wstring& array_json,
         return false;
     for (const std::wstring& gj : objs) {
         GroupSessionSnapshot grp;
-        grp.id = pulse::json::ExtractInt(gj, L"id");
-        grp.name = pulse::json::ExtractString(gj, L"name");
+        grp.id = keel::json::ExtractInt(gj, L"id");
+        grp.name = keel::json::ExtractString(gj, L"name");
         grp.color_rgb = static_cast<uint32_t>(std::max(
-            0, pulse::json::ExtractInt(gj, L"color")));
-        grp.collapsed = pulse::json::ExtractBool(gj, L"collapsed");
+            0, keel::json::ExtractInt(gj, L"color")));
+        grp.collapsed = keel::json::ExtractBool(gj, L"collapsed");
         out.push_back(std::move(grp));
     }
     return true;
@@ -335,18 +335,18 @@ bool ParseLayoutTabs(const std::wstring& array_json,
         return false;
     for (const std::wstring& tabJson : tabObjs) {
         LayoutTabSnapshot tab;
-        tab.pinned = pulse::json::ExtractBool(tabJson, L"pinned");
-        tab.group = pulse::json::ExtractInt(tabJson, L"group");
-        tab.title = pulse::json::ExtractString(tabJson, L"title");
+        tab.pinned = keel::json::ExtractBool(tabJson, L"pinned");
+        tab.group = keel::json::ExtractInt(tabJson, L"group");
+        tab.title = keel::json::ExtractString(tabJson, L"title");
         tab.marker_rgb = static_cast<uint32_t>(std::clamp(
-            pulse::json::ExtractInt(tabJson, L"marker_rgb"), 0, 0xFFFFFF));
-        tab.layout = pulse::json::ExtractInt(tabJson, L"layout");
-        tab.focused = pulse::json::ExtractInt(tabJson, L"focused");
-        tab.target = pulse::json::ExtractInt(tabJson, L"target");
+            keel::json::ExtractInt(tabJson, L"marker_rgb"), 0, 0xFFFFFF));
+        tab.layout = keel::json::ExtractInt(tabJson, L"layout");
+        tab.focused = keel::json::ExtractInt(tabJson, L"focused");
+        tab.target = keel::json::ExtractInt(tabJson, L"target");
         if (tabJson.find(L"\"target\"") == std::wstring::npos) tab.target = -1;
         tab.split_ratios = ParseScaledList(
-            pulse::json::ExtractString(tabJson, L"splitRatios"));
-        tab.split_tree = pulse::json::ExtractString(tabJson, L"splitTree");
+            keel::json::ExtractString(tabJson, L"splitRatios"));
+        tab.split_tree = keel::json::ExtractString(tabJson, L"splitTree");
         if (ShapePaneCount(tab.split_tree) == 0) tab.split_tree.clear();
 
         std::wstring panesBody;
@@ -355,13 +355,13 @@ bool ParseLayoutTabs(const std::wstring& array_json,
             if (!SplitTopLevelObjects(panesBody, paneObjs)) return false;
             for (const std::wstring& pj : paneObjs) {
                 PaneFolderSnapshot pane;
-                pane.path = pulse::json::ExtractString(pj, L"path");
-                pane.view = ui::ParseViewMode(pulse::json::ExtractString(pj, L"view"));
-                pane.columns = ParseDetailsWidths(pulse::json::ExtractString(pj, L"cols"));
+                pane.path = keel::json::ExtractString(pj, L"path");
+                pane.view = ui::ParseViewMode(keel::json::ExtractString(pj, L"view"));
+                pane.columns = ParseDetailsWidths(keel::json::ExtractString(pj, L"cols"));
                 pane.search_columns = ParseScaled4(
-                    pulse::json::ExtractString(pj, L"searchCols"));
-                pane.column_layout = pulse::json::ExtractBool(pj, L"colLayout");
-                pane.column_widths = ParseDipList(pulse::json::ExtractString(pj, L"colWidths"));
+                    keel::json::ExtractString(pj, L"searchCols"));
+                pane.column_layout = keel::json::ExtractBool(pj, L"colLayout");
+                pane.column_widths = ParseDipList(keel::json::ExtractString(pj, L"colWidths"));
                 tab.panes.push_back(std::move(pane));
             }
         }
@@ -370,12 +370,12 @@ bool ParseLayoutTabs(const std::wstring& array_json,
     return true;
 }
 
-std::wstring GetPulseDataDir() {
+std::wstring GetKeelDataDir() {
     const auto& hot_fixture = VerifiedHotEntryDataDirectory();
     if (!hot_fixture.empty()) return hot_fixture;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     wchar_t test_dir[32768]{};
-    const DWORD length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", test_dir, ARRAYSIZE(test_dir));
+    const DWORD length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", test_dir, ARRAYSIZE(test_dir));
     if (length > 0 && length < ARRAYSIZE(test_dir)) {
         CreateDirectoryW(test_dir, nullptr);
         return test_dir;
@@ -383,7 +383,7 @@ std::wstring GetPulseDataDir() {
 #endif
     wchar_t path[MAX_PATH] = {};
     if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, 0, path))) {
-        std::wstring dir = std::wstring(path) + L"\\Pulse";
+        std::wstring dir = std::wstring(path) + L"\\Keel";
         CreateDirectoryW(dir.c_str(), nullptr);
         return dir;
     }
@@ -405,7 +405,7 @@ std::wstring SessionToJson(const SessionSnapshot& snap) {
     f << L"  \"dark\":" << (snap.dark ? L"true" : L"false") << L",\n";
     f << L"  \"path\":\"";
     std::wstring escaped;
-    pulse::json::Escape(snap.active_path, escaped);
+    keel::json::Escape(snap.active_path, escaped);
     f << escaped << L"\",\n";
     f << L"  \"sidebarCollapsed\":" << snap.sidebar_collapsed << L",\n";
     f << L"  \"sidebarHidden\":" << snap.sidebar_hidden << L",\n";
@@ -450,7 +450,7 @@ std::wstring SessionToJson(const SessionSnapshot& snap) {
         for (size_t i = first; i < count; ++i) {
             std::wstring element = WindowToJson(snap.closed_windows[i].window);
             std::wstring name;
-            pulse::json::Escape(snap.closed_windows[i].name, name);
+            keel::json::Escape(snap.closed_windows[i].name, name);
             element.insert(element.size() - 1, L",\n     \"closedName\":\"" + name + L"\"");
             f << (i > first ? L",\n" : L"") << element;
         }
@@ -461,7 +461,7 @@ std::wstring SessionToJson(const SessionSnapshot& snap) {
 }
 
 bool WriteSessionJson(const std::wstring& json) {
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     if (dir.empty()) return false;
     return WriteUtf8FileAtomic(dir + L"\\session.json", json);
 }
@@ -471,7 +471,7 @@ bool SaveSession(const SessionSnapshot& snap) {
 }
 
 bool LoadSession(SessionSnapshot& snap) {
-    std::wstring dir = GetPulseDataDir();
+    std::wstring dir = GetKeelDataDir();
     if (dir.empty()) return false;
     std::wstring json;
     if (!ReadUtf8File(dir + L"\\session.json", json) || json.empty()) return false;
@@ -481,25 +481,25 @@ bool LoadSession(SessionSnapshot& snap) {
 // One windows[] or closedWindows[] element (version 8).
 static WindowSessionSnapshot ParseWindowJson(const std::wstring& wj, int file_version) {
     WindowSessionSnapshot w;
-    w.window_rect = {pulse::json::ExtractInt(wj, L"left"), pulse::json::ExtractInt(wj, L"top"),
-                     pulse::json::ExtractInt(wj, L"right"), pulse::json::ExtractInt(wj, L"bottom")};
-    w.maximized = pulse::json::ExtractBool(wj, L"maximized");
+    w.window_rect = {keel::json::ExtractInt(wj, L"left"), keel::json::ExtractInt(wj, L"top"),
+                     keel::json::ExtractInt(wj, L"right"), keel::json::ExtractInt(wj, L"bottom")};
+    w.maximized = keel::json::ExtractBool(wj, L"maximized");
     WindowLayoutSnapshot& l = w.layout;
-    l.sidebar_collapsed = pulse::json::ExtractInt(wj, L"sidebarCollapsed");
-    l.sidebar_hidden = pulse::json::ExtractInt(wj, L"sidebarHidden");
-    l.sidebar_order = ParseSidebarOrder(pulse::json::ExtractString(wj, L"sidebarOrder"));
+    l.sidebar_collapsed = keel::json::ExtractInt(wj, L"sidebarCollapsed");
+    l.sidebar_hidden = keel::json::ExtractInt(wj, L"sidebarHidden");
+    l.sidebar_order = ParseSidebarOrder(keel::json::ExtractString(wj, L"sidebarOrder"));
     l.quick_access_hidden =
-        MigrateQuickAccessHidden(pulse::json::ExtractInt(wj, L"quickAccessHidden"), file_version);
-    l.starred_expanded = pulse::json::ExtractBool(wj, L"starredExpanded", true);
-    l.details_panel = pulse::json::ExtractInt(wj, L"detailsPanel") != 0;
-    l.details_panel_width = pulse::json::ExtractInt(wj, L"detailsPanelWidth");
+        MigrateQuickAccessHidden(keel::json::ExtractInt(wj, L"quickAccessHidden"), file_version);
+    l.starred_expanded = keel::json::ExtractBool(wj, L"starredExpanded", true);
+    l.details_panel = keel::json::ExtractInt(wj, L"detailsPanel") != 0;
+    l.details_panel_width = keel::json::ExtractInt(wj, L"detailsPanelWidth");
     if (l.details_panel_width != ClampDetailsPanelWidth(l.details_panel_width))
         l.details_panel_width = 340;
-    l.details_preview_only = pulse::json::ExtractBool(wj, L"detailsPreviewOnly", false);
-    l.details_preview = pulse::json::ExtractBool(wj, L"detailsPreview", true);
-    w.active_layout_tab = pulse::json::ExtractInt(wj, L"activeTab");
-    w.identity.name = NormalizeWindowName(pulse::json::ExtractString(wj, L"windowName"));
-    w.identity.color = pulse::json::ExtractInt(wj, L"windowColor", -1);
+    l.details_preview_only = keel::json::ExtractBool(wj, L"detailsPreviewOnly", false);
+    l.details_preview = keel::json::ExtractBool(wj, L"detailsPreview", true);
+    w.active_layout_tab = keel::json::ExtractInt(wj, L"activeTab");
+    w.identity.name = NormalizeWindowName(keel::json::ExtractString(wj, L"windowName"));
+    w.identity.color = keel::json::ExtractInt(wj, L"windowColor", -1);
     if (!ValidWindowColor(w.identity.color)) w.identity.color = -1;
     std::wstring body;
     if (ExtractJsonArray(wj, L"tabGroups", body)) ParseTabGroups(L"[" + body + L"]", w.tab_groups);
@@ -519,7 +519,7 @@ struct SessionTopLevel {
     std::vector<std::wstring> keys;
 
     bool Split(const std::wstring& json) {
-        using namespace pulse::json;
+        using namespace keel::json;
         size_t pos = 0;
         SkipWhitespace(json, pos);   // ValidConfigObject allows space around the object
         if (pos >= json.size() || json[pos] != L'{') return false;
@@ -575,40 +575,40 @@ struct SessionTopLevel {
 };
 
 bool ParseSessionJson(const std::wstring& json, SessionSnapshot& snap) {
-    if (!pulse::json::ValidConfigObject(json)) return false;
+    if (!keel::json::ValidConfigObject(json)) return false;
     SessionTopLevel top;
     if (!top.Split(json)) return false;
     const std::wstring& scalars = top.scalars;
-    snap.window_rect.left = pulse::json::ExtractInt(scalars, L"left");
-    snap.window_rect.top = pulse::json::ExtractInt(scalars, L"top");
-    snap.window_rect.right = pulse::json::ExtractInt(scalars, L"right");
-    snap.window_rect.bottom = pulse::json::ExtractInt(scalars, L"bottom");
-    snap.maximized = pulse::json::ExtractBool(scalars, L"maximized");
-    snap.dark = pulse::json::ExtractBool(scalars, L"dark");
-    snap.active_path = pulse::json::ExtractString(scalars, L"path");
-    snap.sidebar_collapsed = pulse::json::ExtractInt(scalars, L"sidebarCollapsed");
-    snap.sidebar_hidden = pulse::json::ExtractInt(scalars, L"sidebarHidden");
-    snap.sidebar_order = ParseSidebarOrder(pulse::json::ExtractString(scalars, L"sidebarOrder"));
-    const int file_version = pulse::json::ExtractInt(scalars, L"version");
+    snap.window_rect.left = keel::json::ExtractInt(scalars, L"left");
+    snap.window_rect.top = keel::json::ExtractInt(scalars, L"top");
+    snap.window_rect.right = keel::json::ExtractInt(scalars, L"right");
+    snap.window_rect.bottom = keel::json::ExtractInt(scalars, L"bottom");
+    snap.maximized = keel::json::ExtractBool(scalars, L"maximized");
+    snap.dark = keel::json::ExtractBool(scalars, L"dark");
+    snap.active_path = keel::json::ExtractString(scalars, L"path");
+    snap.sidebar_collapsed = keel::json::ExtractInt(scalars, L"sidebarCollapsed");
+    snap.sidebar_hidden = keel::json::ExtractInt(scalars, L"sidebarHidden");
+    snap.sidebar_order = ParseSidebarOrder(keel::json::ExtractString(scalars, L"sidebarOrder"));
+    const int file_version = keel::json::ExtractInt(scalars, L"version");
     snap.quick_access_hidden =
-        MigrateQuickAccessHidden(pulse::json::ExtractInt(scalars, L"quickAccessHidden"), file_version);
+        MigrateQuickAccessHidden(keel::json::ExtractInt(scalars, L"quickAccessHidden"), file_version);
     snap.starred_expanded = json.find(L"\"starredExpanded\"") == std::wstring::npos
-        ? true : pulse::json::ExtractBool(scalars, L"starredExpanded");
-    snap.details_panel = pulse::json::ExtractInt(scalars, L"detailsPanel") != 0;
-    snap.details_preview_only = pulse::json::ExtractBool(scalars, L"detailsPreviewOnly", false);
+        ? true : keel::json::ExtractBool(scalars, L"starredExpanded");
+    snap.details_panel = keel::json::ExtractInt(scalars, L"detailsPanel") != 0;
+    snap.details_preview_only = keel::json::ExtractBool(scalars, L"detailsPreviewOnly", false);
     // Missing in sessions written before the switch existed: keep the old
     // always-on behaviour.
     snap.details_preview = json.find(L"\"detailsPreview\"") == std::wstring::npos
-        ? true : pulse::json::ExtractBool(scalars, L"detailsPreview", true);
-    snap.details_panel_width = pulse::json::ExtractInt(scalars, L"detailsPanelWidth");
+        ? true : keel::json::ExtractBool(scalars, L"detailsPreview", true);
+    snap.details_panel_width = keel::json::ExtractInt(scalars, L"detailsPanelWidth");
     // The stored value is the user's intent; the window caps it while drawing.
     if (snap.details_panel_width < static_cast<int>(ui::kDetailsMinWidthDip) ||
         snap.details_panel_width > static_cast<int>(ui::kPanelWidthMaxDip))
         snap.details_panel_width = 340;
     const std::array<int, 3> columnEdges{
-        pulse::json::ExtractInt(scalars, L"detailsColumn0"),
-        pulse::json::ExtractInt(scalars, L"detailsColumn1"),
-        pulse::json::ExtractInt(scalars, L"detailsColumn2") };
+        keel::json::ExtractInt(scalars, L"detailsColumn0"),
+        keel::json::ExtractInt(scalars, L"detailsColumn1"),
+        keel::json::ExtractInt(scalars, L"detailsColumn2") };
     if (columnEdges[0] > 0 && columnEdges[0] < columnEdges[1] &&
         columnEdges[1] < columnEdges[2] && columnEdges[2] < 10000) {
         for (size_t i = 0; i < columnEdges.size(); ++i)
@@ -622,7 +622,7 @@ bool ParseSessionJson(const std::wstring& json, SessionSnapshot& snap) {
     if (std::wstring undo = top.Array(L"undo"); !undo.empty())
         snap.undo_json = std::move(undo);
 
-    snap.active_layout_tab = pulse::json::ExtractInt(scalars, L"activeTab");
+    snap.active_layout_tab = keel::json::ExtractInt(scalars, L"activeTab");
     snap.tab_groups.clear();
     std::wstring groupsBody;
     if (top.ArrayBody(L"tabGroups", groupsBody)) {
@@ -662,7 +662,7 @@ bool ParseSessionJson(const std::wstring& json, SessionSnapshot& snap) {
         snap.windows.push_back(std::move(w));
         snap.focused_window = 0;
     } else {
-        snap.focused_window = std::clamp(pulse::json::ExtractInt(scalars, L"focusedWindow"), 0,
+        snap.focused_window = std::clamp(keel::json::ExtractInt(scalars, L"focusedWindow"), 0,
                                          static_cast<int>(snap.windows.size()) - 1);
     }
 
@@ -674,7 +674,7 @@ bool ParseSessionJson(const std::wstring& json, SessionSnapshot& snap) {
         for (const std::wstring& cj : closedObjs) {
             ClosedWindowSessionSnapshot closed;
             closed.window = ParseWindowJson(cj, file_version);
-            closed.name = pulse::json::ExtractString(cj, L"closedName");
+            closed.name = keel::json::ExtractString(cj, L"closedName");
             if (!closed.window.layout_tabs.empty()) snap.closed_windows.push_back(std::move(closed));
         }
         if (snap.closed_windows.size() > kSessionClosedWindows)
@@ -684,4 +684,4 @@ bool ParseSessionJson(const std::wstring& json, SessionSnapshot& snap) {
     return true;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

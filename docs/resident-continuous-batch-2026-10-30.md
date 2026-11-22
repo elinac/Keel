@@ -1,6 +1,6 @@
 # 连续内存优化与预取试验（2026-10-30）
 
-基于用户指定的 `pulse58-integrated-fixes/pulse` 的1.0.58集成版本连续推进。本批完成两个优化，各自编译、定向验证及前后对照后继续下一项；第三个悬停预取方案因体验/资源风险被撤回。保留logo、已有功能和其他未提交改动。没有安装或重启真实索引服务。
+基于用户指定的 `keel58-integrated-fixes/keel` 的1.0.58集成版本连续推进。本批完成两个优化，各自编译、定向验证及前后对照后继续下一项；第三个悬停预取方案因体验/资源风险被撤回。保留logo、已有功能和其他未提交改动。没有安装或重启真实索引服务。
 
 ## 1. 失败重试模板不再保留整批成功路径
 
@@ -10,7 +10,7 @@
 
 ### 功能验证
 
-`pulse_ops_test --retry-template-only`旧行为基线恰有3项冗余存储断言失败，其余12项通过；新行为15项全部通过。覆盖原输入不变、其他选项保留、指定失败索引/无效索引、目标文件夹分组、重命名目标、删除重试、禁止沿用关闭进程/撤销上下文，以及真实部分失败后的成功重试。
+`keel_ops_test --retry-template-only`旧行为基线恰有3项冗余存储断言失败，其余12项通过；新行为15项全部通过。覆盖原输入不变、其他选项保留、指定失败索引/无效索引、目标文件夹分组、重命名目标、删除重试、禁止沿用关闭进程/撤销上下文，以及真实部分失败后的成功重试。
 
 真实文件测试在独立bench_data目录中创建20个小文件，占用其中2个，在已存在的目标文件夹中合并移动；18个成功、2个可重试。释放占用后重试只移动这2个文件，原失败结果仍可查询，消费后的重试不能重复提交。仅删除测试自己创建的文件，保留独立证据目录，没有操作用户文件。
 
@@ -29,13 +29,13 @@
 
 配对私有驻留节省中位 **175,112,192字节（167MiB）**。这是四份超大模板的压力样本，不能声称所有用户闲置都省167MiB，也不是文件传输吞吐提升。小任务收益随路径数量降低。
 
-原始数据：`bench_data/resident_continuous_20261030/retry_{before,after}_{0,1,2}.log`、`retry_summary.json`、`retry_aggregated.json`。旧exe：`build/pulse_retry_template_before.exe`。功能记录：`build/retry_template_before_merge.log`、`retry_template_after_test.log`。
+原始数据：`bench_data/resident_continuous_20261030/retry_{before,after}_{0,1,2}.log`、`retry_summary.json`、`retry_aggregated.json`。旧exe：`build/keel_retry_template_before.exe`。功能记录：`build/retry_template_before_merge.log`、`retry_template_after_test.log`。
 
 ## 2. 大目录稀疏筛选不再长期保留全量数组
 
 `CollectFilterMatches`仍按原大小reserve和扫描，保证宽匹配无需反复扩容。只有结果容量超过4096项，且命中数量不足容量的1/8时，才在发布缓存前收紧结果。小缓冲、半命中和全命中保留原策略。没有淘汰目录缓存或改变过滤语义。
 
-定向`pulse_listing_filter_perf_test --check`31项通过，包括新增的零命中、稀疏、全命中、半命中、重复利用大缓冲后再稀疏的5项检查，以及原筛选/派生缓存检查。
+定向`keel_listing_filter_perf_test --check`31项通过，包括新增的零命中、稀疏、全命中、半命中、重复利用大缓冲后再稀疏的5项检查，以及原筛选/派生缓存检查。
 
 20万条目，3对独立进程交替，每进程预热一轮、测8轮。各组中位的中位：
 
@@ -73,10 +73,10 @@
 
 正式主程序及授权操作辅助程序构建退出0，编译日志未发现编译器warning/error；发布检查确认不含自测dispatcher。打包成功，安装器本体、完整XZ哈希/解压、manifest及全部33项文件内容均与当前build一致。
 
-- 独立安装包：`dist/PulseSetup-1.0.58-resident-batch.exe`
+- 独立安装包：`dist/KeelSetup-1.0.58-resident-batch.exe`
 - 大小：10,152,576字节（9.68MiB），比上一闲置帧包增加2,144字节；本批目标是运行时内存，不宣称包体缩小。
 - 安装包SHA-256：`d45de73b59499d26f03cf31d2cf1506cfed7c8442b0eb85837c5fc9192c8e27a`
-- pulse.exe SHA-256：`d53a31e9a95f299c2ee9b64477a356f8769d2647d5e79bca65e57dbc99ae39bc`
+- keel.exe SHA-256：`d53a31e9a95f299c2ee9b64477a356f8769d2647d5e79bca65e57dbc99ae39bc`
 - 证据：`build/resident_continuous_release_build.log`、`resident_continuous_pack.log`、`resident_continuous_package_verified.json`。
 
 首次包布局断言误以为XZ紧邻trailer而失败；项目格式明确定义0～7字节零填充。校验器改为严格检查填充长度、全零、8字节对齐和安装器本体后，全部验证通过。未修改打包器或降低文件校验要求。没有安装、覆盖用户运行程序或重启服务。

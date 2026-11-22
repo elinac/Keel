@@ -7,8 +7,8 @@
 #pragma comment(lib, "virtdisk.lib")
 #pragma comment(lib, "setupapi.lib")
 #pragma comment(lib, "cfgmgr32.lib")
-namespace pulse::storage {
-#ifdef PULSE_VIRTUAL_DISK_FAULT_TEST
+namespace keel::storage {
+#ifdef KEEL_VIRTUAL_DISK_FAULT_TEST
 thread_local DWORD test_detach_error = ERROR_SUCCESS;
 #endif
 namespace {
@@ -294,7 +294,7 @@ DWORD DetachImage(const std::wstring& root, const std::wstring& image, std::wstr
         result = CM_Query_And_Remove_SubTreeW(target, &veto, veto_name, MAX_PATH,
                                              CM_REMOVE_UI_NOT_OK | CM_REMOVE_NO_RESTART);
         if (result == CR_SUCCESS) {
-#ifdef PULSE_VIRTUAL_DISK_FAULT_TEST
+#ifdef KEEL_VIRTUAL_DISK_FAULT_TEST
             error = test_detach_error ? test_detach_error : DetachVirtualDisk(disk, DETACH_VIRTUAL_DISK_FLAG_NONE, 0);
 #else
             error = DetachVirtualDisk(disk, DETACH_VIRTUAL_DISK_FLAG_NONE, 0);
@@ -353,7 +353,7 @@ DWORD DetachVirtualDiskSafely(const VirtualDiskIdentity& identity, std::wstring*
         actual.index_high != identity.index_high || actual.index_low != identity.index_low) return ERROR_MEDIA_CHANGED;
     return DetachImage(actual.volume_name, actual.image_path, veto_name);
 }
-#ifdef PULSE_VIRTUAL_DISK_FAULT_TEST
+#ifdef KEEL_VIRTUAL_DISK_FAULT_TEST
 DWORD TestDetachFailureRecovery(const VirtualDiskIdentity& identity, DWORD error) {
     test_detach_error = error;
     const DWORD result = DetachVirtualDiskSafely(identity);

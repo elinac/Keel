@@ -29,14 +29,14 @@ std::wstring Canonical(const std::wstring& path) {
     if (!count || count >= result.size()) return {};
     result.resize(count); return result;
 }
-bool Status(PulseFileDialogRuntimeStatus& status) {
+bool Status(KeelFileDialogRuntimeStatus& status) {
 #ifdef _WIN64
-    const auto module = GetModuleHandleW(L"PulseFileDialogRuntime64.dll");
+    const auto module = GetModuleHandleW(L"KeelFileDialogRuntime64.dll");
 #else
-    const auto module = GetModuleHandleW(L"PulseFileDialogRuntime32.dll");
+    const auto module = GetModuleHandleW(L"KeelFileDialogRuntime32.dll");
 #endif
-    using Query = HRESULT (WINAPI*)(PulseFileDialogRuntimeStatus*, uint32_t);
-    const auto query = module ? reinterpret_cast<Query>(GetProcAddress(module, "PulseFileDialogRuntimeQuery")) : nullptr;
+    using Query = HRESULT (WINAPI*)(KeelFileDialogRuntimeStatus*, uint32_t);
+    const auto query = module ? reinterpret_cast<Query>(GetProcAddress(module, "KeelFileDialogRuntimeQuery")) : nullptr;
     return query && query(&status, sizeof(status)) == S_OK;
 }
 struct Probe {
@@ -77,7 +77,7 @@ BOOL CALLBACK Observe(HWND window, LPARAM parameter) {
     auto& probe = *reinterpret_cast<Probe*>(parameter);
     if (!IsWindowVisible(window)) return TRUE;
     wchar_t name[80]{};
-    if (!GetClassNameW(window, name, 80) || wcscmp(name, L"PulseFolderPickerWindow") != 0) return TRUE;
+    if (!GetClassNameW(window, name, 80) || wcscmp(name, L"KeelFolderPickerWindow") != 0) return TRUE;
     DWORD pid = 0; GetWindowThreadProcessId(window, &pid);
     HANDLE process = nullptr;
     if (probe.host_pid == pid && probe.host_process.value && WaitForSingleObject(probe.host_process.value, 0) == WAIT_TIMEOUT) {
@@ -110,12 +110,12 @@ int RunRuntimeChildOpenCancel() {
         ++checks; if (!condition) ++failures;
         std::printf("[%s] %s\n", condition ? "PASS" : "FAIL", label);
     };
-    PulseFileDialogRuntimeStatus before{};
+    KeelFileDialogRuntimeStatus before{};
     const auto ready_deadline = GetTickCount64() + 10000;
     while ((!Status(before) || !before.ready) && GetTickCount64() < ready_deadline) Sleep(10);
     if (!Status(before) || !before.ready) return 30;
-    const auto host = Canonical(Env(L"PULSE_DIALOG_HOST"));
-    const auto control = Env(L"PULSE_DIALOG_CONTROL");
+    const auto host = Canonical(Env(L"KEEL_DIALOG_HOST"));
+    const auto control = Env(L"KEEL_DIALOG_CONTROL");
     if (host.empty() || control.empty()) return 31;
     int report = -1;
     const auto report_path = std::filesystem::path(control) / L"open-cancel-report.log";
@@ -129,7 +129,7 @@ int RunRuntimeChildOpenCancel() {
     // Non-user directory, exclusively created under this fixture's bound session.
     const auto scratch = std::filesystem::path(control) / (L"open-cancel-" + nonce);
     if (!CreateDirectoryW(scratch.c_str(), nullptr)) return 32;
-    const auto desktop_name = L"PulseRuntimeOpenCancel-" + nonce;
+    const auto desktop_name = L"KeelRuntimeOpenCancel-" + nonce;
     HDESK previous = GetThreadDesktop(GetCurrentThreadId());
     HDESK desktop = CreateDesktopW(desktop_name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!desktop || !SetThreadDesktop(desktop)) {
@@ -193,14 +193,14 @@ int RunRuntimeChildOpenCancel() {
             if (timer) KillTimer(nullptr, timer);
             active = nullptr;
             check(timer && probe.visible_samples > 0 && probe.host_pid && !probe.ambiguous && !probe.timed_out,
-                "actual visible Pulse picker belongs to a new exact-host child of this fixture");
+                "actual visible Keel picker belongs to a new exact-host child of this fixture");
             check(probe.close_sent && probe.close_result == S_OK && shown == HRESULT_FROM_WIN32(ERROR_CANCELLED),
                 "same-STA Close cancels the real host dialog with ERROR_CANCELLED");
             check(IsWindow(owner) && IsWindowEnabled(owner), "fixture owner is restored after host cancellation");
             check(probe.host_process.value && WaitForSingleObject(probe.host_process.value, 5000) == WAIT_OBJECT_0,
                 "exact owned host exits before cancellation completes");
             check(!probe.picker || !IsWindow(probe.picker), "observed host window is gone");
-            PulseFileDialogRuntimeStatus after{};
+            KeelFileDialogRuntimeStatus after{};
             check(Status(after) && after.admitted == before.admitted + 1 && after.rejected == before.rejected,
                 "one bridge admission and no native second dialog fallback");
             std::printf("OPEN_CANCEL host_pid=%lu hwnd=%p samples=%u timeout=%u shown=0x%08lX close=0x%08lX\n",

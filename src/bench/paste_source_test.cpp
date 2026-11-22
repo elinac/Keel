@@ -1,11 +1,11 @@
 // paste_source_test.cpp — Ctrl+V source choice (tray batch vs clipboard).
-// Regression: copying a file elsewhere and pasting in Pulse released the
+// Regression: copying a file elsewhere and pasting in Keel released the
 // previous tray batch instead of the file just copied.
 #include "../app/paste_source.h"
 
 #include <cstdio>
 
-using namespace pulse::app;
+using namespace keel::app;
 
 static int g_pass = 0, g_fail = 0;
 

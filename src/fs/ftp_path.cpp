@@ -1,9 +1,9 @@
-// ftp_path.cpp - pulse:ftp: path parsing (ftp_path.h).
+// ftp_path.cpp - keel:ftp: path parsing (ftp_path.h).
 #include "ftp_path.h"
 
 #include <cwctype>
 
-namespace pulse::fs {
+namespace keel::fs {
 namespace {
 
 bool ValidSegment(const std::wstring& segment) {
@@ -76,4 +76,4 @@ std::wstring FtpRemoteAbsolute(const FtpPath& path) {
     return out;
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

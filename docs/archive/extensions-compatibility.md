@@ -4,7 +4,7 @@
 
 ## AI、MCP 与 CLI 共用的指纹
 
-`describe_extension_api`、助手开发工具和 `pulse.exe --extension-api` 返回同一个生成对象。新增可选 `contractIdentity`：`formatVersion=1`、`algorithm=sha256`、`canonicalization=sorted-ascii-json-v1`、`scope=discovery-excluding-contractIdentity`、`sha256`。SDK 的 `schemas/extensions/host-api.json` 保留该对象，发布清单 `discoverySha256` 记录同一摘要。旧宿主没有这个字段时仍可发现和验证，不因此自动拒绝旧包。
+`describe_extension_api`、助手开发工具和 `keel.exe --extension-api` 返回同一个生成对象。新增可选 `contractIdentity`：`formatVersion=1`、`algorithm=sha256`、`canonicalization=sorted-ascii-json-v1`、`scope=discovery-excluding-contractIdentity`、`sha256`。SDK 的 `schemas/extensions/host-api.json` 保留该对象，发布清单 `discoverySha256` 记录同一摘要。旧宿主没有这个字段时仍可发现和验证，不因此自动拒绝旧包。
 
 算法排除根对象 `contractIdentity`，对其余完整 JSON 对象递归按 key 排序，用 ASCII 转义、无多余空白的 JSON 编码计算 SHA-256。数组顺序保留，语义说明、限制、Schema、模板目录和资源结果都在摘要内。当前权威实现为 SDK 中 `tools/extensions/contract_compat.py`；生成的宿主描述内嵌同一结果。
 
@@ -15,8 +15,8 @@
 基线使用固定 SDK 中的原始 `schemas/extensions/host-api.json`，不能传 `inspect-sdk --json` 的外层 `{ok,api}` 对象。
 
 ```powershell
-python tools/extensions/pulse_ext.py --pulse C:/path/pulse.exe --json compare-sdk C:/previous-sdk/schemas/extensions/host-api.json
-python tools/extensions/pulse_ext.py --pulse C:/path/pulse.exe --json compare-sdk C:/previous-sdk/schemas/extensions/host-api.json --require-identical
+python tools/extensions/keel_ext.py --keel C:/path/keel.exe --json compare-sdk C:/previous-sdk/schemas/extensions/host-api.json
+python tools/extensions/keel_ext.py --keel C:/path/keel.exe --json compare-sdk C:/previous-sdk/schemas/extensions/host-api.json --require-identical
 ```
 
 比较只读取指定基线和目标宿主发现，不加载包、执行命令或修改设置。报告包括两侧摘要、版本、增删能力和绑定、JSON Pointer 差异路径；不重复输出字段内容。基线存在指纹却与内容不匹配时拒绝。输入限制为4MiB、深度64、20万个节点；最多256条差异，超出显式返回 `changesTruncated=true`，不能把截断列表当完整迁移清单。
@@ -30,4 +30,4 @@ python tools/extensions/pulse_ext.py --pulse C:/path/pulse.exe --json compare-sd
 - 选择宿主时先审阅 `compare-sdk`，再对实际清单执行 `test`/原生验证。无可用等价能力时返回缺口，不暗中降级为 Shell、内部 action 或 MCP 借包身份调用。
 - 此处只落地发现身份、差异检查与维护规则；没有自动迁移、协议多版本执行器或对所有版本的兼容承诺。
 
-对应定向检查为 `test_contract_compat.py`、原生 `pulse_extension_developer_contract_test` 及解压 SDK 作者验收。实际运行结果在本轮平台记录中另列。
+对应定向检查为 `test_contract_compat.py`、原生 `keel_extension_developer_contract_test` 及解压 SDK 作者验收。实际运行结果在本轮平台记录中另列。

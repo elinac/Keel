@@ -2,17 +2,17 @@
 
 #include "FluentTokens.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace text_contrast_detail {
 inline thread_local const bool* current = nullptr;
 }
 
 inline bool TextOptimizationBaselineForTest() noexcept {
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     static const bool baseline = [] {
         wchar_t value[4]{};
-        return GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0 &&
-            GetEnvironmentVariableW(L"PULSE_TEST_TEXT_BASELINE", value, ARRAYSIZE(value)) == 1 && value[0] == L'1';
+        return GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0 &&
+            GetEnvironmentVariableW(L"KEEL_TEST_TEXT_BASELINE", value, ARRAYSIZE(value)) == 1 && value[0] == L'1';
     }();
     return baseline;
 #else
@@ -39,4 +39,4 @@ private:
 inline bool TextHighContrast() noexcept {
     return text_contrast_detail::current ? *text_contrast_detail::current : IsHighContrast();
 }
-} // namespace pulse::ui
+} // namespace keel::ui

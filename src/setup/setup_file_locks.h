@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <string>
 #include <vector>
-namespace pulse::setup {
+namespace keel::setup {
 struct LockedProgram {
     DWORD pid = 0;
     std::wstring name;

@@ -106,8 +106,8 @@ int wmain() {
         c.dc->DrawTextLayout(origin, layout.Get(), brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP | D2D1_DRAW_TEXT_OPTIONS_ENABLE_COLOR_FONT);
         c.dc->PopAxisAlignedClip(); c.End(); const auto native = c.Pixels();
         c.Begin(); c.dc->PushAxisAlignedClip(clip, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-        pulse::ui::VisibleTextDrawStats stats;
-        const bool drawn = pulse::ui::DrawVisibleTextLayout(c.dc.Get(), layout.Get(), brush.Get(), origin, clip, &stats);
+        keel::ui::VisibleTextDrawStats stats;
+        const bool drawn = keel::ui::DrawVisibleTextLayout(c.dc.Get(), layout.Get(), brush.Get(), origin, clip, &stats);
         c.dc->PopAxisAlignedClip(); c.End();
         Check(drawn && stats.culled_runs > 0 && stats.drawn_runs > 0, "visible runs draw and offscreen runs are culled");
         Check(!native.empty() && native == c.Pixels(), "fractional origin and color glyphs match native RGBA");
@@ -115,21 +115,21 @@ int wmain() {
         const std::wstring complex = L"prefix \xD83D\xDC68\x200D\xD83D\xDC69\x200D\xD83D\xDC67\x200D\xD83D\xDC66";
         ComPtr<IDWriteTextLayout> complex_layout;
         if (FAILED(c.factory->CreateTextLayout(complex.data(), static_cast<UINT32>(complex.size()), format.Get(), 560, 2000, &complex_layout))) return 2;
-        c.Begin(); const bool complex_drawn = pulse::ui::DrawVisibleTextLayout(c.dc.Get(), complex_layout.Get(), brush.Get(), origin, clip); c.End();
+        c.Begin(); const bool complex_drawn = keel::ui::DrawVisibleTextLayout(c.dc.Get(), complex_layout.Get(), brush.Get(), origin, clip); c.End();
         Check(!complex_drawn && c.Pixels() == empty, "complex paint run preserves atomic native/cache fallback");
         ComPtr<IDWriteTextLayout> fallback;
         if (FAILED(c.factory->CreateTextLayout(L"prefix x", 8, format.Get(), 560, 2000, &fallback))) return 2;
         ComPtr<Inline> object; object.Attach(new Inline);
         Check(SUCCEEDED(fallback->SetInlineObject(object.Get(), {7, 1})), "prepare inline after a drawable prefix");
-        c.Begin(); const bool inline_drawn = pulse::ui::DrawVisibleTextLayout(c.dc.Get(), fallback.Get(), brush.Get(), origin, clip); c.End();
+        c.Begin(); const bool inline_drawn = keel::ui::DrawVisibleTextLayout(c.dc.Get(), fallback.Get(), brush.Get(), origin, clip); c.End();
         Check(!inline_drawn && c.Pixels() == empty, "inline callback failure publishes no partial prefix");
         Check(SUCCEEDED(fallback->SetInlineObject(nullptr, {7, 1})), "remove inline before effect test");
         ComPtr<Unknown> unknown; unknown.Attach(new Unknown);
         Check(SUCCEEDED(fallback->SetDrawingEffect(unknown.Get(), {7, 1})), "prepare unknown effect after a drawable prefix");
-        c.Begin(); const bool effect_drawn = pulse::ui::DrawVisibleTextLayout(c.dc.Get(), fallback.Get(), brush.Get(), origin, clip); c.End();
+        c.Begin(); const bool effect_drawn = keel::ui::DrawVisibleTextLayout(c.dc.Get(), fallback.Get(), brush.Get(), origin, clip); c.End();
         Check(!effect_drawn && c.Pixels() == empty, "unknown effect publishes no partial prefix");
         c.Begin(); c.dc->SetTransform(D2D1::Matrix3x2F::Translation(0.5f, 0));
-        const bool transformed = pulse::ui::DrawVisibleTextLayout(c.dc.Get(), layout.Get(), brush.Get(), origin, clip);
+        const bool transformed = keel::ui::DrawVisibleTextLayout(c.dc.Get(), layout.Get(), brush.Get(), origin, clip);
         c.dc->SetTransform(D2D1::Matrix3x2F::Identity()); c.End();
         Check(!transformed && c.Pixels() == empty, "animation transform leaves native fallback untouched");
     }

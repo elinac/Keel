@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <d2d1_1.h>
-namespace pulse::ui {
+namespace keel::ui {
 // Compact toolbar icons use one frame, unlike the filled menu previews.
 inline void DrawWindowArrangementIcon(ID2D1DeviceContext* dc, const D2D1_RECT_F& bounds, int layout,
                                       ID2D1SolidColorBrush* brush, D2D1_COLOR_F background) {
@@ -117,4 +117,4 @@ inline void DrawWindowLayoutDiagram(ID2D1DeviceContext *dc, const D2D1_RECT_F &b
     }
     brush->SetColor(ink);
 }
-} // namespace pulse::ui
+} // namespace keel::ui

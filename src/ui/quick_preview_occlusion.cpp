@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 void QuickPreviewWindow::SetEmbeddedOcclusion(const D2D1_RECT_F& parent_bounds) {
     if (!hwnd_ || !embedded_) return;
@@ -52,4 +52,4 @@ void QuickPreviewWindow::SetEmbeddedOcclusion(const D2D1_RECT_F& parent_bounds) 
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -5,8 +5,8 @@
 #include <thread>
 using Clock = std::chrono::steady_clock;
 int main() {
-    using namespace pulse::ui;
-    auto snapshot = std::make_shared<std::vector<pulse::fs::DirEntry>>(100000);
+    using namespace keel::ui;
+    auto snapshot = std::make_shared<std::vector<keel::fs::DirEntry>>(100000);
     for (size_t i = 0; i < snapshot->size(); ++i) (*snapshot)[i].name = std::to_wstring(i) + L".jpg";
     auto source = std::make_shared<WallLayoutSource>(snapshot, nullptr, L"C:\\wall-bench", false);
     WallLayoutJob job;

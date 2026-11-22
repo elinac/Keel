@@ -4,7 +4,7 @@
 #include <vector>
 #include <windows.h>
 
-namespace pulse::tag_rules_detail {
+namespace keel::tag_rules_detail {
 inline bool SameRoot(const std::wstring& a, const std::wstring& b) {
     return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
 }

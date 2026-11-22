@@ -3,7 +3,7 @@
 #include "../common/path_utils.h"
 #include <thread>
 
-namespace pulse {
+namespace keel {
 namespace {
 std::wstring LongPath(const std::wstring& path) {
     if (path.size() < 240 || path.starts_with(L"\\\\?\\")) return path;
@@ -43,7 +43,7 @@ void StartDeletePreflight(const std::shared_ptr<DeletePreflight>& request) {
                         const DWORD attributes = GetFileAttributesW(LongPath(path).c_str());
                         const bool mount = attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT);
                         const std::wstring parent = mount ? std::wstring{} : path.substr(0, path.find_last_of(L'\\') + 1);
-                        if (parent.empty() || !pulse::path::EqualInsensitive(parent, cached_parent)) {
+                        if (parent.empty() || !keel::path::EqualInsensitive(parent, cached_parent)) {
                             const auto policy = ops::QueryRecyclePolicy(path);
                             if (policy.volume_error) { recyclable.push_back(path); continue; }
                             cached_available = policy.available;

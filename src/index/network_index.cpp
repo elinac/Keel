@@ -18,7 +18,7 @@
 #include <unordered_map>
 #include <winnetwk.h>
 
-namespace pulse::index {
+namespace keel::index {
 namespace {
 
 #pragma pack(push, 1)
@@ -555,12 +555,12 @@ bool LoadNetworkRootsFile(const std::wstring& path, std::vector<std::wstring>& r
     std::vector<uint8_t> bytes;
     if (!ReadBytes(path, bytes, error)) return false;
     std::wstring json;
-    if (!pulse::DecodeUtf8Bytes(bytes, json)) {
+    if (!keel::DecodeUtf8Bytes(bytes, json)) {
         SetError(error, L"网络索引配置不是有效的 UTF-8 文件");
         return false;
     }
     std::vector<std::wstring> raw_roots;
-    if (!pulse::json::ConfigSyntax(json, false).StringArrayMember(L"roots", raw_roots)) {
+    if (!keel::json::ConfigSyntax(json, false).StringArrayMember(L"roots", raw_roots)) {
         SetError(error, L"网络索引配置已损坏");
         return false;
     }
@@ -573,7 +573,7 @@ bool LoadNetworkRootsFile(const std::wstring& path, std::vector<std::wstring>& r
         }
         // A WSL root added before 1.0.57 is left out: crawling and watching it
         // kept the distribution running and `wsl --shutdown` waiting (#360).
-        if (pulse::fs::IsWslPath(root)) continue;
+        if (keel::fs::IsWslPath(root)) continue;
         if (std::none_of(parsed.begin(), parsed.end(), [&](const auto& existing) {
                 return EqualPath(existing, root);
             })) parsed.push_back(std::move(root));
@@ -596,14 +596,14 @@ bool SaveNetworkRootsFile(const std::wstring& path, const std::vector<std::wstri
     std::wstring json = L"{\n  \"version\":1,\n  \"roots\":[";
     for (size_t i = 0; i < roots.size(); ++i) {
         std::wstring escaped;
-        pulse::json::Escape(roots[i], escaped);
+        keel::json::Escape(roots[i], escaped);
         if (i) json += L",";
         json += L"\n    \"" + escaped + L"\"";
     }
     if (!roots.empty()) json += L"\n  ";
     json += L"]\n}\n";
     std::vector<uint8_t> bytes;
-    if (!pulse::EncodeUtf8Bytes(json, bytes)) {
+    if (!keel::EncodeUtf8Bytes(json, bytes)) {
         SetError(error, L"无法将网络索引配置编码为 UTF-8");
         return false;
     }
@@ -1113,7 +1113,7 @@ bool NetworkIndex::AddRoot(const std::wstring& raw, std::wstring* error) {
         SetError(error, L"请选择服务器共享中的文件夹（UNC 路径）");
         return false;
     }
-    if (pulse::fs::IsWslPath(path)) {
+    if (keel::fs::IsWslPath(path)) {
         SetError(error, L"WSL 中的文件不能加入网络索引");
         return false;
     }
@@ -1800,7 +1800,7 @@ bool IsNetworkFolderPath(const std::wstring& raw) {
     else if (path.size() >= 3 && path[0] == L'\\' && path[1] == L'\\') return true;
     if (path.size() >= 2 && path[1] == L':' && iswalpha(path[0])) {
         const wchar_t root[4] = {path[0], L':', L'\\', 0};
-        return ::pulse::fs::IsRemoteLikeDrive(root);  // mapped drive or cloud mount
+        return ::keel::fs::IsRemoteLikeDrive(root);  // mapped drive or cloud mount
     }
     return false;
 }
@@ -2023,9 +2023,9 @@ SearchResult MergeSearchResults(const Query& query, SearchResult local,
     return result;
 }
 
-} // namespace pulse::index
+} // namespace keel::index
 
-namespace pulse::index {
+namespace keel::index {
 void LiveNetworkWalk(const std::wstring& folder, const std::wstring& needle, bool folders_only,
     LiveNetworkMatches& out, std::mutex& mutex, const std::function<bool()>& cancelled,
     const std::function<void()>& progress, const Query* selection) {

@@ -3,8 +3,8 @@
 #include <windows.h>
 #include <string>
 
-namespace pulse::app {
-#ifdef PULSE_INTEGRATION_TEST
+namespace keel::app {
+#ifdef KEEL_INTEGRATION_TEST
 using IntegrationWriteHook = bool (*)(const std::wstring&, const std::wstring&);
 void SetIntegrationWriteHookForTesting(IntegrationWriteHook hook);
 #endif
@@ -14,7 +14,7 @@ enum class ShellIntegrationKind { Folders, WinE, ThisPc, Directory, Drive, Recyc
 
 // Uses HKCU (redirectable with RegOverridePredefKey in isolated tests).
 // A false restore result can mean that legacy registrations had no exact
-// backup: matching Pulse overrides are removed, unrelated values stay put.
+// backup: matching Keel overrides are removed, unrelated values stay put.
 bool ApplyShellIntegration(ShellIntegrationKind kind, const std::wstring& exe, bool on);
 bool MigrateLegacyWinECommand(const std::wstring& exe);
 bool ReadShellIntegration(ShellIntegrationKind kind, const std::wstring& exe);
@@ -47,4 +47,4 @@ struct ShellIntegrationFailure {
 ShellIntegrationFailure LastShellIntegrationFailure();
 const wchar_t* ShellIntegrationFailureName(ShellIntegrationFailureKind kind) noexcept;
 
-} // namespace pulse::app
+} // namespace keel::app

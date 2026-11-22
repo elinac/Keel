@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 // What the alpha byte of a Shell bitmap means is read from the pixels; the
 // provider's WTS_ALPHATYPE label does not settle it. Explorer's photo
@@ -78,4 +78,4 @@ inline bool ShellBitmapToPbgra(HBITMAP bitmap, WTS_ALPHATYPE /*label*/, std::vec
     return true;
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

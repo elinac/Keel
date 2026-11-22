@@ -7,7 +7,7 @@
 #include <d2d1svg.h>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Resource id of the color artwork for a sidebar glyph, 0 when there is none.
 int FluentSvgIdForGlyph(std::wstring_view glyph);
@@ -20,4 +20,4 @@ bool LoadFluentSvg(ID2D1DeviceContext5* dc, int resource_id, ComPtr<ID2D1SvgDocu
 bool DrawFluentSvgFitted(ID2D1DeviceContext5* dc, ID2D1SvgDocument* svg,
                          const D2D1_RECT_F& bounds, float opacity);
 
-} // namespace pulse::ui
+} // namespace keel::ui

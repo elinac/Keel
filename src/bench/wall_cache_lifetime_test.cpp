@@ -2,7 +2,7 @@
 #include <psapi.h>
 #include <tlhelp32.h>
 #include <cstdio>
-using namespace pulse::ui;
+using namespace keel::ui;
 static void Pump(unsigned ms) {
     const auto end = GetTickCount64() + ms;
     while (GetTickCount64() < end) { MSG msg{}; while (GetTickCount64() < end && PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)) {TranslateMessage(&msg);DispatchMessageW(&msg);} Sleep(1); }
@@ -24,15 +24,15 @@ int wmain() {
     {
         MainRenderer keeper; keeper.SetIconNotifyWindow(b);
         PaneViewModel vm;vm.wall=true;vm.view_mode=ViewMode::ExtraLargeIcons;vm.path=L"C:\\wall-fixture";vm.wall_view_identity=2;
-        auto kept=std::make_shared<std::vector<pulse::fs::DirEntry>>(20000);for(auto& e:*kept)e.name=L"owned.txt";
-        vm.snapshot=kept;std::weak_ptr<const std::vector<pulse::fs::DirEntry>> other=kept;
+        auto kept=std::make_shared<std::vector<keel::fs::DirEntry>>(20000);for(auto& e:*kept)e.name=L"owned.txt";
+        vm.snapshot=kept;std::weak_ptr<const std::vector<keel::fs::DirEntry>> other=kept;
         keeper.ReconcileWallAnchor(vm,D2D1::RectF(0,0,800,600));
         unsigned released=0;
         for(unsigned cycle=0;cycle<20;++cycle){
             MainRenderer closing;closing.SetIconNotifyWindow(a);
-            auto source=std::make_shared<std::vector<pulse::fs::DirEntry>>(20000);for(auto& e:*source)e.name=L"owned.txt";
+            auto source=std::make_shared<std::vector<keel::fs::DirEntry>>(20000);for(auto& e:*source)e.name=L"owned.txt";
             PaneViewModel current=vm;current.snapshot=source;current.wall_view_identity=100+cycle;
-            std::weak_ptr<const std::vector<pulse::fs::DirEntry>> weak=source;
+            std::weak_ptr<const std::vector<keel::fs::DirEntry>> weak=source;
             closing.ReconcileWallAnchor(current,D2D1::RectF(0,0,800,600));Pump(20);
             current.snapshot.reset();source.reset();closing.SetIconNotifyWindow(nullptr);
             for(unsigned n=0;n<100&&!weak.expired();++n)Pump(2);

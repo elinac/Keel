@@ -11,7 +11,7 @@
 #include <functional>
 #include <memory>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 class DeviceWorker {
 public:
@@ -41,4 +41,4 @@ private:
     std::shared_ptr<Core> core_;
 };
 
-} // namespace pulse::fs
+} // namespace keel::fs

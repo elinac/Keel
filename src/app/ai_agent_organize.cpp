@@ -1,8 +1,8 @@
-// ai_agent_organize.cpp - Pulse 助手's organize_files: the plan card, the confirm and the moves.
+// ai_agent_organize.cpp - Keel 助手's organize_files: the plan card, the confirm and the moves.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 // organize_files after validation.
@@ -50,7 +50,7 @@ bool PlanOrganize(const json::Value& args, OrganizePlan& plan, ToolOutcome& erro
         return false;
     }
     if (app::ai::IsSystemFolder(plan.folder)) {
-        error = ToolOutcome::Fail("forbidden", "Pulse does not reorganize system folders");
+        error = ToolOutcome::Fail("forbidden", "Keel does not reorganize system folders");
         return false;
     }
     const json::Value* groups = args.find("groups");
@@ -346,7 +346,7 @@ std::function<void(AppState&)> MakeUndo(std::shared_ptr<OrganizePlan> plan) {
             AiBlockView& note = c3.Add(AiBlockKind::Note, Now());
             note.text = Text(I::AiAsstUndoNote);
             AiChatSetChip(c3, ui::StatusAiState::Done, Text(I::AiAsstUndone));
-            if (c3.agent) c3.agent->pending_note = L"(The user clicked Undo in Pulse: the last organize_files was reversed and every item is back where it was.)";
+            if (c3.agent) c3.agent->pending_note = L"(The user clicked Undo in Keel: the last organize_files was reversed and every item is back where it was.)";
             Redraw(s3);
             return -1;
         });
@@ -379,7 +379,7 @@ void SettleOrganize(AppState& s, std::shared_ptr<OrganizePlan> plan, const std::
         r.tags.push_back({tint, g.name + L" " + Num(g.items.size())});
     }
     r.deny = Text(I::AiAsstUndo);
-    r.accept = Text(I::AiAsstShowInPulse);
+    r.accept = Text(I::AiAsstShowInKeel);
     c.result_id = r.id;
     c.on_show = [plan](AppState& st) { NavigateTo(st, plan->folder); };
     c.on_undo = MakeUndo(plan);
@@ -411,7 +411,7 @@ void SettleOrganize(AppState& s, std::shared_ptr<OrganizePlan> plan, const std::
         folders.push(std::move(f));
     }
     out.data.set("folders", std::move(folders));
-    out.data.set("undo", "The user can undo the whole sort with the Undo button on the result card in Pulse.");
+    out.data.set("undo", "The user can undo the whole sort with the Undo button on the result card in Keel.");
     if (!all) out.data.set("note", "Some items did not move (locked, skipped or failed).");
     AddToolResult(a, call_id, out);
     ++a.call_index;
@@ -508,7 +508,7 @@ void ToolOrganize(AppState& s, const app::ai::ModelToolCall& call, const json::V
                 }
                 AddToolResult(a2, call_id,
                               ToolOutcome::Fail("user_denied",
-                                                "The user declined this plan in Pulse; nothing moved. Do not propose "
+                                                "The user declined this plan in Keel; nothing moved. Do not propose "
                                                 "the same plan again; ask what they would like instead."));
                 ++a2.call_index;
                 AiChatSetChip(c2, ui::StatusAiState::Busy, Text(I::AiAsstThinking));
@@ -524,4 +524,4 @@ void ToolOrganize(AppState& s, const app::ai::ModelToolCall& call, const json::V
 }
 } // namespace ai_agent
 
-} // namespace pulse
+} // namespace keel

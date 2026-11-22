@@ -9,7 +9,7 @@
 #include <vector>
 
 namespace {
-using namespace pulse::extensions;
+using namespace keel::extensions;
 int failures = 0;
 void Check(bool value, const char* label) {
     std::printf("[%s] %s\n", value ? "PASS" : "FAIL", label);
@@ -31,18 +31,18 @@ struct Fixture {
     bool had_profile = false;
     Fixture() {
         wchar_t buffer[32768]{};
-        const DWORD count = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", buffer, 32768);
+        const DWORD count = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", buffer, 32768);
         had_profile = count > 0 && count < 32768;
         if (had_profile) previous_profile = buffer;
         root = std::filesystem::absolute(std::filesystem::path("bench_data") /
             ("extension-reload-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64())));
         if (!std::filesystem::create_directory(root)) throw std::runtime_error("Cannot create isolated fixture");
         path = root / "manifest.json";
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", root.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", root.c_str());
     }
     ~Fixture() {
         StopDevelopmentReload();
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", had_profile ? previous_profile.c_str() : nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", had_profile ? previous_profile.c_str() : nullptr);
         std::error_code error;
         for (const auto& file : std::filesystem::directory_iterator(root, error)) {
             if (file.is_regular_file(error)) std::filesystem::remove(file.path(), error);
@@ -56,7 +56,7 @@ struct Fixture {
             throw std::runtime_error("Fixture replacement failed");
     }
     StartupResult Start(bool isolated = true) const {
-        std::vector<std::wstring> args{L"pulse.exe", L"--extension-dev", path.wstring()};
+        std::vector<std::wstring> args{L"keel.exe", L"--extension-dev", path.wstring()};
         if (isolated) args.push_back(L"--test-instance");
         std::vector<wchar_t*> pointers;
         for (auto& arg : args) pointers.push_back(arg.data());
@@ -70,13 +70,13 @@ int main() {
         Fixture fixture;
         fixture.Write(ManifestText("a"));
         Check(fixture.Start(false).exit_requested && !CurrentManifest(), "development refuses non-isolated startup");
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr);
         Check(fixture.Start().exit_requested && !CurrentManifest(), "development refuses missing profile");
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", (fixture.root / "missing").c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", (fixture.root / "missing").c_str());
         Check(fixture.Start().exit_requested && !CurrentManifest(), "development refuses nonexistent profile");
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", fixture.root.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", fixture.root.c_str());
         {
-            std::vector<std::wstring> args{L"pulse.exe", L"--extension-dev", L"\\\\not-a-server\\share\\manifest.json", L"--test-instance"};
+            std::vector<std::wstring> args{L"keel.exe", L"--extension-dev", L"\\\\not-a-server\\share\\manifest.json", L"--test-instance"};
             std::vector<wchar_t*> pointers;
             for (auto& arg : args) pointers.push_back(arg.data());
             Check(PrepareStartup(static_cast<int>(pointers.size()), pointers.data()).exit_requested && !CurrentManifest(),
@@ -110,8 +110,8 @@ int main() {
         Check(Wait([&] {
             std::ifstream input(fixture.root / "extension-dev-status.json", std::ios::binary);
             const std::string bytes((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
-            pulse::json::Value report;
-            return pulse::json::Parse(bytes, report) && report.get_string("status") == "active" && report.get_bool("enabled");
+            keel::json::Value report;
+            return keel::json::Parse(bytes, report) && report.get_string("status") == "active" && report.get_bool("enabled");
         }), "background worker publishes valid JSON diagnostic after application");
         StopDevelopmentReload();
         fixture.Write(ManifestText("cancelled"));

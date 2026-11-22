@@ -10,7 +10,7 @@
 #include <cstring>
 #include <cstdio>
 
-namespace pulse {
+namespace keel {
 namespace {
 struct Probe {
     std::shared_ptr<const app::ExplorerSourceScope> scope;
@@ -82,7 +82,7 @@ void Write(AppState& state, Probe& probe) {
     }
     probe.finished = true;
     if (probe.disabled_by_probe && IsWindow(state.hwnd)) EnableWindow(state.hwnd, TRUE);
-    PostMessageW(state.hwnd, WM_EXIT_PULSE, 0, 0);
+    PostMessageW(state.hwnd, WM_EXIT_KEEL, 0, 0);
 }
 }
 void ExplorerTakeoverProbeDelivery(AppState& state, const std::shared_ptr<app::ExplorerHandoff>& handoff, const char* stage) {
@@ -141,7 +141,7 @@ void ExplorerTakeoverProbePresented(AppState& state, const app::Tab* tab, bool a
 bool ExplorerTakeoverProbeRequested(const AppState& state) {
     // Any request suppresses the legacy unrestricted test observer, even if
     // the complete gate/config below is invalid.
-    return state.isolatedTest && !Env(L"PULSE_TEST_SCOPED_TAKEOVER").empty();
+    return state.isolatedTest && !Env(L"KEEL_TEST_SCOPED_TAKEOVER").empty();
 }
 std::shared_ptr<const app::ExplorerSourceScope> ExplorerTakeoverProbeScope(const AppState& state) {
     const auto& probe = Current();
@@ -154,14 +154,14 @@ void InitializeExplorerTakeoverProbe(AppState& state) {
     probe.initialized = true;
     state.appPrefs.persist = false;
     state.appPrefs.auto_check_updates = false;
-    if (Env(L"PULSE_TEST_SCOPED_TAKEOVER") != L"1") return;
+    if (Env(L"KEEL_TEST_SCOPED_TAKEOVER") != L"1") return;
     wchar_t desktop[256]{}, executable[32768]{}; DWORD bytes = 0;
     if (!GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME, desktop, sizeof(desktop), &bytes) ||
         wcscmp(desktop, L"Default") != 0) return;
     const DWORD executable_length = GetModuleFileNameW(nullptr, executable, ARRAYSIZE(executable));
     if (!executable_length || executable_length >= ARRAYSIZE(executable)) return;
     const auto bench = app::CanonicalExplorerScopePath((std::filesystem::path(executable).parent_path().parent_path() / L"bench_data").wstring());
-    const auto directory = app::CanonicalExplorerScopePath(Env(L"PULSE_TEST_DATA_DIR"));
+    const auto directory = app::CanonicalExplorerScopePath(Env(L"KEEL_TEST_DATA_DIR"));
     const auto parent = app::CanonicalExplorerScopePath(std::filesystem::path(directory).parent_path().wstring());
     const DWORD directory_attributes = directory.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(directory.c_str());
     if (bench.empty() || directory.empty() || parent.empty() || _wcsicmp(parent.c_str(), bench.c_str()) != 0 ||

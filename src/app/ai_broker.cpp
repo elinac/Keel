@@ -5,9 +5,9 @@
 #include <chrono>
 #include <future>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
-namespace proto = pulse::ipc::ai;
+namespace proto = keel::ipc::ai;
 
 struct ToolBroker::Call {
     int64_t id = 0;
@@ -207,7 +207,7 @@ void ToolBroker::Serve(std::shared_ptr<Connection> c) {
         if (ok) c->client = json::Wide(name);
     }
     if (ok && options_.approve_client && !options_.approve_client(c->client)) {
-        Send(*c, proto::MakeError(0, "client_not_approved", "This client is not allowed to use Pulse.", false));
+        Send(*c, proto::MakeError(0, "client_not_approved", "This client is not allowed to use Keel.", false));
         ok = false;
     }
     if (!ok) diagnostics::runtime::Event("ai_broker_hello_rejected");
@@ -324,7 +324,7 @@ void ToolBroker::RunCall(std::shared_ptr<Connection> c, std::shared_ptr<Call> ca
     Emit(*c, BrokerEventKind::CallStarted, call->tool, call->id);
     const auto found = tools_.find(call->tool);
     if (found == tools_.end()) {
-        outcome = ToolOutcome::Fail("unsupported", "Pulse has no tool by this name.");
+        outcome = ToolOutcome::Fail("unsupported", "Keel has no tool by this name.");
     } else {
         const ToolSpec& spec = found->second;
         bool allowed = true;
@@ -350,10 +350,10 @@ void ToolBroker::RunCall(std::shared_ptr<Connection> c, std::shared_ptr<Call> ca
                     outcome = ToolOutcome::Fail("cancelled", "The call was cancelled.");
                     allowed = false;
                 } else if (decision == Decision::Timeout) {
-                    outcome = ToolOutcome::Fail("user_timeout", "Nobody answered the confirmation in Pulse.", true);
+                    outcome = ToolOutcome::Fail("user_timeout", "Nobody answered the confirmation in Keel.", true);
                     allowed = false;
                 } else if (decision != Decision::Allow) {
-                    outcome = ToolOutcome::Fail("user_denied", "The user declined this in Pulse.");
+                    outcome = ToolOutcome::Fail("user_denied", "The user declined this in Keel.");
                     allowed = false;
                 }
             }
@@ -432,4 +432,4 @@ void ToolBroker::Log(const Connection& c, const std::string& tool, const json::V
     AppendActivity(options_.activity_directory, a);
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

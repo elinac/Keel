@@ -12,8 +12,8 @@ Python 3.10+ standard library only; no dumpbin/pefile, DLL load or executable ru
 
 ```powershell
 python -B tools/pack_dialog_experiment/test_pack.py
-python -B tools/pack_dialog_experiment/pack.py plan --build C:/absolute/pulse/build --version R8-experiment-1 --arch x64
-python -B tools/pack_dialog_experiment/pack.py pack --build C:/absolute/pulse/build --version R8-experiment-1 --arch x64 --output C:/absolute/experiments/R8-experiment-1-x64
+python -B tools/pack_dialog_experiment/pack.py plan --build C:/absolute/keel/build --version R8-experiment-1 --arch x64
+python -B tools/pack_dialog_experiment/pack.py pack --build C:/absolute/keel/build --version R8-experiment-1 --arch x64 --output C:/absolute/experiments/R8-experiment-1-x64
 python -B tools/pack_dialog_experiment/pack.py verify --directory C:/absolute/experiments/R8-experiment-1-x64
 ```
 
@@ -33,17 +33,17 @@ contracts, changed hashes/imports, wrong architecture and unsafe relative paths.
 
 ## Closure and scope
 
-Required entry files are PulseDialogLauncher.exe, pulse.exe,
-PulseFileDialogRuntimeUiProof64R8.dll (32R8 for x86), PulsePickerUiProof.dll,
-lumatext.dll, and pulse_shell.exe. This first package requires every PE to match
+Required entry files are KeelDialogLauncher.exe, keel.exe,
+KeelFileDialogRuntimeUiProof64R8.dll (32R8 for x86), KeelPickerUiProof.dll,
+lumatext.dll, and keel_shell.exe. This first package requires every PE to match
 the selected architecture. The profile's ability to use a different-bitness
 out-of-process host is deliberately not used to mix this in-process bundle.
 
 Explicit dynamic dependencies, with code references in `DYNAMIC`:
 
-- Pulse.Preview.exe: module-relative thumbnail worker.
+- Keel.Preview.exe: module-relative thumbnail worker.
 - pdfium.dll: dynamically loaded PDF renderer used by preview.
-- pulse_elevated.exe: explicit elevated file-operation helper. Including it does
+- keel_elevated.exe: explicit elevated file-operation helper. Including it does
   not grant elevation or prove its invocation from every third-party process.
 
 Normal and delay import DLL names are recursively resolved from **build's direct
@@ -61,16 +61,16 @@ approach, adding PE32, machine/magic pairing, bounded headers/sections/import
 terminators/names and delay VA support. It inventories module names, not exported
 symbols, transitive system DLLs, COM registrations or arbitrary LoadLibrary code.
 The explicit helper list is a reviewed minimum picker/preview/operation closure;
-it does not certify every standalone pulse.exe feature (AI, index service,
+it does not certify every standalone keel.exe feature (AI, index service,
 document editing, integration installer) in this experiment bundle. New dynamic
 edges need source review and a focused test; no wildcard build/assets copy.
 
 Resources in picker_ui.rc are embedded. Installed/system fonts and normal Windows
-components remain OS prerequisites. Preserve the user's required Pulse appearance;
+components remain OS prerequisites. Preserve the user's required Keel appearance;
 a static package pass never substitutes for an actual visual/input check.
 
 Licenses include build/licenses/LumaText and build/licenses/PDFium, plus the
-repository's Pulse, Detours, ib-pinyin, md4c licenses and SQLite/LZMA repository
+repository's Keel, Detours, ib-pinyin, md4c licenses and SQLite/LZMA repository
 notices. Missing groups/notices fail. This inventories the existing distribution
 notices; it is not an independent legal audit of all third-party code.
 

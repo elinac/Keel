@@ -1,4 +1,4 @@
-# Creates and cleans only a unique temporary ISO; requires the pulse_drive_eject_test target.
+# Creates and cleans only a unique temporary ISO; requires the keel_drive_eject_test target.
 param([string]$ReadyFile = '')
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @"
@@ -6,7 +6,7 @@ using System;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
-public static class PulseIsoStream {
+public static class KeelIsoStream {
  public static void Save(object source, string path) {
   IStream stream = (IStream)source;
   IntPtr count = Marshal.AllocHGlobal(4);
@@ -17,7 +17,7 @@ public static class PulseIsoStream {
  }
 }
 "@
-$nonce = 'pulseiso' + [Guid]::NewGuid().ToString('N')
+$nonce = 'keeliso' + [Guid]::NewGuid().ToString('N')
 $fixture = Join-Path $env:TEMP $nonce
 $isoPath = $fixture + '.iso'
 New-Item -ItemType Directory -Path $fixture | Out-Null
@@ -25,10 +25,10 @@ Set-Content -LiteralPath (Join-Path $fixture ($nonce + '.txt')) -Value $nonce
 try {
  $creator = New-Object -ComObject IMAPI2FS.MsftFileSystemImage
  $creator.FileSystemsToCreate = 3
- $creator.VolumeName = 'PULSEISOTEST'
+ $creator.VolumeName = 'KEELISOTEST'
  $creator.Root.AddTree($fixture, $false)
  $result = $creator.CreateResultImage()
- [PulseIsoStream]::Save($result.ImageStream, $isoPath)
+ [KeelIsoStream]::Save($result.ImageStream, $isoPath)
  $mounted = Mount-DiskImage -ImagePath $isoPath -PassThru
  $letter = ($mounted | Get-Volume).DriveLetter
  if (!$letter) { throw 'Fixture has no drive letter' }
@@ -40,9 +40,9 @@ try {
  }
  $harness = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..\build')).Path ('drive-eject-iso-auth-' + $nonce)
  New-Item -ItemType Directory -Path $harness | Out-Null
- Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\build\pulse_drive_eject_test.exe') -Destination (Join-Path $harness 'pulse.exe')
- Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\build\pulse_elevated.exe') -Destination (Join-Path $harness 'pulse_elevated.exe')
- & (Join-Path $harness 'pulse.exe') '--iso' ($letter + ':\') $nonce
+ Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\build\keel_drive_eject_test.exe') -Destination (Join-Path $harness 'keel.exe')
+ Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\build\keel_elevated.exe') -Destination (Join-Path $harness 'keel_elevated.exe')
+ & (Join-Path $harness 'keel.exe') '--iso' ($letter + ':\') $nonce
  $fixtureTestExit = $LASTEXITCODE
  Write-Output ('TestExit=' + $fixtureTestExit)
  if ($fixtureTestExit -ne 0) { throw 'ISO eject regression failed' }

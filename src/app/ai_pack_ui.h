@@ -4,7 +4,7 @@
 #pragma once
 #include "../common/windows_compat.h"
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 // Asks whether to download (or update / repair) the pack and starts the
@@ -22,10 +22,10 @@ bool AiPackInstalling() noexcept;
 float AiPackInstallProgress() noexcept;  // 0..1
 
 // From BuildVm: the download's outcome, and the silent update of an installed
-// pack after Pulse itself was updated (Settings > auto update).
+// pack after Keel itself was updated (Settings > auto update).
 void TickAiPackInstall(AppState& s);
 
 // 重试 on the failure card: downloads again, without asking.
 bool RetryAiPackInstall(AppState& s);
 
-} // namespace pulse
+} // namespace keel

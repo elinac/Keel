@@ -2,7 +2,7 @@
 #include "verification_worker.h"
 #include <atomic>
 
-namespace pulse::ops {
+namespace keel::ops {
 struct BoundReplacementBackup {
     std::wstring original;
     std::wstring backup;
@@ -18,4 +18,4 @@ bool RestoreBoundReplacementBackup(const BoundReplacementBackup& backup, DWORD& 
 // Cancellation at entry leaves the object unchanged.
 bool CleanupBoundReplacementBackup(const BoundReplacementBackup& backup, DWORD& error,
                                    const std::atomic<bool>* cancel = nullptr);
-} // namespace pulse::ops
+} // namespace keel::ops

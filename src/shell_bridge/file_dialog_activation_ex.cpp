@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <wrl/client.h>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr DWORD kMaxInterfaces = 64;

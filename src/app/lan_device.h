@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum LanSource : uint8_t {
     kLanSourceMdns = 1,  // _smb._tcp.local (macOS, Synology, QNAP, Samba with Avahi)
@@ -39,4 +39,4 @@ std::wstring LanDeviceUnc(const LanDevice& device);
 enum LanDeviceKindValue : uint8_t { kLanKindNone = 0, kLanKindPc = 1, kLanKindNas = 2, kLanKindMac = 3 };
 uint8_t LanDeviceKind(const LanDevice& device);
 
-} // namespace pulse::app
+} // namespace keel::app

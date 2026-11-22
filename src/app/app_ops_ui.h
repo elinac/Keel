@@ -5,10 +5,10 @@
 #include <memory>
 #include "../ui/confirm_dialog.h"
 
-namespace pulse::app::rename { struct Preset; }
-namespace pulse { struct DeletePreflight; }
+namespace keel::app::rename { struct Preset; }
+namespace keel { struct DeletePreflight; }
 
-namespace pulse {
+namespace keel {
 bool SubmitWithConflictResolution(AppState& s, ops::OpRequest request, uint64_t* task_id = nullptr);
 void ReleaseTrayBatch(AppState& s, size_t idx);
 void PasteIntoCurrent(AppState& s);
@@ -68,7 +68,7 @@ void RemoveTrayItems(AppState& s, const std::vector<uint64_t>& ids);
 void UnstagePath(AppState& s, const std::wstring& path);
 // Batch rename an explicit path list (staging tray); tray entries follow.
 void ShowBatchRenamePaths(AppState& s, const std::vector<std::wstring>& paths);
-// Batch rename opened with `preset` filled in (Pulse 助手's 在批量重命名中调整…);
+// Batch rename opened with `preset` filled in (Keel 助手's 在批量重命名中调整…);
 // `select_in` keeps the renamed items selected. Returns how many files it
 // renamed (0: closed without renaming).
 size_t ShowBatchRenameWith(AppState& s, const std::vector<std::wstring>& paths, const app::rename::Preset& preset,
@@ -85,4 +85,4 @@ void UpdateOperationWindow(AppState& s, bool allow_conflict_dialog);
 // §8.1): ops notifications and shell dialogs go to it, and the progress
 // window's state moves along, shown there without focus if it was showing.
 void MoveOperationUi(AppState& from, AppState& to);
-} // namespace pulse
+} // namespace keel

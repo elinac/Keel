@@ -40,7 +40,7 @@ duplicate_superscript	0	invalid	x^2^3+y=0	0		KaTeX parse error: Double superscri
 missing_radicand	0	invalid	a+\sqrt	0		KaTeX parse error: Expected group as argument to '\sqrt' at end of input: a+\sqrt	brace:0,phantom:0
 mismatched_environment	1	invalid	\begin{pmatrix}a&b\\c&d\end{bmatrix}	0		KaTeX parse error: Mismatch: \begin{pmatrix} matched by \end{bmatrix} at position 24: …matrix}a&b\\c&d\̲e̲n̲d̲{bmatrix}	brace:0,phantom:0
 missing_right_fence	1	invalid	\left(\frac{a}{b}+c	0		KaTeX parse error: Expected '\right', got 'EOF' at end of input: …t(\frac{a}{b}+c	brace:0,phantom:0
-unknown_command	0	invalid	a+\pulseunknown{b}=c	0		KaTeX parse error: Undefined control sequence: \pulseunknown at position 3: a+\̲p̲u̲l̲s̲e̲u̲n̲k̲n̲o̲w̲n̲{b}=c	brace:0,phantom:0
+unknown_command	0	invalid	a+\keelunknown{b}=c	0		KaTeX parse error: Undefined control sequence: \keelunknown at position 3: a+\̲p̲u̲l̲s̲e̲u̲n̲k̲n̲o̲w̲n̲{b}=c	brace:0,phantom:0
 stray_alignment	0	invalid	x&=y	0		KaTeX parse error: Expected 'EOF', got '&' at position 2: x&̲=y	brace:0,phantom:0
 array_column_overflow	1	invalid	\begin{array}{cc}a&b&c\end{array}	0		KaTeX parse error: LaTeX-incompatible input and strict mode is set to 'error': Too few columns specified in the {array} column argument. [textEnv]	brace:0,phantom:0
 ruled_augmented_system	1	native_accept	\left[\begin{array}{rr|r}\hline2&-1&4\\1&3&7\\\hline\end{array}\right]	1	math:1,menclose:1,mn:6,mo:3,mrow:2,mstyle:6,mtable:1,mtd:6,mtr:2	-	brace:0,phantom:0

@@ -1,13 +1,13 @@
-// ai_agent_rename.cpp - Pulse 助手's rename_files: the rule, the preview list and the renames.
+// ai_agent_rename.cpp - Keel 助手's rename_files: the rule, the preview list and the renames.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 // ------------------------------------------------------- rename_files --
 // Flow B: the model gives one rule in
-// the batch rename engine's steps; Pulse reads the dates taken, makes every
+// the batch rename engine's steps; Keel reads the dates taken, makes every
 // name on this PC, shows old → new and asks once. 在批量重命名中调整… opens
 // the dialog with the rule filled in.
 
@@ -404,7 +404,7 @@ std::function<void(AppState&)> MakeRenameUndo(std::shared_ptr<RenameJob> job) {
             AiChatSetChip(c3, ui::StatusAiState::Done, Text(I::AiAsstUndone));
             if (c3.agent)
                 c3.agent->pending_note =
-                    L"(The user clicked Undo in Pulse: the last rename_files was reversed and every file has its old name back.)";
+                    L"(The user clicked Undo in Keel: the last rename_files was reversed and every file has its old name back.)";
             Redraw(s3);
             return -1;
         });
@@ -614,7 +614,7 @@ void SettleRename(AppState& s, std::shared_ptr<RenameJob> job, const std::string
     }
     out.data.set("examples", std::move(examples));
     if (no_taken.size()) out.data.set("no_date_taken", std::move(no_taken));
-    out.data.set("undo", "The user can undo the whole rename with the Undo button on the result card in Pulse.");
+    out.data.set("undo", "The user can undo the whole rename with the Undo button on the result card in Keel.");
     if (!all) out.data.set("note", "Some files were not renamed (locked or changed meanwhile).");
     AddToolResult(a, call_id, out);
     ++a.call_index;
@@ -771,7 +771,7 @@ void ShowRenamePlan(AppState& s, std::shared_ptr<RenameJob> job, const std::stri
                 }
                 AddToolResult(a2, call_id,
                               ToolOutcome::Fail("user_denied",
-                                                "The user declined this rename in Pulse; nothing changed. Do not propose "
+                                                "The user declined this rename in Keel; nothing changed. Do not propose "
                                                 "the same rule again; ask what they would like instead."));
                 ++a2.call_index;
                 AiChatSetChip(Chat(s2), ui::StatusAiState::Busy, Text(I::AiAsstThinking));
@@ -807,8 +807,8 @@ void ShowRenamePlan(AppState& s, std::shared_ptr<RenameJob> job, const std::stri
                 out.data.set("ok", true);
                 out.data.set("renamed", static_cast<uint64_t>(done));
                 out.data.set("via", "batch_rename_dialog");
-                out.data.set("note", "The user adjusted the rule in Pulse's Batch rename dialog and renamed the files "
-                                     "there. They can undo it with Ctrl+Z in Pulse.");
+                out.data.set("note", "The user adjusted the rule in Keel's Batch rename dialog and renamed the files "
+                                     "there. They can undo it with Ctrl+Z in Keel.");
                 AddToolResult(a2, call_id, out);
             } else {
                 AddToolResult(a2, call_id,
@@ -854,7 +854,7 @@ void ToolRename(AppState& s, const app::ai::ModelToolCall& call, const json::Val
         app::Tab* tab = ActiveTab(s);
         if (tab && tab->snapshot && !fs::IsVirtualPath(tab->current_path)) paths = SelectedFullPaths(*tab);
         if (paths.empty())
-            return fail("no_files", "Nothing is selected in Pulse. Pass paths, or ask the user to select the files first.");
+            return fail("no_files", "Nothing is selected in Keel. Pass paths, or ask the user to select the files first.");
     }
     std::unordered_set<std::wstring> seen;
     for (const std::wstring& p : paths) {
@@ -969,4 +969,4 @@ void ToolRename(AppState& s, const app::ai::ModelToolCall& call, const json::Val
 }
 } // namespace ai_agent
 
-} // namespace pulse
+} // namespace keel

@@ -1,7 +1,7 @@
 #pragma once
 #include <functional>
 #include <string>
-namespace pulse::setup {
+namespace keel::setup {
 struct RuntimeRegistrationApi {
     std::function<bool(std::string &, std::wstring &)> capture;
     std::function<bool(const std::string &, std::wstring &)> restore;
@@ -19,4 +19,4 @@ class RuntimeRegistrationTransaction {
     bool real_;
     RuntimeRegistrationApi api_;
 };
-} // namespace pulse::setup
+} // namespace keel::setup

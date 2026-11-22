@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
-namespace pulse::security {
+namespace keel::security {
 // IsTokenRestricted checks restricting SIDs, not whether UAC ever filtered a token.
 // A query error never grants eligibility.
 inline DWORD CheckUnrestrictedToken(HANDLE token) noexcept {

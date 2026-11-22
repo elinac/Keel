@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct AppPrefs;
 
@@ -26,12 +26,12 @@ std::wstring DefaultFileManagerSummary(const AppPrefs& prefs);
 // File Explorer; other programs' registrations stay untouched).
 bool ApplyDefaultFileManager(AppPrefs& prefs, bool on);
 
-// HKCU CLSID\{20D04FE0-...}\shell\open: double-clicking This PC opens Pulse.
+// HKCU CLSID\{20D04FE0-...}\shell\open: double-clicking This PC opens Keel.
 bool ReadThisPcOpen(const std::wstring& exe);
 bool ApplyThisPcOpen(AppPrefs& prefs, bool on);
 
 // HKCU CLSID\{645FF040-...}\shell\open: double-clicking the desktop Recycle
-// Bin opens it in Pulse (pulse:recycle).
+// Bin opens it in Keel (keel:recycle).
 bool ReadRecycleBinOpen(const std::wstring& exe);
 bool ApplyRecycleBinOpen(AppPrefs& prefs, bool on);
 
@@ -41,4 +41,4 @@ bool IsThisPcArgument(std::wstring_view raw);
 // Same rules for the Recycle Bin: its parsing name and shell:RecycleBinFolder.
 bool IsRecycleBinArgument(std::wstring_view raw);
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -7,7 +7,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 namespace {
 
@@ -611,4 +611,4 @@ bool ReduceTiffFile(const std::wstring& path, uint32_t min_edge, TiffReduced& ou
     return ReduceTiff(source, min_edge, 0, out) == TiffReduceStatus::Made;
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

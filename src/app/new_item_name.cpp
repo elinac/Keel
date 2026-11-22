@@ -1,7 +1,7 @@
 #include "context_menu.h"
 #include "../common/path_utils.h"
 
-namespace pulse::app {
+namespace keel::app {
 std::wstring UniqueChildName(const std::wstring& dir, const std::wstring& base,
                              const std::wstring& ext) {
     return UniqueChildName(dir, base, ext, {});
@@ -12,7 +12,7 @@ std::wstring UniqueChildName(const std::wstring& dir, const std::wstring& base,
         std::wstring full = dir;
         if (!full.empty() && full.back() != L'\\') full += L'\\';
         full += name;
-        return pulse::path::Exists(full);
+        return keel::path::Exists(full);
     };
     std::wstring candidate = base + ext;
     for (int i = 2;; ++i) {

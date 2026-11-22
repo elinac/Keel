@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
-namespace pulse::ui {
+namespace keel::ui {
 inline constexpr UINT kPickerPlacesTestPointMessage = WM_APP + 90;
 inline constexpr UINT kPickerOleTestMessage = WM_APP + 91;
 struct PickerOleTestDrop { const wchar_t* source; POINT point; DWORD effect = 0; };

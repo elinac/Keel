@@ -5,7 +5,7 @@
 #include <unordered_map>
 #include <string>
 
-namespace pulse::ui {
+namespace keel::ui {
 // Immutable, device-independent layouts. Position and brush are not part of
 // shaping; hover/progress frames can reuse them. Keep formats alive to prevent
 // recycled COM addresses from aliasing an old cache entry.

@@ -1,7 +1,7 @@
 #pragma once
-#include "../../../../sdk/native/include/pulse/ui.h"
-#include "../../../../sdk/native/include/pulse/ui_events.h"
-#include "../../../../sdk/native/include/pulse/ui_mount.h"
+#include "../../../../sdk/native/include/keel/ui.h"
+#include "../../../../sdk/native/include/keel/ui_events.h"
+#include "../../../../sdk/native/include/keel/ui_mount.h"
 #include <d2d1.h>
 #include <functional>
 #include <memory>
@@ -10,17 +10,17 @@
 #include <windows.h>
 #include "../ui_tree.h"
 #include <optional>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 class UiAdapter {
   public:
     UiAdapter(HWND owner, bool dark, D2D1_COLOR_F accent, float scale, std::function<bool()> alive);
     ~UiAdapter();
     UiAdapter(const UiAdapter &) = delete;
     UiAdapter &operator=(const UiAdapter &) = delete;
-    PulseStatus QueryModel(uint32_t version, void *table, uint32_t size);
-    PulseStatus QueryEvents(uint32_t version, void *table, uint32_t size);
-    PulseStatus QueryData(uint32_t version, void *table, uint32_t size);
-    PulseStatus QueryMount(uint32_t version, void *table, uint32_t size);
+    KeelStatus QueryModel(uint32_t version, void *table, uint32_t size);
+    KeelStatus QueryEvents(uint32_t version, void *table, uint32_t size);
+    KeelStatus QueryData(uint32_t version, void *table, uint32_t size);
+    KeelStatus QueryMount(uint32_t version, void *table, uint32_t size);
     // The dependent host calls keep standalone UI adapter users independent of
     // the full renderer. The AppState caller installs this before activation.
     template <class Host> void SyncHost(Host &host, std::function<void()> layout_changed = {}) {
@@ -29,7 +29,7 @@ class UiAdapter {
             if (!IsWindow(owner)) return {};
             const float width = static_cast<float>(target->compositor.Width());
             const float height = static_cast<float>(target->compositor.Height());
-            const auto rect = placement == PULSE_UI_MOUNT_SIDEBAR
+            const auto rect = placement == KEEL_UI_MOUNT_SIDEBAR
                 ? target->renderer.ExtensionDockRect(width, height) : target->renderer.ContentRect(width, height);
             return {static_cast<LONG>(rect.left), static_cast<LONG>(rect.top),
                 static_cast<LONG>(rect.right), static_cast<LONG>(rect.bottom)};
@@ -57,7 +57,7 @@ class UiAdapter {
     std::optional<UiNode> DataNode(const std::string &id) const;
     bool Snapshot(const std::wstring &path, bool dark, float scale, const std::string &reveal = {});
     bool SnapshotCurrent(const std::wstring &path);
-    PulseUiMountInfo MountInfo() const;
+    KeelUiMountInfo MountInfo() const;
 
   private:
     struct State;
@@ -65,4 +65,4 @@ class UiAdapter {
     void SyncHostLayout(HWND owner, bool dark, D2D1_COLOR_F accent, float scale,
                         std::function<RECT(uint32_t)> bounds, std::function<void(bool)> sidebar);
 };
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

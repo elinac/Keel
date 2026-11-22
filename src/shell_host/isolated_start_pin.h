@@ -1,6 +1,6 @@
 #pragma once
 #include "ctx_handlers.h"
-namespace pulse::shell {
+namespace keel::shell {
 class IsolatedStartPinSession {
   public:
     IsolatedStartPinSession() = default;
@@ -27,4 +27,4 @@ class IsolatedStartPinSession {
 HRESULT InvokeIsolatedStartPinItem(const CtxHandlerSlot &slot, const std::vector<CtxItemOut> &items,
                                    HWND owner, UINT id);
 int RunIsolatedStartPin(int argc, wchar_t **argv);
-} // namespace pulse::shell
+} // namespace keel::shell

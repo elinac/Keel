@@ -15,20 +15,20 @@ The source worktrees remain intact. Desktop, integrated and shell source snapsho
 
 ## Verification
 
-Clean Release build: `pulse`, `pulse_setup`; no compiler warnings reported. Focused executables passed:
+Clean Release build: `keel`, `keel_setup`; no compiler warnings reported. Focused executables passed:
 
-- `pulse_setup_options_test`
-- `pulse_ai_broker_test --settings-only`
-- `pulse_external_open_test`
-- `pulse_file_dialog_contract_test`
-- `pulse_delete_preflight_test`
-- `pulse_native_delete_stream_test`
-- `pulse_item_check_motion_test`
-- `pulse_wall_layout_job_test`
-- `pulse_details_tree_refresh_test`
-- `pulse_delete_delivery_test`
-- `pulse_ai_chat_store_test`
-- `pulse_window_arrange_test`
+- `keel_setup_options_test`
+- `keel_ai_broker_test --settings-only`
+- `keel_external_open_test`
+- `keel_file_dialog_contract_test`
+- `keel_delete_preflight_test`
+- `keel_native_delete_stream_test`
+- `keel_item_check_motion_test`
+- `keel_wall_layout_job_test`
+- `keel_details_tree_refresh_test`
+- `keel_delete_delivery_test`
+- `keel_ai_chat_store_test`
+- `keel_window_arrange_test`
 
 The native-delete symbolic-link case was skipped because creation privilege was unavailable (1314); other cases passed. Isolated live workspace checks reported zero failures. Assistant switch hit tests passed in Pick, Setup and Connected stages. Generated localization and no-literal-Pick checks passed.
 

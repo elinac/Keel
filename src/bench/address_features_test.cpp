@@ -6,7 +6,7 @@
 #include <iostream>
 #include <functional>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct FluentMenuTestPeer {
     static bool ScrollLast(FluentMenu& menu) {
         menu.ScrollTo(menu.MaxScrollPx());
@@ -44,7 +44,7 @@ void CALLBACK MenuTick(HWND, UINT, UINT_PTR, DWORD) { if (menu_step) menu_step()
 
 int main() {
     std::cout << "[STAGE] main" << std::endl;
-    using namespace pulse;
+    using namespace keel;
     OleInitialize(nullptr);
     std::cout << "[STAGE] OLE ready" << std::endl;
     l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
@@ -64,7 +64,7 @@ int main() {
     s.pane = s.window_tabs.Active()->FocusedPane();
     auto* tab = ActiveTab(s);
     const auto root = std::filesystem::temp_directory_path() /
-        (L"Pulse-address-test-" + std::to_wstring(GetCurrentProcessId()));
+        (L"Keel-address-test-" + std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(root / L"Sample Folder");
     const auto file = root / L"Sample File.txt";
     std::ofstream(file) << "address fixture";
@@ -125,7 +125,7 @@ int main() {
     check(s.places.recent_items.size() == recent_count && !s.addressPathOpen->result,
         "navigation change discards old open result");
     const auto vm = BuildVm(s, false);
-    const auto bar = s.renderer.AddressBarRect(1100);
+    const auto bar = s.renderer.FocusedPaneAddress(vm);
     bool arrow_hit = false, segment_hit = false;
     for (float x = bar.left; x < bar.right; x += 1) {
         const auto hit = s.renderer.HitTest(vm, D2D1::RectF(0, 0, 1100, 720), x, (bar.top + bar.bottom) / 2);

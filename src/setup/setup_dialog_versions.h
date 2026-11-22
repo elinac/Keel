@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::setup {
+namespace keel::setup {
 struct DialogVersionPlan {
     bool versioned = false;
     bool reused = false;

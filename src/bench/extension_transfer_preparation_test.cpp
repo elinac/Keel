@@ -3,7 +3,7 @@
 #include <fstream>
 #include <cstdio>
 
-using namespace pulse::extensions;
+using namespace keel::extensions;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* label) {

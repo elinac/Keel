@@ -1,4 +1,4 @@
-#define PULSE_HOST_LOG_BATCH_TEST 1
+#define KEEL_HOST_LOG_BATCH_TEST 1
 #include "../shell_host/host_log_batch.h"
 #include <chrono>
 #include <cstdio>
@@ -13,7 +13,7 @@ std::string Read(const std::wstring& path) {
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 int main() {
-    using namespace pulse::shell;
+    using namespace keel::shell;
     CreateDirectoryW(L"bench_data", nullptr);
     const auto root = L"bench_data\\host-log-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
     if (!CreateDirectoryW(root.c_str(), nullptr)) return 2;

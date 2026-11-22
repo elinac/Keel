@@ -6,10 +6,10 @@
 // view changes. UI thread only.
 #include <windows.h>
 
-namespace pulse::ui { struct PaneViewModel; }
-namespace pulse::app { struct Tab; }
+namespace keel::ui { struct PaneViewModel; }
+namespace keel::app { struct Tab; }
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 constexpr UINT_PTR kTimerWallHint = 0x5748;  // 'WH': the suggestion's 9 s are up
@@ -23,4 +23,4 @@ void WallHintTimer(AppState& s);
 void WallHintSwitch(AppState& s);
 void WallHintNever(AppState& s);
 
-}  // namespace pulse
+}  // namespace keel

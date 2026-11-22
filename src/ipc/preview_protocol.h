@@ -4,7 +4,7 @@
 #include <string>
 #include "../common/preview_integrity.h"
 
-namespace pulse::ipc {
+namespace keel::ipc {
 constexpr uint32_t kPreviewMagic = 0x57565250; // PRVW
 // Grid decode budget protocol v1. Struct sizes stay unchanged; old hosts
 // reject the new request magic instead of interpreting a grant as a request.
@@ -122,7 +122,7 @@ struct PreviewResponse {
     preview::Integrity integrity;
 };
 inline std::wstring PreviewPipeName(DWORD pid, DWORD host_pid = 0) {
-    auto name = L"\\\\.\\pipe\\PulsePreview-" + std::to_wstring(pid);
+    auto name = L"\\\\.\\pipe\\KeelPreview-" + std::to_wstring(pid);
     if (host_pid) name += L"-" + std::to_wstring(host_pid);
     return name;
 }
@@ -136,4 +136,4 @@ inline bool WriteAll(HANDLE h, const void* data, DWORD bytes) {
     while (bytes) { DWORD n = 0; if (!WriteFile(h, p, bytes, &n, nullptr) || !n) return false; p += n; bytes -= n; }
     return true;
 }
-} // namespace pulse::ipc
+} // namespace keel::ipc

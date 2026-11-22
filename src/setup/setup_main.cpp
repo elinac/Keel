@@ -1,9 +1,9 @@
-// Pulse setup bootstrapper: wizard (setup_ui) or silent install engine.
+// Keel setup bootstrapper: wizard (setup_ui) or silent install engine.
 //
 // The process starts unelevated (asInvoker). A machine install relaunches
 // itself elevated and waits. The installer asks the interactive desktop to
-// restart Pulse, so neither a low-integrity parent nor the admin token leaks
-// into the GUI (--restore-update-session after /PULSEUPDATE=1).
+// restart Keel, so neither a low-integrity parent nor the admin token leaks
+// into the GUI (--restore-update-session after /KEELUPDATE=1).
 
 #include <windows.h>
 #include <objbase.h>
@@ -22,7 +22,7 @@
 #include "setup_desktop_launch.h"
 #include "../common/os_version.h"
 
-using namespace pulse::setup;
+using namespace keel::setup;
 
 namespace {
 
@@ -48,18 +48,18 @@ std::wstring DefaultLogPath() {
     SYSTEMTIME t;
     GetLocalTime(&t);
     wchar_t name[64];
-    swprintf_s(name, L"\\Pulse-Setup-%04u%02u%02u-%02u%02u%02u.log", t.wYear, t.wMonth, t.wDay, t.wHour,
+    swprintf_s(name, L"\\Keel-Setup-%04u%02u%02u-%02u%02u%02u.log", t.wYear, t.wMonth, t.wDay, t.wHour,
                t.wMinute, t.wSecond);
     return TempPath() + name;
 }
 
 void ShowError(const Options& o, const std::wstring& text) {
     if (o.very_silent || o.suppress_msgboxes) return;
-    MessageBoxW(nullptr, text.c_str(), L"Pulse Setup", MB_OK | MB_ICONERROR);
+    MessageBoxW(nullptr, text.c_str(), L"Keel Setup", MB_OK | MB_ICONERROR);
 }
 
-void LaunchPulse(const std::wstring& app, const wchar_t* args) {
-    const std::wstring exe = app + L"\\pulse.exe";
+void LaunchKeel(const std::wstring& app, const wchar_t* args) {
+    const std::wstring exe = app + L"\\keel.exe";
     const HRESULT result = LaunchFromDesktop(exe, args, app);
     if (SUCCEEDED(result)) {
         Log(L"Requested desktop-user launch: " + Quote(exe) + L" " + args);
@@ -70,9 +70,9 @@ void LaunchPulse(const std::wstring& app, const wchar_t* args) {
 
 // Runs this setup elevated with the same arguments and returns its exit code.
 int RunElevated(const Options& o, const std::wstring& self, std::wstring& app_dir, bool& launch) {
-    const std::wstring result_file = TempPath() + L"\\Pulse-Setup-" + std::to_wstring(GetCurrentProcessId()) + L".result";
+    const std::wstring result_file = TempPath() + L"\\Keel-Setup-" + std::to_wstring(GetCurrentProcessId()) + L".result";
     DeleteFileW(result_file.c_str());
-    std::wstring args = o.raw + L" /PULSE-ELEVATED /LOG=" + Quote(LogPath()) + L" /RESULTFILE=" + Quote(result_file);
+    std::wstring args = o.raw + L" /KEEL-ELEVATED /LOG=" + Quote(LogPath()) + L" /RESULTFILE=" + Quote(result_file);
     SHELLEXECUTEINFOW sei{sizeof(sei)};
     sei.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
     sei.lpVerb = L"runas";
@@ -106,9 +106,9 @@ int RunUninstaller(const Options& o, const std::wstring& self) {
     request.app_dir = ParentDir(self);
     // InitializeUninstall: silent removal (the upgrade path) keeps user data.
     request.cleanup_data = !o.silent;
-    if (!IsPulseInstallDir(request.app_dir)) {
-        Log(L"Not a Pulse installation: " + request.app_dir);
-        ShowError(o, L"Pulse was not found in " + request.app_dir + L".");
+    if (!IsKeelInstallDir(request.app_dir)) {
+        Log(L"Not a Keel installation: " + request.app_dir);
+        ShowError(o, L"Keel was not found in " + request.app_dir + L".");
         return kExitPrepareFailed;
     }
     if (!o.test && !IsProcessElevated() && !o.elevated_child) {
@@ -134,7 +134,7 @@ int RunUninstaller(const Options& o, const std::wstring& self) {
         if (code != kExitOk) ShowError(o, r.error);
         else if (r.restore_result > 0 && !o.suppress_msgboxes && !o.very_silent)
             MessageBoxW(nullptr, Text(lang, r.restore_result == 1 ? Str::IntegrationIncomplete : Str::IntegrationFailed),
-                        L"Pulse", MB_OK | MB_ICONWARNING);
+                        L"Keel", MB_OK | MB_ICONWARNING);
     }
     CoUninitialize();
     if (self_delete) ScheduleSelfDelete(self, request.app_dir);
@@ -146,8 +146,8 @@ int RunUninstaller(const Options& o, const std::wstring& self) {
 // (属性 > 兼容性, or one inherited through __COMPAT_LAYER) made Windows 11 24H2
 // report an old build and the Windows 10 gate refuse it. Unknown = no gate.
 DWORD WindowsBuild() {
-    const uint32_t reported = pulse::os::ReportedWindowsBuild();
-    const uint32_t build = pulse::os::TrueWindowsBuild();
+    const uint32_t reported = keel::os::ReportedWindowsBuild();
+    const uint32_t build = keel::os::TrueWindowsBuild();
     if (reported != build) {
         wchar_t layer[512]{};
         const DWORD n = GetEnvironmentVariableW(L"__COMPAT_LAYER", layer, ARRAYSIZE(layer));
@@ -162,11 +162,11 @@ DWORD WindowsBuild() {
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     const Options o = ParseOptions(GetCommandLineW());
     LogOpen(o.log.empty() ? DefaultLogPath() : o.log);
-    Log(L"Pulse setup: " + o.raw);
+    Log(L"Keel setup: " + o.raw);
     const std::wstring self = SelfPath();
 
     // UI fixtures use an empty payload and never enter installation or uninstall dispatch.
-    if (o.test && GetEnvironmentVariableW(L"PULSE_SETUP_UI_PROBE", nullptr, 0) != 0) {
+    if (o.test && GetEnvironmentVariableW(L"KEEL_SETUP_UI_PROBE", nullptr, 0) != 0) {
         const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         if (FAILED(com)) return kExitPrepareFailed;
         Payload fixture_payload;
@@ -191,13 +191,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         ShowError(o, L"The setup file is damaged or incomplete. Please download it again.\n\n" + error);
         return kExitPrepareFailed;
     }
-    // Same gate as [Setup] MinVersion in PulseSetup.iss (10.0 / 6.3).
+    // Same gate as [Setup] MinVersion in KeelSetup.iss (10.0 / 6.3).
     const DWORD build = WindowsBuild();
     if (payload.Info().min_windows_build && build < payload.Info().min_windows_build) {
         Log(L"Windows build " + std::to_wstring(build) + L" < required " + std::to_wstring(payload.Info().min_windows_build));
         ShowError(o, payload.Info().min_windows_build >= 10240
-                         ? L"This version of Pulse requires Windows 10 or later.\n\nOn Windows 8.1, please download the Windows 8.1 x64 edition."
-                         : L"This version of Pulse requires Windows 8.1 x64 or later.");
+                         ? L"This version of Keel requires Windows 10 or later.\n\nOn Windows 8.1, please download the Windows 8.1 x64 edition."
+                         : L"This version of Keel requires Windows 8.1 x64 or later.");
         return kExitPrepareFailed;
     }
 
@@ -222,7 +222,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         result.exit_code = w.exit_code;
         result.app_dir = w.app_dir;
         launch = w.launch;
-        if (launch && o.test) { Log(L"Test install: not starting Pulse"); launch = false; }
+        if (launch && o.test) { Log(L"Test install: not starting Keel"); launch = false; }
     } else {
         result = RunInstall(payload, self, request, {});
         if (result.exit_code != kExitOk && result.exit_code != kExitCancelledBefore) ShowError(o, result.error);
@@ -234,8 +234,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     // Use the desktop token from the installer child as well as direct installs.
     // Never start the GUI with either a low-integrity parent or the admin token.
     if (!o.test && result.exit_code == kExitOk) {
-        if (o.pulse_update) LaunchPulse(result.app_dir, L"--restore-update-session");
-        else if (launch) LaunchPulse(result.app_dir, L"");
+        if (o.keel_update) LaunchKeel(result.app_dir, L"--restore-update-session");
+        else if (launch) LaunchKeel(result.app_dir, L"");
     }
     CoUninitialize();
     Log(L"Exit code " + std::to_wstring(result.exit_code));

@@ -2,7 +2,7 @@
 #include "list_selection_gesture.h"
 #include "listing_selection_restore.h"
 
-namespace pulse::app {
+namespace keel::app {
 enum class FilePressMatch { Valid, ContextChanged, SourceMissing, SelectionChanged };
 
 inline void CaptureFilePressIdentity(ListSelectionGesture& gesture, const Tab& tab, int row) {
@@ -55,4 +55,4 @@ inline FilePressMatch MatchFilePress(ListSelectionGesture& gesture, const void* 
     gesture.revision = tab->selection_revision;
     return FilePressMatch::Valid;
 }
-} // namespace pulse::app
+} // namespace keel::app

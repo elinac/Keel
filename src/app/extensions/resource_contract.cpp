@@ -3,7 +3,7 @@
 #include <charconv>
 #include <initializer_list>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 bool Only(const json::Value& input, std::initializer_list<std::string_view> fields) {
     return input.is_object() && std::all_of(input.keys().begin(), input.keys().end(), [&](const auto& key) {

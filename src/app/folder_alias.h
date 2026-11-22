@@ -5,7 +5,7 @@
 //
 // Header-only on purpose: the renderer reads it while building rows, and
 // every target that compiles the renderer gets it without new sources.
-// Stored in <Pulse data dir>\aliases.json, keyed by full path.
+// Stored in <Keel data dir>\aliases.json, keyed by full path.
 #pragma once
 #include "../common/json_utils.h"
 #include "../common/utf8_file.h"
@@ -20,7 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // How aliased items are labelled: 别名 + 原名 (default), 只显示别名, 显示原名.
 enum class AliasDisplay : int { Both = 0, AliasOnly = 1, Real = 2 };
@@ -370,4 +370,4 @@ private:
     std::atomic<uint64_t> revision_{1};
 };
 
-} // namespace pulse::app
+} // namespace keel::app

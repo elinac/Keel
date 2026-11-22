@@ -4,14 +4,14 @@
 #include <thread>
 #include <system_error>
 
-namespace pulse {
+namespace keel {
 namespace {
-constexpr wchar_t kTargetProperty[] = L"Pulse.ArchivePluginMigration.Target";
+constexpr wchar_t kTargetProperty[] = L"Keel.ArchivePluginMigration.Target";
 int target_cookie;
 }
 
 UINT ArchivePluginMigrationNoticeMessage() {
-    static const UINT message = RegisterWindowMessageW(L"Pulse.ArchivePluginMigration.Notice.v1");
+    static const UINT message = RegisterWindowMessageW(L"Keel.ArchivePluginMigration.Notice.v1");
     return message;
 }
 
@@ -41,7 +41,7 @@ bool TakeArchivePluginMigrationNotice() {
     const DWORD count = GetEnvironmentVariableW(L"LOCALAPPDATA", local_app_data, 32768);
     if (!count || count >= 32768) return false;
 
-    const std::wstring directory = std::wstring(local_app_data, count) + L"\\Pulse\\packs\\archive\\";
+    const std::wstring directory = std::wstring(local_app_data, count) + L"\\Keel\\packs\\archive\\";
     const DWORD attributes = GetFileAttributesW((directory + L"installed.json").c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY)) return false;
 

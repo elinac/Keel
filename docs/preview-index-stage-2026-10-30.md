@@ -1,6 +1,6 @@
 # 预览刷新、纯文本高亮与索引分页
 
-2026-10-30；唯一基线 pulse58-integrated-fixes/pulse。保留此前58版改动。本轮新增内容如下，数字区分局部路径与整机体验。
+2026-10-30；唯一基线 keel58-integrated-fixes/keel。保留此前58版改动。本轮新增内容如下，数字区分局部路径与整机体验。
 
 ## 结构化预览内容身份
 
@@ -46,12 +46,12 @@ Table/Tree/Markdown/Archive 使用不可变正文弱身份避免重复SetPayload
 
 控制初始化后，原方案仍有不利Name样本，不能把退步全部归因于后台初始化；因此撤回比较排序的借用，保留有证据的分页/排名/count-only范围，再做5组交替。最终没有稳定的Name退步，但不承诺所有机器/启动阶段均无波动。原方案源码及exe在 `build/index_match_unrestricted/`；三轮全部样本依次在 `build/index_match_pairs/`、`index_match_controlled_pairs/`、`index_match_scoped_pairs/`，每轮summary.json含完整原样本和校验和。最终旧新所有模式校验和一致。
 
-复现：构建 pulse_index_match_cache_test 和 pulse_index_match_cache_baseline（后者使用保存的旧engine源码）；不带参数跑回归，--perf测稳态。不要与构建或其它基准同时计时。
+复现：构建 keel_index_match_cache_test 和 keel_index_match_cache_baseline（后者使用保存的旧engine源码）；不带参数跑回归，--perf测稳态。不要与构建或其它基准同时计时。
 
 ## 内存观察与验证边界
 
-Windows只读性能计数器成功读到当前已安装Pulse.Index：保存样本私有常驻77,520,896字节，总工作集293,212,160字节，私有提交108,806,144字节。记录 `build/index_private_counter_snapshot.json`。当时有产品构建，不是受控长期闲置，也不是本轮新版运行结果。没有裁剪工作集、重启或升级该服务。
+Windows只读性能计数器成功读到当前已安装Keel.Index：保存样本私有常驻77,520,896字节，总工作集293,212,160字节，私有提交108,806,144字节。记录 `build/index_private_counter_snapshot.json`。当时有产品构建，不是受控长期闲置，也不是本轮新版运行结果。没有裁剪工作集、重启或升级该服务。
 
 正式主程序、索引与本轮定向目标已构建；之后缩小索引范围的最终产品也重编译成功，最终构建核对无待编译任务。正式27项view、90000范围、40组像素及33项索引回归通过。没有完整历史回归、真实鼠标交互或整窗启动基准，本报告不将它们称为已通过。
 
-安装包：dist/PulseSetup-1.0.58.exe，10,138,328字节（9.67MiB）。完整XZ及33个发布文件与当前build哈希核对通过，记录build/preview_index_package_verified.json。SHA-256：c8bbcde4c1b58aeadf9cb33ff5fcf627b01f93f3db6c9521c7b04ca2f21ae83c。没有安装或重启运行中的程序。
+安装包：dist/KeelSetup-1.0.58.exe，10,138,328字节（9.67MiB）。完整XZ及33个发布文件与当前build哈希核对通过，记录build/preview_index_package_verified.json。SHA-256：c8bbcde4c1b58aeadf9cb33ff5fcf627b01f93f3db6c9521c7b04ca2f21ae83c。没有安装或重启运行中的程序。

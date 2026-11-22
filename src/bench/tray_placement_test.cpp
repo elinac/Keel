@@ -5,7 +5,7 @@
 #include <filesystem>
 
 // This fixture never opens the tray menu; keep localization out of the placement test.
-namespace pulse::l10n { const std::wstring& Get(StringId) { static const std::wstring text; return text; } }
+namespace keel::l10n { const std::wstring& Get(StringId) { static const std::wstring text; return text; } }
 static int failures = 0;
 static void Check(bool ok, const char* name) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); failures += !ok; }
 static RECT Rect(HWND h) { RECT r{}; GetWindowRect(h, &r); return r; }
@@ -13,18 +13,18 @@ static bool Same(RECT a, RECT b) { return EqualRect(&a, &b) != FALSE; }
 int main() {
     wchar_t temp[MAX_PATH]{};
     if (!GetTempPathW(ARRAYSIZE(temp), temp)) return 2;
-    const std::wstring log_root = std::wstring(temp) + L"PulseTrayPlacement-" +
+    const std::wstring log_root = std::wstring(temp) + L"KeelTrayPlacement-" +
         std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
     if (!CreateDirectoryW(log_root.c_str(), nullptr)) return 2;
-    if (!pulse::diagnostics::runtime::Initialize(log_root, "app")) return 2;
+    if (!keel::diagnostics::runtime::Initialize(log_root, "app")) return 2;
     using SetContext = BOOL(WINAPI*)(DPI_AWARENESS_CONTEXT);
     if (auto set = reinterpret_cast<SetContext>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext")))
         set(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const auto instance = GetModuleHandleW(nullptr);
-    HWND h = CreateWindowExW(0, L"STATIC", L"Pulse tray placement test", WS_OVERLAPPEDWINDOW,
+    HWND h = CreateWindowExW(0, L"STATIC", L"Keel tray placement test", WS_OVERLAPPEDWINDOW,
                             250, 180, 1000, 700, nullptr, nullptr, instance, nullptr);
     if (!h) return 2;
-    pulse::app::TrayController tray;
+    keel::app::TrayController tray;
     tray.Attach(h, instance);
     ShowWindow(h, SW_SHOWNOACTIVATE);
     const RECT original = Rect(h);
@@ -80,7 +80,7 @@ int main() {
     HWND startup = CreateWindowExW(0, L"STATIC", L"hidden startup", WS_OVERLAPPEDWINDOW,
                                   210, 160, 900, 650, nullptr, nullptr, instance, nullptr);
     if (!startup) return 2;
-    pulse::app::TrayController startup_tray;
+    keel::app::TrayController startup_tray;
     startup_tray.Attach(startup, instance);
     const RECT startup_rect = Rect(startup);
     startup_tray.StartHidden(false, false);
@@ -97,11 +97,11 @@ int main() {
     Check(Same(startup_rect, Rect(startup)), "initial maximized tray launch preserves normal rectangle");
     startup_tray.Detach();
     DestroyWindow(startup);
-    const bool flushed = pulse::diagnostics::runtime::Flush();
-    const auto health = pulse::diagnostics::runtime::GetHealth();
+    const bool flushed = keel::diagnostics::runtime::Flush();
+    const auto health = keel::diagnostics::runtime::GetHealth();
     Check(flushed && !health.dropped_events && !health.write_errors,
           "placement diagnostics fit the runtime schema and are written");
-    pulse::diagnostics::runtime::Shutdown();
+    keel::diagnostics::runtime::Shutdown();
     std::error_code ignored;
     std::filesystem::remove_all(log_root, ignored);
     return failures ? 1 : 0;

@@ -3,7 +3,7 @@
 #include <d2d1.h>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 // The picker uses the main list's selection algebra with explicit indices,
 // because its filename chips and COM result consume that same set.
 struct PickerMarquee {
@@ -46,4 +46,4 @@ struct PickerMarquee {
         app::ClearMarqueeScratch(before); app::ClearMarqueeScratch(hits); delta.Reset();
     }
 };
-} // namespace pulse::ui
+} // namespace keel::ui

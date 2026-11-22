@@ -9,7 +9,7 @@
 #include <iterator>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 struct IconPart {
@@ -800,4 +800,4 @@ void DrawAiIcon(ID2D1DeviceContext* dc, AiIcon icon, const D2D1_RECT_F& box, D2D
     dc->SetTransform(saved);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -2,7 +2,7 @@
 
 #include "file_dialog_wrapper.h"
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 using CoGetClassObjectFunction = HRESULT (WINAPI*)(REFCLSID, DWORD, LPVOID, REFIID, LPVOID*);
 struct FileDialogClassActivation {
     bool enabled = false;

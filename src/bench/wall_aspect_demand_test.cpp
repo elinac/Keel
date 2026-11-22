@@ -1,6 +1,6 @@
 #include "../ui/wall_aspects.h"
 #include <cstdio>
-namespace pulse::ui {
+namespace keel::ui {
 struct WallAspectDemandTest {
     static bool Run() {
         WallAspects cache; cache.running_ = true;
@@ -32,7 +32,7 @@ struct WallAspectDemandTest {
         cache.RemoveDemand(2);
         check(!cache.TakeLocked(next) && cache.demands_.empty(), "last view removal retires all queued probes");
         wchar_t temp[MAX_PATH]{}; GetTempPathW(MAX_PATH, temp);
-        const std::wstring path = std::wstring(temp) + L"pulse-wall-aspect-" + std::to_wstring(GetCurrentProcessId()) + L".gif";
+        const std::wstring path = std::wstring(temp) + L"keel-wall-aspect-" + std::to_wstring(GetCurrentProcessId()) + L".gif";
         HANDLE handle = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
         const unsigned char gif[] = {'G','I','F','8','9','a', 20,0,10,0}; DWORD written = 0;
         const bool created = handle != INVALID_HANDLE_VALUE && WriteFile(handle, gif, sizeof(gif), &written, nullptr);
@@ -52,4 +52,4 @@ struct WallAspectDemandTest {
     }
 };
 }
-int main() { return pulse::ui::WallAspectDemandTest::Run() ? 0 : 1; }
+int main() { return keel::ui::WallAspectDemandTest::Run() ? 0 : 1; }

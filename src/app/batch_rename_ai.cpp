@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <string_view>
 
-namespace pulse::app::rename {
+namespace keel::app::rename {
 namespace {
 
 using json::Value;
@@ -204,4 +204,4 @@ bool ReadAiSteps(const json::Value& root, AiReply& out) {
     return !out.steps.empty() || !out.note.empty();
 }
 
-} // namespace pulse::app::rename
+} // namespace keel::app::rename

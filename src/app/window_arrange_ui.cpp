@@ -6,9 +6,9 @@
 #include "window_factory.h"
 #include <algorithm>
 #include <cstdint>
-namespace pulse {
+namespace keel {
 namespace {
-constexpr wchar_t kToken[] = L"Pulse.Arrange.Generation";
+constexpr wchar_t kToken[] = L"Keel.Arrange.Generation";
 struct Saved {
     HWND hwnd;
     HANDLE token;
@@ -245,4 +245,4 @@ void UndoWindowArrange(AppState &s, WPARAM requested_generation) {
         }
     Forget();
 }
-} // namespace pulse
+} // namespace keel

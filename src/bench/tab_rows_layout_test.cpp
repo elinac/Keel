@@ -2,7 +2,7 @@
 #include <cassert>
 #include <cstdio>
 int main() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     std::vector<TabRowItem> items(24, {140.0f, false, false});
     for (int max_rows = 2; max_rows <= 4; ++max_rows) {
         auto a = ComputeTabRows(items, 600, 60, 400, false, max_rows, 999, 0, true);

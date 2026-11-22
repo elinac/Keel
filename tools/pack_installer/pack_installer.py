@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack Pulse release files into a self-extracting setup.
+"""Pack Keel release files into a self-extracting setup.
 
 Layout of the produced executable:
 
@@ -9,7 +9,7 @@ The image is padded to a multiple of 8 bytes; Authenticode signing then
 appends its certificate table after the trailer.
 
 trailer (56 bytes, little-endian):
-    char[8]  magic        "PULSEPK1"
+    char[8]  magic        "KEELPK1"
     uint64   payload_off  offset of the xz stream from file start
     uint64   payload_size size of the xz stream
     byte[32] payload_sha  SHA-256 of the xz stream
@@ -34,23 +34,23 @@ import time
 import tempfile
 from pathlib import Path
 
-MAGIC = b"PULSEPK1"
+MAGIC = b"KEELPK1"
 TRAILER = struct.Struct("<8sQQ32s")
 
 # Similar executables sit next to each other so the solid LZMA2 window can
 # share their common static-CRT and library code (measured: ~1.1 MB saved).
 DEFAULT_LAYOUT = [
-    ("{build}/pulse.exe", "pulse.exe"),
-    ("{build}/Pulse.AI.exe", "Pulse.AI.exe"),
-    ("{build}/Pulse.Content.exe", "Pulse.Content.exe"),
-    ("{build}/Pulse.Document.exe", "Pulse.Document.exe"),
-    ("{build}/Pulse.Index.exe", "Pulse.Index.exe"),
-    ("{build}/Pulse.Preview.exe", "Pulse.Preview.exe"),
-    ("{build}/pulse_elevated.exe", "pulse_elevated.exe"),
-    ("{build}/pulse_hotkey_broker.exe", "pulse_hotkey_broker.exe"),
-    ("{build}/pulse_shell.exe", "pulse_shell.exe"),
-    ("{build}/pulse_start_pin.dll", "pulse_start_pin.dll"),
-    ("{build}/pulse_integration.exe", "pulse_integration.exe"),
+    ("{build}/keel.exe", "keel.exe"),
+    ("{build}/Keel.AI.exe", "Keel.AI.exe"),
+    ("{build}/Keel.Content.exe", "Keel.Content.exe"),
+    ("{build}/Keel.Document.exe", "Keel.Document.exe"),
+    ("{build}/Keel.Index.exe", "Keel.Index.exe"),
+    ("{build}/Keel.Preview.exe", "Keel.Preview.exe"),
+    ("{build}/keel_elevated.exe", "keel_elevated.exe"),
+    ("{build}/keel_hotkey_broker.exe", "keel_hotkey_broker.exe"),
+    ("{build}/keel_shell.exe", "keel_shell.exe"),
+    ("{build}/keel_start_pin.dll", "keel_start_pin.dll"),
+    ("{build}/keel_integration.exe", "keel_integration.exe"),
     ("{build}/lumatext.dll", "lumatext.dll"),
     ("{build}/pdfium.dll", "pdfium.dll"),
     ("{build}/licenses/PDFium/*", "licenses/PDFium/"),
@@ -129,11 +129,11 @@ def main() -> int:
     sys.path.insert(0, str(root / "tools" / "pack_dialog_experiment"))
     import pack as dialog_pack
     actual_build = build if build.is_absolute() else root / build
-    machine = dialog_pack.PE(actual_build / "pulse.exe").machine
+    machine = dialog_pack.PE(actual_build / "keel.exe").machine
     arch = next((name for name, value in dialog_pack.MACHINES.items() if value == machine), None)
     if arch is None:
-        raise SystemExit("unsupported Pulse architecture for dialog bundle")
-    with tempfile.TemporaryDirectory(prefix="pulse-dialog-") as staging:
+        raise SystemExit("unsupported Keel architecture for dialog bundle")
+    with tempfile.TemporaryDirectory(prefix="keel-dialog-") as staging:
         bundle = Path(staging) / "installed"
         dialog_pack.package_installed(actual_build, bundle, args.version, arch, root, items)
         dialog_pack.verify_installed(bundle)

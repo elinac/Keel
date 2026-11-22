@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace pulse::app {
+namespace keel::app {
 // How long a file drag rests on another tab before it opens.
 constexpr uint64_t kTabSpringMs = 650;
 
@@ -27,4 +27,4 @@ inline bool AdvanceTabSpring(int& spring_tab, uint64_t& since, int hit_tab, size
     spring_tab = -1;
     return true;
 }
-}  // namespace pulse::app
+}  // namespace keel::app

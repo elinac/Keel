@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 inline constexpr size_t kMaxCatalogBytes = 4u * 1024u * 1024u;
 inline constexpr size_t kMaxCatalogSignatureBytes = 16384;
 inline constexpr size_t kMaxCatalogPublishers = 512;
@@ -18,7 +18,7 @@ inline constexpr std::string_view kOfficialCatalogPublisher =
 struct LocalizedText { std::string zh, en, tw; };
 struct Asset { std::string url; uint64_t size = 0; std::string sha256; };
 struct Release {
-    std::string version, released, min_pulse, manifest_sha256;
+    std::string version, released, min_keel, manifest_sha256;
     int sdk_preview = 0;
     std::vector<std::string> resources;
     Asset package, signature;
@@ -49,7 +49,7 @@ struct Catalog {
 bool LoadVerifiedCatalog(std::string_view index, std::string_view signature,
     Catalog& out, std::string& error);
 
-#ifdef PULSE_EXTENSION_CATALOG_TESTING
+#ifdef KEEL_EXTENSION_CATALOG_TESTING
 namespace testing {
 // Only compiled into isolated tests; production trust cannot be supplied by data.
 bool LoadVerifiedCatalogWithKey(std::string_view index, std::string_view signature,
@@ -57,4 +57,4 @@ bool LoadVerifiedCatalogWithKey(std::string_view index, std::string_view signatu
     Catalog& out, std::string& error);
 }
 #endif
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

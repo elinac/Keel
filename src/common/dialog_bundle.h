@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::dialog_bundle {
+namespace keel::dialog_bundle {
 // Experimental package integrity only: no signature, trust or UI capability claim.
 // Keep alive through process creation/handshake. Files deny write/delete sharing;
 // the lease does not make the directory immutable after it is released.

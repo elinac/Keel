@@ -4,7 +4,7 @@
 #include <cmath>
 
 int main() {
-    using namespace pulse;
+    using namespace keel;
     int failures = 0;
     auto check = [&](bool ok, const char* label) {
         if (!ok) { std::printf("[FAIL] %s\n", label); ++failures; }

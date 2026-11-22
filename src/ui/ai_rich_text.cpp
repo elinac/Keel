@@ -7,7 +7,7 @@
 #include <cwchar>
 #include <cwctype>
 
-namespace pulse::ui::airich {
+namespace keel::ui::airich {
 namespace {
 
 std::vector<std::wstring_view> Split(std::wstring_view s, wchar_t sep) {
@@ -469,4 +469,4 @@ std::wstring ExtensionForLanguage(std::wstring_view lang) {
     return L"." + l;
 }
 
-} // namespace pulse::ui::airich
+} // namespace keel::ui::airich

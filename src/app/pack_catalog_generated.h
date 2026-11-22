@@ -18,13 +18,13 @@ inline constexpr PackRelease kMediaPackRelease{L"ffmpeg", L"1.0.5", L"https://gi
 inline constexpr PackFile kImagePackFiles[] = {
     {L"heif.dll", 3281408, L"80f34fe3578adc3673d1e651b400b60dc316c87d6acc72d225b1382be4fae45e", 1175916, L"3edd8639dc393ba7f632262de97a80e20449a48cb527ff56aab8ac48d27d3bd1", L"images-heif.dll.lzms"},
     {L"libde265.dll", 535552, L"2c713983a261a83482265c31e76da9b5212e2691397d157095c8d802054eb978", 236408, L"b0c09125ebe788bc5572f3242aac2c9ab458062a02b8d3b969b33cfa5aa23536", L"images-libde265.dll.lzms"},
-    {L"pulse-imgpack.exe", 3073024, L"e0609abeab1f6ed41680eca6c52ae280c338b0b62d1712a31f3c87aa54a256ff", 1093532, L"0a41846a8be59d1507b5b57a90993ed85b91928c47459d516329d9e2c278f31a", L"images-pulse-imgpack.exe.lzms"},
+    {L"keel-imgpack.exe", 3073024, L"e0609abeab1f6ed41680eca6c52ae280c338b0b62d1712a31f3c87aa54a256ff", 1093532, L"0a41846a8be59d1507b5b57a90993ed85b91928c47459d516329d9e2c278f31a", L"images-keel-imgpack.exe.lzms"},
     {L"THIRD_PARTY_NOTICES.txt", 122210, L"53ffd248d30b57c63e98d300cf7ebc328c72318a47744c220cf6312473eeeba9", 34492, L"5e06512e8a5e52ea3dd7fe9ff1d46581a7db3ca75edf60292b00c2963e5bd136", L"images-THIRD_PARTY_NOTICES.txt.lzms"},
 };
 inline constexpr PackRelease kImagePackRelease{L"images", L"1.0.3", L"https://github.com/jimmgreen/pulse/releases/download/pack-images-1.0.3/", kImagePackFiles, std::size(kImagePackFiles)};
 
 inline constexpr PackFile kRawPackFiles[] = {
-    {L"pulse-rawpack.exe", 173056, L"4eb07ac1684ee7318da5cf1b4c63b4c735c1dde4750306e28760ec8066e88c68", 79038, L"f13e567c9e0cfc99fa4aae87751c46d24fdd1dd080ee3c150efd73e05ee1c86d", L"raw-pulse-rawpack.exe.lzms"},
+    {L"keel-rawpack.exe", 173056, L"4eb07ac1684ee7318da5cf1b4c63b4c735c1dde4750306e28760ec8066e88c68", 79038, L"f13e567c9e0cfc99fa4aae87751c46d24fdd1dd080ee3c150efd73e05ee1c86d", L"raw-keel-rawpack.exe.lzms"},
     {L"raw_r.dll", 2180096, L"d55bb88c6b43f5ed17a001f99b139253a2e2d4cfbff289a30ef1b493a3f79c98", 732750, L"a39c3be4c36199efff1e0b991f2e4d66a009d17080ff7483d2629e8f28cf3fc9", L"raw-raw_r.dll.lzms"},
     {L"THIRD-PARTY-NOTICES.txt", 53926, L"54bed68b3f940a25ffea55679f35973058f5f29c2c5ab77537754adfd0704f82", 17466, L"f056e02cafd33b95e943162fd67ace3931ba09f90e5e6680e1912f738c4bbb09", L"raw-THIRD-PARTY-NOTICES.txt.lzms"},
 };

@@ -1,4 +1,4 @@
-// render_caches.h - Decoded icon and thumbnail caches shared by every Pulse
+// render_caches.h - Decoded icon and thumbnail caches shared by every Keel
 // window (multi-window M2; plan §8).
 //
 // The bitmaps come from the one per-thread D2D device (ui_compositor.cpp), so
@@ -12,7 +12,7 @@
 #include "shell_icons.h"
 #include "thumbnail_cache.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct RenderCaches {
     // The grid decodes on several hosts at once, visible tiles first.
@@ -47,4 +47,4 @@ inline void ResetRenderCaches(RenderCaches& caches) {
     caches.hover.Reset();
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

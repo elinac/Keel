@@ -10,7 +10,7 @@
 #include <memory>
 #include <new>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 using Microsoft::WRL::ComPtr;
 using ipc::picker::Operation;
@@ -127,7 +127,7 @@ HRESULT Item(Operation operation, const std::wstring& input, IShellItem** output
         }
         if (picker_shell::IsParsingName(input)) return hr;
     }
-    auto path = pulse::path::StripExtendedPathPrefix(input);
+    auto path = keel::path::StripExtendedPathPrefix(input);
     if (!AbsolutePath(path)) return E_INVALIDARG;
     if (operation == Operation::SaveFile) {
         if (allow_missing) {
@@ -204,4 +204,4 @@ HRESULT CreatePickerShellItemArray(Operation operation, const std::vector<std::w
     catch (...) { return E_INVALIDARG; }
 }
 
-} // namespace pulse::shell_bridge
+} // namespace keel::shell_bridge

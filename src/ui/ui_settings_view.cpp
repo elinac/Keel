@@ -18,7 +18,7 @@
 #include <cwctype>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 // The shared scrollbar over the content's right edge (thin at rest, full
@@ -81,31 +81,31 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
     FillRect(dc, brStrokeDivider_.get(), lay.nav.left+16*scale_, lay.nav_row[3].top-12*scale_,
         lay.nav.right-lay.nav.left-32*scale_, 1);
     // A low window lists 关于 with the other rows; the version line gives way.
-    if (!compact_nav && lay.nav_row[3].bottom + 4*scale_ <= lay.nav.bottom-40*scale_) painter_.DrawText(L"Pulse " + vm.settings_version,
+    if (!compact_nav && lay.nav_row[3].bottom + 4*scale_ <= lay.nav.bottom-40*scale_) painter_.DrawText(L"Keel " + vm.settings_version,
         D2D1::RectF(lay.nav.left+20*scale_,lay.nav.bottom-40*scale_,lay.nav.right-12*scale_,lay.nav.bottom-16*scale_),
         compositor_->SmallFormat(),theme.text_secondary);
 
-    static constexpr pulse::l10n::StringId kNav[] = {
-        pulse::l10n::StringId::SettingsGeneral,
-        pulse::l10n::StringId::SettingsSearchIndex,
-        pulse::l10n::StringId::SettingsContextMenu,
-        pulse::l10n::StringId::SettingsAboutDiagnostics,
-        pulse::l10n::StringId::SettingsDuplicates,
-        pulse::l10n::StringId::SettingsGeneral,  // 5-8: see nav_label
-        pulse::l10n::StringId::SettingsGeneral,
-        pulse::l10n::StringId::SettingsGeneral,
-        pulse::l10n::StringId::SettingsGeneral,
-        pulse::l10n::StringId::SettingsFileList,
-        pulse::l10n::StringId::SettingsPageTabs,
-        pulse::l10n::StringId::SettingsPageSystem,
-        pulse::l10n::StringId::SettingsPageFileOps,
-        pulse::l10n::StringId::SettingsGeneral,  // 13: AI 与 MCP, no row (title: ai_text)
-        pulse::l10n::StringId::AsstPageTitle,
-        pulse::l10n::StringId::NativeExtensionSettingsTitle,
+    static constexpr keel::l10n::StringId kNav[] = {
+        keel::l10n::StringId::SettingsGeneral,
+        keel::l10n::StringId::SettingsSearchIndex,
+        keel::l10n::StringId::SettingsContextMenu,
+        keel::l10n::StringId::SettingsAboutDiagnostics,
+        keel::l10n::StringId::SettingsDuplicates,
+        keel::l10n::StringId::SettingsGeneral,  // 5-8: see nav_label
+        keel::l10n::StringId::SettingsGeneral,
+        keel::l10n::StringId::SettingsGeneral,
+        keel::l10n::StringId::SettingsGeneral,
+        keel::l10n::StringId::SettingsFileList,
+        keel::l10n::StringId::SettingsPageTabs,
+        keel::l10n::StringId::SettingsPageSystem,
+        keel::l10n::StringId::SettingsPageFileOps,
+        keel::l10n::StringId::SettingsGeneral,  // 13: AI 与 MCP, no row (title: ai_text)
+        keel::l10n::StringId::AsstPageTitle,
+        keel::l10n::StringId::NativeExtensionSettingsTitle,
     };
     static_assert(std::size(kNav) == kSettingsNavCount);
     static constexpr const wchar_t* kNavIcon[] = {
-        // 右键菜单 (2): the list glyph of its Pulse 右键菜单 card, not the gear.
+        // 右键菜单 (2): the list glyph of its Keel 右键菜单 card, not the gear.
         L"\xE771", kIconSearch, L"\xE8FD", kIconInfo, kIconCopy, L"\xE890",  // Quick Look
         L"\xE71D",  // 系统右键菜单
         L"\xE765",  // 快捷键 (keyboard)
@@ -125,21 +125,21 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         if (page == 2 || page == 6) return std::wstring(sysctx_text::PageTitle());
         if (page == 7) return std::wstring(shortcuts_text::Title());
         if (page == 8) return l10n::Get(l10n::StringId::StoreTitle);
-        if (page == 0) return pulse::l10n::Get(pulse::l10n::StringId::SettingsAppearance);
-        return page == 5 ? std::wstring(pack_text::Title()) : pulse::l10n::Get(kNav[page]);
+        if (page == 0) return keel::l10n::Get(keel::l10n::StringId::SettingsAppearance);
+        return page == 5 ? std::wstring(pack_text::Title()) : keel::l10n::Get(kNav[page]);
     };
     {
         // Group headings when the sidebar is tall enough, thin separators otherwise.
-        static constexpr pulse::l10n::StringId kGroups[] = {
-            pulse::l10n::StringId::SettingsNavPersonal, pulse::l10n::StringId::SettingsNavBrowse,
-            pulse::l10n::StringId::SettingsNavSystem, pulse::l10n::StringId::SettingsNavFeatures,
-            pulse::l10n::StringId::SettingsNavTools,
+        static constexpr keel::l10n::StringId kGroups[] = {
+            keel::l10n::StringId::SettingsNavPersonal, keel::l10n::StringId::SettingsNavBrowse,
+            keel::l10n::StringId::SettingsNavSystem, keel::l10n::StringId::SettingsNavFeatures,
+            keel::l10n::StringId::SettingsNavTools,
         };
         static_assert(std::size(kGroups) == kSettingsNavGroups);
         for (int g = 0; g < kSettingsNavGroups; ++g) {
             const auto& head = lay.nav_group_label[g];
             if (head.bottom > head.top)
-                painter_.DrawText(pulse::l10n::Get(kGroups[g]), head, compositor_->SmallFormat(), theme.text_secondary);
+                painter_.DrawText(keel::l10n::Get(kGroups[g]), head, compositor_->SmallFormat(), theme.text_secondary);
             const auto& sep = lay.nav_separator[g];
             if (sep.right > sep.left) FillRect(dc, brStrokeDivider_.get(), sep.left, sep.top, sep.right - sep.left, 1);
         }
@@ -210,7 +210,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         }
         // AI 助手: 新 until it was opened in this run.
         if (i == kSettingsPageAssistant && vm.settings_assistant_new && !compact_nav) {
-            const std::wstring& label = pulse::l10n::Get(pulse::l10n::StringId::SettingsNavNew);
+            const std::wstring& label = keel::l10n::Get(keel::l10n::StringId::SettingsNavNew);
             const float bw = painter_.MeasureBadgeWidth(label);
             const float mid = (rc.top + rc.bottom) * 0.5f;
             fluent::BadgeSpec spec;
@@ -287,12 +287,12 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
     const float switch_w = 42.0f * scale_;
     const float switch_h = 32.0f * scale_;
 
-    const auto page_title_id = vm.settings_page == 0 ? pulse::l10n::StringId::SettingsAppearance
+    const auto page_title_id = vm.settings_page == 0 ? keel::l10n::StringId::SettingsAppearance
         : vm.settings_page >= 9 ? kNav[(std::min)(vm.settings_page, kSettingsNavCount - 1)]
-        : vm.settings_page == 1 ? pulse::l10n::StringId::SettingsSearchIndex
-        : vm.settings_page == 2 ? pulse::l10n::StringId::SettingsContextMenu
-        : vm.settings_page == 4 ? pulse::l10n::StringId::SettingsDuplicates
-                                : pulse::l10n::StringId::SettingsAboutDiagnostics;
+        : vm.settings_page == 1 ? keel::l10n::StringId::SettingsSearchIndex
+        : vm.settings_page == 2 ? keel::l10n::StringId::SettingsContextMenu
+        : vm.settings_page == 4 ? keel::l10n::StringId::SettingsDuplicates
+                                : keel::l10n::StringId::SettingsAboutDiagnostics;
     MakeBrush(dc, theme.text, brText_);
     const std::wstring title = vm.settings_page == 2 || vm.settings_page == 6 ? std::wstring(sysctx_text::PageTitle())
         : vm.settings_page == 5 ? std::wstring(pack_text::Title())
@@ -341,19 +341,19 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         if (vm.settings_expanded & 2u) {
         fluent::InfoBarSpec info;
         info.bounds = lay.index_info;
-        info.title = pulse::l10n::Get((vm.settings_index_service || vm.settings_index_installed)
-            ? pulse::l10n::StringId::SettingsFullIndex
-            : pulse::l10n::StringId::SettingsUserIndex);
+        info.title = keel::l10n::Get((vm.settings_index_service || vm.settings_index_installed)
+            ? keel::l10n::StringId::SettingsFullIndex
+            : keel::l10n::StringId::SettingsUserIndex);
         info.message = vm.settings_index_service
-            ? pulse::l10n::Get(pulse::l10n::StringId::SettingsFullIndexDesc)
-            : pulse::l10n::Get(vm.settings_index_installed
-                ? pulse::l10n::StringId::SettingsServiceWaiting
-                : pulse::l10n::StringId::SettingsUserIndexDesc);
+            ? keel::l10n::Get(keel::l10n::StringId::SettingsFullIndexDesc)
+            : keel::l10n::Get(vm.settings_index_installed
+                ? keel::l10n::StringId::SettingsServiceWaiting
+                : keel::l10n::StringId::SettingsUserIndexDesc);
         info.kind = vm.settings_index_error.empty() ? fluent::InfoBarKind::Informational
                                                      : fluent::InfoBarKind::Error;
         if (!vm.settings_index_error.empty()) info.message = vm.settings_index_error;
         else if (vm.settings_index_migrating)
-            info.message = pulse::l10n::Get(pulse::l10n::StringId::IndexMigratingShort);
+            info.message = keel::l10n::Get(keel::l10n::StringId::IndexMigratingShort);
         info.show_close = false;
         painter_.DrawInfoBar(info);
 
@@ -361,7 +361,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         draw_card(lay.index_status);
         MakeBrush(dc, theme.text, brText_);
         DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                     pulse::l10n::Get(pulse::l10n::StringId::IndexStatus),
+                     keel::l10n::Get(keel::l10n::StringId::IndexStatus),
                      lay.index_status.left + 16.0f * scale_, lay.index_status.top + 12.0f * scale_,
                      lay.index_status.right - lay.index_status.left - 32.0f * scale_, 22.0f * scale_);
         MakeBrush(dc, theme.text_secondary, brTextSecondary_);
@@ -372,7 +372,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         draw_card(lay.index_path);
         MakeBrush(dc, theme.text, brText_);
         DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                     pulse::l10n::Get(pulse::l10n::StringId::IndexLocation),
+                     keel::l10n::Get(keel::l10n::StringId::IndexLocation),
                      lay.index_path.left + 16.0f * scale_, lay.index_path.top + 8.0f * scale_,
                      100.0f * scale_, 22.0f * scale_);
         MakeBrush(dc, theme.text_secondary, brTextSecondary_);
@@ -383,11 +383,11 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                          : lay.index_action[2].left - lay.index_path.left - 28.0f * scale_,
                      20.0f * scale_);
         const std::wstring actions[] = {
-            pulse::l10n::Get(pulse::l10n::StringId::Rebuild),
-            pulse::l10n::Get(pulse::l10n::StringId::OpenLocation),
-            pulse::l10n::Get(vm.settings_index_service
-                ? pulse::l10n::StringId::ChangeLocation
-                : pulse::l10n::StringId::InstallService),
+            keel::l10n::Get(keel::l10n::StringId::Rebuild),
+            keel::l10n::Get(keel::l10n::StringId::OpenLocation),
+            keel::l10n::Get(vm.settings_index_service
+                ? keel::l10n::StringId::ChangeLocation
+                : keel::l10n::StringId::InstallService),
         };
         for (int i = 0; i < 3; ++i) {
             fluent::ControlState st{};
@@ -403,7 +403,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             ? lay.index_path.bottom + 18.0f * scale_
             : lay.index_volume_rows.front().top - 30.0f * scale_;
         DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                     pulse::l10n::Get(pulse::l10n::StringId::LocalDrives),
+                     keel::l10n::Get(keel::l10n::StringId::LocalDrives),
                      lay.content.left + pad, header_y, 200.0f * scale_, 22.0f * scale_);
         for (size_t i = 0; i < vm.settings_index_volumes.size() && i < lay.index_volume_rows.size(); ++i) {
             const auto& volume = vm.settings_index_volumes[i];
@@ -446,7 +446,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
 
         MakeBrush(dc, theme.text_secondary, brTextSecondary_);
         DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                     pulse::l10n::Get(pulse::l10n::StringId::Exclusions),
+                     keel::l10n::Get(keel::l10n::StringId::Exclusions),
                      lay.content.left + pad, lay.index_exclude_action.top + 5.0f * scale_,
                      160.0f * scale_, 22.0f * scale_);
         fluent::ControlState add_exclude{};
@@ -454,7 +454,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         add_exclude.hovered = add_exclude.enabled &&
             IsHovered(vm, HitTestResult::SettingsIndexExcludeAction, 0);
         painter_.DrawButton({ lay.index_exclude_action,
-                              pulse::l10n::Get(pulse::l10n::StringId::AddFolder), {},
+                              keel::l10n::Get(keel::l10n::StringId::AddFolder), {},
                               fluent::ButtonKind::Primary, add_exclude });
         if (vm.settings_index_system_known &&
             lay.index_system_card.bottom > lay.index_system_card.top) {
@@ -499,11 +499,11 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             const float text_w = (std::max)(40.0f * scale_, row.right - text_left - 32.0f * scale_ - switch_w);
             MakeBrush(dc, service ? theme.text : theme.text_disabled, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsSystemFolders),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsSystemFolders),
                          text_left, row.top + 10.0f * scale_, text_w, 22.0f * scale_);
             MakeBrush(dc, theme.text_secondary, brTextSecondary_);
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsSystemFoldersDesc),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsSystemFoldersDesc),
                          text_left, row.top + 33.0f * scale_, text_w, 18.0f * scale_);
             fluent::ControlState sw{};
             sw.checked = on;
@@ -517,7 +517,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             for (int g = 0; g < kSystemGroupRows; ++g) {
                 const auto& chip = lay.index_system_chip[g];
                 if (chip.right <= chip.left) continue;
-                painter_.DrawBadge({ chip, pulse::l10n::Get(SystemGroupLabel(g)),
+                painter_.DrawBadge({ chip, keel::l10n::Get(SystemGroupLabel(g)),
                                      on ? fluent::BadgeKind::Accent : fluent::BadgeKind::Neutral });
             }
             {
@@ -529,7 +529,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                 }
                 MakeBrush(dc, theme.accent, brAccent_);
                 DrawTextRect(dc, compositor_->SmallFormat(), brAccent_.get(),
-                             pulse::l10n::Get(pulse::l10n::StringId::SettingsSystemCustomize),
+                             keel::l10n::Get(keel::l10n::StringId::SettingsSystemCustomize),
                              more.left + 6.0f * scale_, more.top + 5.0f * scale_,
                              more.right - more.left - 20.0f * scale_, 18.0f * scale_);
                 const float cx = more.right - 10.0f * scale_;
@@ -560,13 +560,13 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                 painter_.DrawCheckBox(D2D1::RectF(group.left + 4.0f * scale_, group.top,
                                                   group.left + 36.0f * scale_, group.bottom), L"", check);
                 const float label_left = group.left + 44.0f * scale_;
-                const auto label = pulse::l10n::Get(SystemGroupLabel(g));
+                const auto label = keel::l10n::Get(SystemGroupLabel(g));
                 MakeBrush(dc, locked || !on ? theme.text_secondary : theme.text, brText_);
                 DrawTextRect(dc, compositor_->TextFormat(), brText_.get(), label,
                              label_left, group.top + 6.0f * scale_,
                              group.right - label_left - 8.0f * scale_, 22.0f * scale_);
                 if (locked) {
-                    const auto always = pulse::l10n::Get(pulse::l10n::StringId::SettingsSystemAlways);
+                    const auto always = keel::l10n::Get(keel::l10n::StringId::SettingsSystemAlways);
                     const float bw = painter_.MeasureBadgeWidth(always);
                     const float bx = group.right - 8.0f * scale_ - bw;
                     painter_.DrawBadge({ D2D1::RectF(bx, group.top + 15.0f * scale_, bx + bw,
@@ -599,7 +599,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                 fluent::EmptyStateSpec fallback;
                 fallback.bounds = art;
                 fallback.glyph = L"\xE738";
-                fallback.title = pulse::l10n::Get(pulse::l10n::StringId::NoExcludedFolders);
+                fallback.title = keel::l10n::Get(keel::l10n::StringId::NoExcludedFolders);
                 painter_.DrawEmptyState(fallback);
             } else {
                 const D2D1_RECT_F caption = D2D1::RectF(
@@ -608,7 +608,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                     lay.index_exclude_empty.right - 16.0f * scale_,
                     lay.index_exclude_empty.bottom - 12.0f * scale_);
                 painter_.DrawText(
-                    pulse::l10n::Get(pulse::l10n::StringId::NoExcludedFoldersDesc),
+                    keel::l10n::Get(keel::l10n::StringId::NoExcludedFoldersDesc),
                     caption, compositor_->SmallFormat(), theme.text_secondary,
                     fluent::HorizontalAlignment::Center);
             }
@@ -634,18 +634,18 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             remove.hovered = remove.enabled &&
                 IsHovered(vm, HitTestResult::SettingsIndexExcludeRemove, static_cast<int>(i));
             painter_.DrawButton({ remove_rc,
-                                  pulse::l10n::Get(pulse::l10n::StringId::Remove), {},
+                                  keel::l10n::Get(keel::l10n::StringId::Remove), {},
                                   fluent::ButtonKind::Standard, remove });
         }
 
         const float network_header_y = lay.network_action[0].top + 5.0f * scale_;
         MakeBrush(dc, theme.text_secondary, brTextSecondary_);
         DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                     pulse::l10n::Get(pulse::l10n::StringId::ServerFolders),
+                     keel::l10n::Get(keel::l10n::StringId::ServerFolders),
                      lay.content.left + pad, network_header_y, 160.0f * scale_, 22.0f * scale_);
         const std::wstring network_actions[] = {
-            pulse::l10n::Get(pulse::l10n::StringId::AddFolder),
-            pulse::l10n::Get(pulse::l10n::StringId::Rescan),
+            keel::l10n::Get(keel::l10n::StringId::AddFolder),
+            keel::l10n::Get(keel::l10n::StringId::Rescan),
         };
         for (int i = 0; i < 2; ++i) {
             fluent::ControlState state{};
@@ -658,7 +658,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         if (vm.settings_network_roots.empty()) {
             const float empty_y = lay.network_action[0].bottom + 10.0f * scale_;
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::NoServerFoldersDesc),
+                         keel::l10n::Get(keel::l10n::StringId::NoServerFoldersDesc),
                          lay.content.left + pad, empty_y,
                          lay.content.right - lay.content.left - pad * 2, 22.0f * scale_);
         }
@@ -692,7 +692,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             remove.hovered = remove.enabled &&
                 IsHovered(vm, HitTestResult::SettingsNetworkRemove, static_cast<int>(i));
             painter_.DrawButton({ lay.network_remove[i],
-                                  pulse::l10n::Get(pulse::l10n::StringId::Remove), {},
+                                  keel::l10n::Get(keel::l10n::StringId::Remove), {},
                                   fluent::ButtonKind::Standard, remove });
         }
         }
@@ -715,11 +715,11 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             const float inner_w = card.right - card.left - 32.0f * scale_;
             MakeBrush(dc, theme.text, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::AboutPulse),
+                         keel::l10n::Get(keel::l10n::StringId::AboutKeel),
                          x0, card.top + 12.0f * scale_, inner_w, 24.0f * scale_);
             MakeBrush(dc, theme.text_secondary, brTextSecondary_);
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::AboutTagline),
+                         keel::l10n::Get(keel::l10n::StringId::AboutTagline),
                          x0, card.top + 38.0f * scale_, inner_w, 20.0f * scale_);
             const auto& rows = vm.settings_about_rows;
             const bool two_columns = AboutTwoColumns(card.right - card.left, scale_);
@@ -742,9 +742,9 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                 DrawTextRect(dc, small_fmt, brText_.get(), FitEndEllipsis(rows[i].second, value_w, measure),
                              rx + label_w, ry, value_w, 22.0f * scale_);
             }
-            static constexpr pulse::l10n::StringId kAboutActions[] = {
-                pulse::l10n::StringId::AboutCopyInfo,
-                pulse::l10n::StringId::AboutHomepage,
+            static constexpr keel::l10n::StringId kAboutActions[] = {
+                keel::l10n::StringId::AboutCopyInfo,
+                keel::l10n::StringId::AboutHomepage,
             };
             for (int i = 0; i < 2; ++i) {
                 fluent::ControlState state{};
@@ -754,7 +754,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                 const bool copied = copy_feedback_.Elapsed(
                     static_cast<int>(HitTestResult::SettingsAboutAction), i, GetTickCount64()) >= 0;
                 painter_.DrawButton({lay.about_action[i],
-                                     pulse::l10n::Get(copied ? pulse::l10n::StringId::CopiedShort
+                                     keel::l10n::Get(copied ? keel::l10n::StringId::CopiedShort
                                                              : kAboutActions[i]),
                                      copied ? std::wstring_view(L"\xE73E") : std::wstring_view{},
                                      fluent::ButtonKind::Standard, state});
@@ -768,20 +768,20 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             const float inner_w = card.right - card.left - 32.0f * scale_;
             MakeBrush(dc, theme.text, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::AboutMoreApps),
+                         keel::l10n::Get(keel::l10n::StringId::AboutMoreApps),
                          x0, card.top + 12.0f * scale_, inner_w, 24.0f * scale_);
             MakeBrush(dc, theme.text_secondary, brTextSecondary_);
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::AboutMoreAppsDesc),
+                         keel::l10n::Get(keel::l10n::StringId::AboutMoreAppsDesc),
                          x0, card.top + 38.0f * scale_, inner_w, 20.0f * scale_);
             struct RecommendedApp {
                 const wchar_t* glyph;
                 const wchar_t* name;
-                pulse::l10n::StringId description;
+                keel::l10n::StringId description;
             };
             static constexpr RecommendedApp kApps[] = {
-                {L"\uE8A5", L"LumenPDF", pulse::l10n::StringId::AboutLumenPdfDesc},
-                {L"\uE722", L"LumaShot", pulse::l10n::StringId::AboutLumaShotDesc},
+                {L"\uE8A5", L"LumenPDF", keel::l10n::StringId::AboutLumenPdfDesc},
+                {L"\uE722", L"LumaShot", keel::l10n::StringId::AboutLumaShotDesc},
             };
             IDWriteTextFormat* small_fmt = compositor_->SmallFormat();
             const auto measure = [&](const std::wstring& t) {
@@ -804,7 +804,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                 DrawTextRect(dc, compositor_->TextFormat(), brText_.get(), kApps[i].name,
                              tx, row.top + 6.0f * scale_, tw, 22.0f * scale_);
                 DrawTextRect(dc, small_fmt, brTextSecondary_.get(),
-                             FitEndEllipsis(pulse::l10n::Get(kApps[i].description), tw, measure),
+                             FitEndEllipsis(keel::l10n::Get(kApps[i].description), tw, measure),
                              tx, row.top + 28.0f * scale_, tw, 20.0f * scale_);
                 painter_.DrawGlyph(L"\uE8A7",
                                    D2D1::RectF(row.right - 36.0f * scale_, row.top,
@@ -816,15 +816,15 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         draw_card(lay.diagnostics_card);
         MakeBrush(dc, theme.text, brText_);
         DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                     pulse::l10n::Get(pulse::l10n::StringId::Diagnostics),
+                     keel::l10n::Get(keel::l10n::StringId::Diagnostics),
                      lay.diagnostics_card.left + 16.0f * scale_,
                      lay.diagnostics_card.top + 12.0f * scale_,
                      lay.diagnostics_card.right - lay.diagnostics_card.left - 32.0f * scale_,
                      22.0f * scale_);
         MakeBrush(dc, theme.text_secondary, brTextSecondary_);
         const std::wstring diagnostics_status = vm.settings_diagnostics_exporting
-            ? pulse::l10n::Get(pulse::l10n::StringId::DiagnosticsExporting)
-            : pulse::l10n::Get(pulse::l10n::StringId::DiagnosticsDesc);
+            ? keel::l10n::Get(keel::l10n::StringId::DiagnosticsExporting)
+            : keel::l10n::Get(keel::l10n::StringId::DiagnosticsDesc);
         DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(), diagnostics_status,
                      lay.diagnostics_card.left + 16.0f * scale_,
                      lay.diagnostics_card.top + 40.0f * scale_,
@@ -840,12 +840,12 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             }
             MakeBrush(dc, theme.text, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsShowPerformance),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsShowPerformance),
                          row.left + 16.0f * scale_, row.top + 8.0f * scale_,
                          row.right - row.left - 80.0f * scale_, 22.0f * scale_);
             MakeBrush(dc, theme.text_secondary, brTextSecondary_);
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsShowPerformanceDesc),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsShowPerformanceDesc),
                          row.left + 16.0f * scale_, row.top + 30.0f * scale_,
                          row.right - row.left - 80.0f * scale_, 18.0f * scale_);
             fluent::ControlState st{};
@@ -857,10 +857,10 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                                             row.top + (56.0f * scale_ + switch_h) * 0.5f),
                                 L"", st);
         }
-        static constexpr pulse::l10n::StringId kDiagnosticsActions[] = {
-            pulse::l10n::StringId::OpenDiagnostics,
-            pulse::l10n::StringId::ClearDiagnostics,
-            pulse::l10n::StringId::ExportDiagnostics,
+        static constexpr keel::l10n::StringId kDiagnosticsActions[] = {
+            keel::l10n::StringId::OpenDiagnostics,
+            keel::l10n::StringId::ClearDiagnostics,
+            keel::l10n::StringId::ExportDiagnostics,
         };
         for (int i = 0; i < 3; ++i) {
             fluent::ControlState state{};
@@ -868,7 +868,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             state.hovered = state.enabled &&
                 IsHovered(vm, HitTestResult::SettingsDiagnosticsAction, i);
             painter_.DrawButton({lay.diagnostics_action[i],
-                pulse::l10n::Get(kDiagnosticsActions[i]), {},
+                keel::l10n::Get(kDiagnosticsActions[i]), {},
                 fluent::ButtonKind::Standard, state});
         }
 
@@ -879,19 +879,19 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             draw_card(card);
             MakeBrush(dc, theme.text, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsTransfer),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsTransfer),
                          card.left + 16.0f * scale_, card.top + 12.0f * scale_, text_w, 22.0f * scale_);
             MakeBrush(dc, theme.text_secondary, brTextSecondary_);
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsTransferDesc),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsTransferDesc),
                          card.left + 16.0f * scale_, card.top + 40.0f * scale_, text_w, 40.0f * scale_);
             std::wstring status;
             if (vm.settings_transfer_busy) {
-                status = pulse::l10n::Get(pulse::l10n::StringId::SettingsTransferBusy);
+                status = keel::l10n::Get(keel::l10n::StringId::SettingsTransferBusy);
             } else if (vm.settings_transfer_pending) {
-                status = pulse::l10n::Get(pulse::l10n::StringId::SettingsTransferPending);
+                status = keel::l10n::Get(keel::l10n::StringId::SettingsTransferPending);
             } else if (vm.settings_transfer_backup) {
-                status = pulse::l10n::Get(pulse::l10n::StringId::SettingsTransferBackupFrom);
+                status = keel::l10n::Get(keel::l10n::StringId::SettingsTransferBackupFrom);
                 const size_t at = status.find(L"{time}");
                 if (at != std::wstring::npos) status.replace(at, 6, vm.settings_transfer_backup_time);
             }
@@ -901,10 +901,10 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                 DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(), status,
                              card.left + 16.0f * scale_, card.top + 80.0f * scale_, text_w, 20.0f * scale_);
             }
-            static constexpr pulse::l10n::StringId kTransferActions[] = {
-                pulse::l10n::StringId::SettingsExportButton,
-                pulse::l10n::StringId::SettingsImportButton,
-                pulse::l10n::StringId::SettingsRestoreBackup,
+            static constexpr keel::l10n::StringId kTransferActions[] = {
+                keel::l10n::StringId::SettingsExportButton,
+                keel::l10n::StringId::SettingsImportButton,
+                keel::l10n::StringId::SettingsRestoreBackup,
             };
             for (int i = 0; i < 3; ++i) {
                 const D2D1_RECT_F& button = lay.transfer_action[i];
@@ -915,7 +915,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                     IsHovered(vm, HitTestResult::SettingsDiagnosticsAction, 3 + i);
                 const bool restart = i == 2 && vm.settings_transfer_pending;
                 painter_.DrawButton({button,
-                    pulse::l10n::Get(restart ? pulse::l10n::StringId::SettingsRestartNow
+                    keel::l10n::Get(restart ? keel::l10n::StringId::SettingsRestartNow
                                              : kTransferActions[i]), {},
                     restart ? fluent::ButtonKind::Primary : fluent::ButtonKind::Standard, state});
             }
@@ -927,7 +927,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             const D2D1_RECT_F& card = lay.tips_card;
             MakeBrush(dc, theme.text, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsSecTips),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsSecTips),
                          card.left + 16.0f * scale_, card.top + 12.0f * scale_,
                          card.right - card.left - 32.0f * scale_, 22.0f * scale_);
             auto tip_row = [&](const D2D1_RECT_F& row, const wchar_t* icon, const std::wstring& title,
@@ -949,8 +949,8 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                                 hints.right - hints.left - 8.0f * scale_, hints.bottom - hints.top - 4.0f * scale_, 4.0f * scale_);
             }
             const float sw_right = hints.right - 16.0f * scale_;
-            tip_row(hints, L"\xE82F", pulse::l10n::Get(pulse::l10n::StringId::SettingsHints),
-                    pulse::l10n::Get(pulse::l10n::StringId::SettingsHintsDesc), sw_right - switch_w - 12.0f * scale_);
+            tip_row(hints, L"\xE82F", keel::l10n::Get(keel::l10n::StringId::SettingsHints),
+                    keel::l10n::Get(keel::l10n::StringId::SettingsHintsDesc), sw_right - switch_w - 12.0f * scale_);
             fluent::ControlState st{};
             st.checked = vm.settings_show_hints;
             st.hovered = IsHovered(vm, HitTestResult::SettingsToggle, 24);
@@ -972,21 +972,21 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             MakeBrush(dc, WithAlpha(theme.text_secondary, 0.32f), brTextSecondary_);
             FillRoundedRect(dc, brTextSecondary_.get(), card.left + 29.0f * scale_, reset.top + 12.0f * scale_,
                             1.5f * scale_, reset.bottom - reset.top - 24.0f * scale_, 0.75f * scale_);
-            tip_row(reset, L"\xE72C", pulse::l10n::Get(pulse::l10n::StringId::SettingsHintsReset),
-                    pulse::l10n::Get(vm.settings_tips_seen ? pulse::l10n::StringId::SettingsHintsResetDesc
-                                                           : pulse::l10n::StringId::HintsResetDone),
+            tip_row(reset, L"\xE72C", keel::l10n::Get(keel::l10n::StringId::SettingsHintsReset),
+                    keel::l10n::Get(vm.settings_tips_seen ? keel::l10n::StringId::SettingsHintsResetDesc
+                                                           : keel::l10n::StringId::HintsResetDone),
                     lay.hints_reset_button.left - 8.0f * scale_);
             fluent::ControlState bs{};
             bs.enabled = vm.settings_tips_seen;
             bs.hovered = bs.enabled && IsHovered(vm, HitTestResult::SettingsToggle, 25);
-            painter_.DrawButton({lay.hints_reset_button, pulse::l10n::Get(pulse::l10n::StringId::HintsResetButton), {},
+            painter_.DrawButton({lay.hints_reset_button, keel::l10n::Get(keel::l10n::StringId::HintsResetButton), {},
                 fluent::ButtonKind::Standard, bs});
         }
 
         draw_card(lay.update_card);
         MakeBrush(dc, theme.text, brText_);
         DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                     pulse::l10n::Get(pulse::l10n::StringId::Update),
+                     keel::l10n::Get(keel::l10n::StringId::Update),
                      lay.update_card.left + 16.0f * scale_, lay.update_card.top + 12.0f * scale_,
                      lay.update_card.right - lay.update_card.left - 32.0f * scale_,
                      22.0f * scale_);
@@ -1006,15 +1006,15 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             !vm.settings_update_downloading && !vm.settings_update_installing;
         check.hovered = check.enabled && IsHovered(vm, HitTestResult::SettingsUpdateAction, 0);
         painter_.DrawButton({lay.update_action[0],
-            pulse::l10n::Get(pulse::l10n::StringId::CheckForUpdates), {},
+            keel::l10n::Get(keel::l10n::StringId::CheckForUpdates), {},
             fluent::ButtonKind::Standard, check});
         if (vm.settings_update_available) {
             fluent::ControlState download{};
             download.enabled = !vm.settings_update_installing;
             download.hovered = IsHovered(vm, HitTestResult::SettingsUpdateAction, 1);
             painter_.DrawButton({lay.update_action[1],
-                pulse::l10n::Get(vm.settings_update_downloading ? pulse::l10n::StringId::Cancel :
-                    pulse::l10n::StringId::DownloadUpdate), {},
+                keel::l10n::Get(vm.settings_update_downloading ? keel::l10n::StringId::Cancel :
+                    keel::l10n::StringId::DownloadUpdate), {},
                 fluent::ButtonKind::Primary, download});
         }
         if (lay.update_auto_row.bottom > lay.update_auto_row.top) {
@@ -1029,12 +1029,12 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             }
             MakeBrush(dc, theme.text, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsAutoUpdate),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsAutoUpdate),
                          row.left + 16.0f * scale_, row.top + 8.0f * scale_,
                          row.right - row.left - 80.0f * scale_, 22.0f * scale_);
             MakeBrush(dc, theme.text_secondary, brTextSecondary_);
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::SettingsAutoUpdateDesc),
+                         keel::l10n::Get(keel::l10n::StringId::SettingsAutoUpdateDesc),
                          row.left + 16.0f * scale_, row.top + 30.0f * scale_,
                          row.right - row.left - 80.0f * scale_, 18.0f * scale_);
             fluent::ControlState st{};
@@ -1061,16 +1061,16 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             const float head_w = (std::max)(0.0f, lay.release_all.left - 12.0f * scale_ - x0);
             MakeBrush(dc, theme.text, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::ReleaseNotes),
+                         keel::l10n::Get(keel::l10n::StringId::ReleaseNotes),
                          x0, card.top + 12.0f * scale_, head_w, 22.0f * scale_);
             MakeBrush(dc, theme.text_secondary, brTextSecondary_);
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::ReleaseNotesDesc),
+                         keel::l10n::Get(keel::l10n::StringId::ReleaseNotesDesc),
                          x0, card.top + 38.0f * scale_, head_w, 22.0f * scale_);
             fluent::ControlState all{};
             all.enabled = true;
             all.hovered = IsHovered(vm, HitTestResult::SettingsAboutAction, 2);
-            painter_.DrawButton({lay.release_all, pulse::l10n::Get(pulse::l10n::StringId::ReleaseAll),
+            painter_.DrawButton({lay.release_all, keel::l10n::Get(keel::l10n::StringId::ReleaseAll),
                                  {}, fluent::ButtonKind::Standard, all});
             const auto* notes = vm.settings_release_notes;
             IDWriteTextFormat* small_fmt = compositor_->SmallFormat();
@@ -1092,7 +1092,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                                                    row.left + 26.0f * scale_, row.bottom),
                                        theme.text_secondary);
                     const float vx = row.left + kReleaseTextInsetDip * scale_;
-                    const std::wstring version_title = L"Pulse " + note.version;
+                    const std::wstring version_title = L"Keel " + note.version;
                     const float title_w = MeasureTextWidth(compositor_->DwriteFactory(),
                                                            compositor_->TextFormat(), version_title);
                     MakeBrush(dc, theme.text, brText_);
@@ -1100,7 +1100,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                                  vx, row.top + 7.0f * scale_, title_w + 4.0f * scale_, 22.0f * scale_);
                     float after = vx + title_w + 12.0f * scale_;
                     if (note.current) {
-                        const std::wstring badge = pulse::l10n::Get(pulse::l10n::StringId::ReleaseCurrent);
+                        const std::wstring badge = keel::l10n::Get(keel::l10n::StringId::ReleaseCurrent);
                         const float bw = painter_.MeasureBadgeWidth(badge);
                         fluent::BadgeSpec spec{};
                         spec.bounds = D2D1::RectF(after, row.top + 8.0f * scale_, after + bw,
@@ -1206,10 +1206,10 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(), vm.dup_hint,
                      lay.content.left + pad, origin + pad + 44.0f * scale_,
                      lay.content.right - lay.content.left - pad * 2, 28.0f * scale_);
-        static constexpr pulse::l10n::StringId kScope[] = {
-            pulse::l10n::StringId::DupScopeFolder,
-            pulse::l10n::StringId::DupScopeDrive,
-            pulse::l10n::StringId::DupScopeAll,
+        static constexpr keel::l10n::StringId kScope[] = {
+            keel::l10n::StringId::DupScopeFolder,
+            keel::l10n::StringId::DupScopeDrive,
+            keel::l10n::StringId::DupScopeAll,
         };
         painter_.DrawSegmentedTrack(D2D1::RectF(lay.dup_scope[0].left, lay.dup_scope[0].top, lay.dup_scope[2].right, lay.dup_scope[2].bottom));
         if (vm.dup_scope >= 0 && vm.dup_scope < 3) DrawSettingsSegmentPlate(120001, vm.dup_scope, lay.dup_scope[vm.dup_scope], !vm.dup_scanning);
@@ -1217,7 +1217,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             fluent::SegmentedItemSpec segment;
             segment.bounds = lay.dup_scope[i];
             segment.shared_track = true;
-            segment.text = pulse::l10n::Get(kScope[i]);
+            segment.text = keel::l10n::Get(kScope[i]);
             segment.position = i == 0 ? fluent::SegmentPosition::First
                              : i == 2 ? fluent::SegmentPosition::Last
                                       : fluent::SegmentPosition::Middle;
@@ -1231,7 +1231,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         if (vm.dup_scope == 0) {
             MakeBrush(dc, theme.text, brText_);
             const std::wstring folder = vm.dup_folder.empty()
-                ? pulse::l10n::Get(pulse::l10n::StringId::DupFolderPlaceholder)
+                ? keel::l10n::Get(keel::l10n::StringId::DupFolderPlaceholder)
                 : vm.dup_folder;
             DrawTextRect(dc, compositor_->SmallFormat(), brText_.get(), folder,
                          lay.content.left + pad + 16.0f * scale_, lay.dup_browse.top,
@@ -1241,7 +1241,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             browse.enabled = !vm.dup_scanning;
             browse.hovered = browse.enabled && IsHovered(vm, HitTestResult::SettingsDupBrowse);
             painter_.DrawButton({lay.dup_browse,
-                pulse::l10n::Get(pulse::l10n::StringId::DupBrowse), {},
+                keel::l10n::Get(keel::l10n::StringId::DupBrowse), {},
                 fluent::ButtonKind::Standard, browse});
         } else if (vm.dup_scope == 1) {
             for (size_t i = 0; i < vm.dup_drives.size() && i < lay.dup_drives.size(); ++i) {
@@ -1255,21 +1255,21 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                     fluent::ButtonKind::Toggle, chip});
             }
         }
-        static constexpr pulse::l10n::StringId kMin[] = {
-            pulse::l10n::StringId::DupMinSize1KB,
-            pulse::l10n::StringId::DupMinSize1MB,
-            pulse::l10n::StringId::DupMinSize10MB,
+        static constexpr keel::l10n::StringId kMin[] = {
+            keel::l10n::StringId::DupMinSize1KB,
+            keel::l10n::StringId::DupMinSize1MB,
+            keel::l10n::StringId::DupMinSize10MB,
         };
         {
             const float label_top = lay.dup_min_size[0].top - 40.0f * scale_;
             MakeBrush(dc, theme.text, brText_);
             DrawTextRect(dc, compositor_->TextFormat(), brText_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::DupMinSize),
+                         keel::l10n::Get(keel::l10n::StringId::DupMinSize),
                          lay.content.left + pad + 16*scale_, label_top,
                          lay.content.right - lay.content.left - pad * 2, 20.0f * scale_);
             MakeBrush(dc, theme.text_secondary, brTextSecondary_);
             DrawTextRect(dc, compositor_->SmallFormat(), brTextSecondary_.get(),
-                         pulse::l10n::Get(pulse::l10n::StringId::DupMinSizeDesc),
+                         keel::l10n::Get(keel::l10n::StringId::DupMinSizeDesc),
                          lay.content.left + pad + 16*scale_, label_top + 20.0f * scale_,
                          lay.content.right - lay.content.left - pad * 2, 18.0f * scale_);
         }
@@ -1279,7 +1279,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
             fluent::SegmentedItemSpec segment;
             segment.bounds = lay.dup_min_size[i];
             segment.shared_track = true;
-            segment.text = pulse::l10n::Get(kMin[i]);
+            segment.text = keel::l10n::Get(kMin[i]);
             segment.position = i == 0 ? fluent::SegmentPosition::First
                              : i == 2 ? fluent::SegmentPosition::Last
                                       : fluent::SegmentPosition::Middle;
@@ -1293,12 +1293,12 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
         fluent::ControlState scan{};
         scan.enabled = vm.dup_can_scan && !vm.dup_scanning;
         scan.hovered = scan.enabled && IsHovered(vm, HitTestResult::SettingsDupScan);
-        painter_.DrawButton({lay.dup_scan, pulse::l10n::Get(pulse::l10n::StringId::DupScan), {},
+        painter_.DrawButton({lay.dup_scan, keel::l10n::Get(keel::l10n::StringId::DupScan), {},
             fluent::ButtonKind::Primary, scan});
         fluent::ControlState cancel{};
         cancel.enabled = vm.dup_scanning;
         cancel.hovered = cancel.enabled && IsHovered(vm, HitTestResult::SettingsDupCancel);
-        painter_.DrawButton({lay.dup_cancel, pulse::l10n::Get(pulse::l10n::StringId::Cancel), {},
+        painter_.DrawButton({lay.dup_cancel, keel::l10n::Get(keel::l10n::StringId::Cancel), {},
             fluent::ButtonKind::Standard, cancel});
         if (vm.dup_show_progress) {
             draw_card(lay.dup_progress);
@@ -1359,7 +1359,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                     IsHovered(vm, HitTestResult::SettingsDupKeep, static_cast<int>(g),
                               static_cast<int>(f));
                 painter_.DrawRadioButton(keep_rc,
-                    pulse::l10n::Get(pulse::l10n::StringId::DupKeep), radio);
+                    keel::l10n::Get(keel::l10n::StringId::DupKeep), radio);
                 MakeBrush(dc, theme.text, brText_);
                 DrawTextRect(dc, compositor_->SmallFormat(), brText_.get(), file.name,
                              open_rc.left, open_rc.top, open_rc.right - open_rc.left,
@@ -1377,7 +1377,7 @@ void MainRenderer::DrawSettings(const WindowViewModel& vm, const D2D1_RECT_F& re
                 del.hovered = del.enabled &&
                     IsHovered(vm, HitTestResult::SettingsDupGroupDelete, static_cast<int>(g));
                 painter_.DrawButton({lay.dup_group_delete[g],
-                    pulse::l10n::Get(pulse::l10n::StringId::DupDeleteExtras), {},
+                    keel::l10n::Get(keel::l10n::StringId::DupDeleteExtras), {},
                     fluent::ButtonKind::Standard, del});
             }
         }
@@ -1453,7 +1453,7 @@ float MainRenderer::SettingsDestinationOffset(const WindowViewModel& vm, int set
     case I::SettingsTabLayout: target=l.tab_layout_card;break;
     case I::SettingsTabRows: target=l.tab_rows_card;break;
     case I::SettingsNewTabOpen: target=l.new_tab_open_card;break;
-    case I::SettingsOpenPulseIcon: target=l.open_pulse_icon_card;break;
+    case I::SettingsOpenKeelIcon: target=l.open_keel_icon_card;break;
     case I::SettingsNewWindowShows: target=l.new_window_shows_card;break;
     case I::SettingsArrangeMinimized: target=l.arrange_minimized_row;break;
     case I::SettingsArrangeGap: target=l.arrange_gap_card;break;
@@ -1556,4 +1556,4 @@ bool MainRenderer::SettingsScrollbarGeometry(const WindowViewModel& vm, float wi
     return max_scroll > 0.0f && thumb.bottom > thumb.top;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -2,7 +2,7 @@
 
 #include "picker_transport.h"
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 
 // The authenticated channel binds the peer's process and lifetime. Its request
 // ID identifies this single Show; no UI request is sent before the welcome.
@@ -49,4 +49,4 @@ inline TransportResult ReceivePickerSessionRequest(Channel& channel, Message& ou
     return {};
 }
 
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 
 // Caller initializes COM on its thread. Results are real Shell objects with
 // normal COM ownership. These calls may read filesystem/Shell state; never write.
@@ -22,4 +22,4 @@ HRESULT CreatePickerShellItemArray(ipc::picker::Operation operation,
                                    const std::vector<std::wstring>& paths,
                                    IShellItemArray** items, bool allow_missing = false, uint32_t native_options = 0) noexcept;
 
-} // namespace pulse::shell_bridge
+} // namespace keel::shell_bridge

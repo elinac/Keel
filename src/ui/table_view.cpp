@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 template <class T> using WrlPtr = Microsoft::WRL::ComPtr<T>;
@@ -89,7 +89,7 @@ std::wstring Grouped(size_t value) {
     return out;
 }
 
-bool Zh() { return pulse::l10n::IsChinese(); }
+bool Zh() { return keel::l10n::IsChinese(); }
 
 // Column types shown under the header: what most filled cells look like.
 enum : uint8_t { kTypeNone = 0, kTypeText, kTypeNumber, kTypePercent, kTypeDate };
@@ -159,7 +159,7 @@ bool TableView::SetPayloadImpl(const std::wstring& payload,
             awaiting_sheet_ = pending_sheet_request_ = false;
         return true;
     }
-    if (payload.rfind(L"PULSETBL\t1\n", 0) != 0) return false;
+    if (payload.rfind(L"KEELTBL\t1\n", 0) != 0) return false;
     std::vector<Sheet> sheets;
     std::wstring source;
     bool spreadsheet = false;
@@ -310,9 +310,9 @@ std::vector<std::wstring> TableView::StatusParts(uint32_t encoding) const {
     const bool zh = Zh();
     const auto shape = [&] {
         const std::wstring rows = Grouped(BodyRows()), cols = Grouped(s->cols);
-        std::wstring size = zh ? rows + pulse::l10n::Cn(L" \x884C \x00D7 ") + cols + pulse::l10n::Cn(L" \x5217")
+        std::wstring size = zh ? rows + keel::l10n::Cn(L" \x884C \x00D7 ") + cols + keel::l10n::Cn(L" \x5217")
                                : rows + L" rows \x00D7 " + cols + L" columns";
-        if (s->truncated) size = zh ? pulse::l10n::Cn(L"\x524D ") + size + pulse::l10n::Cn(L"\xFF08\x5DF2\x622A\x65AD\xFF09")
+        if (s->truncated) size = zh ? keel::l10n::Cn(L"\x524D ") + size + keel::l10n::Cn(L"\xFF08\x5DF2\x622A\x65AD\xFF09")
                                     : L"first " + size + L" (truncated)";
         return size;
     };
@@ -324,10 +324,10 @@ std::vector<std::wstring> TableView::StatusParts(uint32_t encoding) const {
     }
     parts.push_back(s->detail == L"tab" ? L"TSV" : L"CSV");
     std::wstring detail;
-    if (s->detail == L"tab") detail = pulse::l10n::Get(pulse::l10n::StringId::Tab).c_str();
-    else if (s->detail == L"semicolon") detail = pulse::l10n::Get(pulse::l10n::StringId::Semicolon).c_str();
-    else if (s->detail == L"pipe") detail = pulse::l10n::Get(pulse::l10n::StringId::Pipe).c_str();
-    else detail = pulse::l10n::Get(pulse::l10n::StringId::Comma).c_str();
+    if (s->detail == L"tab") detail = keel::l10n::Get(keel::l10n::StringId::Tab).c_str();
+    else if (s->detail == L"semicolon") detail = keel::l10n::Get(keel::l10n::StringId::Semicolon).c_str();
+    else if (s->detail == L"pipe") detail = keel::l10n::Get(keel::l10n::StringId::Pipe).c_str();
+    else detail = keel::l10n::Get(keel::l10n::StringId::Comma).c_str();
     std::wstring name;
     switch (static_cast<ipc::PreviewTextEncoding>(encoding)) {
     case ipc::PreviewTextEncoding::Utf8: name = L"UTF-8"; break;
@@ -535,17 +535,17 @@ void TableView::Draw(ID2D1DeviceContext* dc, IDWriteFactory2* factory, const D2D
 
     dc->PushAxisAlignedClip(rect, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
     if (s.cols == 0 || s.cells.empty()) {
-        std::wstring empty = pulse::l10n::Get(pulse::l10n::StringId::EmptySheet).c_str();
+        std::wstring empty = keel::l10n::Get(keel::l10n::StringId::EmptySheet).c_str();
         if (spreadsheet_ && !s.detail.empty()) {
-            if (awaiting_sheet_) empty = pulse::l10n::Get(pulse::l10n::StringId::LoadingSheet).c_str();
-            else if (s.detail == L"hidden") empty = pulse::l10n::Get(pulse::l10n::StringId::HiddenSheetOpenInTheOriginalApp).c_str();
-            else if (s.detail == L"not-loaded") empty = pulse::l10n::Get(pulse::l10n::StringId::SelectASheetToLoadItsContent).c_str();
-            else if (s.detail == L"time-limit") empty = pulse::l10n::Get(pulse::l10n::StringId::NotLoadedPreviewTimeLimitReached).c_str();
-            else if (s.detail == L"payload-limit") empty = pulse::l10n::Get(pulse::l10n::StringId::NotLoadedPreviewSizeLimitReached).c_str();
-            else if (s.detail == L"missing-relationship") empty = pulse::l10n::Get(pulse::l10n::StringId::NotLoadedMissingWorksheetRelationship).c_str();
-            else empty = pulse::l10n::Get(pulse::l10n::StringId::NotLoadedWorksheetContentCouldNotBeRead).c_str();
+            if (awaiting_sheet_) empty = keel::l10n::Get(keel::l10n::StringId::LoadingSheet).c_str();
+            else if (s.detail == L"hidden") empty = keel::l10n::Get(keel::l10n::StringId::HiddenSheetOpenInTheOriginalApp).c_str();
+            else if (s.detail == L"not-loaded") empty = keel::l10n::Get(keel::l10n::StringId::SelectASheetToLoadItsContent).c_str();
+            else if (s.detail == L"time-limit") empty = keel::l10n::Get(keel::l10n::StringId::NotLoadedPreviewTimeLimitReached).c_str();
+            else if (s.detail == L"payload-limit") empty = keel::l10n::Get(keel::l10n::StringId::NotLoadedPreviewSizeLimitReached).c_str();
+            else if (s.detail == L"missing-relationship") empty = keel::l10n::Get(keel::l10n::StringId::NotLoadedMissingWorksheetRelationship).c_str();
+            else empty = keel::l10n::Get(keel::l10n::StringId::NotLoadedWorksheetContentCouldNotBeRead).c_str();
         } else if (spreadsheet_ && s.truncated) {
-            empty = pulse::l10n::Get(pulse::l10n::StringId::NoCellsAvailablePreviewContentWasTruncated).c_str();
+            empty = keel::l10n::Get(keel::l10n::StringId::NoCellsAvailablePreviewContentWasTruncated).c_str();
         }
         text_->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
         text_->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
@@ -652,8 +652,8 @@ void TableView::Draw(ID2D1DeviceContext* dc, IDWriteFactory2* factory, const D2D
     // Below the last row: how many rows there are and whether that is all.
     if (body_rows > 0 && row_top(body_rows) < g.body.bottom) {
         wchar_t line[160];
-        swprintf_s(line, pulse::l10n::Get(s.truncated ? pulse::l10n::StringId::PreviewTablePartialRows
-                                                      : pulse::l10n::StringId::PreviewTableAllRows).c_str(),
+        swprintf_s(line, keel::l10n::Get(s.truncated ? keel::l10n::StringId::PreviewTablePartialRows
+                                                      : keel::l10n::StringId::PreviewTableAllRows).c_str(),
                    Grouped(body_rows).c_str());
         b->SetColor(dim);
         dc->DrawTextW(line, static_cast<UINT32>(wcslen(line)), small_.Get(),
@@ -706,11 +706,11 @@ void TableView::Draw(ID2D1DeviceContext* dc, IDWriteFactory2* factory, const D2D
             const float name_h = s.col_types.empty() ? head.bottom - head.top : 28.0f * k;
             if (layout) layout->SetMaxHeight(name_h);
             if (typed) {
-                static constexpr pulse::l10n::StringId kTypeNames[] = {
-                    pulse::l10n::StringId::PreviewColumnText, pulse::l10n::StringId::PreviewColumnText,
-                    pulse::l10n::StringId::PreviewColumnNumber, pulse::l10n::StringId::PreviewColumnPercent,
-                    pulse::l10n::StringId::PreviewColumnDate};
-                const std::wstring type = pulse::l10n::Get(kTypeNames[s.col_types[c]]).c_str();
+                static constexpr keel::l10n::StringId kTypeNames[] = {
+                    keel::l10n::StringId::PreviewColumnText, keel::l10n::StringId::PreviewColumnText,
+                    keel::l10n::StringId::PreviewColumnNumber, keel::l10n::StringId::PreviewColumnPercent,
+                    keel::l10n::StringId::PreviewColumnDate};
+                const std::wstring type = keel::l10n::Get(kTypeNames[s.col_types[c]]).c_str();
                 b->SetColor(dim);
                 dc->DrawTextW(type.data(), static_cast<UINT32>(type.size()), small_.Get(),
                               R(col_left(c) + g.pad, head.top + 22.0f * k, col_left(c + 1) - g.pad, head.bottom - 2.0f * k),
@@ -826,7 +826,7 @@ float TableView::DrawTabsIn(ID2D1DeviceContext* dc, IDWriteFactory2* factory, co
         (zh ? L" 表 · 已读取 " : L" sheets · read ") + std::to_wstring(loaded_sheets_);
     if (sheets_.size() < total_sheets_)
         size += zh ? L" · 列表已截断（容量上限）" : L" · list capped (size limit)";
-    if (s.truncated) size += pulse::l10n::Get(pulse::l10n::StringId::Incomplete).c_str();
+    if (s.truncated) size += keel::l10n::Get(keel::l10n::StringId::Incomplete).c_str();
     WrlPtr<IDWriteTextLayout> size_layout;
     const float status_width = (std::max)(1.0f, (tabs.right - tabs.left - 100.0f * k) * 0.55f);
     factory->CreateTextLayout(size.data(), static_cast<UINT32>(size.size()), small_.Get(), status_width, 30.0f * k, &size_layout);
@@ -1263,4 +1263,4 @@ std::wstring TableView::SelectionText() const {
     return out;
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

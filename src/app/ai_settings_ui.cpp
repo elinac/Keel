@@ -19,7 +19,7 @@
 #include <array>
 #include <memory>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 namespace ai = app::ai;
@@ -33,7 +33,7 @@ std::wstring Fill(std::wstring text, std::wstring_view key, const std::wstring& 
 }
 
 std::wstring ToolLabel(std::string tool) {
-    if (tool.rfind("pulse.", 0) == 0) tool.erase(0, 6);
+    if (tool.rfind("keel.", 0) == 0) tool.erase(0, 6);
     if (tool == "get_context" || tool == "get_state") return Text(I::AiToolGetContext);
     if (tool == "list_folder") return Text(I::AiToolListFolder);
     if (tool == "search") return Text(I::AiToolSearch);
@@ -194,7 +194,7 @@ std::wstring AiMcpConfigText() {
         if (c == L'\\' || c == L'"') escaped += L'\\';
         escaped += c;
     }
-    return L"{\n  \"mcpServers\": {\n    \"pulse\": {\n      \"command\": \"" + escaped +
+    return L"{\n  \"mcpServers\": {\n    \"keel\": {\n      \"command\": \"" + escaped +
            L"\",\n      \"args\": [\"--mcp-stdio\"]\n    }\n  }\n}\n";
 }
 
@@ -231,7 +231,7 @@ void FillAiSettingsVm(AppState& s, ui::WindowViewModel& vm) {
         cache.read_at = now;
     }
     if (!cache.staged && (!cache.pack_checked_at || now - cache.pack_checked_at >= 2000)) {
-        // Hashes Pulse.AI.exe, like the 增强包 page: at most every 2 s.
+        // Hashes Keel.AI.exe, like the 增强包 page: at most every 2 s.
         cache.can_uninstall = app::QueryAiPackState() == app::AiPackState::Ready;
         cache.pack_checked_at = now;
     }
@@ -285,12 +285,12 @@ void FillAiSettingsVm(AppState& s, ui::WindowViewModel& vm) {
         view->clients.push_back(std::move(row));
     }
     FillGroups(cache.settings, *view);
-    // A run_actions rule names its action (pulse.file.new_folder): show the
+    // A run_actions rule names its action (keel.file.new_folder): show the
     // action's title, as the palette does. Listed only when such a rule exists.
     std::vector<app::actions::ActionView> actions;
     for (const ai::AllowRule& rule : cache.settings.allow) {
         std::wstring label = ToolLabel(rule.tool);
-        if (rule.tool.rfind("pulse.", 0) == 0 && app::actions::FindAction(std::string_view(rule.tool).substr(6))) {
+        if (rule.tool.rfind("keel.", 0) == 0 && app::actions::FindAction(std::string_view(rule.tool).substr(6))) {
             if (actions.empty()) actions = app::actions::ListActions(s);
             for (const app::actions::ActionView& v : actions)
                 if (v.key.empty() && v.id == std::string_view(rule.tool).substr(6)) {
@@ -378,7 +378,7 @@ void StageAiShot(int variant) {
     cache.settings.clients = {{L"Claude", ai::ClientGrant::Allowed},
                               {L"Cursor", ai::ClientGrant::Ask},
                               {L"Old Helper", ai::ClientGrant::Denied}};
-    cache.settings.allow = {{L"Claude", "pulse.create_zip", L"D:\\Projects\\Reports"}};
+    cache.settings.allow = {{L"Claude", "keel.create_zip", L"D:\\Projects\\Reports"}};
     ai::ResetAiStatusForTest();
     ai::SetAiListening(true);
     auto event = [](ai::BrokerEventKind kind, uint64_t connection, const wchar_t* client, const char* tool = "",
@@ -396,9 +396,9 @@ void StageAiShot(int variant) {
     using K = ai::BrokerEventKind;
     event(K::Connected, 1, L"Claude");
     const struct { const char* tool; bool ok; const char* code; } done[] = {
-        {"pulse.get_context", true, ""},  {"pulse.list_folder", true, ""},       {"pulse.search", true, ""},
-        {"pulse.get_properties", false, "access_denied"}, {"pulse.create_zip", false, "user_denied"},
-        {"pulse.create_zip", true, ""},   {"pulse.reveal", true, ""},
+        {"keel.get_context", true, ""},  {"keel.list_folder", true, ""},       {"keel.search", true, ""},
+        {"keel.get_properties", false, "access_denied"}, {"keel.create_zip", false, "user_denied"},
+        {"keel.create_zip", true, ""},   {"keel.reveal", true, ""},
     };
     int64_t id = 1;
     for (const auto& d : done) {
@@ -406,36 +406,36 @@ void StageAiShot(int variant) {
         event(K::CallFinished, 1, L"Claude", d.tool, id, d.ok, d.code);
         ++id;
     }
-    // P5: 执行 Pulse 动作 with its summary, and one the switches stopped.
+    // P5: 执行 Keel 动作 with its summary, and one the switches stopped.
     {
-        event(K::CallStarted, 1, L"Claude", "pulse.find_actions", id);
+        event(K::CallStarted, 1, L"Claude", "keel.find_actions", id);
         ai::BrokerEvent e;
         e.kind = K::CallFinished;
         e.connection = 1;
         e.client = L"Claude";
-        e.tool = "pulse.find_actions";
+        e.tool = "keel.find_actions";
         e.call = id++;
         e.ok = true;
         e.summary = L"\n\u201C\u79FB\u52A8\u201D \u2192 file.move_to\u3001file.copy_to\u3001tray.send_to";
         ai::OnAiBrokerEvent(e);
-        event(K::CallStarted, 1, L"Claude", "pulse.run_actions", id);
-        e.tool = "pulse.run_actions";
+        event(K::CallStarted, 1, L"Claude", "keel.run_actions", id);
+        e.tool = "keel.run_actions";
         e.call = id++;
         e.summary = L"2 \u6B65\n\u9009\u4E2D 6 \u9879 \u2192 6 \u9879\u5DF2\u79FB\u5230\u300C2026\u300D \u00B7 "
                     L"\u4F60\u70B9\u4E86\u300C\u79FB\u52A8\u300D";
         ai::OnAiBrokerEvent(e);
-        event(K::CallStarted, 1, L"Claude", "pulse.run_actions", id);
+        event(K::CallStarted, 1, L"Claude", "keel.run_actions", id);
         e.call = id++;
         e.ok = false;
         e.code = "not_allowed";
-        e.summary = L"1 \u6B65\n\u52A0\u6807\u7B7E \u00B7 \u6574\u7406 Pulse \u672A\u6253\u5F00";
+        e.summary = L"1 \u6B65\n\u52A0\u6807\u7B7E \u00B7 \u6574\u7406 Keel \u672A\u6253\u5F00";
         ai::OnAiBrokerEvent(e);
     }
     if (variant == 0) {
-        event(K::CallStarted, 1, L"Claude", "pulse.search", id);
+        event(K::CallStarted, 1, L"Claude", "keel.search", id);
     } else if (variant == 1) {
-        event(K::CallStarted, 1, L"Claude", "pulse.create_zip", id);
-        event(K::WaitingUser, 1, L"Claude", "pulse.create_zip", id);
+        event(K::CallStarted, 1, L"Claude", "keel.create_zip", id);
+        event(K::WaitingUser, 1, L"Claude", "keel.create_zip", id);
     }
 }
 
@@ -447,7 +447,7 @@ void AiChipClicked(AppState& s) {
 void NoteAiChange(AppState& s, const ai::BrokerEvent& event) {
     if (!s.hwnd) return;
     std::string tool = event.tool;
-    if (tool.rfind("pulse.", 0) == 0) tool.erase(0, 6);
+    if (tool.rfind("keel.", 0) == 0) tool.erase(0, 6);
     if (tool == "create_zip") {
         const json::Value* path = event.data.find("path");
         if (!path || !path->is_string()) return;
@@ -500,4 +500,4 @@ void HandleAiSnackMessage(AppState& s, UINT message) {
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
 
-} // namespace pulse
+} // namespace keel

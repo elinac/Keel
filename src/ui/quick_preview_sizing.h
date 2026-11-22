@@ -1,14 +1,14 @@
 #pragma once
 // Quick Look window size presets (Settings > 快速预览 > 预览窗口) and a
 // header-only probe of a picture's pixel size. Pure functions: no window or
-// file access (pulse_preview_sizing_test).
+// file access (keel_preview_sizing_test).
 #include <windows.h>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Same order and values as app::kPreviewSize*.
 enum class PreviewSizeMode : int { Fit = 0, Standard, Large, Maximized, FullScreen };
@@ -174,4 +174,4 @@ inline bool ProbeImageSize(const uint8_t* p, size_t n, uint32_t& width, uint32_t
     return false;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

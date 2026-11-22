@@ -11,7 +11,7 @@
 
 #pragma comment(lib, "dbghelp.lib")
 
-namespace pulse::app::hang {
+namespace keel::app::hang {
 namespace {
 
 constexpr DWORD kProbeTimeoutMs = 200;  // one WM_NULL round trip
@@ -375,4 +375,4 @@ std::wstring ThreadStackForProbe(DWORD tid) {
     return text;
 }
 
-} // namespace pulse::app::hang
+} // namespace keel::app::hang

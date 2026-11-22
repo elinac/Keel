@@ -8,7 +8,7 @@
 #include <shobjidl.h>
 #include <cstring>
 
-namespace pulse::ops {
+namespace keel::ops {
 
 namespace {
 
@@ -157,7 +157,7 @@ bool PasteShellClipboard(const std::wstring& dir) {
     if (FAILED(OleGetClipboard(&data)) || !data) return false;
     IDropTarget* drop = nullptr;
     IShellItem* folder = nullptr;
-    // The shell does not parse Pulse's \\?\ form.
+    // The shell does not parse Keel's \\?\ form.
     if (SUCCEEDED(SHCreateItemFromParsingName(path::StripExtendedPathPrefix(dir).c_str(), nullptr,
                                               IID_PPV_ARGS(&folder)))) {
         folder->BindToHandler(nullptr, BHID_SFUIObject, IID_PPV_ARGS(&drop));
@@ -322,4 +322,4 @@ bool CompleteCutClipboard(uint32_t sequence, const std::vector<std::wstring>& ex
     return ok;
 }
 
-} // namespace pulse::ops
+} // namespace keel::ops

@@ -1,9 +1,9 @@
 #include <windows.h>
-#include <pulse/client.hpp>
+#include <keel/client.hpp>
 #include <array>
-#include <pulse/ui_model.h>
-#include <pulse/commands.h>
-#include <pulse/preview.h>
+#include <keel/ui_model.h>
+#include <keel/commands.h>
+#include <keel/preview.h>
 #include "archive_reader.h"
 #include "archive_tasks.h"
 #include "archive_settings.h"
@@ -13,42 +13,42 @@
 #include <stdexcept>
 extern "C" __declspec(dllimport) HRESULT WINAPI GetNumberOfFormats(unsigned int* count);
 namespace {
-using pulse::sdk::View;
+using keel::sdk::View;
 struct Plugin {
-    pulse::sdk::Host host;
-    PulseUiModelV1 model{};
-    PulseCommandsV1 commands{};
-    std::array<pulse::sdk::CommandRegistration, 4> command_handles;
-    PulsePreviewV1 preview{};
-    PulseStagingV1 staging{};
-    PulsePreviewProviderId preview_7z = 0, preview_rar = 0;
-    PulseCommandId extract_here = 0, extract_to = 0, compress = 0, verify = 0;
+    keel::sdk::Host host;
+    KeelUiModelV1 model{};
+    KeelCommandsV1 commands{};
+    std::array<keel::sdk::CommandRegistration, 4> command_handles;
+    KeelPreviewV1 preview{};
+    KeelStagingV1 staging{};
+    KeelPreviewProviderId preview_7z = 0, preview_rar = 0;
+    KeelCommandId extract_here = 0, extract_to = 0, compress = 0, verify = 0;
     std::unique_ptr<ArchiveTasks> tasks;
     std::unique_ptr<ArchiveSettings> settings;
     uint64_t panel = 0;
-    explicit Plugin(const PulseHostV1& value) : host(value) {}
+    explicit Plugin(const KeelHostV1& value) : host(value) {}
 };
-PulseStatus PULSE_CALL Activate(void* value) {
+KeelStatus KEEL_CALL Activate(void* value) {
     auto& plugin = *static_cast<Plugin*>(value);
-    if (plugin.panel) return PULSE_OK;
+    if (plugin.panel) return KEEL_OK;
     unsigned int formats = 0;
-    if (FAILED(GetNumberOfFormats(&formats)) || formats == 0) return PULSE_ERROR_INITIALIZATION;
+    if (FAILED(GetNumberOfFormats(&formats)) || formats == 0) return KEEL_ERROR_INITIALIZATION;
     try {
         const std::string status = "7-Zip engine loaded. Supported formats: " + std::to_string(formats);
-        if (plugin.host.Query(PULSE_UI_MODEL_INTERFACE, PULSE_UI_MODEL_VERSION, plugin.model) != PULSE_OK) return PULSE_ERROR_UNAVAILABLE;
-        using pulse::sdk::ModelNode;
-        auto tree = pulse::sdk::ModelTree(ModelNode(PULSE_UI_MODEL_STACK, "root")
-            .Int(&PulseUiModelNode::gap, 12).Children({
-                ModelNode(PULSE_UI_MODEL_TEXT, "engine-status").String(&PulseUiModelNode::binding, "state.status")}))
+        if (plugin.host.Query(KEEL_UI_MODEL_INTERFACE, KEEL_UI_MODEL_VERSION, plugin.model) != KEEL_OK) return KEEL_ERROR_UNAVAILABLE;
+        using keel::sdk::ModelNode;
+        auto tree = keel::sdk::ModelTree(ModelNode(KEEL_UI_MODEL_STACK, "root")
+            .Int(&KeelUiModelNode::gap, 12).Children({
+                ModelNode(KEEL_UI_MODEL_TEXT, "engine-status").String(&KeelUiModelNode::binding, "state.status")}))
             .State("status", status);
         return plugin.model.create(plugin.model.context, View("Archive engine"), &tree.Build(), &plugin.panel);
-    } catch (...) { return PULSE_ERROR_INITIALIZATION; }
+    } catch (...) { return KEEL_ERROR_INITIALIZATION; }
 }
-void PULSE_CALL Deactivate(void* value) {
+void KEEL_CALL Deactivate(void* value) {
     auto& plugin = *static_cast<Plugin*>(value);
     if (plugin.panel) { plugin.model.close(plugin.model.context, plugin.panel); plugin.panel = 0; }
 }
-std::wstring Wide(PulseStringView value) {
+std::wstring Wide(KeelStringView value) {
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data,
         static_cast<int>(value.length), nullptr, 0);
     if (!count) throw std::runtime_error("Invalid UTF-8 path");
@@ -66,18 +66,18 @@ std::string Utf8(const std::wstring& value) {
     return text;
 }
 struct Destination {
-    PulseStatus status = PULSE_ERROR_STATE;
+    KeelStatus status = KEEL_ERROR_STATE;
     std::string path;
-    static void PULSE_CALL Chosen(void* value, PulseStatus status, PulseStringView path) {
+    static void KEEL_CALL Chosen(void* value, KeelStatus status, KeelStringView path) {
         auto& result = *static_cast<Destination*>(value);
         result.status = status;
-        try { if (status == PULSE_OK && path.data && path.length) result.path.assign(path.data, path.length); }
-        catch (...) { result.status = PULSE_ERROR_INITIALIZATION; }
+        try { if (status == KEEL_OK && path.data && path.length) result.path.assign(path.data, path.length); }
+        catch (...) { result.status = KEEL_ERROR_INITIALIZATION; }
     }
 };
-void PULSE_CALL Invoke(void* value, PulseCommandId command, const PulseContextSelectionSnapshot* selection) {
+void KEEL_CALL Invoke(void* value, KeelCommandId command, const KeelContextSelectionSnapshot* selection) {
     auto& plugin = *static_cast<Plugin*>(value);
-    if (Activate(value) != PULSE_OK) return;
+    if (Activate(value) != KEEL_OK) return;
     try {
         std::string text;
         if (command == plugin.compress) {
@@ -95,12 +95,12 @@ void PULSE_CALL Invoke(void* value, PulseCommandId command, const PulseContextSe
                 const auto initial = Utf8(std::filesystem::path(paths.front()).parent_path().wstring());
                 Destination chosen;
                 const auto selected = plugin.staging.choose_destination(plugin.staging.context, View(initial), Destination::Chosen, &chosen);
-                if (selected != PULSE_OK || chosen.status != PULSE_OK || chosen.path.empty()) {
+                if (selected != KEEL_OK || chosen.status != KEEL_OK || chosen.path.empty()) {
                     text = "Compress: no destination selected; no compression task started.";
                 } else {
                     const auto status = plugin.tasks->Compress(paths, chosen.path, name,
                         zip ? archive_writer::Format::Zip : archive_writer::Format::SevenZip, level);
-                    text = status == PULSE_OK
+                    text = status == KEEL_OK
                         ? "Archive compression started. The host will confirm publication and handle file conflicts."
                         : "Archive compression could not start.";
                 }
@@ -108,10 +108,10 @@ void PULSE_CALL Invoke(void* value, PulseCommandId command, const PulseContextSe
         } else {
             if (!selection || selection->entry_count != 1 || !selection->entries) return;
             const auto path = Wide(selection->entries[0].path);
-            PulseStatus status = PULSE_ERROR_ARGUMENT;
+            KeelStatus status = KEEL_ERROR_ARGUMENT;
             if (command == plugin.verify) {
                 status = plugin.tasks->Verify(path);
-                text = status == PULSE_OK
+                text = status == KEEL_OK
                     ? "Archive verification started. Private extraction is cleaned after completion or cancellation."
                     : "Archive verification could not start.";
             } else if (command == plugin.extract_here || command == plugin.extract_to) {
@@ -121,97 +121,97 @@ void PULSE_CALL Invoke(void* value, PulseCommandId command, const PulseContextSe
                     if (plugin.settings && !plugin.settings->Destination().empty()) destination = plugin.settings->Destination();
                     Destination chosen;
                     const auto selected = plugin.staging.choose_destination(plugin.staging.context, View(destination), Destination::Chosen, &chosen);
-                    if (selected != PULSE_OK || chosen.status != PULSE_OK || chosen.path.empty()) {
+                    if (selected != KEEL_OK || chosen.status != KEEL_OK || chosen.path.empty()) {
                         text = "Extract to: no destination selected; no extraction task started.";
                     } else destination = std::move(chosen.path);
                 }
                 if (text.empty()) {
                     status = plugin.tasks->Extract(path, destination);
-                    text = status == PULSE_OK
+                    text = status == KEEL_OK
                         ? "Archive extraction started. The host will confirm publication and handle file conflicts."
                         : "Archive extraction could not start.";
                 }
             } else return;
         }
-        const PulseUiState state{View("status"), View(text)};
+        const KeelUiState state{View("status"), View(text)};
         plugin.model.set_states(plugin.model.context, plugin.panel, &state, 1);
     } catch (...) {}
 }
-PulseStatus PULSE_CALL Preview(void*, const PulsePreviewRequest* request) {
+KeelStatus KEEL_CALL Preview(void*, const KeelPreviewRequest* request) {
     if (!request || request->size < sizeof(*request) || !request->publish || !request->cancelled ||
-        !request->path.data || !request->path.length || request->path.length > 131072) return PULSE_ERROR_ARGUMENT;
+        !request->path.data || !request->path.length || request->path.length > 131072) return KEEL_ERROR_ARGUMENT;
     try {
         const auto cancelled = [&] { return request->cancelled(request->context) != 0; };
-        if (cancelled()) return PULSE_ERROR_STATE;
+        if (cancelled()) return KEEL_ERROR_STATE;
         const int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, request->path.data,
             static_cast<int>(request->path.length), nullptr, 0);
-        if (!size) return PULSE_ERROR_ARGUMENT;
+        if (!size) return KEEL_ERROR_ARGUMENT;
         std::wstring path(static_cast<size_t>(size), L'\0');
         MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, request->path.data,
             static_cast<int>(request->path.length), path.data(), size);
         const auto listing = archive_reader::Read(path, cancelled);
-        if (cancelled() || listing.status == archive_reader::Status::Cancelled) return PULSE_ERROR_STATE;
+        if (cancelled() || listing.status == archive_reader::Status::Cancelled) return KEEL_ERROR_STATE;
         if (listing.status != archive_reader::Status::Ok && listing.status != archive_reader::Status::LimitReached)
-            return PULSE_ERROR_UNAVAILABLE;
-        if (listing.status == archive_reader::Status::LimitReached && listing.entries.empty()) return PULSE_ERROR_UNAVAILABLE;
-        std::vector<PulsePreviewArchiveEntry> entries;
+            return KEEL_ERROR_UNAVAILABLE;
+        if (listing.status == archive_reader::Status::LimitReached && listing.entries.empty()) return KEEL_ERROR_UNAVAILABLE;
+        std::vector<KeelPreviewArchiveEntry> entries;
         entries.reserve(listing.entries.size());
         for (const auto& entry : listing.entries) {
             entries.push_back({View(entry.path), entry.size, entry.packed, entry.modified,
-                (entry.dir ? PULSE_PREVIEW_ENTRY_DIRECTORY : 0u) | (entry.encrypted ? PULSE_PREVIEW_ENTRY_ENCRYPTED : 0u)});
+                (entry.dir ? KEEL_PREVIEW_ENTRY_DIRECTORY : 0u) | (entry.encrypted ? KEEL_PREVIEW_ENTRY_ENCRYPTED : 0u)});
         }
-        PulsePreviewResult result{};
-        result.size = sizeof(result); result.kind = PULSE_PREVIEW_ARCHIVE;
+        KeelPreviewResult result{};
+        result.size = sizeof(result); result.kind = KEEL_PREVIEW_ARCHIVE;
         result.format = View(listing.format); result.incomplete = listing.incomplete ? 1u : 0u;
         result.entries = entries.data(); result.entry_count = static_cast<uint32_t>(entries.size());
         return request->publish(request->context, &result);
-    } catch (...) { return PULSE_ERROR_INITIALIZATION; }
+    } catch (...) { return KEEL_ERROR_INITIALIZATION; }
 }
-PulseStatus RegisterPreviews(Plugin& plugin) {
-    if (plugin.host.Query(PULSE_PREVIEW_INTERFACE_NAME, PULSE_PREVIEW_VERSION_1, plugin.preview) != PULSE_OK)
-        return PULSE_ERROR_UNAVAILABLE;
-    PulsePreviewProvider provider{};
+KeelStatus RegisterPreviews(Plugin& plugin) {
+    if (plugin.host.Query(KEEL_PREVIEW_INTERFACE_NAME, KEEL_PREVIEW_VERSION_1, plugin.preview) != KEEL_OK)
+        return KEEL_ERROR_UNAVAILABLE;
+    KeelPreviewProvider provider{};
     provider.size = sizeof(provider); provider.callback = Preview; provider.user = &plugin;
     provider.extension = View(".7z");
     auto status = plugin.preview.register_provider(plugin.preview.context, &provider, &plugin.preview_7z);
-    if (status != PULSE_OK) return status;
+    if (status != KEEL_OK) return status;
     provider.extension = View(".rar");
     return plugin.preview.register_provider(plugin.preview.context, &provider, &plugin.preview_rar);
 }
-PulseStatus Register(Plugin& plugin) {
-    if (plugin.host.Query(PULSE_COMMANDS_INTERFACE_NAME, PULSE_COMMANDS_VERSION_1, plugin.commands) != PULSE_OK) return PULSE_ERROR_UNAVAILABLE;
-    const auto bind = [&](size_t index, const PulseCommandDescriptor& descriptor, PulseCommandId& id) {
+KeelStatus Register(Plugin& plugin) {
+    if (plugin.host.Query(KEEL_COMMANDS_INTERFACE_NAME, KEEL_COMMANDS_VERSION_1, plugin.commands) != KEEL_OK) return KEEL_ERROR_UNAVAILABLE;
+    const auto bind = [&](size_t index, const KeelCommandDescriptor& descriptor, KeelCommandId& id) {
         const auto result = plugin.command_handles[index].Register(plugin.commands, descriptor,
-            [&plugin](PulseCommandId command, const PulseContextSelectionSnapshot& selection) { Invoke(&plugin, command, &selection); });
+            [&plugin](KeelCommandId command, const KeelContextSelectionSnapshot& selection) { Invoke(&plugin, command, &selection); });
         id = plugin.command_handles[index].Id();
         return result;
     };
-    const PulseStringView extensions[]{View(".7z"), View(".rar")};
-    PulseCommandDescriptor command{}; command.size = sizeof(command); command.kinds = PULSE_COMMAND_FILES;
+    const KeelStringView extensions[]{View(".7z"), View(".rar")};
+    KeelCommandDescriptor command{}; command.size = sizeof(command); command.kinds = KEEL_COMMAND_FILES;
     command.min_selection = 1; command.max_selection = 1;
     command.extensions = extensions; command.extension_count = 2;
-    command.icon = PULSE_COMMAND_ICON_EXTRACT; command.invoke = Invoke; command.user = &plugin;
+    command.icon = KEEL_COMMAND_ICON_EXTRACT; command.invoke = Invoke; command.user = &plugin;
     command.id = View("extract-here"); command.title = View("解压到此处");
     auto status = bind(0, command, plugin.extract_here);
-    if (status != PULSE_OK) return status;
+    if (status != KEEL_OK) return status;
     command.id = View("extract-to"); command.title = View("解压到…"); command.virtual_key = VK_F24;
     status = bind(1, command, plugin.extract_to);
-    if (status != PULSE_OK) return status;
-    command.id = View("compress"); command.title = View("添加到压缩包…"); command.icon = PULSE_COMMAND_ICON_ARCHIVE;
-    const PulseStringView compressed_extensions[]{View(".zip"), View(".7z"), View(".rar")};
+    if (status != KEEL_OK) return status;
+    command.id = View("compress"); command.title = View("添加到压缩包…"); command.icon = KEEL_COMMAND_ICON_ARCHIVE;
+    const KeelStringView compressed_extensions[]{View(".zip"), View(".7z"), View(".rar")};
     command.extensions = compressed_extensions; command.extension_count = 3;
     command.max_selection = 4096; command.exclude_extensions = 1; command.virtual_key = 0;
-    command.kinds = PULSE_COMMAND_FILES | PULSE_COMMAND_DIRECTORIES;
+    command.kinds = KEEL_COMMAND_FILES | KEEL_COMMAND_DIRECTORIES;
     status = bind(2, command, plugin.compress);
-    if (status != PULSE_OK) return status;
+    if (status != KEEL_OK) return status;
     command.id = View("verify-archive"); command.title = View("验证压缩包");
     command.exclude_extensions = 0; command.max_selection = 1;
-    command.kinds = PULSE_COMMAND_FILES;
-    const PulseStringView preview_extensions[]{View(".7z"), View(".rar")};
+    command.kinds = KEEL_COMMAND_FILES;
+    const KeelStringView preview_extensions[]{View(".7z"), View(".rar")};
     command.extensions = preview_extensions; command.extension_count = 2;
     return bind(3, command, plugin.verify);
 }
-void PULSE_CALL Destroy(void* value) {
+void KEEL_CALL Destroy(void* value) {
     auto& plugin = *static_cast<Plugin*>(value);
     for (auto& command : plugin.command_handles) command.Reset();
     if (plugin.preview.context) for (const auto id : {plugin.preview_7z, plugin.preview_rar})
@@ -219,23 +219,23 @@ void PULSE_CALL Destroy(void* value) {
     delete &plugin;
 }
 }
-PULSE_PLUGIN_SDK_PREVIEW()
-extern "C" __declspec(dllexport) PulseStatus PULSE_CALL PulsePluginEntryV1(const PulseHostV1* host, PulsePluginV1* out) {
+KEEL_PLUGIN_SDK_PREVIEW()
+extern "C" __declspec(dllexport) KeelStatus KEEL_CALL KeelPluginEntryV1(const KeelHostV1* host, KeelPluginV1* out) {
     if (!host || !out || host->size < sizeof(*host) || out->size < sizeof(*out) ||
-        host->version != PULSE_ABI_VERSION_1 || out->version != PULSE_ABI_VERSION_1) return PULSE_ERROR_ABI;
+        host->version != KEEL_ABI_VERSION_1 || out->version != KEEL_ABI_VERSION_1) return KEEL_ERROR_ABI;
     auto* instance = new (std::nothrow) Plugin(*host);
-    if (!instance) return PULSE_ERROR_INITIALIZATION;
-    *out = {sizeof(*out), PULSE_ABI_VERSION_1, instance, Activate, Deactivate, Destroy};
-    PulseTasksV1 tasks{};
-    if (instance->host.Query(PULSE_TASKS_INTERFACE_NAME, PULSE_TASKS_VERSION_1, tasks) != PULSE_OK) return PULSE_ERROR_UNAVAILABLE;
-    if (instance->host.Query(PULSE_STAGING_INTERFACE_NAME, PULSE_STAGING_VERSION_1, instance->staging) != PULSE_OK)
-        return PULSE_ERROR_UNAVAILABLE;
+    if (!instance) return KEEL_ERROR_INITIALIZATION;
+    *out = {sizeof(*out), KEEL_ABI_VERSION_1, instance, Activate, Deactivate, Destroy};
+    KeelTasksV1 tasks{};
+    if (instance->host.Query(KEEL_TASKS_INTERFACE_NAME, KEEL_TASKS_VERSION_1, tasks) != KEEL_OK) return KEEL_ERROR_UNAVAILABLE;
+    if (instance->host.Query(KEEL_STAGING_INTERFACE_NAME, KEEL_STAGING_VERSION_1, instance->staging) != KEEL_OK)
+        return KEEL_ERROR_UNAVAILABLE;
     try {
         instance->tasks = std::make_unique<ArchiveTasks>(tasks, instance->staging);
         instance->settings = std::make_unique<ArchiveSettings>();
         const auto initialized = instance->settings->Initialize(instance->host, instance->staging);
-        if (initialized != PULSE_OK) return initialized;
-    } catch (...) { return PULSE_ERROR_INITIALIZATION; }
+        if (initialized != KEEL_OK) return initialized;
+    } catch (...) { return KEEL_ERROR_INITIALIZATION; }
     const auto status = Register(*instance);
-    return status == PULSE_OK ? RegisterPreviews(*instance) : status;
+    return status == KEEL_OK ? RegisterPreviews(*instance) : status;
 }

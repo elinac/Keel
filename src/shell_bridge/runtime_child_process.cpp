@@ -3,9 +3,9 @@
 #include "runtime_child_injection.h"
 #include <atomic>
 #include <memory>
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 CreateProcessWFunction original_create_process = &::CreateProcessW;
-#if defined(PULSE_RUNTIME_CHILD_ROUTING_TEST)
+#if defined(KEEL_RUNTIME_CHILD_ROUTING_TEST)
 decltype(&::ResumeThread) test_resume_child_thread = &::ResumeThread;
 #endif
 namespace {
@@ -66,7 +66,7 @@ struct ResumeOwnSuspension {
     DWORD pid = 0;
     ChildCallEntry entry = ChildCallEntry::CreateProcessW;
     ~ResumeOwnSuspension() {
-        #if defined(PULSE_RUNTIME_CHILD_ROUTING_TEST)
+        #if defined(KEEL_RUNTIME_CHILD_ROUTING_TEST)
         const auto resume = test_resume_child_thread;
 #else
         const auto resume = &::ResumeThread;

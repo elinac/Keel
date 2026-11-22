@@ -85,7 +85,7 @@ def check_binary(path: Path, entries: list[tuple[str, int]], label: str = "") ->
 def check_installer(path: Path, entries: list[tuple[str, int]]) -> bool:
     binary = path.read_bytes()
     trailer = struct.Struct("<8sQQ32s")
-    position = binary.rfind(b"PULSEPK1")
+    position = binary.rfind(b"KEELPK1")
     if position < 0 or position + trailer.size > len(binary):
         raise ValueError("missing installer payload trailer")
     _, start, size, digest = trailer.unpack_from(binary, position)
@@ -99,12 +99,12 @@ def check_installer(path: Path, entries: list[tuple[str, int]]) -> bool:
     manifest = json.loads(raw[8:8 + manifest_size])
     offset = 8 + manifest_size
     found, okay = 0, True
-    with tempfile.TemporaryDirectory(prefix="pulse-resource-check-") as directory:
+    with tempfile.TemporaryDirectory(prefix="keel-resource-check-") as directory:
         for entry in manifest["files"]:
             length = entry["size"]
             if length < 0 or offset + length > len(raw):
                 raise ValueError("invalid packaged file bounds")
-            if entry["path"].replace("\\", "/").rsplit("/", 1)[-1].lower() == "pulsepickeruiproof.dll":
+            if entry["path"].replace("\\", "/").rsplit("/", 1)[-1].lower() == "keelpickeruiproof.dll":
                 content = raw[offset:offset + length]
                 if hashlib.sha256(content).hexdigest() != entry["sha256"]:
                     raise ValueError("invalid packaged picker hash")
@@ -115,7 +115,7 @@ def check_installer(path: Path, entries: list[tuple[str, int]]) -> bool:
                 okay = check_binary(extracted, entries, f"{path}!{entry['path']}") and okay
             offset += length
     if not found:
-        raise ValueError("installer contains no PulsePickerUiProof.dll")
+        raise ValueError("installer contains no KeelPickerUiProof.dll")
     return okay
 
 

@@ -3,7 +3,7 @@
 #include <commdlg.h>
 #include <cstddef>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 struct LegacyCallObservation {
     DWORD structure_size = 0, flags = 0;
     bool complete = false, hook = false, template_name = false, custom_data = false;

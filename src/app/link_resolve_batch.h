@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 // A stuck Shell/provider call must not hold a navigation worker or spawn an
 // unbounded number of threads. This quota is independent of directory listing.
 inline std::atomic<unsigned> active_link_batches{0};
@@ -81,4 +81,4 @@ void ResolveLinkBatch(std::vector<Entry>& entries, Resolve resolve, Cancelled ca
     if (done) worker.join();
     else worker.detach();
 }
-} // namespace pulse::app
+} // namespace keel::app

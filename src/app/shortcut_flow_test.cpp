@@ -14,11 +14,11 @@
 #include <string>
 #include <vector>
 
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
-using namespace pulse;
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
+using namespace keel;
 namespace {
 
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 std::wstring ClipboardText() {
     std::wstring text;
     for (int attempt = 0; attempt < 10 && !OpenClipboard(nullptr); ++attempt) Sleep(20);
@@ -41,8 +41,8 @@ LPARAM KeyLparam(UINT vk, bool alt) {
 
 }  // namespace
 
-#ifdef PULSE_WITH_SELFTEST
-void Render(pulse::AppState&);
+#ifdef KEEL_WITH_SELFTEST
+void Render(keel::AppState&);
 
 // Settings > 快捷键 (page 7) driven like a user: clicks go through the page's
 // click handler (and one real hit test), keys through the window procedure.
@@ -362,14 +362,14 @@ int RunLayoutShortcutTest(AppState& s, const wchar_t* output) {
     return failures ? 1 : 0;
 }
 
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 // The shortcuts users reported (复制路径 Ctrl+Shift+C, 窗口总览 Ctrl+Shift+O)
 // and their neighbours, sent as real WM_KEYDOWN messages through the window
 // procedure and the hosted edit procedures. The user's clipboard text is put
 // back at the end.
 int RunShortcutFlowTest(AppState& s, const wchar_t* output) {
-    if (GetEnvironmentVariableW(L"PULSE_TEST_LAYOUT_SHORTCUTS", nullptr, 0)) return RunLayoutShortcutTest(s, output);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SHORTCUT_PAGE", nullptr, 0)) return RunShortcutPageTest(s, output);
+    if (GetEnvironmentVariableW(L"KEEL_TEST_LAYOUT_SHORTCUTS", nullptr, 0)) return RunLayoutShortcutTest(s, output);
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SHORTCUT_PAGE", nullptr, 0)) return RunShortcutPageTest(s, output);
     FILE* log = nullptr;
     if (!s.isolatedTest || _wfopen_s(&log, output, L"w") || !log) return 2;
     int failures = 0;
@@ -396,7 +396,7 @@ int RunShortcutFlowTest(AppState& s, const wchar_t* output) {
         SetKeyboardState(none);
     };
 
-    tab->current_path = L"C:\\PulseShortcutFixture";
+    tab->current_path = L"C:\\KeelShortcutFixture";
     auto entries = std::make_shared<std::vector<fs::DirEntry>>(3);
     for (int i = 0; i < 3; ++i) {
         (*entries)[i].name = i == 0 ? L"a.txt" : i == 1 ? L"b.txt" : L"c.txt";

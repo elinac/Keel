@@ -4,7 +4,7 @@
 
 ## 版本与运行场景
 
-- 安装目录 pulse.exe SHA-256 为 DFC9BBA4DC177375701431B0B57748C71DD10B7FF5876FC2CD2A9045BA726E3F；Pulse.Index.exe 为 906E743BDF652F6D66A9B4A4B958A8992513766C5ADF9DC509470232BFFA9A52。均匹配 memory2 包。
+- 安装目录 keel.exe SHA-256 为 DFC9BBA4DC177375701431B0B57748C71DD10B7FF5876FC2CD2A9045BA726E3F；Keel.Index.exe 为 906E743BDF652F6D66A9B4A4B958A8992513766C5ADF9DC509470232BFFA9A52。均匹配 memory2 包。
 - 索引服务 PID 25024，17:37:32.870 +08 启动；主程序 PID 45112、网络代理 PID 32484、Shell PID 19736。采样结束服务仍 Running，进程身份未变。
 - 外部采样 17:39:25.823–17:42:31.358 +08，有效时长 185.068 秒，12 个约 15 秒区间。13 次主窗口检查均不可见，确认隐藏驻留。
 - CPU 按 6 个逻辑处理器归一化；最大 CPU 是区间平均，不是瞬时峰值。
@@ -74,4 +74,4 @@
 
 本轮没有改动 usn_stream.h 或已安装二进制，也没有生成新安装包。观察已结束后才执行隔离编译/复现，不将复现进程的内存计入上表。
 
-原始数据：%TEMP%\pulse-memory2-observation-20260918-43828.json；%TEMP%\pulse-memory2-diagnostic-frames-20260918-25024.json。采样命令 cmd_6488311cee32c9c1e93d4151a2ca337f60b1163f378a8cd1，复现命令 cmd_3b7446cea9a8bb71e6356537d22ec90daef7ff17f6868078，均退出码 0。分项日志最初一次路径拼接脚本有误，修正后取得上述四帧；不是服务日志缺失。
+原始数据：%TEMP%\keel-memory2-observation-20260918-43828.json；%TEMP%\keel-memory2-diagnostic-frames-20260918-25024.json。采样命令 cmd_6488311cee32c9c1e93d4151a2ca337f60b1163f378a8cd1，复现命令 cmd_3b7446cea9a8bb71e6356537d22ec90daef7ff17f6868078，均退出码 0。分项日志最初一次路径拼接脚本有误，修正后取得上述四帧；不是服务日志缺失。

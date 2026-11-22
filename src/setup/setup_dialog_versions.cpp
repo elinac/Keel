@@ -5,10 +5,10 @@
 #include <algorithm>
 #include <filesystem>
 
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 namespace fs = std::filesystem;
-constexpr wchar_t kPrevious[] = L".pulse-dialog-previous";
+constexpr wchar_t kPrevious[] = L".keel-dialog-previous";
 bool Same(const std::wstring& a, const std::wstring& b) {
     return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
 }

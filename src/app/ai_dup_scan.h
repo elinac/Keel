@@ -3,7 +3,7 @@
 // find_duplicates (second batch, flow E): files with the same content in the
 // folders the user named. Everything is compared on this machine: sizes,
 // then the first 64 KB, then the whole file byte by byte. The model only
-// sees paths, names and dates; Pulse picks the copy each group keeps.
+// sees paths, names and dates; Keel picks the copy each group keeps.
 
 #include <windows.h>
 
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 // A folder to compare. `key` is the known-folder name the model used
 // (downloads, pictures, ...) or empty for a path.
@@ -23,7 +23,7 @@ struct DupRoot {
 
 // Known folder names (downloads, pictures, desktop, documents, videos,
 // music; 下载 / 图片 / … too) or absolute folder paths; empty picks
-// `current`. PULSE_AI_SPACE_ROOT=<dir> maps the known names to <dir>\Downloads,
+// `current`. KEEL_AI_SPACE_ROOT=<dir> maps the known names to <dir>\Downloads,
 // <dir>\Pictures, ... (fixtures). Fails with a short English reason for the
 // model: a missing folder, a system or program folder.
 bool ResolveDupRoots(const std::vector<std::wstring>& names, const std::wstring& current,
@@ -91,4 +91,4 @@ bool DupStillSame(const DupFile& keeper, const DupFile& extra, const std::atomic
 // "图片 › 2026 杭州 › " for a file under root `r` (label = the root's name).
 std::wstring DupDirLabel(const DupScan& scan, const DupFile& f, const std::wstring& root_label);
 
-}  // namespace pulse::app::ai
+}  // namespace keel::app::ai

@@ -13,12 +13,12 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::ui { struct MediaPackOffer; }
-namespace pulse::packs { enum class PackId : uint32_t; }
+namespace keel::ui { struct MediaPackOffer; }
+namespace keel::packs { enum class PackId : uint32_t; }
 
-namespace pulse::index { class IndexClient; class NetworkAgentClient; }
+namespace keel::index { class IndexClient; class NetworkAgentClient; }
 
-namespace pulse::app {
+namespace keel::app {
 
 class SystemCtxModel;
 class ShortcutSettings;
@@ -224,7 +224,7 @@ public:
     // Background updates (TickUpdates): 更新到 for every installed pack that
     // packs::PackAutoUpdateWanted picks. A failed one stays quiet - the
     // button remains and the next call tries again - and one the user
-    // cancels is not retried until Pulse restarts. Returns how many started.
+    // cancels is not retried until Keel restarts. Returns how many started.
     int AutoUpdatePacks(HWND notify);
 
     bool VolumePending(std::wstring_view id) const;
@@ -263,7 +263,7 @@ public:
     void StartupOpen(int index);
     void NotifyIcon(int index);
     void NewTabOpen(int index);
-    void OpenPulseIcon(int index);
+    void OpenKeelIcon(int index);
     void NewWindowShows(int index);
     void OpenThisPc(int index);
     void OpenWinE(int index);
@@ -299,13 +299,13 @@ public:
     void Language(std::wstring_view language_id);
     void Wallpaper(int action);
     void ToggleUi(int index);
-    // 本地右键菜单 › Pulse 菜单 tab: 0 on a file, 1 blank area, 2 row buttons.
+    // 本地右键菜单 › Keel 菜单 tab: 0 on a file, 1 blank area, 2 row buttons.
     int ContextTab() const { return context_tab_; }
     // 系统右键菜单 (page 6): created on first use, scans on a worker thread.
     SystemCtxModel& SystemCtx();
     // 快捷键 (page 7): created on first use; probes key conflicts on a worker.
     ShortcutSettings& Shortcuts();
-    // Pulse menu preview: a row pressed for dragging (BuiltinMenuItem), live
+    // Keel menu preview: a row pressed for dragging (BuiltinMenuItem), live
     // once the pointer moved 3 px along the tab's axis. EndMenuDrag drops
     // the drag; SetMenuOrder saves the order for the current tab.
     void BeginMenuDrag(int item, float pos, float grab) noexcept;
@@ -425,4 +425,4 @@ private:
     void SaveAndApply(SettingsEffect effect) const;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

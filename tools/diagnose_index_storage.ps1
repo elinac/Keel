@@ -1,4 +1,4 @@
-# Pulse index diagnosis. Read-only except for a NEW report file in OutputDirectory.
+# Keel index diagnosis. Read-only except for a NEW report file in OutputDirectory.
 # No service restart, ACL change, USN-journal creation, index deletion or upload.
 [CmdletBinding()]
 param(
@@ -133,8 +133,8 @@ $report = [ordered]@{
 $notes = (New-Object 'System.Collections.Generic.List[string]')
 $config = $null
 if (-not $ConfigurationFile -and -not $SkipSystemProbes) {
-    $ConfigurationFile = Join-Path $env:ProgramData 'Pulse\index-config.json'
-    if (-not (Test-Path -LiteralPath $ConfigurationFile)) { $ConfigurationFile = Join-Path $env:ProgramData 'Pulse\Index\config.json' }
+    $ConfigurationFile = Join-Path $env:ProgramData 'Keel\index-config.json'
+    if (-not (Test-Path -LiteralPath $ConfigurationFile)) { $ConfigurationFile = Join-Path $env:ProgramData 'Keel\Index\config.json' }
 }
 if ($ConfigurationFile) {
     try {
@@ -160,7 +160,7 @@ if (-not $SkipSystemProbes) {
         $report.os = [ordered]@{ version = $os.Version; build = $os.BuildNumber; architecture = $os.OSArchitecture; total_memory_kib = $os.TotalVisibleMemorySize; free_memory_kib = $os.FreePhysicalMemory }
     } catch { $report.os_error = (ErrorCode $_) }
     try {
-        $service = Get-CimInstance Win32_Service -Filter "Name='PulseIndex'"
+        $service = Get-CimInstance Win32_Service -Filter "Name='KeelIndex'"
         $report.service.checked = $true
         $report.service.installed = $null -ne $service
         if ($service) {
@@ -185,7 +185,7 @@ if (-not $SkipSystemProbes) {
     } catch { $report.volumes_error = (ErrorCode $_) }
 }
 if ($InstallDirectory) {
-    $report.binaries = @(foreach ($name in 'Pulse.exe','Pulse.Index.exe') {
+    $report.binaries = @(foreach ($name in 'Keel.exe','Keel.Index.exe') {
         $file = Join-Path $InstallDirectory $name
         $row = [ordered]@{ name = $name; exists = $false }
         try { $info = Get-Item -LiteralPath $file; $row.exists = $true; $row.size_bytes = $info.Length; $row.file_version = $info.VersionInfo.FileVersion; $row.product_version = $info.VersionInfo.ProductVersion } catch { $row.error = (ErrorCode $_) }
@@ -193,7 +193,7 @@ if ($InstallDirectory) {
     })
 }
 if (-not $SkipLogs -and -not $SkipSystemProbes) {
-    $report.runtime_events = @(SafeRuntimeEvents (Join-Path $env:ProgramData 'Pulse\Diagnostics\Runtime'))
+    $report.runtime_events = @(SafeRuntimeEvents (Join-Path $env:ProgramData 'Keel\Diagnostics\Runtime'))
     if ($report.runtime_events.Count -eq 0) { $notes.Add('No readable structured index runtime events. This does not establish the failure cause.') }
 }
 if ($ProbeVolumes -and -not $SkipSystemProbes -and $elevated) {
@@ -204,7 +204,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
-public static class PulseIndexReadOnlyProbe {
+public static class KeelIndexReadOnlyProbe {
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
     static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
     [DllImport("kernel32.dll", SetLastError=true)]
@@ -252,7 +252,7 @@ public static class PulseIndexReadOnlyProbe {
     $report.raw_metadata_probes = @(foreach ($letter in ($DriveLetters | Select-Object -Unique | Select-Object -First 16)) {
         $clean = $letter.Trim().TrimEnd(':','\').ToUpperInvariant()
         if ($clean -notmatch '^[A-Z]$') { throw 'DriveLetters must contain only drive letters.' }
-        [PulseIndexReadOnlyProbe]::Probe($clean)
+        [KeelIndexReadOnlyProbe]::Probe($clean)
     })
 } elseif ($ProbeVolumes) {
     $notes.Add('Raw-volume metadata probe skipped: requires an already-elevated PowerShell and system probes enabled. The script never elevates itself.')
@@ -263,7 +263,7 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { throw 'OutputDirectory mus
 try { $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory) }
 catch { throw 'OutputDirectory is invalid. Do not pass a quoted directory ending in a backslash; omit OutputDirectory to use the script folder.' }
 [IO.Directory]::CreateDirectory($OutputDirectory) | Out-Null
-$name = 'PulseIndexReport-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8) + '.json'
+$name = 'KeelIndexReport-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N').Substring(0,8) + '.json'
 $output = Join-Path ([IO.Path]::GetFullPath($OutputDirectory)) $name
 $json = $report | ConvertTo-Json -Depth 12
 $stream = [IO.File]::Open($output,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)

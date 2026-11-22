@@ -15,7 +15,7 @@ int wmain(int argc, wchar_t** argv) {
         check(result.status == archive_reader::Status::Ok && !result.incomplete && !result.entries.empty(), "real archive lists metadata");
         if (i == 1) check(result.format == "7z" && result.entries[0].size == 13, "7z entry has expected uncompressed size");
         else check(result.format == "Rar" || result.format == "Rar5", "real RAR handler selected");
-        const auto stage = std::filesystem::temp_directory_path() / (L"PulseExtract-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(i));
+        const auto stage = std::filesystem::temp_directory_path() / (L"KeelExtract-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(i));
         std::filesystem::create_directory(stage);
         uint64_t progress_calls = 0;
         auto extracted = archive_reader::Extract(argv[i], stage.wstring(), {}, [&](const auto&) { ++progress_calls; });
@@ -62,7 +62,7 @@ int wmain(int argc, wchar_t** argv) {
         const auto rejected = archive_reader::Read(fixture.wstring());
         check(rejected.status != archive_reader::Status::Ok && rejected.entries.empty(), "encrypted or truncated headers do not report success");
     }
-    const auto staging = std::filesystem::temp_directory_path() / (L"PulseExtractReject-" + std::to_wstring(GetCurrentProcessId()));
+    const auto staging = std::filesystem::temp_directory_path() / (L"KeelExtractReject-" + std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directory(staging);
     for (const auto* name : {L"encrypted.7z", L"truncated.7z", L"sample.rar"}) {
         const auto input = std::filesystem::path(argv[1]).parent_path() / name;

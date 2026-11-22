@@ -1,10 +1,10 @@
 # 系统入口重构：最新版基线对齐
 
-2026-10-29。当前实施目录：`C:/Users/SS/.codex/worktrees/shell-integration-latest/pulse`。
+2026-10-29。当前实施目录：`C:/Users/SS/.codex/worktrees/shell-integration-latest/keel`。
 
 ## 基线与纠正
 
-旧任务在 Desktop/pulse（c4f51bb）实施，用户所指最新版为 pulse58-integrated-fixes/pulse（9b48b683be449149c9a7a0ea150210818d6ff3ad 加未提交修改）。已建立独立工作树，复制稳定快照的 97 个未提交变更文件并逐文件 SHA-256 校验。关键入口、监听与导航文件又与最新来源复核一致。来源目录未被修改。
+旧任务在 Desktop/keel（c4f51bb）实施，用户所指最新版为 keel58-integrated-fixes/keel（9b48b683be449149c9a7a0ea150210818d6ff3ad 加未提交修改）。已建立独立工作树，复制稳定快照的 97 个未提交变更文件并逐文件 SHA-256 校验。关键入口、监听与导航文件又与最新来源复核一致。来源目录未被修改。
 
 快照清单保存在 `bench_data/latest-baseline/manifest.json`。这是采集时点的一致基线；来源仍由另一个任务继续开发，集成前须复查相关文件是否变化。尚未迁入旧任务的产品代码，也未对这个新基线编译或运行功能测试。
 
@@ -12,8 +12,8 @@
 
 ## 必须保留的新版行为
 
-- Win+E 由 `--win-e` → `pulse:win-e` 标识，使用独立 `open_win_e`，不能当无参数启动。
-- Pulse 图标、此电脑分别使用 `open_pulse_icon`、`open_this_pc`；`DecideLaunchTarget` 与 `new_window_shows` 保留。
+- Win+E 由 `--win-e` → `keel:win-e` 标识，使用独立 `open_win_e`，不能当无参数启动。
+- Keel 图标、此电脑分别使用 `open_keel_icon`、`open_this_pc`；`DecideLaunchTarget` 与 `new_window_shows` 保留。
 - Ctrl+N、显式新窗口/新标签、窗口排列与撤销等近期改动保留。独立新窗口请求不能作为重复请求吞掉。
 - 新版目录监视已有 `armed_at`、`WatchClock`、`WaitForStartingWatch`、`ListedSince/NoteArm`。旧版初始 overflow 缺陷是否仍存在，需要在此基线证明，不能覆盖新版 watch/navigation/worker 文件。
 
@@ -34,7 +34,7 @@
 
 ## 2026-10-30 再核对与系统队列迁移
 
-R7/R8真实Edge打开/保存/取消已由用户确认，当前新版桥接证据见third-party-dialog-bridge.md。开始补原始系统入口可靠性缺口前，再次只读核对源树pulse58-integrated-fixes：HEAD仍为9b48b683，Win+E、open_routing、explorer_shortcuts、注册、偏好与相关控制器符合快照；single_instance_coordinator及open_handoff_test与源一致。
+R7/R8真实Edge打开/保存/取消已由用户确认，当前新版桥接证据见third-party-dialog-bridge.md。开始补原始系统入口可靠性缺口前，再次只读核对源树keel58-integrated-fixes：HEAD仍为9b48b683，Win+E、open_routing、explorer_shortcuts、注册、偏好与相关控制器符合快照；single_instance_coordinator及open_handoff_test与源一致。
 
 源app_main.cpp在快照后有四处驱动器弹出接线增量（include、Volumes失效缓存、WM_CREATE继承暂停、WM_DRIVE_EJECT_READY处理）。内存排除这四块后精确匹配基线hash；未修改源树。这些不是本任务的接收/投递/消费/退出接点，合并时须保留，不可整份覆盖app_main。当前树另有本任务picker_host入口。
 
@@ -43,7 +43,7 @@ R7/R8真实Edge打开/保存/取消已由用户确认，当前新版桥接证据
 
 ### 第一包本机验证通过
 
-system_owned_queue_build.log：主程序、pulse_open_handoff_test、pulse_single_instance_endpoint_test构建成功。system_owned_queue_test.log116项PASS/0FAIL，system_owned_endpoint_test.log29项PASS/0FAIL，均退出0。实际自有message-only窗口验证无载荷wake、真实Post失败回滚、同ID重试、FIFO、64容量、过期时无需UI取队即可释放容量、退出竞态回收；独立进程验证原有端点身份、路径/虚拟标记和清理。
+system_owned_queue_build.log：主程序、keel_open_handoff_test、keel_single_instance_endpoint_test构建成功。system_owned_queue_test.log116项PASS/0FAIL，system_owned_endpoint_test.log29项PASS/0FAIL，均退出0。实际自有message-only窗口验证无载荷wake、真实Post失败回滚、同ID重试、FIFO、64容量、过期时无需UI取队即可释放容量、退出竞态回收；独立进程验证原有端点身份、路径/虚拟标记和清理。
 
 新增状态仅Pending/Queued/Dispatched/Cancelled，非wire，不代表Presented。当前收到ACK只证明队列接受；本阶段没有改注册关联、打开路由或Explorer来源隐藏。下一步后台pipe解决UI未泵消息时的接收，之后仍须实际路由/呈现回执及真实入口闭环。编译期glob发现了尚未接线的独立pipe源；该源将在第二包冻结后重新构建并单独验收，不能由本包构建推导它通过。
 
@@ -64,7 +64,7 @@ system_owned_queue_build.log：主程序、pulse_open_handoff_test、pulse_singl
 
 system_deterministic_route_test.log：73 项通过；system_busy_wait_test.log：26 项通过、0 失败；system_busy_wait_queue_test.log：退出 0，未见失败。已覆盖原始接收期限届满后仍保留合法 UI 等待、固定等待到期、重复请求、退出中的占用释放及提示聚合。主程序构建和真实窗口测试尚在进行，不能由模型通过推导实际界面已经通过。本包仍只报告 Dispatched，不代表完整 Presented。
 
-第三包补充验收：system_busy_wait_main_build.log 主程序构建成功；system_busy_wait_windows.log 为实际隔离 Pulse 进程的 external-open-only 测试，18 项 PASS、0 FAIL、退出 0。真实 HWND 验证隐藏/最小化恢复、全部目标被自有模态窗占用时 Deferred 且不打断弹窗、释放后仅派发一个标签、相同 ID 与额外 wake 不重复派发、两个显式新窗口保持独立、清理所有测试窗口。此用例没有验证默认系统关联或 Explorer 的实际关闭，通知卡片视觉尚未截图验收。队列日志确认 116 项 PASS。
+第三包补充验收：system_busy_wait_main_build.log 主程序构建成功；system_busy_wait_windows.log 为实际隔离 Keel 进程的 external-open-only 测试，18 项 PASS、0 FAIL、退出 0。真实 HWND 验证隐藏/最小化恢复、全部目标被自有模态窗占用时 Deferred 且不打断弹窗、释放后仅派发一个标签、相同 ID 与额外 wake 不重复派发、两个显式新窗口保持独立、清理所有测试窗口。此用例没有验证默认系统关联或 Explorer 的实际关闭，通知卡片视觉尚未截图验收。队列日志确认 116 项 PASS。
 
 阶段四开始处理 Explorer 来源保护：取消提前隐藏；等待不提前提交关闭；真正 Quit 前复核；枚举应用与实际成功呈现分开。阶段三通过不代表此阶段已完成。
 
@@ -76,13 +76,13 @@ system_deterministic_route_test.log：73 项通过；system_busy_wait_test.log�
 
 提示卡片视觉检查完成：system_notice_visual_test.log 退出 0，真实 TickExternalOpen 显示混合失败计数，150% DPI、700×630 surface 的卡片标题/正文/关闭图标无截断或重叠，测试窗口自动清理。截图 bench_data/system-notice-bf60be491c2341df8ae7effa1cca11aa/external-open-notice-20320-175139531.png 来自实际 compositor surface；仅认证该卡片本机尺寸/缩放，不扩称全部主题/语言/桌面合成截图通过。
 
-第四包真实成功链路首轮未通过：system_source_guard_real_success.log 退出 1。driver 精确识别新建来源并验证 selection；Pulse 子进程正常退出，但 ui_received=0、presented=0、handoff=-1，Watcher线程创建/停止均记录，未发出关闭授权。187次授权前采样均来源可见可用、样式不变；停止确认后driver重新复核身份并仅清理该来源。此结果证明保护未提前关闭来源，不能算成功接管；正在补 Watcher Start/Scan 的有界拒绝诊断。
+第四包真实成功链路首轮未通过：system_source_guard_real_success.log 退出 1。driver 精确识别新建来源并验证 selection；Keel 子进程正常退出，但 ui_received=0、presented=0、handoff=-1，Watcher线程创建/停止均记录，未发出关闭授权。187次授权前采样均来源可见可用、样式不变；停止确认后driver重新复核身份并仅清理该来源。此结果证明保护未提前关闭来源，不能算成功接管；正在补 Watcher Start/Scan 的有界拒绝诊断。
 
 第二轮诊断仍失败（system_source_guard_real_diagnostic.log），已定位到 IShellWindows::Item 返回 S_FALSE/null 后被当作不完整枚举，Watcher Start 中止。官方接口说明将 S_FALSE 定义为指定项未找到，Folder 为 NULL；本轮修复将仅该确定缺项结果跳过，S_OK/null、其他异常与不完整身份读取仍拒绝接管。官方依据：https://learn.microsoft.com/en-us/windows/win32/api/exdisp/nf-exdisp-ishellwindows-item 。本轮190次关闭授权前采样来源保持可用，观察器停止后精确清理；不是成功接管通过。
 
 缺项修复后：system_source_guard_absent_policy.log 定向15项通过。system_source_guard_real_absent_fixed.log 仍退出1，但已实际 handoff-submitted、ui_received=1；后续 Cancelled/presented=0，正在诊断UI导航/呈现取消点，不将原因先归给初始监听。185次采样来源保持可用，最终精确清理。
 
-独立保护分支实机通过：system_source_guard_real_busy.log 退出0，busy-cancel、13次采样和终点来源可见可用，未发出关闭授权；system_source_guard_real_crash.log 退出0，实际UI接收后仅终止自建Pulse job（退出码77），19次采样和退出后来源可见可用、无关闭授权。两轮观察器/测试子进程结束确认后仅清理精确来源。这些通过不替代尚失败的成功接管链路。
+独立保护分支实机通过：system_source_guard_real_busy.log 退出0，busy-cancel、13次采样和终点来源可见可用，未发出关闭授权；system_source_guard_real_crash.log 退出0，实际UI接收后仅终止自建Keel job（退出码77），19次采样和退出后来源可见可用、无关闭授权。两轮观察器/测试子进程结束确认后仅清理精确来源。这些通过不替代尚失败的成功接管链路。
 
 UI诊断轮 system_source_guard_real_ui_diagnostic.log 明确取消点：watch-overflow detail=1（armed通知）时 pending=4/applied=0/lease=4/listing_complete=0，紧接 监听触发的 Background refresh-reset，最终applied=5而handoff已Cancelled。由此确认取消发生在初次监听通知后的补读衔接，但后续诊断仍需区分纯 arm 与同时到达的真实文件变更，不能仅凭该时序认定全部由初次 arm 导致。修复限定初次armed补读可继承同路径/尚未完成listing/原期限的lease；用户刷新、真实overflow、路径或选择改变和到期不得继承。仍需新代枚举和实际Present，不能直接标Ready。184次来源采样保持可用，来源已精确清理。
 
@@ -94,7 +94,7 @@ UI诊断轮 system_source_guard_real_ui_diagnostic.log 明确取消点：watch-o
 
 system_source_isolation_build.log 主程序及driver构建成功。system_source_isolation_real_success.log退出0：ui_received=1、presented=1、handoff=Closed4、production_finish_close=1且source_alive=0；实际generation3列表/选择经过成功帧确认，15次授权前采样来源保持可用，4次授权后采样，正常STOPPED=1。该轮listing已覆盖arm，因此没有触发arm lease移交；移交仍有147项模型中的专项证据，不冒称此轮实机覆盖了该分支。
 
-因夹具结构变化，定向重测保护分支：system_source_isolation_real_busy.log退出0，busy-cancel，25次采样与终点来源可见可用且无关闭授权；system_source_isolation_real_crash.log退出0，UI收到后仅终止自有Pulse job，10次采样与退出后来源保持、无关闭授权。所有测试来源已经关闭或精确清理。
+因夹具结构变化，定向重测保护分支：system_source_isolation_real_busy.log退出0，busy-cancel，25次采样与终点来源可见可用且无关闭授权；system_source_isolation_real_crash.log退出0，UI收到后仅终止自有Keel job，10次采样与退出后来源保持、无关闭授权。所有测试来源已经关闭或精确清理。
 
 分离后同样arm路径的dirty保持false并完成成功链路，支持旧测试向来源目录写控制记录导致干扰的判断；此前失败全部保留，不称已捕获旧事件具体文件名。后续阶段将Explorer也迁入拥有载荷的统一队列，固定10秒源期限，忙碌恢复一次执行；目前busy仍取消保留，不能把本阶段写成该统一队列已完成。
 
@@ -116,7 +116,7 @@ system_unified_timing_build.log 主程序构建成功。修正测试准备预算
 
 - system_unified_busy_resume_timing.log：退出0，received=1、deferred=9、dispatched=1、presented=1、Closed；tabs1→2，原期限内完成，20次授权前和3次授权后采样。
 - system_unified_real_busy_expiry.log：退出0，received=1、deferred=64、dispatched=0、Expired；tabs1→1，102次采样来源保持可用，未授权关闭。
-- system_unified_real_crash.log：RESULT0；请求接收后只终止测试自有 Pulse job，退出77；12次采样及终点来源保持可用，未授权关闭。
+- system_unified_real_crash.log：RESULT0；请求接收后只终止测试自有 Keel job，退出77；12次采样及终点来源保持可用，未授权关闭。
 - system_unified_final_success.log：退出0，received=1、presented=1、Closed，production_finish_close=1/source_alive=0；77次授权前和28次授权后采样。实际呈现后才关闭来源。
 
 各轮在观察器/测试进程停止后精确清理自有来源。采样不能证明每毫秒状态；不扩称所有桌面、负载、主题或默认注册入口均已验证。首轮 busy-resume 失败日志保留，不以新通过覆盖失败记录。第五包统一拥有载荷的接收、忙碌等待和退出保护在本次定向范围完成；默认关联及第三方日常启用继续推进。
@@ -129,15 +129,15 @@ system_latest_entry_registry_build.log 定向构建通过；system_latest_entry_
 
 文档定向 diff 检查无问题。全工作区 diff --check 报 catalog.tsv 的末尾空 tw 列（含已有与本次条目）；该列是六列 TSV 格式，不为消除空白提示而删除字段。未宣称全工作区 diff --check 通过。
 
-第六包 cold 命令闭环通过：system_latest_cold_entry_build.log 构建成功；system_latest_cold_entry_test.log 四个 kind 均 PASS、各自 ran=1/exit=0/owned_job_drained=1，总退出0。包含含空格/中文/&/括号的文件夹路径、此电脑、回收站、WinE。WinE relay 实际核对 --win-e，Pulse记录初始 pulse:win-e 并核对当前偏好选择的目标；该轮目标为此电脑，实际呈现2帧、pending0/applied1。未用无参数启动替代 WinE。
+第六包 cold 命令闭环通过：system_latest_cold_entry_build.log 构建成功；system_latest_cold_entry_test.log 四个 kind 均 PASS、各自 ran=1/exit=0/owned_job_drained=1，总退出0。包含含空格/中文/&/括号的文件夹路径、此电脑、回收站、WinE。WinE relay 实际核对 --win-e，Keel记录初始 keel:win-e 并核对当前偏好选择的目标；该轮目标为此电脑，实际呈现2帧、pending0/applied1。未用无参数启动替代 WinE。
 
-测试先在nonce绑定独立HKCU映射根生成/恢复命令，成功解除映射并清理后才启动专属job里的relay与Pulse；成功报告须nonce/kind、argv、真实非hidden EndDraw/Present S_OK及加载目标共同匹配。未执行真实桌面双击/Win+E按键，不认证默认关联选择，也不认证hot单实例。下一包补真实第二进程投递的隔离hot验证。
+测试先在nonce绑定独立HKCU映射根生成/恢复命令，成功解除映射并清理后才启动专属job里的relay与Keel；成功报告须nonce/kind、argv、真实非hidden EndDraw/Present S_OK及加载目标共同匹配。未执行真实桌面双击/Win+E按键，不认证默认关联选择，也不认证hot单实例。下一包补真实第二进程投递的隔离hot验证。
 
 ### 第七包：真实 hot 单实例闭环通过
 
-新增只读 attempted-ID/Dispatched 观察，不改变 wire、接受或路由策略；Dispatched 不冒充 Presented。首轮 system_latest_hot_entry_build.log 构建成功但出现hot probe在SELFTEST=OFF下的C4100，当前构建也无法使用原SELFTEST环境数据目录；未在该状态运行hot测试。已改为完整nonce/直属canonical fixture/同exe/真实argv/共享mapping PID验证成功后才发布进程内专用目录，GetPulseDataDir优先无副作用读取；没有将任意环境路径开放到普通运行。
+新增只读 attempted-ID/Dispatched 观察，不改变 wire、接受或路由策略；Dispatched 不冒充 Presented。首轮 system_latest_hot_entry_build.log 构建成功但出现hot probe在SELFTEST=OFF下的C4100，当前构建也无法使用原SELFTEST环境数据目录；未在该状态运行hot测试。已改为完整nonce/直属canonical fixture/同exe/真实argv/共享mapping PID验证成功后才发布进程内专用目录，GetKeelDataDir优先无副作用读取；没有将任意环境路径开放到普通运行。
 
-system_hot_private_data_build.log 定向重建成功，无新增warning。system_latest_hot_endpoint_test.log 42 PASS/0 FAIL、退出0。system_latest_hot_entry_test.log 17项/0失败、退出0：真实Acquire私有命名空间，不用--test-instance；A两次顺序及两次并发第二进程请求逐ID确认Dispatched+实际loaded frame，均1窗1tab；B真实呈现后1窗2tab；--win-e在私有偏好open_win_e=1/open_pulse_icon=0/new_window_shows=1下呈现此电脑，1窗3tab。各sender退出0，primary仍存活；最后nonce stop后primary退出0，owned job无剩余进程。
+system_hot_private_data_build.log 定向重建成功，无新增warning。system_latest_hot_endpoint_test.log 42 PASS/0 FAIL、退出0。system_latest_hot_entry_test.log 17项/0失败、退出0：真实Acquire私有命名空间，不用--test-instance；A两次顺序及两次并发第二进程请求逐ID确认Dispatched+实际loaded frame，均1窗1tab；B真实呈现后1窗2tab；--win-e在私有偏好open_win_e=1/open_keel_icon=0/new_window_shows=1下呈现此电脑，1窗3tab。各sender退出0，primary仍存活；最后nonce stop后primary退出0，owned job无剩余进程。
 
 fixture为bench_data/hot-entry-{487C63AB-F672-435F-8D85-66A1AEB7F447}，包含逐sender ID/PID/frame/count/exit报告。观察范围是该fixture和策略组合，不认证实际桌面默认关联、物理Win+E、任意负载或所有偏好组合。生产策略保持最新版独立图标/此电脑/WinE行为。
 

@@ -8,7 +8,7 @@ int wmain(int argc, wchar_t** argv) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     HWND window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC", L"",
         WS_POPUP, 0, 0, 1000, 880, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-    pulse::ui::Compositor compositor;
+    keel::ui::Compositor compositor;
     if (!compositor.Init(window)) { std::puts("init failed"); return 3; }
     std::puts("initialized"); std::fflush(stdout);
     compositor.RecreateTextFormats(argc > 2 ? static_cast<float>(_wtof(argv[2])) : 1.0f);
@@ -17,7 +17,7 @@ int wmain(int argc, wchar_t** argv) {
     const auto bg = D2D1::ColorF(dark ? 0x18202a : 0xf8fafc);
     const auto fg = D2D1::ColorF(dark ? 0xf0f4fa : 0x17283f);
     auto dim = fg; dim.a = 0.62f;
-    pulse::ui::ComPtr<ID2D1SolidColorBrush> brush;
+    keel::ui::ComPtr<ID2D1SolidColorBrush> brush;
     dc->CreateSolidColorBrush(dim, &brush);
     bool ok = true;
     float expected_n = -1.0f, expected_g = -1.0f;

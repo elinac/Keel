@@ -9,7 +9,7 @@
 #include "../ui/ui_view_model.h"
 #include "app_model.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 struct PaneBannerStyle {
     int kind = 0;  // 0 info, 1 success, 2 warning, 3 error, 4 neutral
@@ -67,4 +67,4 @@ inline PaneBannerStyle ClassifyPaneBanner(const Tab& tab, bool can_go_up, bool c
     return with(tab.net_readonly ? 2 : 0, A::None);
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

@@ -8,10 +8,10 @@
 // the current target will do (copy / link / refused; move needs none).
 // A cancelled or refused drag flies the stack back to where it was picked
 // up; a drop gulps it into the pointer - or, when it went into a folder a
-// Pulse list shows, waits there and lands each card on its new row.
+// Keel list shows, waits there and lands each card on its new row.
 //
 // The visual is a click-through, layered top-level window, so OLE hit
-// testing and every drop target (Pulse or Explorer) behave exactly as
+// testing and every drop target (Keel or Explorer) behave exactly as
 // before. It is driven from IDropSource callbacks inside the modal
 // DoDragDrop loop plus a timer while springs settle, and stops redrawing
 // once everything is at rest. With system animations off the cards snap
@@ -41,12 +41,12 @@
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "windowscodecs.lib")
 
-#ifdef PULSE_DRAGSTACK_TEST
-// Offline render harness hooks (not compiled into Pulse.exe).
+#ifdef KEEL_DRAGSTACK_TEST
+// Offline render harness hooks (not compiled into Keel.exe).
 void DragStackTestFrame(HBITMAP dib, int w, int h, POINT pos, float alpha);
 #endif
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 template <class T>
@@ -80,7 +80,7 @@ private:
     T* p_ = nullptr;
 };
 
-constexpr wchar_t kClassName[] = L"PulseDragStack";
+constexpr wchar_t kClassName[] = L"KeelDragStack";
 // Steps come from a pool timer posting kStepMessage rather than WM_TIMER:
 // WM_TIMER is only generated when the queue is empty, and after the drop the
 // main window's frame pump keeps it busy (rows fading in, the list shifting),
@@ -172,7 +172,7 @@ struct Card {
 class DragStack final : public DragVisual {
 public:
     static DragStack* Create(const std::vector<std::wstring>& paths, bool dark);
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
     static bool SaveReference(const std::vector<std::wstring>& paths, bool dark, DWORD effect,
                               const std::wstring& text, const wchar_t* png, float dpi_scale);
 #endif
@@ -860,7 +860,7 @@ void DragStack::Render(float scale, float alpha) {
         // Lost device on a DC target is rare; dropping the frame is fine.
     }
 
-#ifdef PULSE_DRAGSTACK_TEST
+#ifdef KEEL_DRAGSTACK_TEST
     GdiFlush();
     DragStackTestFrame(dib_, win_w_, win_h_, win_pos, Clamp01(alpha));
 #endif
@@ -877,7 +877,7 @@ void DragStack::Render(float scale, float alpha) {
     }
 }
 
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
 bool DragStack::SaveReference(const std::vector<std::wstring>& paths,bool dark,DWORD effect,
                              const std::wstring& text,const wchar_t* png,float dpi_scale) {
     if(paths.empty() || !png)return false;
@@ -915,15 +915,15 @@ DragVisual* CreateDragStack(const std::vector<std::wstring>& paths, bool dark) {
     return DragStack::Create(paths, dark);
 }
 
-// Pulse.exe compiles this file; the console drag test does not, and runs
+// Keel.exe compiles this file; the console drag test does not, and runs
 // without a visual.
 const bool g_drag_stack_registered = (SetDragVisualFactory(&CreateDragStack), true);
 
 } // namespace
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
 bool SaveDragStackReference(const std::vector<std::wstring>& paths,bool dark,DWORD effect,
                             const std::wstring& text,const wchar_t* png,float dpi_scale) {
     return DragStack::SaveReference(paths,dark,effect,text,png,dpi_scale);
 }
 #endif
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -6,7 +6,7 @@
 #include <string>
 #include <thread>
 
-using namespace pulse::ipc::picker;
+using namespace keel::ipc::picker;
 namespace {
 int checks = 0, failures = 0;
 HANDLE pump_event = nullptr;
@@ -36,12 +36,12 @@ LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
 }
 HWND MakeWindow() {
     WNDCLASSW cls{}; cls.hInstance = GetModuleHandleW(nullptr); cls.lpfnWndProc = WindowProc;
-    cls.lpszClassName = L"PulseEventTransportFixture";
+    cls.lpszClassName = L"KeelEventTransportFixture";
     RegisterClassW(&cls);
     return CreateWindowW(cls.lpszClassName, L"event transport fixture", WS_POPUP, 0, 0, 100, 100,
         nullptr, nullptr, cls.hInstance, nullptr);
 }
-std::wstring PumpName(DWORD pid) { return L"Local\\PulseEventPump." + std::to_wstring(pid); }
+std::wstring PumpName(DWORD pid) { return L"Local\\KeelEventPump." + std::to_wstring(pid); }
 int Drain(Channel& channel) {
     Message discarded;
     return channel.Receive(discarded, kWait) ? 29 : 0;
@@ -241,7 +241,7 @@ void Case(const std::wstring& mode, HWND caller) {
 int wmain(int argc, wchar_t** argv) {
     if (argc == 6 && std::wstring_view(argv[1]) == L"--host")
         return Host(argv[2], wcstoul(argv[3], nullptr, 10), argv[4], _wcstoui64(argv[5], nullptr, 10));
-    const auto name = L"PulseEventClient." + std::to_wstring(GetCurrentProcessId());
+    const auto name = L"KeelEventClient." + std::to_wstring(GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     Check(desktop && SetThreadDesktop(desktop), "isolated non-active desktop selected");
     if (!desktop) return 1;

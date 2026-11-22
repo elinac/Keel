@@ -3,11 +3,11 @@
 #include "../fs/drive_kind.h"
 #include <string>
 
-namespace pulse::ops {
+namespace keel::ops {
 inline std::wstring OpenItemWorkingDirectory(const std::wstring& path,
     decltype(&GetFileAttributesW) attributes = GetFileAttributesW,
     bool (*remote_drive)(std::wstring_view) = fs::IsRemoteLikeDrive) {
-    const std::wstring plain = pulse::path::StripExtendedPathPrefix(path);
+    const std::wstring plain = keel::path::StripExtendedPathPrefix(path);
     if (plain.size() < 3 || plain.rfind(L"::", 0) == 0) return {};
     const size_t slash = plain.find_last_of(L"\\/");
     if (slash == std::wstring::npos || slash == 0) return {};

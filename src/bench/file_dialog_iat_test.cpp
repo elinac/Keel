@@ -10,7 +10,7 @@
 #include <vector>
 #include <wrl/client.h>
 
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 using Microsoft::WRL::ComPtr;
 namespace {
 using NativeNtHeaders = IMAGE_NT_HEADERS;

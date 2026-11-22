@@ -10,7 +10,7 @@
 #include <map>
 #include <set>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::atomic<uint64_t> next_identity{0};
 std::map<std::pair<HWND, uint32_t>, const void *> mount_slots;
@@ -20,7 +20,7 @@ struct PauseData {
     explicit PauseData(UiDataAdapter &value) : data(value) { data.Pause(true); }
     ~PauseData() { data.Pause(false); }
 };
-bool Text(PulseStringView input, std::string &output, size_t limit = 1024) {
+bool Text(KeelStringView input, std::string &output, size_t limit = 1024) {
     if (input.length > limit || (input.length && !input.data))
         return false;
     output.assign(input.data ? input.data : "", input.length);
@@ -28,13 +28,13 @@ bool Text(PulseStringView input, std::string &output, size_t limit = 1024) {
            (output.empty() || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, output.data(),
                                                   static_cast<int>(output.size()), nullptr, 0));
 }
-bool Key(PulseStringView input, std::string &output) {
+bool Key(KeelStringView input, std::string &output) {
     return Text(input, output, 64) && !output.empty() && std::all_of(output.begin(), output.end(), [](char c) {
                return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' ||
                       c == '_' || c == '.';
            });
 }
-bool States(const PulseUiState *input, uint32_t count, std::vector<UiStateEntry> &result) {
+bool States(const KeelUiState *input, uint32_t count, std::vector<UiStateEntry> &result) {
     if (count > 32 || (count && !input))
         return false;
     std::set<std::string> keys;
@@ -62,7 +62,7 @@ struct UiAdapter::State : std::enable_shared_from_this<State> {
     struct Subscription {
         uint64_t id;
         std::string node;
-        PulseUiClickFn callback;
+        KeelUiClickFn callback;
         void *user;
     };
     std::map<uint64_t, Subscription> subscriptions;
@@ -70,31 +70,31 @@ struct UiAdapter::State : std::enable_shared_from_this<State> {
         std::string key;
         uint32_t sources;
         uint64_t after_revision;
-        PulseUiStateChangedFn callback;
+        KeelUiStateChangedFn callback;
         void *user;
     };
     std::map<uint64_t, StateSubscription> state_subscriptions;
     struct MountSubscription {
-        PulseUiMountChangedFn callback;
+        KeelUiMountChangedFn callback;
         void *user;
         uint64_t delivered_revision = 0;
     };
     std::map<uint64_t, MountSubscription> mount_subscriptions;
     std::function<RECT(uint32_t)> host_bounds;
     std::function<void(bool)> host_sidebar;
-    PulseUiMountInfo mount_info{sizeof(PulseUiMountInfo), PULSE_UI_MOUNT_WINDOW, 0, 0, 96, 0, 0, 0, 0};
+    KeelUiMountInfo mount_info{sizeof(KeelUiMountInfo), KEEL_UI_MOUNT_WINDOW, 0, 0, 96, 0, 0, 0, 0};
     bool mount_dispatching = false;
     bool SlotAvailable(uint32_t placement) const {
-        if (placement == PULSE_UI_MOUNT_WINDOW) return true;
-        if (placement == PULSE_UI_MOUNT_SIDEBAR && legacy_sidebars.contains(owner)) return false;
+        if (placement == KEEL_UI_MOUNT_WINDOW) return true;
+        if (placement == KEEL_UI_MOUNT_SIDEBAR && legacy_sidebars.contains(owner)) return false;
         const auto found = mount_slots.find({owner, placement});
         return found == mount_slots.end() || found->second == this;
     }
     void ReleaseMount() {
         const auto found = mount_slots.find({owner, mount_info.placement});
         if (found != mount_slots.end() && found->second == this) mount_slots.erase(found);
-        if (mount_info.placement == PULSE_UI_MOUNT_SIDEBAR && host_sidebar) host_sidebar(false);
-        mount_info.placement = PULSE_UI_MOUNT_WINDOW;
+        if (mount_info.placement == KEEL_UI_MOUNT_SIDEBAR && host_sidebar) host_sidebar(false);
+        mount_info.placement = KEEL_UI_MOUNT_WINDOW;
     }
     void CaptureMount(bool force = false) {
         if (!panel.IsOpen()) return;
@@ -115,35 +115,35 @@ struct UiAdapter::State : std::enable_shared_from_this<State> {
             ++info.revision;
         mount_info = info;
     }
-    PulseStatus Mount(uint32_t placement) {
-        if (embedded) return PULSE_ERROR_UNAVAILABLE;
-        if (placement > PULSE_UI_MOUNT_WORKSPACE) return PULSE_ERROR_ARGUMENT;
-        if (!SlotAvailable(placement)) return PULSE_ERROR_STATE;
+    KeelStatus Mount(uint32_t placement) {
+        if (embedded) return KEEL_ERROR_UNAVAILABLE;
+        if (placement > KEEL_UI_MOUNT_WORKSPACE) return KEEL_ERROR_ARGUMENT;
+        if (!SlotAvailable(placement)) return KEEL_ERROR_STATE;
         RECT bounds{};
         uint32_t actual = placement;
-        if (placement != PULSE_UI_MOUNT_WINDOW) {
-            if (!host_bounds || !host_sidebar) return PULSE_ERROR_UNAVAILABLE;
+        if (placement != KEEL_UI_MOUNT_WINDOW) {
+            if (!host_bounds || !host_sidebar) return KEEL_ERROR_UNAVAILABLE;
             bounds = host_bounds(placement);
-            if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) actual = PULSE_UI_MOUNT_WINDOW;
+            if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) actual = KEEL_UI_MOUNT_WINDOW;
         }
         const auto previous = mount_info.placement;
-        const float move_scale = previous == PULSE_UI_MOUNT_WINDOW && actual == PULSE_UI_MOUNT_WINDOW
+        const float move_scale = previous == KEEL_UI_MOUNT_WINDOW && actual == KEEL_UI_MOUNT_WINDOW
             ? panel.DpiScale() : scale;
         // Release the reservation after the HWND move succeeds. The host
         // callback only changes transient renderer state, never preferences.
-        if (!panel.Remount(owner, actual == PULSE_UI_MOUNT_WINDOW ? nullptr : &bounds, dark, accent, move_scale))
-            return PULSE_ERROR_STATE;
+        if (!panel.Remount(owner, actual == KEEL_UI_MOUNT_WINDOW ? nullptr : &bounds, dark, accent, move_scale))
+            return KEEL_ERROR_STATE;
         ReleaseMount();
         mount_info.placement = actual;
-        if (actual != PULSE_UI_MOUNT_WINDOW) mount_slots[{owner, actual}] = this;
-        if (actual == PULSE_UI_MOUNT_SIDEBAR && host_sidebar) host_sidebar(true);
+        if (actual != KEEL_UI_MOUNT_WINDOW) mount_slots[{owner, actual}] = this;
+        if (actual == KEEL_UI_MOUNT_SIDEBAR && host_sidebar) host_sidebar(true);
         // Leaving this panel's sidebar expands the workspace rectangle.
-        if (actual == PULSE_UI_MOUNT_WORKSPACE && previous == PULSE_UI_MOUNT_SIDEBAR) {
+        if (actual == KEEL_UI_MOUNT_WORKSPACE && previous == KEEL_UI_MOUNT_SIDEBAR) {
             bounds = host_bounds(actual);
             panel.UpdateDocked(bounds, dark, accent, scale);
         }
         CaptureMount(previous != actual || placement != actual);
-        return PULSE_OK;
+        return KEEL_OK;
     }
     void DispatchMount() {
         if (mount_dispatching || !Panel(panel_id)) return;
@@ -201,7 +201,7 @@ struct UiAdapter::State : std::enable_shared_from_this<State> {
             if (found == state_subscriptions.end())
                 continue;
             const auto subscription = found->second;
-            std::vector<PulseUiStateChange> selected;
+            std::vector<KeelUiStateChange> selected;
             for (const auto &change : changes) {
                 if (change.revision <= subscription.after_revision || !(change.source_mask & subscription.sources) ||
                     (!subscription.key.empty() && subscription.key != change.key))
@@ -214,7 +214,7 @@ struct UiAdapter::State : std::enable_shared_from_this<State> {
             }
             if (selected.empty())
                 continue;
-            const PulseUiStateBatch batch{revision, selected.data(), static_cast<uint32_t>(selected.size()), 0};
+            const KeelUiStateBatch batch{revision, selected.data(), static_cast<uint32_t>(selected.size()), 0};
             ++callbacks;
             try {
                 subscription.callback(subscription.user, instance, &batch);
@@ -263,19 +263,19 @@ struct UiAdapter::State : std::enable_shared_from_this<State> {
             --callbacks;
         }
     }
-    template <class F> static PulseStatus Guard(void *context, F operation) noexcept {
+    template <class F> static KeelStatus Guard(void *context, F operation) noexcept {
         if (!context)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         try {
             auto state = static_cast<State *>(context)->shared_from_this();
             if (!state->Valid())
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             return operation(*state);
         } catch (...) {
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         }
     }
-    static PulseStatus Show(State &self, const std::string &caption, UiTree tree, std::set<std::string> buttons,
+    static KeelStatus Show(State &self, const std::string &caption, UiTree tree, std::set<std::string> buttons,
                             uint64_t *handle) {
         ui::ExtensionPanelSpec spec;
         spec.content_only = self.embedded;
@@ -312,165 +312,165 @@ struct UiAdapter::State : std::enable_shared_from_this<State> {
             : self.panel.Show(self.owner, std::move(spec), self.dark, self.accent, self.scale);
         if (!shown) {
             self.Closed();
-            return PULSE_ERROR_INITIALIZATION;
+            return KEEL_ERROR_INITIALIZATION;
         }
         self.panel_id = ++next_identity;
         self.CaptureMount(true);
         *handle = self.panel_id;
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    static PulseStatus PULSE_CALL CreateModel(void *context, PulseStringView title, const PulseUiModelTree *input,
+    static KeelStatus KEEL_CALL CreateModel(void *context, KeelStringView title, const KeelUiModelTree *input,
                                               uint64_t *handle) {
-        return Guard(context, [&](State &self) -> PulseStatus {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!handle)
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             *handle = 0;
             if (self.panel.IsOpen())
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::string caption, error;
             UiTree tree;
             std::set<std::string> commands;
             if (!Text(title, caption, 128) || caption.empty())
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             const auto status = ConvertUiModel(input, tree, commands, error);
-            if (status != PULSE_OK)
+            if (status != KEEL_OK)
                 return status;
             return Show(self, caption, std::move(tree), std::move(commands), handle);
         });
     }
-    static PulseStatus PULSE_CALL UpdateModel(void *context, uint64_t panel, const PulseUiModelTree *input) {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL UpdateModel(void *context, uint64_t panel, const KeelUiModelTree *input) {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.Panel(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::string error;
             UiTree tree;
             std::set<std::string> commands;
             const auto status = ConvertUiModel(input, tree, commands, error);
-            if (status != PULSE_OK)
+            if (status != KEEL_OK)
                 return status;
             const bool updated = [&] { PauseData pause(*self.data); return self.panel.UpdateTree(tree); }();
             if (!updated)
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             self.data->ResetBindings();
             self.RefreshStateSubscriptions();
             self.buttons = std::move(commands);
             std::erase_if(self.subscriptions,
                           [&](const auto &entry) { return !self.buttons.contains(entry.second.node); });
             self.panel.RefreshEnabled();
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL Set(void *context, uint64_t panel, const PulseUiState *entries, uint32_t count) {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL Set(void *context, uint64_t panel, const KeelUiState *entries, uint32_t count) {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.Panel(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::vector<UiStateEntry> changes;
             if (!States(entries, count, changes))
-                return PULSE_ERROR_ARGUMENT;
-            return self.panel.SetTreeStates(changes) ? PULSE_OK : PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
+            return self.panel.SetTreeStates(changes) ? KEEL_OK : KEEL_ERROR_ARGUMENT;
         });
     }
-    static PulseStatus PULSE_CALL Get(void *context, uint64_t panel, PulseStringView input, char *buffer,
+    static KeelStatus KEEL_CALL Get(void *context, uint64_t panel, KeelStringView input, char *buffer,
                                       uint32_t capacity, uint32_t *needed) {
-        return Guard(context, [&](State &self) -> PulseStatus {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.Panel(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::string key;
             if (!needed || !Key(input, key) || (!buffer && capacity))
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             auto value = self.panel.TreeStateValue(key);
             if (!value)
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             *needed = static_cast<uint32_t>(value->size());
             if (!buffer && !capacity)
-                return PULSE_OK;
+                return KEEL_OK;
             if (capacity < value->size())
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             if (!value->empty())
                 std::memcpy(buffer, value->data(), value->size());
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL Subscribe(void *context, uint64_t panel, PulseStringView input,
-                                            PulseUiClickFn callback, void *user, uint64_t *token) {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL Subscribe(void *context, uint64_t panel, KeelStringView input,
+                                            KeelUiClickFn callback, void *user, uint64_t *token) {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.Panel(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::string node;
             if (!token || !callback || !Key(input, node) || !self.buttons.contains(node) ||
                 self.subscriptions.size() + self.state_subscriptions.size() >= 128)
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             const auto id = ++next_identity;
             self.subscriptions.emplace(id, Subscription{id, node, callback, user});
             *token = id;
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL SubscribeState(void *context, uint64_t panel, PulseStringView input, uint32_t sources,
-                                                 PulseUiStateChangedFn callback, void *user, uint64_t *token) {
+    static KeelStatus KEEL_CALL SubscribeState(void *context, uint64_t panel, KeelStringView input, uint32_t sources,
+                                                 KeelUiStateChangedFn callback, void *user, uint64_t *token) {
         if (token)
             *token = 0;
-        return Guard(context, [&](State &self) -> PulseStatus {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.Panel(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::string key;
-            if (!token || !callback || !sources || (sources & ~static_cast<uint32_t>(PULSE_UI_STATE_ALL)) ||
+            if (!token || !callback || !sources || (sources & ~static_cast<uint32_t>(KEEL_UI_STATE_ALL)) ||
                 !Text(input, key, 64) || (!key.empty() && (!Key(input, key) || !self.panel.TreeStateValue(key))) ||
                 self.subscriptions.size() + self.state_subscriptions.size() >= 128)
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             const auto id = ++next_identity;
             self.state_subscriptions.emplace(
                 id, StateSubscription{key, sources, self.panel.TreeStateRevision(), callback, user});
             *token = id;
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL Unsubscribe(void *context, uint64_t token) {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL Unsubscribe(void *context, uint64_t token) {
+        return Guard(context, [&](State &self) -> KeelStatus {
             const bool removed = self.subscriptions.erase(token) != 0;
             const bool state_removed = self.state_subscriptions.erase(token) != 0;
-            return (self.mount_subscriptions.erase(token) || state_removed || removed) ? PULSE_OK : PULSE_ERROR_STATE;
+            return (self.mount_subscriptions.erase(token) || state_removed || removed) ? KEEL_OK : KEEL_ERROR_STATE;
         });
     }
-    static PulseStatus PULSE_CALL MountSet(void *context, uint64_t panel, uint32_t placement) {
-        return Guard(context, [&](State &self) -> PulseStatus {
-            return self.Panel(panel) ? self.Mount(placement) : PULSE_ERROR_STATE;
+    static KeelStatus KEEL_CALL MountSet(void *context, uint64_t panel, uint32_t placement) {
+        return Guard(context, [&](State &self) -> KeelStatus {
+            return self.Panel(panel) ? self.Mount(placement) : KEEL_ERROR_STATE;
         });
     }
-    static PulseStatus PULSE_CALL MountGet(void *context, uint64_t panel, PulseUiMountInfo *info) {
-        return Guard(context, [&](State &self) -> PulseStatus {
-            if (!self.Panel(panel)) return PULSE_ERROR_STATE;
-            if (!info || info->size != sizeof(*info)) return PULSE_ERROR_ARGUMENT;
+    static KeelStatus KEEL_CALL MountGet(void *context, uint64_t panel, KeelUiMountInfo *info) {
+        return Guard(context, [&](State &self) -> KeelStatus {
+            if (!self.Panel(panel)) return KEEL_ERROR_STATE;
+            if (!info || info->size != sizeof(*info)) return KEEL_ERROR_ARGUMENT;
             self.CaptureMount();
             *info = self.mount_info;
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL MountSubscribe(void *context, uint64_t panel, PulseUiMountChangedFn callback,
+    static KeelStatus KEEL_CALL MountSubscribe(void *context, uint64_t panel, KeelUiMountChangedFn callback,
                                                 void *user, uint64_t *token) {
         if (token) *token = 0;
-        return Guard(context, [&](State &self) -> PulseStatus {
-            if (!self.Panel(panel)) return PULSE_ERROR_STATE;
-            if (!token || !callback) return PULSE_ERROR_ARGUMENT;
-            if (self.mount_subscriptions.size() >= 16) return PULSE_ERROR_STATE;
+        return Guard(context, [&](State &self) -> KeelStatus {
+            if (!self.Panel(panel)) return KEEL_ERROR_STATE;
+            if (!token || !callback) return KEEL_ERROR_ARGUMENT;
+            if (self.mount_subscriptions.size() >= 16) return KEEL_ERROR_STATE;
             const auto id = ++next_identity;
             self.mount_subscriptions.emplace(id, MountSubscription{callback, user, 0});
             *token = id;
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL MountUnsubscribe(void *context, uint64_t token) {
-        return Guard(context, [&](State &self) -> PulseStatus {
-            return self.mount_subscriptions.erase(token) ? PULSE_OK : PULSE_ERROR_STATE;
+    static KeelStatus KEEL_CALL MountUnsubscribe(void *context, uint64_t token) {
+        return Guard(context, [&](State &self) -> KeelStatus {
+            return self.mount_subscriptions.erase(token) ? KEEL_OK : KEEL_ERROR_STATE;
         });
     }
-    static PulseStatus PULSE_CALL Close(void *context, uint64_t panel) {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL Close(void *context, uint64_t panel) {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.Panel(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             self.Closed();
             self.panel.Close();
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
 };
@@ -501,40 +501,40 @@ UiAdapter::UiAdapter(HWND owner, bool dark, D2D1_COLOR_F accent, float scale, st
     state_->data = std::make_unique<UiDataAdapter>(std::move(backend));
 }
 UiAdapter::~UiAdapter() { Stop(); }
-PulseStatus UiAdapter::QueryEvents(uint32_t version, void *table, uint32_t size) {
-    if (version != PULSE_UI_EVENTS_VERSION_1 || size != sizeof(PulseUiEventsV1) || !table)
-        return PULSE_ERROR_ABI;
+KeelStatus UiAdapter::QueryEvents(uint32_t version, void *table, uint32_t size) {
+    if (version != KEEL_UI_EVENTS_VERSION_1 || size != sizeof(KeelUiEventsV1) || !table)
+        return KEEL_ERROR_ABI;
     if (!state_->Valid())
-        return PULSE_ERROR_STATE;
-    const PulseUiEventsV1 value{sizeof(PulseUiEventsV1), PULSE_UI_EVENTS_VERSION_1, state_.get(), State::SubscribeState,
+        return KEEL_ERROR_STATE;
+    const KeelUiEventsV1 value{sizeof(KeelUiEventsV1), KEEL_UI_EVENTS_VERSION_1, state_.get(), State::SubscribeState,
                                 State::Unsubscribe};
     std::memcpy(table, &value, sizeof(value));
-    return PULSE_OK;
+    return KEEL_OK;
 }
-PulseStatus UiAdapter::QueryModel(uint32_t version, void *table, uint32_t size) {
-    if (version != PULSE_UI_MODEL_VERSION || size != sizeof(PulseUiModelV1) || !table)
-        return PULSE_ERROR_ABI;
+KeelStatus UiAdapter::QueryModel(uint32_t version, void *table, uint32_t size) {
+    if (version != KEEL_UI_MODEL_VERSION || size != sizeof(KeelUiModelV1) || !table)
+        return KEEL_ERROR_ABI;
     if (!state_->Valid())
-        return PULSE_ERROR_STATE;
-    PulseUiModelV1 value{sizeof(PulseUiModelV1), PULSE_UI_MODEL_VERSION, state_.get(),
+        return KEEL_ERROR_STATE;
+    KeelUiModelV1 value{sizeof(KeelUiModelV1), KEEL_UI_MODEL_VERSION, state_.get(),
                          State::CreateModel,     State::UpdateModel,     State::Subscribe,
                          State::Set, State::Get, State::Unsubscribe, State::Close};
     std::memcpy(table, &value, sizeof(value));
-    return PULSE_OK;
+    return KEEL_OK;
 }
-PulseStatus UiAdapter::QueryData(uint32_t version, void *table, uint32_t size) {
+KeelStatus UiAdapter::QueryData(uint32_t version, void *table, uint32_t size) {
     if (!state_->Valid())
-        return PULSE_ERROR_STATE;
+        return KEEL_ERROR_STATE;
     return state_->data->Query(version, table, size);
 }
-PulseStatus UiAdapter::QueryMount(uint32_t version, void *table, uint32_t size) {
-    if (version != PULSE_UI_MOUNT_VERSION_1 || size != sizeof(PulseUiMountV1) || !table)
-        return PULSE_ERROR_ABI;
-    if (!state_->Valid()) return PULSE_ERROR_STATE;
-    const PulseUiMountV1 value{sizeof(PulseUiMountV1), PULSE_UI_MOUNT_VERSION_1, state_.get(),
+KeelStatus UiAdapter::QueryMount(uint32_t version, void *table, uint32_t size) {
+    if (version != KEEL_UI_MOUNT_VERSION_1 || size != sizeof(KeelUiMountV1) || !table)
+        return KEEL_ERROR_ABI;
+    if (!state_->Valid()) return KEEL_ERROR_STATE;
+    const KeelUiMountV1 value{sizeof(KeelUiMountV1), KEEL_UI_MOUNT_VERSION_1, state_.get(),
         State::MountSet, State::MountGet, State::MountSubscribe, State::MountUnsubscribe};
     std::memcpy(table, &value, sizeof(value));
-    return PULSE_OK;
+    return KEEL_OK;
 }
 void UiAdapter::SyncHostLayout(HWND owner, bool dark, D2D1_COLOR_F accent, float scale,
                               std::function<RECT(uint32_t)> bounds, std::function<void(bool)> sidebar) {
@@ -546,24 +546,24 @@ void UiAdapter::SyncHostLayout(HWND owner, bool dark, D2D1_COLOR_F accent, float
     state->accent = accent;
     state->scale = std::clamp(scale, 0.75f, 4.0f);
     if (!state->Panel(state->panel_id)) return;
-    const float appearance_scale = state->mount_info.placement == PULSE_UI_MOUNT_WINDOW
+    const float appearance_scale = state->mount_info.placement == KEEL_UI_MOUNT_WINDOW
         ? state->panel.DpiScale() : state->scale;
     state->panel.UpdateAppearance(state->dark, state->accent, appearance_scale);
-    if (state->mount_info.placement != PULSE_UI_MOUNT_WINDOW) {
+    if (state->mount_info.placement != KEEL_UI_MOUNT_WINDOW) {
         const auto rect = state->host_bounds(state->mount_info.placement);
-        if (rect.right <= rect.left || rect.bottom <= rect.top) state->Mount(PULSE_UI_MOUNT_WINDOW);
+        if (rect.right <= rect.left || rect.bottom <= rect.top) state->Mount(KEEL_UI_MOUNT_WINDOW);
         else state->panel.UpdateDocked(rect, state->dark, state->accent, state->scale);
     }
     state->CaptureMount();
     state->DispatchMount();
 }
 bool UiAdapter::IsSidebar() const {
-    return state_->Panel(state_->panel_id) && state_->mount_info.placement == PULSE_UI_MOUNT_SIDEBAR;
+    return state_->Panel(state_->panel_id) && state_->mount_info.placement == KEEL_UI_MOUNT_SIDEBAR;
 }
 bool UiAdapter::IsWorkspace() const {
-    return state_->Panel(state_->panel_id) && state_->mount_info.placement == PULSE_UI_MOUNT_WORKSPACE;
+    return state_->Panel(state_->panel_id) && state_->mount_info.placement == KEEL_UI_MOUNT_WORKSPACE;
 }
-bool UiAdapter::SidebarOccupied(HWND owner) { return mount_slots.contains({owner, PULSE_UI_MOUNT_SIDEBAR}); }
+bool UiAdapter::SidebarOccupied(HWND owner) { return mount_slots.contains({owner, KEEL_UI_MOUNT_SIDEBAR}); }
 void UiAdapter::SetLegacySidebar(HWND owner, bool occupied) {
     if (occupied) legacy_sidebars.insert(owner);
     else legacy_sidebars.erase(owner);
@@ -604,8 +604,8 @@ bool UiAdapter::Snapshot(const std::wstring &path, bool dark, float scale, const
 bool UiAdapter::SnapshotCurrent(const std::wstring &path) {
     return state_->Panel(state_->panel_id) && state_->panel.SaveCurrentFrame(path.c_str());
 }
-PulseUiMountInfo UiAdapter::MountInfo() const {
+KeelUiMountInfo UiAdapter::MountInfo() const {
     if (state_->Panel(state_->panel_id)) state_->CaptureMount();
     return state_->mount_info;
 }
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

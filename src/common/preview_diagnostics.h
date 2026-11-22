@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace pulse::preview {
+namespace keel::preview {
 inline std::wstring_view DiagnosticExtension(std::wstring_view path) {
     const auto dot = path.find_last_of(L'.');
     const auto slash = path.find_last_of(L"\\/");

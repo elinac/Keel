@@ -7,9 +7,9 @@
 #include <fstream>
 #include <mutex>
 #include <optional>
-using namespace pulse::ops;
+using namespace keel::ops;
 int main() {
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     int failures = 0;
     auto check = [&](bool ok, const char *label) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);

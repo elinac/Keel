@@ -2,7 +2,7 @@
 
 #include <cwctype>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring Key(std::wstring_view text) {
@@ -119,4 +119,4 @@ uint8_t LanDeviceKind(const LanDevice& device) {
     return kLanKindPc;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

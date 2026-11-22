@@ -1,6 +1,6 @@
 // device_fake.cpp - FakeDeviceSource: a local folder stands in for phones
 // (device_source.h). Tests only: the app builds it in isolated test instances
-// with PULSE_TEST_FAKE_DEVICE=<root>, never otherwise.
+// with KEEL_TEST_FAKE_DEVICE=<root>, never otherwise.
 //
 //   <root>\<device folder>\device.ini     optional, UTF-8 key=value lines:
 //       name=Xiaomi 14        kind=android|iphone    locked=1
@@ -26,7 +26,7 @@
 #include <sstream>
 #include <thread>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 namespace {
 
@@ -258,4 +258,4 @@ std::unique_ptr<DeviceSource> MakeFakeDeviceSource(const std::wstring& root) {
     return std::make_unique<FakeDeviceSource>(root);
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

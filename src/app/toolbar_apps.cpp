@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 // Leaked on purpose: workers may still write while the process exits.
@@ -256,4 +256,4 @@ std::vector<SuggestedToolbarApp> SuggestToolbarApps(const std::vector<std::wstri
     return out;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

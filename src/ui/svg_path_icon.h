@@ -4,7 +4,7 @@
 #include <d2d1_1.h>
 #include <cstddef>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct SvgPart {
     const char* d;       // must be a string literal: geometry is cached per pointer
@@ -17,4 +17,4 @@ struct SvgPart {
 void DrawSvgParts(ID2D1DeviceContext* dc, const SvgPart* parts, size_t count, float view,
                   const D2D1_RECT_F& box, D2D1_COLOR_F color);
 
-} // namespace pulse::ui
+} // namespace keel::ui

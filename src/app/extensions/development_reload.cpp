@@ -4,7 +4,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 struct Handle {
     HANDLE value = INVALID_HANDLE_VALUE;

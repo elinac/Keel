@@ -2,9 +2,9 @@
 #include <filesystem>
 #include <fstream>
 #include <cstdio>
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace fs = std::filesystem;
-namespace pulse::ops {
+namespace keel::ops {
 struct OpsManagerAuditAccess {
     static void UnresolvedDeletion(OpsManager& ops, uint64_t task, const std::wstring& path) {
         std::lock_guard lock(ops.mutex_);
@@ -53,7 +53,7 @@ uint64_t Publish(OpsManager& ops, const fs::path& source, const fs::path& target
 }
 int main() {
     wchar_t temp[32768]{}; GetTempPathW(32768, temp);
-    const auto root = fs::path(temp) / (L"PulseGeneratedTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+    const auto root = fs::path(temp) / (L"KeelGeneratedTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     const auto stage = root / L"stage", target = root / L"target";
     fs::create_directories(stage); fs::create_directory(target);
     OpsManager ops; ops.Start([] {});

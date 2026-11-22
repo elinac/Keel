@@ -20,7 +20,7 @@
 #include <cwctype>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 bool MainRenderer::TabItemRect(const WindowViewModel& vm, float window_w, int index,
                                D2D1_RECT_F* out) const {
@@ -336,7 +336,7 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
             }
         }
         if (ContainsPt(lay.content, x, y)) {
-            // 右键菜单 layer card 系统右键菜单 (the Pulse card is the current page).
+            // 右键菜单 layer card 系统右键菜单 (the Keel card is the current page).
             if (ContainsPt(lay.ctx_layer[1], x, y)) {
                 r.region = HitTestResult::SettingsCtxPivot; r.index = 6; return r;
             }
@@ -475,8 +475,8 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                         r.index = i;
                         return r;
                     }
-                    if (i < 3 && ContainsPt(lay.open_pulse_icon_row[i], x, y)) {
-                        r.region = HitTestResult::SettingsOpenPulseIcon; r.index = i; return r;
+                    if (i < 3 && ContainsPt(lay.open_keel_icon_row[i], x, y)) {
+                        r.region = HitTestResult::SettingsOpenKeelIcon; r.index = i; return r;
                     }
                     if (i < 3 && ContainsPt(lay.new_window_shows_row[i], x, y)) {
                         r.region = HitTestResult::SettingsNewWindowShows; r.index = i; return r;
@@ -744,19 +744,19 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                     }
                 }
             } else if (vm.settings_page == 2) {
-                // Pulse menu card: presets 60-62, tabs 64-66, restore 67.
+                // Keel menu card: presets 60-62, tabs 64-66, restore 67.
                 for(int i=0;i<3;++i) {
-                    if(ContainsPt(lay.pulse_preset[i],x,y)) {r.region=HitTestResult::SettingsToggle;r.index=60+i;return r;}
-                    if(ContainsPt(lay.pulse_tab[i],x,y)) {r.region=HitTestResult::SettingsToggle;r.index=64+i;return r;}
+                    if(ContainsPt(lay.keel_preset[i],x,y)) {r.region=HitTestResult::SettingsToggle;r.index=60+i;return r;}
+                    if(ContainsPt(lay.keel_tab[i],x,y)) {r.region=HitTestResult::SettingsToggle;r.index=64+i;return r;}
                 }
-                if(ContainsPt(lay.pulse_restore,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=67;return r;}
+                if(ContainsPt(lay.keel_restore,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=67;return r;}
                 // Preview rows: press to drag (kSettingsMenuRowHit + item);
                 // the fixed rows only report hover. 68 restores the tab's order.
-                if(ContainsPt(lay.pulse_order_reset,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=kSettingsMenuOrderReset;return r;}
-                if(ContainsPt(lay.pulse_preview,x,y)) {
+                if(ContainsPt(lay.keel_order_reset,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=kSettingsMenuOrderReset;return r;}
+                if(ContainsPt(lay.keel_preview,x,y)) {
                     WindowViewModel still=vm;still.settings_menu_drag=-1;
-                    for(const auto& row:LayoutPulsePreview(still,PulsePreviewBox(lay.pulse_preview,scale_),scale_).rows)
-                        if(ContainsPt(row.rect,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=PulseMenuRowHit(row.row);return r;}
+                    for(const auto& row:LayoutKeelPreview(still,KeelPreviewBox(lay.keel_preview,scale_),scale_).rows)
+                        if(ContainsPt(row.rect,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=KeelMenuRowHit(row.row);return r;}
                 }
                 for(size_t i=0;i<lay.context_rows.size();++i) if(ContainsPt(lay.context_rows[i],x,y)) {
                     r.region=HitTestResult::SettingsToggle;r.index=100+static_cast<int>(i);return r;
@@ -1022,6 +1022,8 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
             if (i < vm.favorites_bar.size()) {
                 const auto& f = vm.favorites_bar[i];
                 r.path = f.path;
+                if (!f.tip.empty())
+                    r.label = bar.icon_only ? f.label + L"\n" + f.tip : f.tip;
                 // A folder's last 20 DIP: its ⌄ (the subfolders).
                 if (f.folder && !f.group && !f.offline && !bar.icon_only && vm.favorites_bar_drag < 0 &&
                     x >= bar.items[i].right - 20 * scale_)
@@ -1059,6 +1061,12 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 else if (ContainsPt(layout.options,x,y)) r.region=HitTestResult::AddressSearchOptions;
                 else if (vm.address_search_has_text && ContainsPt(layout.clear,x,y)) r.region=HitTestResult::AddressSearchClear;
             }
+            return r;
+        }
+        if (FavoritesButtonShown() && !vm.address_editing && !vm.address_searching &&
+            ContainsPt(AddressFavoritesRect(rect.right), x, y)) {
+            r.region = HitTestResult::AddressFavorites;
+            r.control_bounds = AddressFavoritesRect(rect.right);
             return r;
         }
         if (ContainsPt(toolbar.address,x,y)) {
@@ -1216,7 +1224,7 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
             }
             if (slot.kind == SidebarSlot::TrayPanel && !compact) {
                 // Shelf redesign: strip / drop halves / shelf controls.
-                using pulse::l10n::StringId;
+                using keel::l10n::StringId;
                 const TrayDeckView& deck = vm.tray_deck;
                 const TrayShelfGeom g = TrayShelfGeometry(deck, slot.rc, scale_,
                     [this](const std::wstring& t, bool compact_text) { return ShelfMeasure(t, compact_text); });
@@ -1239,7 +1247,7 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 case TrayStage::Open: {
                     const TrayOpenGeom og = TrayOpenGeometry(deck, slot.rc, scale_,
                         [this](const std::wstring& t, bool compact_text) { return ShelfMeasure(t, compact_text); });
-                    if (zone(og.collapse, TrayShelfHit::Collapse, pulse::l10n::Get(StringId::TrayCollapseTip))) break;
+                    if (zone(og.collapse, TrayShelfHit::Collapse, keel::l10n::Get(StringId::TrayCollapseTip))) break;
                     bool done = false;
                     for (size_t fi = 0; fi < og.filters.size() && !done; ++fi)
                         if (zone(og.filters[fi], TrayShelfHit::Filter)) { r.sub_index = og.filter_id[fi]; done = true; }
@@ -1270,18 +1278,18 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 }
                 case TrayStage::Shelf: {
                     if (deck.clip_count > 0 && zone(g.clip_row, TrayShelfHit::Clip)) break;
-                    if (zone(g.fan, TrayShelfHit::Fan, pulse::l10n::Get(StringId::TrayFanTip))) break;
-                    if (g.has_expand && zone(g.expand, TrayShelfHit::Expand, pulse::l10n::Get(StringId::TrayExpandTip))) break;
-                    if (zone(g.more, TrayShelfHit::More, pulse::l10n::Get(StringId::More))) break;
+                    if (zone(g.fan, TrayShelfHit::Fan, keel::l10n::Get(StringId::TrayFanTip))) break;
+                    if (g.has_expand && zone(g.expand, TrayShelfHit::Expand, keel::l10n::Get(StringId::TrayExpandTip))) break;
+                    if (zone(g.more, TrayShelfHit::More, keel::l10n::Get(StringId::More))) break;
                     if (zone(g.dd, TrayShelfHit::ReleaseMenu)) break;
                     if (zone(g.go, TrayShelfHit::Release)) break;
-                    if (zone(g.zip, TrayShelfHit::Zip, pulse::l10n::Get(StringId::TrayMenuZip))) break;
-                    if (zone(g.rename, TrayShelfHit::Rename, pulse::l10n::Get(StringId::TrayMenuRename))) break;
-                    if (zone(g.pick, TrayShelfHit::Pick, pulse::l10n::Get(StringId::TrayPickFolder))) break;
+                    if (zone(g.zip, TrayShelfHit::Zip, keel::l10n::Get(StringId::TrayMenuZip))) break;
+                    if (zone(g.rename, TrayShelfHit::Rename, keel::l10n::Get(StringId::TrayMenuRename))) break;
+                    if (zone(g.pick, TrayShelfHit::Pick, keel::l10n::Get(StringId::TrayPickFolder))) break;
                     for (size_t ci = 0; ci < g.chips.size(); ++ci) {
                         const int d = g.chip_dest[ci];
                         const TrayDestView& dest = deck.dests[static_cast<size_t>(d)];
-                        std::wstring tip = pulse::l10n::Get(deck.move_mode ? StringId::TrayChipTipMove
+                        std::wstring tip = keel::l10n::Get(deck.move_mode ? StringId::TrayChipTipMove
                                                                            : StringId::TrayChipTipCopy);
                         if (size_t at = tip.find(L"{n}"); at != std::wstring::npos)
                             tip.replace(at, 3, std::to_wstring(std::max(0, deck.total_count - deck.stale_count)));
@@ -1431,8 +1439,15 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                     r.sidebar_section = vm.sidebar[slot.group].id;
                     r.sidebar_item = slot.item;
                     if (slot.item >= 0 &&
-                        slot.item < static_cast<int>(vm.sidebar[slot.group].items.size()))
-                        r.label = vm.sidebar[slot.group].items[slot.item].label;
+                        slot.item < static_cast<int>(vm.sidebar[slot.group].items.size())) {
+                        const auto& row = vm.sidebar[slot.group].items[slot.item];
+                        // 收藏名称 hides the path on the row. The rail hides the row
+                        // text too, so the tip then carries both.
+                        if (!row.tip.empty())
+                            r.label = compact ? row.label + L"\n" + row.tip : row.tip;
+                        else
+                            r.label = row.label;
+                    }
                 }
                 return r;
             }
@@ -1583,7 +1598,54 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 return out;
             }
         }
-        if (y >= paneRect.top + pane_header_height_ && paneVm.column_strip.Active()) {
+        const bool zoomed = vm.layout_controls.zoom_index >= 0;
+        const D2D1_RECT_F addrBand = PaneAddressBand(paneRect, paneVm, zoomed);
+        if (ContainsPt(addrBand, x, y)) {
+            const bool editing = focused && vm.address_editing && !vm.address_searching;
+            if (!editing) {
+                std::vector<BreadcrumbPlaced> placed;
+                BreadcrumbStrip strip;
+                const D2D1_RECT_F addr = PaneAddressRect(paneRect, paneVm, zoomed);
+                BreadcrumbLayoutIn(paneVm, addr, focused, placed, &strip);
+                const bool in_view = strip.overflow <= 0.0f || (x >= strip.view.left && x < strip.view.right);
+                if (in_view && !placed.empty() && placed.front().text == L"\u2026") {
+                    auto more = placed.front().rc;
+                    if (placed.size() > 1) more.right = placed[1].rc.left;
+                    if (ContainsPt(more, x, y)) {
+                        out.region = HitTestResult::BreadcrumbArrow;
+                        out.index = -2;
+                        out.path = placed.front().path;
+                        out.control_bounds = more;
+                        return out;
+                    }
+                }
+                if (in_view) for (size_t i = 0; i < placed.size(); ++i) {
+                    if (i + 1 == placed.size() && (paneVm.is_query_search ||
+                        (!paneVm.path.empty() && fs::IsVirtualPath(paneVm.path)))) break;
+                    auto arrow = placed[i].rc;
+                    arrow.left = arrow.right;
+                    arrow.right = i + 1 < placed.size() ? placed[i + 1].rc.left : arrow.left + 14.0f * scale_;
+                    if (ContainsPt(arrow, x, y)) {
+                        out.region = HitTestResult::BreadcrumbArrow;
+                        out.index = static_cast<int>(i);
+                        out.path = placed[i].path;
+                        out.control_bounds = arrow;
+                        return out;
+                    }
+                }
+                if (in_view) for (size_t i = 0; i < placed.size(); ++i) if (ContainsPt(placed[i].rc, x, y)) {
+                    out.region = HitTestResult::BreadcrumbSegment;
+                    out.index = static_cast<int>(i);
+                    out.path = placed[i].path;
+                    return out;
+                }
+            }
+            out.region = HitTestResult::AddressBar;
+            out.control_bounds = addrBand;
+            return out;
+        }
+        const float below_header = pane_header_height_ + PaneAddressHeight(scale_);
+        if (y >= paneRect.top + below_header && paneVm.column_strip.Active()) {
             if (HitTestColumnStrip(paneVm, paneRect, x, y, out)) return out;
             paneRc = PaneBodyBounds(paneVm, paneRect);
             if (x >= paneRc.right) {
@@ -1596,9 +1658,9 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
         }
         const float banner = PaneBannerHeight(paneVm, paneRc.right - paneRc.left, scale_, compositor_);
         if (banner > 0 && !paneVm.is_changes &&
-            y >= paneRc.top + pane_header_height_ && y < paneRc.top + pane_header_height_ + banner - 4 * scale_) {
-            const D2D1_RECT_F bar = D2D1::RectF(paneRc.left + 8 * scale_, paneRc.top + pane_header_height_,
-                paneRc.right - 8 * scale_, paneRc.top + pane_header_height_ + banner - 4 * scale_);
+            y >= paneRc.top + below_header && y < paneRc.top + below_header + banner - 4 * scale_) {
+            const D2D1_RECT_F bar = D2D1::RectF(paneRc.left + 8 * scale_, paneRc.top + below_header,
+                paneRc.right - 8 * scale_, paneRc.top + below_header + banner - 4 * scale_);
             PaneBannerParts parts;
             BuildPaneBanner(paneVm, bar, paneIndex, parts);
             const fluent::InfoBarLayout lay = painter_.LayoutInfoBar(parts.bar);
@@ -1615,7 +1677,7 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
             }
         }
         const float extra = PaneExtraTop(paneVm, scale_, paneRc.right - paneRc.left, compositor_);
-        const float recentTop = paneRc.top + pane_header_height_ + banner;
+        const float recentTop = paneRc.top + below_header + banner;
         const float filterExtra = (paneVm.is_recent ? kRecentControlsDip * scale_ : 0.0f) +
                                   (paneVm.is_query_search ? kSearchFiltersDip * scale_ : 0.0f);
         const float changesTop = recentTop + filterExtra;
@@ -1686,14 +1748,14 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
         if (paneVm.is_recent && y >= recentTop && y < columnTop) {
             for (int i = 0; i < 3; ++i) {
                 if (ContainsPt(RecentFilterRect(
-                        paneRc, pane_header_height_ + banner, scale_, i), x, y)) {
+                        paneRc, below_header + banner, scale_, i), x, y)) {
                     out.region = HitTestResult::RecentFilter;
                     out.index = i;
                     return out;
                 }
             }
             if (ContainsPt(RecentClearRect(
-                    paneRc, pane_header_height_ + banner, scale_), x, y)) {
+                    paneRc, below_header + banner, scale_), x, y)) {
                 out.region = HitTestResult::RecentClear;
                 out.index = paneIndex;
                 return out;
@@ -1708,11 +1770,11 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
             SearchFilterChipWidthsPx(painter_, scale_, labels, widths);
             for (int i = 0; i < 5; ++i) {
                 if (ContainsPt(SearchFilterRect(
-                        paneRc, pane_header_height_ + banner, scale_, i, widths), x, y)) {
+                        paneRc, below_header + banner, scale_, i, widths), x, y)) {
                     out.region = HitTestResult::SearchFilter;
                     out.index = i;
                     out.control_bounds = SearchFilterRect(
-                        paneRc, pane_header_height_ + banner, scale_, i, widths);
+                        paneRc, below_header + banner, scale_, i, widths);
                     return out;
                 }
             }
@@ -1930,7 +1992,7 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                         const float badgeW = change && !grid ? ChangeBadgeWidth(*change, scale_, compositor_) : !entry.badge.empty()
                             ? std::min(108.0f * scale_, painter_.MeasureTagWidth(entry.badge))
                             : staged_pill ? std::min(108.0f * scale_, painter_.MeasureTagWidth(
-                                pulse::l10n::Get(pulse::l10n::StringId::TrayStagedBadge)))
+                                keel::l10n::Get(keel::l10n::StringId::TrayStagedBadge)))
                             : paneVm.view_mode == ViewMode::Details && !entry.is_dir &&
                                 paneVm.GitMarkAt(idx) != GitMark::None
                             ? std::min(108.0f * scale_, painter_.MeasureTagWidth(GitMarkText(paneVm.GitMarkAt(idx))))
@@ -2021,4 +2083,4 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
     return hitPaneBounds(vm.pane, content, 0, true);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

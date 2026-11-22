@@ -4,7 +4,7 @@
 #include <cstring>
 #include <vector>
 
-using namespace pulse::ui;
+using namespace keel::ui;
 
 namespace {
 int failures = 0, passes = 0;

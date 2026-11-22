@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <algorithm>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline RECT AnchoredPopupPosition(RECT anchor, RECT work, int width, int height,
                                   int shadow, int gap, bool above) {
     int x = above ? anchor.left + (anchor.right - anchor.left - width) / 2 : anchor.left - shadow;

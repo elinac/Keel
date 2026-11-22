@@ -8,12 +8,12 @@
 #include <cwchar>
 #include <string>
 
-namespace pulse::ui {
+namespace keel::ui {
 inline std::wstring PreviewNotice(const std::wstring& error, const std::wstring& metadata = {},
     const preview::Integrity& integrity = {}) {
-    using pulse::l10n::Pick;
-    using pulse::l10n::Get;
-    using pulse::l10n::StringId;
+    using keel::l10n::Pick;
+    using keel::l10n::Get;
+    using keel::l10n::StringId;
     // Cloud placeholders get their own card (download and preview), not a failure notice.
     if (error == L"offline-placeholder") return {};
     if (error == L"archive-plugin-required") return Get(StringId::ArchivePluginRequired);
@@ -105,4 +105,4 @@ inline float DrawPreviewNotice(ID2D1DeviceContext* dc, IDWriteFactory* factory,
     }
     return height;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

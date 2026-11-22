@@ -21,7 +21,7 @@
 #include <vector>
 #include <unordered_map>
 
-namespace pulse::ops {
+namespace keel::ops {
 
 // Copy threads for a transfer from `source` into `dest_dir`: several on
 // solid-state storage, 4 on a share, 2 on a spinning disk, 1 on a removable
@@ -175,4 +175,4 @@ private:
     std::vector<std::thread> threads_;
 };
 
-}  // namespace pulse::ops
+}  // namespace keel::ops

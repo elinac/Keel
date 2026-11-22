@@ -1,12 +1,12 @@
 #pragma once
-#include "../../../../sdk/native/include/pulse/preview.h"
+#include "../../../../sdk/native/include/keel/preview.h"
 #include <windows.h>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 #include "../ui_tree.h"
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 struct PreviewEntry {
     std::wstring path;
     uint64_t size = 0, packed = 0, modified = 0;
@@ -26,13 +26,13 @@ enum class PreviewStatus { Unavailable, Pending, Ready, Failed };
 struct PreviewResponse {
     PreviewStatus status = PreviewStatus::Unavailable;
     std::shared_ptr<const PreviewResult> result;
-    PulseStatus error = PULSE_ERROR_UNAVAILABLE;
+    KeelStatus error = KEEL_ERROR_UNAVAILABLE;
 };
 class PreviewsAdapter {
 public:
     PreviewsAdapter(HWND owner, std::function<bool()> live);
     ~PreviewsAdapter();
-    PulseStatus Query(uint32_t version, void* out, uint32_t size) const noexcept;
+    KeelStatus Query(uint32_t version, void* out, uint32_t size) const noexcept;
     void Close() noexcept;
     void Poll() noexcept;
     bool CallbackActive() const noexcept;

@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 enum class TreeRowKind : uint8_t {
     Entry,    // a file or folder (base row or an expanded child)
@@ -183,4 +183,4 @@ std::vector<TreePin> PinnedTreeRows(const DetailsTreeRows& tree, float row_h, in
     return pins;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

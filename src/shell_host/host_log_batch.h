@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::shell {
+namespace keel::shell {
 struct HostLogStats {
     unsigned opens = 0, writes = 0, rotations = 0, failures = 0;
     DWORD error = ERROR_SUCCESS;
@@ -17,7 +17,7 @@ struct HostLogStats {
 // Synchronous and scoped: no worker, unbounded queue or cross-call file handle.
 class HostLogBatch {
 public:
-#ifdef PULSE_HOST_LOG_BATCH_TEST
+#ifdef KEEL_HOST_LOG_BATCH_TEST
     inline static bool fail_after_open_for_test = false;
     inline static bool fail_after_committed_block_for_test = false;
 #endif
@@ -29,7 +29,7 @@ public:
         try { Flush(); } catch (...) { Fail(ERROR_NOT_ENOUGH_MEMORY); }
         if (!ok_) {
             wchar_t summary[128]{};
-            swprintf_s(summary, L"pulse_shell_host: log flush failed, error=%lu\n", error_);
+            swprintf_s(summary, L"keel_shell_host: log flush failed, error=%lu\n", error_);
             OutputDebugStringW(summary);
         }
     }
@@ -68,7 +68,7 @@ public:
             HANDLE& file;
             ~FileGuard() { if (file != INVALID_HANDLE_VALUE) CloseHandle(file); }
         } guard{file};
-#ifdef PULSE_HOST_LOG_BATCH_TEST
+#ifdef KEEL_HOST_LOG_BATCH_TEST
         if (fail_after_open_for_test) {
             fail_after_open_for_test = false;
             throw std::bad_alloc();
@@ -110,7 +110,7 @@ public:
             bytes_ -= block.size();
             lines_.erase(lines_.begin(), lines_.begin() + next);
             next = 0;
-#ifdef PULSE_HOST_LOG_BATCH_TEST
+#ifdef KEEL_HOST_LOG_BATCH_TEST
             if (fail_after_committed_block_for_test) {
                 fail_after_committed_block_for_test = false;
                 throw std::bad_alloc();

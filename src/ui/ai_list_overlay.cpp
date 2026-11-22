@@ -1,4 +1,4 @@
-// ai_list_overlay.cpp — Pulse 助手 in the file list (see ai_list_overlay.h).
+// ai_list_overlay.cpp — Keel 助手 in the file list (see ai_list_overlay.h).
 //
 // Sizes and timings are the design's, CSS pixels used as DIPs.
 #include "ai_list_overlay.h"
@@ -15,7 +15,7 @@
 
 #include <windows.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 using namespace ai_draw;
 namespace {
 
@@ -678,4 +678,4 @@ void AiListPainter::Watch(float right, float top, float h, float min_left) {
 
 void ReleaseAiListOverlayResources() { g_formats.Release(); }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

@@ -1,6 +1,6 @@
 #pragma once
 #include "window_arrange.h"
-namespace pulse {
+namespace keel {
 struct AppState;
 std::vector<HWND> WindowArrangementCandidates(AppState &s, bool all_monitors = false,
     const std::vector<HWND> &order = {}, bool force_include = false);
@@ -9,8 +9,8 @@ bool ArrangeWindows(AppState &s, app::WindowArrangeLayout layout, bool all_monit
 WPARAM WindowArrangeGeneration();
 void UndoWindowArrange(AppState &s, WPARAM generation = 0);
 void SetWindowArrangeAnimations(bool enabled);
-} // namespace pulse
+} // namespace keel
 
-namespace pulse {
+namespace keel {
 void CleanupWindowArrange();
 }

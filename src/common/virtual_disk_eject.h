@@ -3,14 +3,14 @@
 #include <winioctl.h>
 #include <string>
 #include <vector>
-namespace pulse::storage {
+namespace keel::storage {
 struct EjectDiagnostics { DWORD config_result = 0, veto_type = 0, capabilities = 0; std::wstring veto_name; };
 struct VirtualDiskIdentity {
     std::wstring volume_name;
     std::wstring image_path;
     DWORD serial = 0, index_high = 0, index_low = 0;
 };
-#ifdef PULSE_VIRTUAL_DISK_FAULT_TEST
+#ifdef KEEL_VIRTUAL_DISK_FAULT_TEST
 DWORD TestDetachFailureRecovery(const VirtualDiskIdentity& identity, DWORD error);
 #endif
 bool ValidVolumeName(const std::wstring& name);

@@ -5,8 +5,8 @@
 #include <thread>
 
 namespace {
-using namespace pulse::shell_bridge;
-namespace picker = pulse::ipc::picker;
+using namespace keel::shell_bridge;
+namespace picker = keel::ipc::picker;
 int failures = 0;
 thread_local unsigned native_calls = 0, error_queries = 0;
 thread_local DWORD native_error = 0x1234;

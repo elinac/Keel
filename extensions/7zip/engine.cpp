@@ -364,13 +364,13 @@ public:
     TempFolder(const TempFolder&) = delete;
     TempFolder& operator=(const TempFolder&) = delete;
     ~TempFolder() { std::error_code ec; if (!path_.empty()) fs::remove_all(path_, ec); }
-    // In `parent`, else PULSE_7ZIP_TEMP, else the user's temporary folder. When that is refused
+    // In `parent`, else KEEL_7ZIP_TEMP, else the user's temporary folder. When that is refused
     // (security software may block writes to %TEMP%), a hidden folder in `fallback` is used.
     const fs::path& Create(const fs::path& parent = {}, const fs::path& fallback = {}) {
         fs::path root = parent;
         if (root.empty()) {
             wchar_t buffer[MAX_PATH + 1]{};
-            const DWORD length = GetEnvironmentVariableW(L"PULSE_7ZIP_TEMP", buffer, MAX_PATH);
+            const DWORD length = GetEnvironmentVariableW(L"KEEL_7ZIP_TEMP", buffer, MAX_PATH);
             if (!length || length >= MAX_PATH) GetTempPathW(MAX_PATH, buffer);
             root = buffer;
         }
@@ -387,7 +387,7 @@ private:
     DWORD TryCreate(const fs::path& root) {
         DWORD error = ERROR_SUCCESS;
         for (int attempt = 0; attempt < 100 && path_.empty(); ++attempt) {
-            auto candidate = root / (L".PulseZip-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+            auto candidate = root / (L".KeelZip-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
                                                std::to_wstring(GetTickCount64()) + L"-" + std::to_wstring(attempt));
             if (CreateDirectoryW(candidate.c_str(), nullptr)) path_ = candidate;
             else if ((error = GetLastError()) != ERROR_ALREADY_EXISTS) break;

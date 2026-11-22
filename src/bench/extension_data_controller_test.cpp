@@ -6,8 +6,8 @@
 #include <vector>
 
 namespace {
-using pulse::extensions::UiDataRow;
-using namespace pulse::ui;
+using keel::extensions::UiDataRow;
+using namespace keel::ui;
 int failures = 0;
 void Check(bool condition, const char *message) {
     std::cout << (condition ? "[PASS] " : "[FAIL] ") << message << '\n';
@@ -143,7 +143,7 @@ int main() {
         Check(f.last.status == "error" && f.last.error == "page_queue_full" && f.last.rows.size() == 2,
               "next-page requests cannot hide an overflow error before its UI drain");
     }
-#ifndef PULSE_CONTROLLER_BASELINE
+#ifndef KEEL_CONTROLLER_BASELINE
     {
         Fixture f;
         UiDataPage delta;

@@ -6,7 +6,7 @@
 #include <cmath>
 #include <cwctype>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 template <class T> using WrlPtr = Microsoft::WRL::ComPtr<T>;
@@ -15,7 +15,7 @@ enum Color : int { kText, kDim, kKey, kString, kNumber, kKeyword, kTag, kAttr, k
 
 constexpr size_t kAutoExpandNodes = 80;  // small documents open one more level
 
-bool Zh() { return pulse::l10n::IsChinese(); }
+bool Zh() { return keel::l10n::IsChinese(); }
 
 std::wstring Unescape(std::wstring_view field) {
     std::wstring out;
@@ -154,7 +154,7 @@ bool TreeView::SetPayloadImpl(const std::wstring& payload,
                            std::shared_ptr<const std::wstring> owner) {
     payload_identity_.reset();
     if (payload == Payload() && !Payload().empty()) return true;
-    if (payload.compare(0, 11, L"PULSETREE\t1") != 0) return false;
+    if (payload.compare(0, 11, L"KEELTREE\t1") != 0) return false;
     Clear();
     std::wstring_view all(payload);
     size_t pos = 0;
@@ -276,10 +276,10 @@ std::wstring TreeView::ErrorText() const {
     const bool zh = Zh();
     std::wstring reason = error_;
     for (const Reason& r : kReasons)
-        if (error_ == r.id) { reason = zh ? pulse::l10n::Cn(r.zh) : r.en; break; }
+        if (error_ == r.id) { reason = zh ? keel::l10n::Cn(r.zh) : r.en; break; }
     if (error_ == L"too-large" || error_line_ == 0) return reason;
-    std::wstring where = zh ? pulse::l10n::Cn(L"\u7B2C ") + std::to_wstring(error_line_) + pulse::l10n::Cn(L" \u884C\uFF0C\u7B2C ") +
-                                  std::to_wstring(error_column_) + pulse::l10n::Cn(L" \u5217\uFF1A")
+    std::wstring where = zh ? keel::l10n::Cn(L"\u7B2C ") + std::to_wstring(error_line_) + keel::l10n::Cn(L" \u884C\uFF0C\u7B2C ") +
+                                  std::to_wstring(error_column_) + keel::l10n::Cn(L" \u5217\uFF1A")
                             : L"Line " + std::to_wstring(error_line_) + L", column " +
                                   std::to_wstring(error_column_) + L": ";
     return where + reason;
@@ -292,8 +292,8 @@ std::vector<std::wstring> TreeView::StatusParts() const {
         parts.push_back(PathOf(static_cast<size_t>(current_)));
         if (std::wstring type = CurrentType(); !type.empty()) parts.push_back(std::move(type));
     } else {
-        std::wstring count = std::to_wstring(nodes_.size()) + (pulse::l10n::Get(pulse::l10n::StringId::Nodes).c_str());
-        if (truncated_) count += pulse::l10n::Get(pulse::l10n::StringId::Truncated).c_str();
+        std::wstring count = std::to_wstring(nodes_.size()) + (keel::l10n::Get(keel::l10n::StringId::Nodes).c_str());
+        if (truncated_) count += keel::l10n::Get(keel::l10n::StringId::Truncated).c_str();
         parts.push_back(std::move(count));
     }
     return parts;
@@ -899,4 +899,4 @@ void TreeView::Draw(ID2D1DeviceContext* dc, IDWriteFactory2* factory, const D2D1
     dc->PopAxisAlignedClip();
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

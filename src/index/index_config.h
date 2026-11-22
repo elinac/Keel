@@ -6,7 +6,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::index {
+namespace keel::index {
 
 enum class VolumeKind : uint32_t {
     Fixed = 0,
@@ -44,7 +44,7 @@ struct IndexConfig {
     std::vector<std::wstring> system_groups{L"windows", L"temp", L"old", L"node_modules"};
     bool system_groups_saved = false;
     // Master switch from the app's search setting. Off: the service exits at
-    // start (it is still installed) until Pulse starts it with --enable-search.
+    // start (it is still installed) until Keel starts it with --enable-search.
     bool search_enabled = true;
 
     bool IsExcluded(const std::wstring& id) const;
@@ -83,4 +83,4 @@ bool ConfigureExcludePath(const std::wstring& path, bool enabled, std::wstring* 
 // group is "all" for the master switch or one of kSystemExclusionGroups.
 bool ConfigureSystemExclusion(const std::wstring& group, bool enabled, std::wstring* error = nullptr);
 
-} // namespace pulse::index
+} // namespace keel::index

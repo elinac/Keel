@@ -4,7 +4,7 @@
 #include <shellapi.h>
 #include <string>
 #include <utility>
-namespace pulse::shell {
+namespace keel::shell {
 namespace {
 constexpr DWORD limit = 1024 * 1024;
 struct IdleChild {
@@ -171,7 +171,7 @@ HRESULT IsolatedStartPinSession::AcquireProcess() {
         CoCreateGuid(&guid);
         wchar_t guid_text[40]{};
         StringFromGUID2(guid, guid_text, 40);
-        std::wstring name = L"\\\\.\\pipe\\pulse_start_pin_" + std::wstring(guid_text);
+        std::wstring name = L"\\\\.\\pipe\\keel_start_pin_" + std::wstring(guid_text);
         CurrentUserSecurityAttributes security;
         if (!security)
             return E_ACCESSDENIED;
@@ -211,7 +211,7 @@ HRESULT IsolatedStartPinSession::AcquireProcess() {
         GetModuleFileNameW(nullptr, exe, 32768);
         std::wstring path(exe);
         path.resize(path.find_last_of(L"\\/") + 1);
-        path += L"pulse_shell.exe";
+        path += L"keel_shell.exe";
         std::wstring cmd = L"\"" + path + L"\" --isolated-start-pin " +
                            std::to_wstring(reinterpret_cast<uintptr_t>(child_pipe));
         PROCESS_INFORMATION pi{};
@@ -428,4 +428,4 @@ int RunIsolatedStartPin(int argc, wchar_t **argv) {
     CoUninitialize();
     return 0;
 }
-} // namespace pulse::shell
+} // namespace keel::shell

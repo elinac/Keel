@@ -11,7 +11,7 @@
 #include <filesystem>
 #include <set>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::function<void(HWND)> confirm_observer, picker_observer;
 std::string Utf8(const std::wstring& text) {
@@ -79,7 +79,7 @@ StagingBackend MakeStagingBackend(HWND owner, CallerBinding caller) {
             !ValidateCallerBinding(caller) ||
             (stage.cancel_event && WaitForSingleObject(stage.cancel_event, 0) == WAIT_OBJECT_0)) {
             RecordExtensionCall(caller, "staging.commit", "cancelled");
-            return {PULSE_ERROR_STATE, 0};
+            return {KEEL_ERROR_STATE, 0};
         }
         ops::OpRequest request;
         request.type = ops::OpType::Move;
@@ -101,21 +101,21 @@ StagingBackend MakeStagingBackend(HWND owner, CallerBinding caller) {
         });
         if (target) ArmArrivalSelection(*app, target, task, 0);
         RecordExtensionCall(caller, "staging.commit", "submitted:" + std::to_string(task));
-        return {PULSE_OK, task};
+        return {KEEL_OK, task};
     };
     backend.query = [owner, caller, cancelled, reported](uint64_t task) {
         StageOperation result;
         auto* app = GetAppState(owner);
         const auto status = app ? app->ops.QueryTask(task) : std::nullopt;
-        if (!status) { result.state = PULSE_STAGE_FAILED; result.error = "Publication task is unavailable"; return result; }
+        if (!status) { result.state = KEEL_STAGE_FAILED; result.error = "Publication task is unavailable"; return result; }
         result.percent = status->percent < 0 ? UINT32_MAX : static_cast<uint32_t>(std::clamp(status->percent, 0.0f, 100.0f));
         result.completed_items = status->completed_items; result.total_items = status->total_items;
         result.completed_bytes = status->transferred_bytes; result.total_bytes = status->total_bytes;
         result.error = Utf8(status->last_error);
         if (!status->active) {
-            if (status->phase == ops::OpPhase::Completed && !status->failed_items && status->last_error.empty()) result.state = PULSE_STAGE_COMPLETED;
-            else if (cancelled->contains(task) || status->last_error == l10n::Get(l10n::StringId::Canceled)) result.state = PULSE_STAGE_CANCELLED;
-            else result.state = status->completed_items ? PULSE_STAGE_PARTIAL : PULSE_STAGE_FAILED;
+            if (status->phase == ops::OpPhase::Completed && !status->failed_items && status->last_error.empty()) result.state = KEEL_STAGE_COMPLETED;
+            else if (cancelled->contains(task) || status->last_error == l10n::Get(l10n::StringId::Canceled)) result.state = KEEL_STAGE_CANCELLED;
+            else result.state = status->completed_items ? KEEL_STAGE_PARTIAL : KEEL_STAGE_FAILED;
             if (reported->insert(task).second) RecordExtensionCall(caller, "staging.finished", std::to_string(task) + ":" + std::to_string(result.state));
         }
         return result;
@@ -124,9 +124,9 @@ StagingBackend MakeStagingBackend(HWND owner, CallerBinding caller) {
         cancelled->insert(task);
         if (auto* app = GetAppState(owner)) app->ops.CancelTask(task);
     };
-    backend.choose_destination = [owner, caller](const std::wstring& initial) -> std::pair<PulseStatus, std::wstring> {
+    backend.choose_destination = [owner, caller](const std::wstring& initial) -> std::pair<KeelStatus, std::wstring> {
         auto* app = GetAppState(owner);
-        if (!app || !ValidateCallerBinding(caller)) return {PULSE_ERROR_STATE, {}};
+        if (!app || !ValidateCallerBinding(caller)) return {KEEL_ERROR_STATE, {}};
         ui::FolderPickerSpec spec;
         app::ApplyPickerAppearanceToSpec(app::PickerAppearanceFromPrefs(app->appPrefs), spec);
         spec.show_hidden = app->appPrefs.show_hidden_files;
@@ -139,7 +139,7 @@ StagingBackend MakeStagingBackend(HWND owner, CallerBinding caller) {
         std::wstring path;
         const bool chosen = ui::ShowFolderPicker(owner, spec, app->darkMode, app->accentColor, path);
         return chosen && GetAppState(owner) && ValidateCallerBinding(caller)
-            ? std::make_pair(PULSE_OK, std::move(path)) : std::make_pair(PULSE_ERROR_STATE, std::wstring{});
+            ? std::make_pair(KEEL_OK, std::move(path)) : std::make_pair(KEEL_ERROR_STATE, std::wstring{});
     };
     return backend;
 }

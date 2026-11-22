@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 struct DialogPropertyField {
     PROPERTYKEY key{};
     VARTYPE type = VT_EMPTY;

@@ -4,7 +4,7 @@
 #include "file_operation_dialog.h"
 #include "../common/localization.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 PickerOperationSession::PickerOperationSession() { manager_.Start({}, false); }
 PickerOperationSession::~PickerOperationSession() { manager_.Stop(); }
@@ -142,4 +142,4 @@ PickerOperationResult RunPickerOperation(HWND owner, ops::OpRequest request,
     return session.Run(owner, std::move(request), dark, accent);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

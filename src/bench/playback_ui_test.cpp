@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct QuickPreviewPlaybackProbe {
     static inline int failures = 0;
     static inline HWND scrub_test_window = nullptr;
@@ -391,7 +391,7 @@ struct QuickPreviewPlaybackProbe {
         q.Render();
         Capture(q, L"build\\playback-check\\tracks-light-480.bmp");
         q.dark_ = true;
-        pulse::l10n::SetLanguage(L"en-US");
+        keel::l10n::SetLanguage(L"en-US");
         q.playback_note_.clear();
         q.playback_note_until_ = 0;
         q.Render();
@@ -435,7 +435,7 @@ struct QuickPreviewPlaybackProbe {
             EnumChildWindows(q.hwnd_, [](HWND child, LPARAM context) -> BOOL {
                 wchar_t name[64]{}; GetClassNameW(child, name, ARRAYSIZE(name));
                 RECT rect{}; GetWindowRect(child, &rect);
-                if (wcscmp(name, L"Pulse.VideoPreview") == 0 && IsWindowVisible(child) &&
+                if (wcscmp(name, L"Keel.VideoPreview") == 0 && IsWindowVisible(child) &&
                     rect.right > rect.left && rect.bottom > rect.top)
                     *reinterpret_cast<bool*>(context) = true;
                 return TRUE;
@@ -528,8 +528,8 @@ struct QuickPreviewPlaybackProbe {
     }
 };
 }
-#if defined(PULSE_WITH_TEST_HOOKS)
-int PulsePlaybackUiMain(int argc, wchar_t** argv) {
+#if defined(KEEL_WITH_TEST_HOOKS)
+int KeelPlaybackUiMain(int argc, wchar_t** argv) {
 #else
 int wmain(int argc, wchar_t** argv) {
 #endif
@@ -539,10 +539,10 @@ int wmain(int argc, wchar_t** argv) {
     if (argc != 2 && !video_only && !end_seek_only && !tracks_only) return 2;
     OleInitialize(nullptr);
     INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES}; InitCommonControlsEx(&controls);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
-    const int result = tracks_only ? pulse::ui::QuickPreviewPlaybackProbe::RunTracks(argv[2])
-        : end_seek_only ? pulse::ui::QuickPreviewPlaybackProbe::RunEndSeek(argv[2])
-        : video_only ? pulse::ui::QuickPreviewPlaybackProbe::RunVideo(argv[2])
-        : pulse::ui::QuickPreviewPlaybackProbe::Run(argv[1]);
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
+    const int result = tracks_only ? keel::ui::QuickPreviewPlaybackProbe::RunTracks(argv[2])
+        : end_seek_only ? keel::ui::QuickPreviewPlaybackProbe::RunEndSeek(argv[2])
+        : video_only ? keel::ui::QuickPreviewPlaybackProbe::RunVideo(argv[2])
+        : keel::ui::QuickPreviewPlaybackProbe::Run(argv[1]);
     OleUninitialize(); return result;
 }

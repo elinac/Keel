@@ -4,7 +4,7 @@
 
 #include "setup_common.h"
 
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 
 constexpr const wchar_t* kTable[][3] = {
@@ -33,4 +33,4 @@ Lang DetectLanguage(const wchar_t* inno_lang) {
 
 const wchar_t* Text(Lang lang, Str id) { return kTable[static_cast<int>(id)][static_cast<int>(lang)]; }
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

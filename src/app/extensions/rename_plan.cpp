@@ -2,7 +2,7 @@
 #include "../../common/rename_identity.h"
 #include <filesystem>
 #include <unordered_set>
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace rn = app::rename;
 std::string ValidateRenameDisk(RenameDiskPlan &plan, bool again, const std::function<bool()> &authorized) {
     if (!authorized || !authorized())
@@ -64,4 +64,4 @@ std::string ValidateRenameDisk(RenameDiskPlan &plan, bool again, const std::func
         return "stale_plan";
     return {};
 }
-} // namespace pulse::extensions
+} // namespace keel::extensions

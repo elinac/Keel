@@ -8,7 +8,7 @@
 #include <cmath>
 #include <thread>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct FileOperationWindowTestAccess {
     static bool Indeterminate(FileOperationWindow& window) { return TransferIndeterminate(window.status_); }
     static bool EmptyingSubtitle(FileOperationWindow& window) { return TransferShowsEmptyingSubtitle(window.status_); }
@@ -55,14 +55,14 @@ void Check(bool pass, const char* label) {
     std::printf("[%s] %s\n", pass ? "PASS" : "FAIL", label);
     if (!pass) ++failures;
 }
-void Click(pulse::ui::FileOperationWindow& window, POINT point) {
+void Click(keel::ui::FileOperationWindow& window, POINT point) {
     if (point.x < 0) return;
-    const HWND hwnd = pulse::ui::FileOperationWindowTestAccess::Handle(window);
+    const HWND hwnd = keel::ui::FileOperationWindowTestAccess::Handle(window);
     SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(point.x, point.y));
     SendMessageW(hwnd, WM_LBUTTONUP, 0, MAKELPARAM(point.x, point.y));
 }
 int TerminalCases(const std::filesystem::path& output) {
-    using namespace pulse;
+    using namespace keel;
     using Access = ui::FileOperationWindowTestAccess;
     l10n::SetLanguage(L"zh-CN");
     if (!output.empty()) std::filesystem::create_directories(output);
@@ -154,12 +154,12 @@ int TerminalCases(const std::filesystem::path& output) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse;
+    using namespace keel;
     using Access = ui::FileOperationWindowTestAccess;
     compat::EnableDpiAwareness();
     if (argc > 1 && std::wstring_view(argv[1]) == L"--terminal") {
         const std::filesystem::path output = argc > 2 ? argv[2] : L"";
-        const auto name = L"PulseTransferTerminal-" + std::to_wstring(GetCurrentProcessId());
+        const auto name = L"KeelTransferTerminal-" + std::to_wstring(GetCurrentProcessId());
         HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
         if (!desktop) return 2;
         int result = 2;

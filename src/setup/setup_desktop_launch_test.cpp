@@ -44,7 +44,7 @@ int wmain(int argc, wchar_t** argv) {
     const auto folder = std::filesystem::absolute(L"bench_data/qq_drag_fix");
     std::filesystem::create_directories(folder);
     const auto report = folder / (L"desktop-child-" + std::to_wstring(GetCurrentProcessId()) + L".txt");
-    const HRESULT hr = pulse::setup::LaunchFromDesktop(exe, L"--child \"" + report.wstring() + L"\"", folder.wstring());
+    const HRESULT hr = keel::setup::LaunchFromDesktop(exe, L"--child \"" + report.wstring() + L"\"", folder.wstring());
     DWORD level = 0; const auto deadline = GetTickCount64() + 10000;
     while (SUCCEEDED(hr) && GetTickCount64() < deadline) {
         std::ifstream input(report); if (input >> level) break; Sleep(10);

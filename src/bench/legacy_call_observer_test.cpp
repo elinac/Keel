@@ -1,6 +1,6 @@
 #include "../shell_bridge/legacy_call_observer.h"
 #include <cstdio>
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 unsigned checks=0, failures=0;
 void Check(bool ok,const char* name){++checks;if(!ok)++failures;std::printf("[%s] %s\n",ok?"PASS":"FAIL",name);}
 template<class Ofn> void Run(){

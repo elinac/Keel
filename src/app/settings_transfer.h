@@ -1,7 +1,7 @@
 // settings_transfer.h - Settings > 关于与诊断 > 备份与迁移: one JSON file that
 // carries the preferences and the user's own lists to another PC, or back.
 //
-// Export reads the data dir. Import never replaces live files while Pulse runs:
+// Export reads the data dir. Import never replaces live files while Keel runs:
 // the running instance writes app.json, places.json and context_menu.json on
 // exit, which would undo it. Import stages its files under
 // <data>\settings_import instead, and the next start applies them
@@ -19,7 +19,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app::settings_transfer {
+namespace keel::app::settings_transfer {
 
 enum Category : uint32_t {
     kPrefs = 1u << 0,          // app.json (minus machine-local members) + context_menu.json
@@ -36,7 +36,7 @@ Category CategoryAt(int index) noexcept;
 const wchar_t* CategoryKey(Category category) noexcept;
 
 inline constexpr int kFormatVersion = 1;
-inline constexpr wchar_t kFormatName[] = L"pulse-settings";
+inline constexpr wchar_t kFormatName[] = L"keel-settings";
 inline constexpr size_t kBackupsKept = 5;
 
 // app.json members that describe this PC rather than the user's choices.
@@ -96,4 +96,4 @@ std::wstring MergeObjects(const std::wstring& base, const std::wstring& overlay)
 // "20261021-234005" or "2026-10-21T23:40:05" -> "2026-10-21 23:40".
 std::wstring DisplayTime(std::wstring_view stamp);
 
-} // namespace pulse::app::settings_transfer
+} // namespace keel::app::settings_transfer

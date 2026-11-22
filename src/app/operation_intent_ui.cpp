@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <shlwapi.h>
 
-namespace pulse {
+namespace keel {
 static void ApplyWindowOperationIntentCompletion(AppState& state, const ops::CompletedOperation& completed) {
     // 合并到文件夹 arms its rename on the move into the new folder, so the
     // editor opens once the grouped items have left the listing.

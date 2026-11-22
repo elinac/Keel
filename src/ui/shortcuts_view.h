@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // HitTestResult::SettingsShortcuts indices.
 enum ShortcutsHit : int {
@@ -151,4 +151,4 @@ struct ShortcutsLayout {
     D2D1_RECT_F toast{}, toast_text{}, toast_undo{};
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -17,7 +17,7 @@
 
 #include "FluentTokens.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class TreeView {
     friend struct PreviewBufferLifetimeTest;
@@ -135,4 +135,4 @@ private:
     Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> brush_;
 };
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

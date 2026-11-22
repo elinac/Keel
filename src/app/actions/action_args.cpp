@@ -28,7 +28,7 @@
 #include <memory>
 #include <utility>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -411,7 +411,7 @@ ArgRun TabDuplicate(AppState& s, const json::Value& args) {
     if (!TabsForArg(s, args, idx) || idx.size() != 1) return Fail("name one tab (get_state lists them)", I::AiActWhyNoTab);
     const std::wstring name = TabName(s, idx[0]);
     if (!s.tabs.RunTabCommand(s.window_tabs, static_cast<int>(idx[0]), CmdTabDuplicate))
-        return Fail("Pulse could not duplicate it", I::AiActWhyFailed);
+        return Fail("Keel could not duplicate it", I::AiActWhyFailed);
     ArgRun r;
     r.ok = true;
     r.arg = name;
@@ -629,7 +629,7 @@ ArgRun TagCreate(AppState& s, const json::Value& args) {
     const std::wstring group_name = Trim(W(args.get_string("group")));
     const bool group_existed = !GroupNamed(s, group_name, false).empty();
     const TagId id = s.places.CreateTag(name, rgb);
-    if (id.empty()) return Fail("Pulse could not make the tag", I::AiActWhyFailed);
+    if (id.empty()) return Fail("Keel could not make the tag", I::AiActWhyFailed);
     std::wstring group;
     if (!group_name.empty()) {
         group = GroupNamed(s, group_name, true);
@@ -714,7 +714,7 @@ ArgRun TagDelete(AppState& s, const json::Value& args) {
     const uint32_t rgb = tag->rgb;
     const int favorite = tag->favorite;
     const std::vector<std::wstring> paths = s.places.PathsForTag(id);
-    if (!DeleteTagAndRefreshViews(s, id)) return Fail("Pulse could not delete the tag", I::AiActWhyFailed);
+    if (!DeleteTagAndRefreshViews(s, id)) return Fail("Keel could not delete the tag", I::AiActWhyFailed);
     RefreshSidebarModel(s);
     Redraw(s);
     ArgRun r;
@@ -776,7 +776,7 @@ ArgRun SmartViewSave(AppState& s, const json::Value& args) {
     SavedSearch saved;
     saved.name = name;
     saved.mode = SavedSearchMode::Tags;
-    saved.root = query.in.empty() ? std::wstring(L"pulse:tags") : query.in;
+    saved.root = query.in.empty() ? std::wstring(L"keel:tags") : query.in;
     saved.query = MakeTagQueryPath(query);
     if (!s.savedSearches.Add(std::move(saved))) return Fail("the saved list is full", I::AiActWhyFailed);
     s.savedSearches.Save();
@@ -860,7 +860,7 @@ ArgRun AliasSet(AppState& s, const json::Value& args) {
         r.skip = true;
         return r;
     }
-    if (!store.Set(path, alias)) return Fail("Pulse could not set the alias", I::AiActWhyFailed);
+    if (!store.Set(path, alias)) return Fail("Keel could not set the alias", I::AiActWhyFailed);
     Redraw(s);
     if (alias.empty()) SetLine(r, Fill(Text(I::AiActLineAliasOff), L"{name}", r.arg), r.arg);
     else SetLine(r, Fill(Fill(Text(I::AiActLineAlias), L"{name}", r.arg), L"{alias}", alias), alias);
@@ -1078,7 +1078,7 @@ ArgRun KeymapSet(AppState& s, const json::Value& args) {
         }
         r.error = U8(ChordDisplay(chord)) +
                   (held ? " is held by another program" : " is used by the Chinese input method") +
-                  " and may not work in Pulse; nothing changed. Ask the user" +
+                  " and may not work in Keel; nothing changed. Ask the user" +
                   (offer.empty() ? std::string(".") : " - free keys: " + offer + ".");
         r.why = Fill(Text(held ? I::AiActWhyKeyHeld : I::AiActWhyKeyIme), L"{keys}", ChordDisplay(chord));
         r.data = json::Value::Object();
@@ -1189,4 +1189,4 @@ ArgRun RunWithArgs(AppState& s, std::string_view id, const json::Value& args) {
     return Fail("unknown action", I::AiActWhyUnknown);
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

@@ -15,7 +15,7 @@
 #include <vector>
 #include <fstream>
 
-namespace pulse {
+namespace keel {
 namespace {
 using app::entry_probe::Contract;
 using app::entry_probe::Kind;
@@ -67,10 +67,10 @@ struct LiveShellProbe {
 };
 LiveShellProbe& LiveShell() { static LiveShellProbe probe; return probe; }
 bool InitializeLiveShell(AppState& state) {
-    if (state.isolatedTest || Environment(L"PULSE_TEST_LIVE_SHELL_ENTRY") != L"1") return false;
+    if (state.isolatedTest || Environment(L"KEEL_TEST_LIVE_SHELL_ENTRY") != L"1") return false;
     wchar_t executable[32768]{};
     if (!GetModuleFileNameW(nullptr, executable, ARRAYSIZE(executable))) return false;
-    const auto directory = Canonical(Environment(L"PULSE_TEST_DATA_DIR"), true);
+    const auto directory = Canonical(Environment(L"KEEL_TEST_DATA_DIR"), true);
     const auto bench = Canonical(std::filesystem::path(executable).parent_path().parent_path() / L"bench_data", true);
     if (directory.empty() || bench.empty() ||
         !Same(Canonical(std::filesystem::path(directory).parent_path(), true), bench) ||
@@ -87,20 +87,20 @@ void LiveShellControl(AppState& state) {
     if (live.directory.empty()) return;
     std::ifstream input(std::filesystem::path(live.directory) / L"live-control.txt");
     int mode = -1, compat = 0, enabled = 0, pc_mode = state.appPrefs.open_this_pc;
-    int folders = state.appPrefs.open_folders_in_pulse ? 1 : 0;
+    int folders = state.appPrefs.open_folders_in_keel ? 1 : 0;
     if (!(input >> mode >> compat >> enabled) || mode < 0 || mode > 2) return;
     if (input >> pc_mode) { if (pc_mode < 0 || pc_mode > 2) return; }
     if (input >> folders) { if (folders < 0 || folders > 1) return; }
     const bool registered_win_e = state.appPrefs.ReadWinE();
     const bool changed = state.appPrefs.take_over_win_e != registered_win_e || state.appPrefs.open_win_e != mode ||
         state.appPrefs.open_this_pc != pc_mode ||
-        state.appPrefs.open_folders_in_pulse != (folders != 0) ||
+        state.appPrefs.open_folders_in_keel != (folders != 0) ||
         state.appPrefs.integration_enabled != (enabled != 0) ||
         state.appPrefs.integration_folders_compat != (compat != 0);
     state.appPrefs.open_win_e = mode;
     state.appPrefs.take_over_win_e = registered_win_e;
     state.appPrefs.open_this_pc = pc_mode;
-    state.appPrefs.open_folders_in_pulse = folders != 0;
+    state.appPrefs.open_folders_in_keel = folders != 0;
     state.appPrefs.integration_enabled = enabled != 0;
     state.appPrefs.integration_folders_compat = compat != 0;
     state.appPrefs.take_over_explorer_windows = false;
@@ -135,7 +135,7 @@ void LiveShellPresented(AppState& state) {
     report += "WINE\t" + std::to_string(state.appPrefs.integration_win_e) + "\t" +
         std::to_string(state.appPrefs.take_over_win_e) + "\t" +
         std::to_string(state.core.win_e_hotkey && state.core.win_e_hotkey->Active()) + "\n";
-    report += "FOLDERS\t" + std::to_string(state.appPrefs.open_folders_in_pulse) + "\t" +
+    report += "FOLDERS\t" + std::to_string(state.appPrefs.open_folders_in_keel) + "\t" +
         std::to_string(state.shell_windows && state.shell_windows->Running()) + "\n";
     std::wstring wide_report;
     if (report != live.last_report && DecodeUtf8Bytes(std::vector<uint8_t>(report.begin(), report.end()), wide_report) &&
@@ -161,7 +161,7 @@ void Finish(AppState& state, Probe& probe, bool presented) {
         WriteFile(file, report.data(), static_cast<DWORD>(report.size()), &written, nullptr);
         CloseHandle(file);
     }
-    PostMessageW(state.hwnd, WM_EXIT_PULSE, 0, 0);
+    PostMessageW(state.hwnd, WM_EXIT_KEEL, 0, 0);
 }
 }
 
@@ -181,7 +181,7 @@ void InitializeEntryCommandProbe(AppState& state) {
         !GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME, desktop, sizeof(desktop), &bytes) ||
         wcscmp(desktop, L"Default") != 0) return;
     const auto bench = Canonical(std::filesystem::path(executable).parent_path().parent_path() / L"bench_data", true);
-    const auto directory = Canonical(Environment(L"PULSE_TEST_DATA_DIR"), true);
+    const auto directory = Canonical(Environment(L"KEEL_TEST_DATA_DIR"), true);
     // Exact immediate child + nonce filename, not a prefix-only containment test.
     if (bench.empty() || directory.empty() ||
         !Same(Canonical(std::filesystem::path(directory).parent_path(), true), bench) ||
@@ -196,12 +196,12 @@ void InitializeEntryCommandProbe(AppState& state) {
     const auto& contract = probe.contract;
     if (!read_ok || contract.magic != app::entry_probe::kMagic || contract.size != sizeof(Contract) || contract.reserved ||
         static_cast<uint32_t>(contract.kind) > static_cast<uint32_t>(Kind::WinE) || contract.nonce[39] ||
-        contract.pulse_path[4095] || contract.target_path[4095] || nonce != contract.nonce ||
-        !Same(Canonical(contract.pulse_path, false), Canonical(executable, false))) return;
+        contract.keel_path[4095] || contract.target_path[4095] || nonce != contract.nonce ||
+        !Same(Canonical(contract.keel_path, false), Canonical(executable, false))) return;
     const auto folder = Canonical(contract.target_path, true);
     if (!Same(folder, Canonical(std::filesystem::path(directory) / L"folder space 中文 & parentheses()", true))) return;
     probe.enabled = true; probe.directory = directory; probe.folder = folder;
-    probe.win_e_intent = state.open_path == L"pulse:win-e";
+    probe.win_e_intent = state.open_path == L"keel:win-e";
     probe.win_e_target = state.appPrefs.new_window_shows == 1 ? std::wstring() :
         state.appPrefs.new_window_shows == 0 ? app::DefaultLocation(state.appPrefs) : state.session_path;
     probe.since = GetTickCount64(); probe.window = state.hwnd;
@@ -211,10 +211,10 @@ void InitializeEntryCommandProbe(AppState& state) {
     state.isolatedTestPersist = false;
     state.appPrefs.auto_check_updates = false;
     state.appPrefs.integration_enabled = false;
-    state.appPrefs.open_folders_in_pulse = false;
+    state.appPrefs.open_folders_in_keel = false;
     state.appPrefs.take_over_explorer_windows = false;
-    SetEnvironmentVariableW(L"PULSE_TEST_EXPLORER_TAKEOVER", nullptr);
-    SetEnvironmentVariableW(L"PULSE_TEST_SHELL_WINDOWS", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_EXPLORER_TAKEOVER", nullptr);
+    SetEnvironmentVariableW(L"KEEL_TEST_SHELL_WINDOWS", nullptr);
 }
 
 void EntryCommandProbePresented(AppState& state) {
@@ -239,7 +239,7 @@ void EntryCommandProbePresented(AppState& state) {
         target = path::EqualInsensitive(path::StripExtendedPathPrefix(tab->current_path), path::StripExtendedPathPrefix(probe.folder));
         break;
     case Kind::ThisPc: target = tab->current_path.empty(); break;
-    case Kind::RecycleBin: target = tab->current_path == L"pulse:recycle"; break;
+    case Kind::RecycleBin: target = tab->current_path == L"keel:recycle"; break;
     case Kind::WinE:
         // The relay verifies --win-e; here verify its distinct parsed intent
         // and the actual cold target selected by the current launch preferences.

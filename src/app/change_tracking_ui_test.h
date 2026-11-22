@@ -1,2 +1,2 @@
 #pragma once
-namespace pulse::app { bool RunChangeTrackingUiTest(); }
+namespace keel::app { bool RunChangeTrackingUiTest(); }

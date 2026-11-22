@@ -1,7 +1,7 @@
 #pragma once
 #include "../app/extensions/ui_tree.h"
 #include "fluent_components.h"
-namespace pulse::ui {
+namespace keel::ui {
 struct ExtensionControlVisual {
     HWND host{}, window{};
     D2D1_RECT_F bounds{};
@@ -18,4 +18,4 @@ int ExtensionControlPart(const extensions::UiNode &node, D2D1_RECT_F bounds, flo
                          fluent::Painter &painter);
 bool IsExtensionBooleanControl(const extensions::UiNode &node);
 bool IsExtensionDataControl(const extensions::UiNode &node);
-} // namespace pulse::ui
+} // namespace keel::ui

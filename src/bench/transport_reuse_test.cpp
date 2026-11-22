@@ -3,8 +3,8 @@
 #include <thread>
 
 int main() {
-    using namespace pulse::elevated;
-    const auto name = L"\\\\.\\pipe\\PulseTransportReuse-" + std::to_wstring(GetCurrentProcessId());
+    using namespace keel::elevated;
+    const auto name = L"\\\\.\\pipe\\KeelTransportReuse-" + std::to_wstring(GetCurrentProcessId());
     Handle server(CreateNamedPipeW(name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED,
         PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT, 1, 4096, 4096, 0, nullptr));
     Handle client(CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,

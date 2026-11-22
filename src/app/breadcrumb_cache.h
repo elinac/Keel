@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 using BreadcrumbFolders = std::vector<std::pair<std::wstring, std::wstring>>;
 struct BreadcrumbJob {
     std::wstring key;

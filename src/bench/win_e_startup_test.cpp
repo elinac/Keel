@@ -1,13 +1,13 @@
 #include <windows.h>
 #include <atomic>
 #include <cstdio>
-#ifdef PULSE_WIN_E_STARTUP_BASELINE
+#ifdef KEEL_WIN_E_STARTUP_BASELINE
 #include "../../bench_data/shell_actions_fix/original/src/app/win_e_hotkey.h"
 #else
 #include "../app/win_e_hotkey.h"
 #endif
 #include "../app/win_e_trace.h"
-#ifdef PULSE_WIN_E_STARTUP_BASELINE
+#ifdef KEEL_WIN_E_STARTUP_BASELINE
 #include "../../bench_data/shell_actions_fix/original/src/app/win_e_broker_client.h"
 #else
 #include "../app/win_e_broker_client.h"
@@ -26,7 +26,7 @@ static HWINEVENTHOOK WINAPI TestSetWinEventHook(DWORD, DWORD, HMODULE, WINEVENTP
 static UINT_PTR WINAPI TestSetTimer(HWND, UINT_PTR, UINT, TIMERPROC) { return 0; }
 static BOOL WINAPI TestGetMessageW(LPMSG, HWND, UINT, UINT) { loop_finished = true; return FALSE; }
 static SHORT WINAPI TestGetAsyncKeyState(int) { return 0; }
-namespace pulse::app {
+namespace keel::app {
 class OpenRequestPipe {};
 SingleInstanceCoordinator::SingleInstanceCoordinator() = default;
 SingleInstanceCoordinator::~SingleInstanceCoordinator() = default;
@@ -42,24 +42,24 @@ void WinEBrokerClient::Poll(SingleInstanceCoordinator&, HWND, UINT, bool) {}
 bool WinEBrokerClient::Active() const noexcept { return false; }
 unsigned WinEBrokerClient::HeldFlags() const noexcept { return 0; }
 }
-namespace pulse::elevated { bool IsElevated(HANDLE) { return false; } }
-namespace pulse::diagnostics::runtime { void Event(const char*, std::initializer_list<Field>, Level) noexcept {} }
+namespace keel::elevated { bool IsElevated(HANDLE) { return false; } }
+namespace keel::diagnostics::runtime { void Event(const char*, std::initializer_list<Field>, Level) noexcept {} }
 #define SetWindowsHookExW TestSetWindowsHookExW
 #define UnhookWindowsHookEx TestUnhookWindowsHookEx
 #define SetWinEventHook TestSetWinEventHook
 #define SetTimer TestSetTimer
 #define GetMessageW TestGetMessageW
 #define GetAsyncKeyState TestGetAsyncKeyState
-#ifdef PULSE_WIN_E_STARTUP_BASELINE
+#ifdef KEEL_WIN_E_STARTUP_BASELINE
 #include "../../bench_data/shell_actions_fix/original/src/app/win_e_hotkey.cpp"
 #else
 #include "../app/win_e_hotkey.cpp"
 #endif
 int main() {
-    using namespace pulse::app;
+    using namespace keel::app;
     SingleInstanceCoordinator coordinator;
     {
-#ifdef PULSE_WIN_E_STARTUP_BASELINE
+#ifdef KEEL_WIN_E_STARTUP_BASELINE
         WinEHotkey hotkey(coordinator, nullptr, WM_APP, true);
 #else
         WinEHotkey hotkey(coordinator, nullptr, WM_APP);

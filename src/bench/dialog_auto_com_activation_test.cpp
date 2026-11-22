@@ -31,12 +31,12 @@ struct Isolation {
         if (FAILED(hr)) return static_cast<DWORD>(hr);
         wchar_t id[40]{};
         if (!StringFromGUID2(guid, id, 40)) return ERROR_INVALID_DATA;
-        path = std::wstring(L"Software\\PulseDialogAutoActivationTest_") + id;
+        path = std::wstring(L"Software\\KeelDialogAutoActivationTest_") + id;
         DWORD disposition = 0;
-        DWORD e = RegCreateKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, nullptr, 0, KEY_ALL_ACCESS | pulse::dialog_auto::RegistryView, nullptr, &root, &disposition);
+        DWORD e = RegCreateKeyExW(HKEY_CURRENT_USER, path.c_str(), 0, nullptr, 0, KEY_ALL_ACCESS | keel::dialog_auto::RegistryView, nullptr, &root, &disposition);
         if (e) return e;
         if (disposition != REG_CREATED_NEW_KEY) { path.clear(); return ERROR_ALREADY_EXISTS; }
-        e = RegCreateKeyExW(root, L"Software\\Classes", 0, nullptr, 0, KEY_ALL_ACCESS | pulse::dialog_auto::RegistryView, nullptr, &classes, nullptr);
+        e = RegCreateKeyExW(root, L"Software\\Classes", 0, nullptr, 0, KEY_ALL_ACCESS | keel::dialog_auto::RegistryView, nullptr, &classes, nullptr);
         if (e) return e;
         e = RegOverridePredefKey(HKEY_CURRENT_USER, root);
         if (e) return e;
@@ -79,7 +79,7 @@ BOOL CALLBACK ObserveUi(HWND window, LPARAM parameter) {
     DWORD pid = 0;
     if (GetWindowThreadProcessId(window, &pid) != probe.thread || pid != GetCurrentProcessId()) return TRUE;
     wchar_t name[128]{}; GetClassNameW(window, name, 128);
-    if (IsWindowVisible(window) && wcscmp(name, L"PulseFolderPickerWindow") == 0) probe.observed = true;
+    if (IsWindowVisible(window) && wcscmp(name, L"KeelFolderPickerWindow") == 0) probe.observed = true;
     if (probe.expired) PostMessageW(window, WM_CLOSE, 0, 0);
     return TRUE;
 }
@@ -105,7 +105,7 @@ int wmain(int argc, wchar_t** argv) {
         if (!watchdog.thread) return 2;
         Isolation isolation;
         DWORD error = isolation.Setup(false);
-        if (!error) error = pulse::dialog_auto::Enable(argv[1]);
+        if (!error) error = keel::dialog_auto::Enable(argv[1]);
         if (error) { std::printf("[FAIL] isolated HKCU registration error=%lu\n", error); return 2; }
         const HRESULT apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         if (FAILED(apartment)) return 2;
@@ -142,7 +142,7 @@ int wmain(int argc, wchar_t** argv) {
                 std::printf("[%s] actual DLL direct %s UI (not registry activation) visible=%u expired=%u hr=%08lx\n", pass?"PASS":"FAIL", scenario, probe.observed, probe.expired, static_cast<unsigned long>(hr));
             } else std::printf("[FAIL] %s configuration hr=%08lx options=%08lx\n", scenario, static_cast<unsigned long>(hr), static_cast<unsigned long>(actual));
         }
-        error = pulse::dialog_auto::Disable();
+        error = keel::dialog_auto::Disable();
         if (error) pass = false;
         if (module) FreeLibrary(module);
         CoUninitialize();
@@ -193,7 +193,7 @@ int wmain(int argc, wchar_t** argv) {
         CoUninitialize();
         return failures ? 1 : 0;
     }
-    if (argc != 2) { std::puts("Usage: pulse_dialog_auto_com_activation_test <absolute native PulseDialogAuto DLL>"); return 2; }
+    if (argc != 2) { std::puts("Usage: keel_dialog_auto_com_activation_test <absolute native KeelDialogAuto DLL>"); return 2; }
     WatchdogScope watchdog;
     if (!watchdog.thread) { std::puts("[FAIL] watchdog initialization"); return 2; }
     int failures = 0;
@@ -210,7 +210,7 @@ int wmain(int argc, wchar_t** argv) {
     DWORD error = isolation.Setup();
     check(error == ERROR_SUCCESS, "isolated HKCU and HKCR", error);
     if (error) return 1;
-    error = pulse::dialog_auto::Enable(argv[1]);
+    error = keel::dialog_auto::Enable(argv[1]);
     check(error == ERROR_SUCCESS, "register real open and save CLSIDs in isolated hive", error);
     if (error) return 1;
     for (const auto* key : {L"CLSID\\{DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}\\InprocServer32", L"Wow6432Node\\CLSID\\{DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}\\InprocServer32"}) {
@@ -233,8 +233,8 @@ int wmain(int argc, wchar_t** argv) {
         check(GetModuleHandleW(argv[1]) != nullptr, "save activation retains requested shim");
         hr = CoGetClassObject(CLSID_FileOpenDialog, CLSCTX_INPROC_SERVER, nullptr, IID_IClassFactory, cached.Out());
         check(SUCCEEDED(hr) && cached.p, "cache real dialog factory", static_cast<unsigned long>(hr));
-        error = pulse::dialog_auto::Disable();
-        check(error == ERROR_SUCCESS && !pulse::dialog_auto::Inspect().enabled, "disable isolated registrations", error);
+        error = keel::dialog_auto::Disable();
+        check(error == ERROR_SUCCESS && !keel::dialog_auto::Inspect().enabled, "disable isolated registrations", error);
         FILEOPENDIALOGOPTIONS options = {};
         if (open.p) { hr = open.p->GetOptions(&options); check(SUCCEEDED(hr), "existing open dialog works after disable", static_cast<unsigned long>(hr)); }
         if (save.p) { hr = save.p->GetOptions(&options); check(SUCCEEDED(hr), "existing save dialog works after disable", static_cast<unsigned long>(hr)); }

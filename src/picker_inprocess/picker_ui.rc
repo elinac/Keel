@@ -3,7 +3,7 @@
 #include "../app/resource.h"
 #include "../common/strings.rcinc"
 2 24 "picker_ui.manifest"
-IDI_PULSE ICON "../app/pulse.ico"
+IDI_KEEL ICON "../app/pulse.ico"
 // 128px derivative of pulse.ico for the 38 DIP header logo, including high DPI.
 IDR_GLOBAL_SEARCH_LOGO RCDATA "../../assets/global-search-logo.png"
 // Empty-state illustrations are embedded so rendering never depends on loose assets.

@@ -1,6 +1,6 @@
 #pragma once
 #include <string>
-namespace pulse {
+namespace keel {
 struct AppState;
 int RunHoverMotionTest(AppState& state, const std::wstring& report);
 }

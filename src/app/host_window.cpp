@@ -3,9 +3,9 @@
 
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
-constexpr wchar_t kHostClass[] = L"PulseHostWindow";
+constexpr wchar_t kHostClass[] = L"KeelHostWindow";
 }  // namespace
 
 const wchar_t* HostWindow::ClassName() noexcept { return kHostClass; }
@@ -20,7 +20,7 @@ bool HostWindow::Create(HINSTANCE instance, Handler handler) {
     if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS) return false;
     handler_ = std::move(handler);
     // Never shown (no WS_VISIBLE); a tool window stays out of Alt+Tab and the taskbar.
-    hwnd_ = CreateWindowExW(WS_EX_TOOLWINDOW, kHostClass, L"Pulse", WS_POPUP, 0, 0, 0, 0,
+    hwnd_ = CreateWindowExW(WS_EX_TOOLWINDOW, kHostClass, L"Keel", WS_POPUP, 0, 0, 0, 0,
                             nullptr, nullptr, instance, this);
     if (!hwnd_) {
         handler_ = nullptr;
@@ -54,4 +54,4 @@ LRESULT CALLBACK HostWindow::WndProc(HWND hwnd, UINT message, WPARAM wparam, LPA
     return DefWindowProcW(hwnd, message, wparam, lparam);
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

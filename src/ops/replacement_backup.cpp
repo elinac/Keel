@@ -2,7 +2,7 @@
 #include "owned_transfer_output.h"
 #include <utility>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace replacement_backup_detail {
 struct Handle {
     HANDLE value = INVALID_HANDLE_VALUE;
@@ -98,4 +98,4 @@ __declspec(noinline) bool CleanupBoundReplacementBackup(const BoundReplacementBa
     }
     return true;
 }
-} // namespace pulse::ops
+} // namespace keel::ops

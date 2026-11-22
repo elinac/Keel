@@ -9,11 +9,11 @@
 
 #include <string>
 
-namespace pulse::setup {
+namespace keel::setup {
 
 struct WizardOutcome {
     int exit_code = kExitCancelledBefore;
-    bool launch = false;  // start Pulse (as the original user) after exit
+    bool launch = false;  // start Keel (as the original user) after exit
     std::wstring app_dir;
     bool self_delete = false;  // uninstall: remove uninstall.exe after exit
 };
@@ -22,4 +22,4 @@ WizardOutcome RunWizard(Payload& payload, const std::wstring& self_path, Install
 struct UninstallRequest;
 WizardOutcome RunUninstallWizard(const std::wstring& self_path, const UninstallRequest& request, Lang lang);
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

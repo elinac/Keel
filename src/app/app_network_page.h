@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace app { struct Tab; }
 namespace fs { struct DirEntry; }
@@ -35,7 +35,7 @@ void ApplyNetworkMapDone(AppState& s, const NetworkMapResult& result);
 // 无法映射网络驱动器 with the Windows message and code; nothing for a cancel.
 void ShowMapDriveError(AppState& s, DWORD error);
 
-// 重命名 for a pinned network location: Pulse's display name only.
+// 重命名 for a pinned network location: Keel's display name only.
 void RenameNetworkPin(AppState& s, const std::wstring& unc);
 // The one selected pin on the network page, empty otherwise.
 std::wstring SelectedNetworkPin(AppState& s);
@@ -81,13 +81,13 @@ bool FillServerSuggestions(AppState& s, const std::wstring& text);
 std::wstring SelectedFtpConnectionId(AppState& s);
 // 连接 / 断开 / 编辑 / 移除 for a saved FTP connection (CmdFtpConnect ...).
 void ConnectFtpConnection(AppState& s, const std::wstring& id);
-// A pulse:ftp: location is about to open (NavigateTo): true when it was taken over, because the
+// A keel:ftp: location is about to open (NavigateTo): true when it was taken over, because the
 // connection needs its password first (the connect dialog opens and navigates on success) or no
 // longer exists (a message). False: go ahead and list it.
 bool InterceptFtpNavigation(AppState& s, const std::wstring& path);
-// Address-bar / breadcrumb text for a pulse:ftp: path: ftp(s)://user@host[:port]/remote.
+// Address-bar / breadcrumb text for a keel:ftp: path: ftp(s)://user@host[:port]/remote.
 // Empty when the connection id is unknown (caller keeps the internal path).
-std::wstring FtpAddressBarText(const std::wstring& pulse_path);
+std::wstring FtpAddressBarText(const std::wstring& keel_path);
 
 // A UNC listing opened in a window: remember its share root (最近访问).
 void RecordNetworkVisit(AppState& s, const std::wstring& path);
@@ -107,4 +107,4 @@ void ApplyLanDiscovery(AppState& s);
 void CancelLanDiscovery(AppState& s);
 // Rebuilds every window's network page from the current data.
 void RefreshNetworkPages(AppState& s);
-} // namespace pulse
+} // namespace keel

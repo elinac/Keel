@@ -1,5 +1,5 @@
 // index_types.h — Search request/result types shared by the index engine,
-// its pipe protocol and pulse.exe. Kept apart from index_engine.h so callers
+// its pipe protocol and keel.exe. Kept apart from index_engine.h so callers
 // do not compile the engine class and its storage headers.
 #pragma once
 #include <windows.h>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::index {
+namespace keel::index {
 
 inline constexpr size_t kSearchPageCap = 100000;
 // Consecutive base-merge failures back off 5 s, 10 s, 20 s ... capped at ten
@@ -75,4 +75,4 @@ public:
     virtual bool TopFirst() const { return false; }
 };
 
-} // namespace pulse::index
+} // namespace keel::index

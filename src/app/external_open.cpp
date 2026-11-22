@@ -1,7 +1,7 @@
 // external_open.cpp - plan §6 rules (see external_open.h).
 #include "external_open.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 ExternalOpenDecision DecideLaunchTarget(int mode, const std::vector<ExternalOpenWindow>& windows,
                                       bool explicit_window) {
@@ -117,4 +117,4 @@ ExternalOpenPolicy SuggestedOpenPolicy(OpenConversion direction) {
     return direction == OpenConversion::ToWindow ? ExternalOpenPolicy::AlwaysWindow : ExternalOpenPolicy::AlwaysTab;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

@@ -1,5 +1,5 @@
 Win+E game-specific follow-up, 2026-11-04
-Evidence: Pulse-diagnostics-20261104-205058-4812-0.
+Evidence: Keel-diagnostics-20261104-205058-4812-0.
 Exporting executable SHA256 46fd195e06dfadb428971246ce92420335ef05f09062fd700b5f5c61f2497f98
 matches the delivered win-e-direct runtime. Not an old-binary diagnosis.
 20:50:23 and 20:50:46 local: keyboard request accepted/dispatched, no native fallback.
@@ -16,6 +16,6 @@ injection marker, foreground PID, elevation and token-read error. No input text 
 ordinary E events are logged. Modifier observation is diagnostic only, not routing.
 The package does not claim to fix the game failure; fullscreen veto remains removed.
 
-Validation: affected targets pulse/pulse_runtime_log_test built; --win-e-foreground
+Validation: affected targets keel/keel_runtime_log_test built; --win-e-foreground
 6 PASS, zero dropped events, fullscreen/unknown/modifier-disagreement records persisted.
 Evidence: bench_data/win-e-diagnostics-final-build.log and win-e-diagnostics-test.log.

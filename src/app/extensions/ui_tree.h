@@ -4,8 +4,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
-namespace pulse::json { class Value; }
-namespace pulse::extensions {
+namespace keel::json { class Value; }
+namespace keel::extensions {
 enum class UiNodeType { Stack, Grid, Group, ScrollView, Text, Button, TextInput, Checkbox, Select, Progress, Divider, Tabs, Tab, List, Switch, Radio, Slider, Segmented, Badge, Tag, InfoBar, SplitButton, MenuButton, SidebarItem, Breadcrumb, EmptyState, VirtualList, Tree, DataTable, TrayCard, CommandSearch, SplitPane, SidebarSection, DriveItem, PaneHeader, FileRow, StagingTray, StagingItem, StatusBar, Tooltip, TitleBarButton, Count };
 struct UiMenuItem {
     std::string id, text, command, glyph, shortcut;

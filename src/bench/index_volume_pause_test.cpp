@@ -3,8 +3,8 @@
 #include <filesystem>
 #include <iostream>
 #include <chrono>
-namespace ipc = pulse::ipc;
-namespace pulse::index {
+namespace ipc = keel::ipc;
+namespace keel::index {
 struct VolumeReleaseTestAccess {
     static DWORD Acquire(VolumeReleaseLease& lease, const std::wstring& name, DWORD timeout) {
         return lease.AcquireNames({name}, {L"Z:\\"}, timeout);
@@ -19,16 +19,16 @@ struct EngineTestAccess {
 };
 }
 int main() {
-    using namespace pulse::index;
+    using namespace keel::index;
     using namespace std::chrono_literals;
-    const auto base = std::filesystem::temp_directory_path() / (L"pulse-index-pause-" + std::to_wstring(GetCurrentProcessId()));
+    const auto base = std::filesystem::temp_directory_path() / (L"keel-index-pause-" + std::to_wstring(GetCurrentProcessId()));
     const auto target = base / L"target", other = base / L"other";
     std::filesystem::create_directories(target); std::filesystem::create_directories(other);
     int failures = 0;
     const auto check = [&](bool ok, const char* name) { std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << '\n'; if (!ok) ++failures; };
     const auto wire = [&](int mode) {
         const bool reply = mode == 1;
-        const auto name = L"\\\\.\\pipe\\PulseIndex.LeaseTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(mode);
+        const auto name = L"\\\\.\\pipe\\KeelIndex.LeaseTest." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(mode);
         HANDLE pipe = CreateNamedPipeW(name.c_str(), PIPE_ACCESS_DUPLEX, PIPE_TYPE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
             1, 4096, 4096, 0, nullptr);
         std::atomic<bool> disconnected{false};
@@ -70,7 +70,7 @@ int main() {
     };
     wire(1); wire(0); wire(2);
     VolumeReleaseLease missing;
-    check(VolumeReleaseTestAccess::Acquire(missing, L"\\\\.\\pipe\\PulseIndex.LeaseTest.Missing." + std::to_wstring(GetCurrentProcessId()), 100) == ERROR_SUCCESS,
+    check(VolumeReleaseTestAccess::Acquire(missing, L"\\\\.\\pipe\\KeelIndex.LeaseTest.Missing." + std::to_wstring(GetCurrentProcessId()), 100) == ERROR_SUCCESS,
         "absent helper pipe requires no lease");
     Engine engine;
     EngineTestAccess::Start(engine, {target.wstring(), other.wstring()});

@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 // Prepare once for a filter pass. Matching never allocates a folded filename.
 class NamePattern {
 public:

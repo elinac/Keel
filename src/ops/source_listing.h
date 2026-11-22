@@ -8,7 +8,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::ops {
+namespace keel::ops {
 
 // What one listing of a folder says about a name in it.
 struct ListedSource {
@@ -171,4 +171,4 @@ private:
     std::unordered_set<std::wstring> names_;
 };
 
-}  // namespace pulse::ops
+}  // namespace keel::ops

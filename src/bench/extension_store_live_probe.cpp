@@ -1,14 +1,14 @@
 // extension_store_live_probe.cpp - manual end-to-end check against the public
 // catalog: fetch + verify index.json, download + verify a package, install it
 // into an isolated store. Network access; never touches the user's store.
-//   pulse_extension_store_live_probe.exe <work-dir> [id] [host-version]
+//   keel_extension_store_live_probe.exe <work-dir> [id] [host-version]
 #include "../app/extensions/store/catalog_service.h"
 #include "../app/extensions/store/install_service.h"
 #include <cstdio>
 #include <filesystem>
 #include <string>
 
-using namespace pulse::extensions::store;
+using namespace keel::extensions::store;
 namespace fs = std::filesystem;
 
 static const char* Phase(InstallServicePhase phase) {
@@ -29,7 +29,7 @@ int wmain(int argc, wchar_t** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc < 2) { std::printf("usage: probe <work-dir> [id] [host-version]\n"); return 2; }
     const fs::path work = fs::absolute(argv[1]);
-    const std::string id = argc > 2 ? fs::path(argv[2]).string() : "pulse.7zip";
+    const std::string id = argc > 2 ? fs::path(argv[2]).string() : "keel.7zip";
     const std::string host = argc > 3 ? fs::path(argv[3]).string() : "1.0.60";
     fs::create_directories(work / L"store");
     CatalogService catalog;

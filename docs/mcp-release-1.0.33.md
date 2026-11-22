@@ -1,15 +1,15 @@
-# Pulse v1.0.33：两个 PR、本地修复与正式发布
+# Keel v1.0.33：两个 PR、本地修复与正式发布
 
 日期：2026-09-18（UTC+08:00）。用户授权合并 PR #5、#6，包含本地性能修复和关闭临时诊断的改动，推送 GitHub 并发布下一个补丁正式版。
 
 ## 最终结果
 
-- 正式版：[Pulse v1.0.33](https://github.com/jimmgreen/pulse/releases/tag/v1.0.33)。
+- 正式版：[Keel v1.0.33](https://github.com/jimmgreen/pulse/releases/tag/v1.0.33)。
 - 2026-09-18 22:12:46 +08:00 发布；最终核对为非草稿、非预发布，latest 为 v1.0.33。
 - 远端 main、标签解引用后的提交、CI 构建提交均为 `355ec4b3434e929b89603bae0f844190ed6eac9b`。
 - PR #5、#6 均在 GitHub 显示 MERGED，合并时间为 22:02:15 +08:00。
 - 两个 Windows 构建及发布任务全部成功，4 个正式附件已下载复核。
-- 本轮没有安装或升级本机正在运行的 Pulse，也没有修改用户索引、历史或配置。
+- 本轮没有安装或升级本机正在运行的 Keel，也没有修改用户索引、历史或配置。
 
 ## 纳入的改动
 
@@ -41,7 +41,7 @@
 
 正式构建沿用仓库的 GitHub Actions，不将本地开发工具链产物冒充正式包：
 
-[Build and publish Pulse / 35353761256](https://github.com/jimmgreen/pulse/actions/runs/35353761256)
+[Build and publish Keel / 35353761256](https://github.com/jimmgreen/pulse/actions/runs/35353761256)
 
 | 任务 | 结果 | 完成时间（+08:00） |
 |---|---|---|
@@ -55,8 +55,8 @@
 
 | 附件 | 字节数 | SHA-256 |
 |---|---:|---|
-| PulseSetup-1.0.33.exe | 8,000,092 | 3d69620c5b7c01a6b965da6c15d41fbf72ab293d0b677c3c8bdd946ed7f04d4d |
-| PulseSetup-1.0.33-win81.exe | 8,000,577 | f74a8762e9b0c93642d6f9326c4aa5f0f247ab043c209ab228470c2d4b0c48aa |
+| KeelSetup-1.0.33.exe | 8,000,092 | 3d69620c5b7c01a6b965da6c15d41fbf72ab293d0b677c3c8bdd946ed7f04d4d |
+| KeelSetup-1.0.33-win81.exe | 8,000,577 | f74a8762e9b0c93642d6f9326c4aa5f0f247ab043c209ab228470c2d4b0c48aa |
 | update-manifest.json | 384 | 260938d101f4cb323d9deaec0b957041aab21feb99fd89dd9012f6af70c2c034 |
 | update-manifest-win81.json | 389 | b43f29b575af2265fca79fc78b91b7c62f358b8a709057eaaaee7b11823b2b1b |
 

@@ -3,7 +3,7 @@
 #include <winioctl.h>
 #include <vector>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 bool ReadVersion(HANDLE file, UndoFileVersion& out, DWORD& error) {
     BY_HANDLE_FILE_INFORMATION id{};

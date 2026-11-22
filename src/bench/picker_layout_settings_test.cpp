@@ -2,9 +2,9 @@
 #include <cstdio>
 #include <limits>
 #include <cstring>
-using namespace pulse::picker_layout;
+using namespace keel::picker_layout;
 int main() {
-    const auto root=L"Software\\Pulse\\Tests\\PickerLayout-"+std::to_wstring(GetCurrentProcessId());
+    const auto root=L"Software\\Keel\\Tests\\PickerLayout-"+std::to_wstring(GetCurrentProcessId());
     int failures=0;
     auto check=[&](bool ok,const char* name) { std::printf("[%s] %s\n",ok?"PASS":"FAIL",name); if(!ok) ++failures; };
     State original; original.icon_dip=112; original.has_placement=true; original.x=120; original.width=940; original.view_mode=4; original.sort=2; original.descending=true; original.column_widths[0]=240; original.hidden_places={L"C:\\hidden", L"D:\\other"};

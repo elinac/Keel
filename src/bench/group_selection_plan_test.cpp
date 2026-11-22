@@ -7,7 +7,7 @@
 #include <stdexcept>
 
 namespace filesystem = std::filesystem;
-using namespace pulse;
+using namespace keel;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* name) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); failures += !ok; }

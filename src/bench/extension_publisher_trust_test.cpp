@@ -7,7 +7,7 @@
 #include <iostream>
 
 namespace fs = std::filesystem;
-using namespace pulse::extensions::store;
+using namespace keel::extensions::store;
 using namespace package_fixture;
 namespace {
 int passed = 0, failed = 0;
@@ -53,7 +53,7 @@ int wmain() {
             fs::exists(new_root / L"signature-policy.json") && !fs::exists(new_root / L"registry.json") && !fs::exists(new_root / L"versions"),
             "approved trust creates only root/lock/policy, never installs or enables native package", error);
         const auto first_policy = Read(new_root / L"signature-policy.json");
-        Check(pulse::extensions::VerifyPackageSignature(native.ManifestBytes(), native.SignatureBytes(), first_policy, error),
+        Check(keel::extensions::VerifyPackageSignature(native.ManifestBytes(), native.SignatureBytes(), first_policy, error),
             "provisioned policy verifies selected publisher's detached signature", error);
         Check(ReviewPublisherTrust(new_root, native, review, error) && review.already_trusted && review.store_exists && !review.policy_revision.empty(),
             "existing trusted identity is reported accurately", error);
@@ -66,24 +66,24 @@ int wmain() {
         const auto legacy = base / L"legacy-no-policy"; fs::create_directory(legacy);
         Check(ReviewPublisherTrust(legacy, package, review, error) && CommitPublisherTrust(legacy, package, review, true, cancelled, result, error),
             "publisher can be explicitly trusted in an existing development store", error);
-        Value legacy_policy; if (!pulse::json::Parse(Read(legacy / L"signature-policy.json"), legacy_policy)) throw std::runtime_error("legacy policy parse");
-        Value fresh_policy; if (!pulse::json::Parse(first_policy, fresh_policy)) throw std::runtime_error("fresh policy parse");
+        Value legacy_policy; if (!keel::json::Parse(Read(legacy / L"signature-policy.json"), legacy_policy)) throw std::runtime_error("legacy policy parse");
+        Value fresh_policy; if (!keel::json::Parse(first_policy, fresh_policy)) throw std::runtime_error("fresh policy parse");
         Check(!legacy_policy.get_bool("requireSigned", true) && fresh_policy.get_bool("requireSigned"),
             "legacy unsigned policy is preserved while freshly provisioned stores require signatures");
         const auto existing = base / L"existing-policy"; fs::create_directory(existing);
-        Value policy; if (!pulse::json::Parse(Policy(other.publisher), policy)) throw std::runtime_error("policy parse");
-        policy.set("requireSigned", false); Write(existing / L"signature-policy.json", pulse::json::Serialize(policy));
+        Value policy; if (!keel::json::Parse(Policy(other.publisher), policy)) throw std::runtime_error("policy parse");
+        policy.set("requireSigned", false); Write(existing / L"signature-policy.json", keel::json::Serialize(policy));
         Check(ReviewPublisherTrust(existing, package, review, error) && !review.already_trusted, "review recognizes an untrusted candidate in existing valid policy", error);
         Check(CommitPublisherTrust(existing, package, review, true, cancelled, result, error) && result.changed && !result.root_created,
             "approved publisher is added to existing policy", error);
-        Value updated; if (!pulse::json::Parse(Read(existing / L"signature-policy.json"), updated)) throw std::runtime_error("updated policy parse");
+        Value updated; if (!keel::json::Parse(Read(existing / L"signature-policy.json"), updated)) throw std::runtime_error("updated policy parse");
         Check(!updated.get_bool("requireSigned", true) && updated.find("publishers")->size() == 2 &&
             updated.find("publishers")->at(0).get_string("id") == other.publisher.id, "existing policy settings and unrelated publisher remain intact");
         const auto stale = base / L"stale-policy"; fs::create_directory(stale);
         Write(stale / L"signature-policy.json", Policy(other.publisher));
         Check(ReviewPublisherTrust(stale, package, review, error), "prepare stale policy review", error);
         policy.set("requireSigned", true); policy.set("publishers", Value::Array());
-        const auto changed_policy = pulse::json::Serialize(policy); Write(stale / L"signature-policy.json", changed_policy);
+        const auto changed_policy = keel::json::Serialize(policy); Write(stale / L"signature-policy.json", changed_policy);
         Check(!CommitPublisherTrust(stale, package, review, true, cancelled, result, error) && error == "publisher_review_stale" &&
             Read(stale / L"signature-policy.json") == changed_policy, "changed policy invalidates prior consent instead of losing another writer's changes", error);
         const auto created = base / L"created-after-review";

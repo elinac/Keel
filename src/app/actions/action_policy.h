@@ -10,7 +10,7 @@
 //            batch's for moves, the Recycle Bin card, the red two-click card
 //            for a permanent delete; other moves (tray.send_to) stay with
 //            the flow tools that have their own cards
-//   Locked   UserOnly and the assistant's own limits: Pulse shows the user
+//   Locked   UserOnly and the assistant's own limits: Keel shows the user
 //            why and where to change it themselves
 #pragma once
 
@@ -20,7 +20,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 enum class Gate : uint8_t { Direct, Confirm, Plan, Locked };
 
@@ -43,8 +43,8 @@ const char* RiskName(ActionRisk risk) noexcept;   // "view", "organize", ...
 
 // The switch in 设置 › 增强包 › AI 与 MCP that lets AI apps (MCP) run an
 // action: 查看与界面 (read and view),
-// 整理 Pulse (organize and settings), 新建, 移动、重命名和删除 (the file
-// steps), Pulse 之外的效果 (programs, Git, shell verbs, system); Locked
+// 整理 Keel (organize and settings), 新建, 移动、重命名和删除 (the file
+// steps), Keel 之外的效果 (programs, Git, shell verbs, system); Locked
 // actions are only the user's, whatever is switched on.
 enum class McpGroup : uint8_t { View, Organize, Create, Files, External, Locked };
 inline constexpr size_t kMcpGroupCount = 6;
@@ -54,4 +54,4 @@ McpGroup McpGroupOfRisk(ActionRisk risk) noexcept;
 const char* McpGroupKey(McpGroup group) noexcept;   // "view", "organize", "create", "files", "external", "locked"
 bool McpGroupFromKey(std::string_view key, McpGroup& group) noexcept;
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

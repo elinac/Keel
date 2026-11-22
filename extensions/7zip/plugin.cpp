@@ -1,13 +1,13 @@
-// plugin.cpp - the official Pulse 7-Zip extension: context-menu commands for
+// plugin.cpp - the official Keel 7-Zip extension: context-menu commands for
 // extracting, testing, compressing and checksums, plus archive previews.
 #include <windows.h>
-#include <pulse/client.hpp>
-#include <pulse/commands.h>
-#include <pulse/dialogs.h>
-#include <pulse/dispatch.h>
-#include <pulse/preview.h>
-#include <pulse/staging.h>
-#include <pulse/tasks.h>
+#include <keel/client.hpp>
+#include <keel/commands.h>
+#include <keel/dialogs.h>
+#include <keel/dispatch.h>
+#include <keel/preview.h>
+#include <keel/staging.h>
+#include <keel/tasks.h>
 #include "dialogs.h"
 #include "engine.h"
 #include "jobs.h"
@@ -21,7 +21,7 @@
 #include <vector>
 
 namespace {
-using pulse::sdk::View;
+using keel::sdk::View;
 using T = text::Id;
 namespace fs = std::filesystem;
 
@@ -33,24 +33,24 @@ constexpr unsigned kLevels[] = {0, 1, 3, 5, 7, 9};
 constexpr const char* kPreviewExtensions[] = {".7z", ".rar", ".tar", ".gz", ".tgz", ".xz", ".bz2", ".iso", ".cab", ".wim", ".001"};
 
 struct Plugin {
-    pulse::sdk::Host host;
-    PulseCommandsV1 commands{};
-    PulseStagingV1 staging{};
-    PulseDialogsV1 dialogs_api{};
-    PulseDispatchV1 dispatch_api{};
-    PulsePreviewV1 preview{};
-    std::array<pulse::sdk::CommandRegistration, static_cast<size_t>(Command::Count)> registrations;
-    std::array<PulseCommandId, static_cast<size_t>(Command::Count)> ids{};
+    keel::sdk::Host host;
+    KeelCommandsV1 commands{};
+    KeelStagingV1 staging{};
+    KeelDialogsV1 dialogs_api{};
+    KeelDispatchV1 dispatch_api{};
+    KeelPreviewV1 preview{};
+    std::array<keel::sdk::CommandRegistration, static_cast<size_t>(Command::Count)> registrations;
+    std::array<KeelCommandId, static_cast<size_t>(Command::Count)> ids{};
     std::array<std::string, static_cast<size_t>(Command::Count)> titles;
-    std::vector<PulsePreviewProviderId> previews;
-    std::unique_ptr<pulse::sdk::DispatchQueue> dispatch;
+    std::vector<KeelPreviewProviderId> previews;
+    std::unique_ptr<keel::sdk::DispatchQueue> dispatch;
     std::unique_ptr<Dialogs> dialogs;
     std::unique_ptr<Jobs> jobs;
     std::unique_ptr<Settings> settings;
-    explicit Plugin(const PulseHostV1& value) : host(value) {}
+    explicit Plugin(const KeelHostV1& value) : host(value) {}
 };
 
-std::wstring Wide(PulseStringView value) {
+std::wstring Wide(KeelStringView value) {
     if (!value.data || !value.length) return {};
     const int n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data, static_cast<int>(value.length), nullptr, 0);
     std::wstring out(static_cast<size_t>(std::max(n, 0)), L'\0');
@@ -76,18 +76,18 @@ std::wstring BaseName(const std::vector<std::wstring>& paths) {
     return stem.empty() ? path.filename().wstring() : stem;
 }
 
-PulseStatus PULSE_CALL Activate(void*) {
-    return engine::SupportedFormats().empty() ? PULSE_ERROR_INITIALIZATION : PULSE_OK;
+KeelStatus KEEL_CALL Activate(void*) {
+    return engine::SupportedFormats().empty() ? KEEL_ERROR_INITIALIZATION : KEEL_OK;
 }
-void PULSE_CALL Deactivate(void*) {}
+void KEEL_CALL Deactivate(void*) {}
 
 struct Destination {
-    PulseStatus status = PULSE_ERROR_STATE;
+    KeelStatus status = KEEL_ERROR_STATE;
     std::string path;
-    static void PULSE_CALL Chosen(void* user, PulseStatus status, PulseStringView path) {
+    static void KEEL_CALL Chosen(void* user, KeelStatus status, KeelStringView path) {
         auto& self = *static_cast<Destination*>(user);
         self.status = status;
-        try { if (status == PULSE_OK && path.data && path.length) self.path.assign(path.data, path.length); } catch (...) { self.status = PULSE_ERROR_STATE; }
+        try { if (status == KEEL_OK && path.data && path.length) self.path.assign(path.data, path.length); } catch (...) { self.status = KEEL_ERROR_STATE; }
     }
 };
 
@@ -101,7 +101,7 @@ Jobs::ExtractMode ModeOf(const Settings& settings) {
 
 // Everything comes from the extension settings: one click, no dialog, except
 // "Extract to…" (a folder picker by design) and "Add to archive…" (options).
-void Run(Plugin& plugin, Command command, const PulseContextSelectionSnapshot& selection) {
+void Run(Plugin& plugin, Command command, const KeelContextSelectionSnapshot& selection) {
     if (!selection.entry_count || !selection.entries) return;
     std::vector<std::wstring> paths;
     for (uint32_t i = 0; i < selection.entry_count; ++i) {
@@ -122,8 +122,8 @@ void Run(Plugin& plugin, Command command, const PulseContextSelectionSnapshot& s
     case Command::To: {
         const auto fixed = settings.FixedFolder();
         Destination chosen;
-        if (plugin.staging.choose_destination(plugin.staging.context, View(fixed.empty() ? parent : fixed), Destination::Chosen, &chosen) != PULSE_OK ||
-            chosen.status != PULSE_OK || chosen.path.empty()) return;
+        if (plugin.staging.choose_destination(plugin.staging.context, View(fixed.empty() ? parent : fixed), Destination::Chosen, &chosen) != KEEL_OK ||
+            chosen.status != KEEL_OK || chosen.path.empty()) return;
         for (const auto& path : paths) jobs.Extract(path, chosen.path, ModeOf(settings));
         break;
     }
@@ -173,26 +173,26 @@ std::string Title(const Plugin& plugin, Command command) {
     }
 }
 
-PulseStatus Register(Plugin& plugin, Command command) {
+KeelStatus Register(Plugin& plugin, Command command) {
     static const auto archive_list = engine::ArchiveExtensions();
     static const auto archive_views = [] {
-        std::vector<PulseStringView> views;
+        std::vector<KeelStringView> views;
         for (const auto& ext : archive_list) views.push_back(View(ext));
         return views;
     }();
     struct Spec { const char* id; uint32_t icon, kinds, max; bool archives; };
     static constexpr Spec kSpecs[] = {
-        {"extract", PULSE_COMMAND_ICON_EXTRACT, PULSE_COMMAND_FILES, 64, true},
-        {"extract-to", PULSE_COMMAND_ICON_EXTRACT, PULSE_COMMAND_FILES, 64, true},
-        {"test-archive", PULSE_COMMAND_ICON_DEFAULT, PULSE_COMMAND_FILES, 64, true},
-        {"quick-compress", PULSE_COMMAND_ICON_ARCHIVE, PULSE_COMMAND_FILES | PULSE_COMMAND_DIRECTORIES, 4096, false},
-        {"add-to-archive", PULSE_COMMAND_ICON_ARCHIVE, PULSE_COMMAND_FILES | PULSE_COMMAND_DIRECTORIES, 4096, false},
-        {"checksums", PULSE_COMMAND_ICON_DEFAULT, PULSE_COMMAND_FILES, 64, false},
+        {"extract", KEEL_COMMAND_ICON_EXTRACT, KEEL_COMMAND_FILES, 64, true},
+        {"extract-to", KEEL_COMMAND_ICON_EXTRACT, KEEL_COMMAND_FILES, 64, true},
+        {"test-archive", KEEL_COMMAND_ICON_DEFAULT, KEEL_COMMAND_FILES, 64, true},
+        {"quick-compress", KEEL_COMMAND_ICON_ARCHIVE, KEEL_COMMAND_FILES | KEEL_COMMAND_DIRECTORIES, 4096, false},
+        {"add-to-archive", KEEL_COMMAND_ICON_ARCHIVE, KEEL_COMMAND_FILES | KEEL_COMMAND_DIRECTORIES, 4096, false},
+        {"checksums", KEEL_COMMAND_ICON_DEFAULT, KEEL_COMMAND_FILES, 64, false},
     };
     const auto index = static_cast<size_t>(command);
     const auto& spec = kSpecs[index];
     const auto title = Title(plugin, command);
-    PulseCommandDescriptor descriptor{};
+    KeelCommandDescriptor descriptor{};
     descriptor.size = sizeof(descriptor);
     descriptor.id = View(spec.id);
     descriptor.title = View(title);
@@ -206,22 +206,22 @@ PulseStatus Register(Plugin& plugin, Command command) {
     }
     Plugin* self = &plugin;
     const auto status = plugin.registrations[index].Register(plugin.commands, descriptor,
-        [self, command](PulseCommandId, const PulseContextSelectionSnapshot& selection) {
+        [self, command](KeelCommandId, const KeelContextSelectionSnapshot& selection) {
             try { Run(*self, command, selection); } catch (...) {}
         });
-    if (status == PULSE_OK) {
+    if (status == KEEL_OK) {
         plugin.ids[index] = plugin.registrations[index].Id();
         plugin.titles[index] = title;
     }
     return status;
 }
 
-PulseStatus RegisterCommands(Plugin& plugin) {
+KeelStatus RegisterCommands(Plugin& plugin) {
     for (size_t i = 0; i < static_cast<size_t>(Command::Count); ++i) {
         const auto status = Register(plugin, static_cast<Command>(i));
-        if (status != PULSE_OK) return status;
+        if (status != KEEL_OK) return status;
     }
-    return PULSE_OK;
+    return KEEL_OK;
 }
 
 // Settings changed: menu titles that name the behavior follow it.
@@ -236,17 +236,17 @@ void Refresh(Plugin& plugin) {
     if (changed) RegisterCommands(plugin);
 }
 
-PulseStatus PULSE_CALL Preview(void*, const PulsePreviewRequest* request) {
+KeelStatus KEEL_CALL Preview(void*, const KeelPreviewRequest* request) {
     if (!request || request->size < sizeof(*request) || !request->publish || !request->cancelled || !request->path.data ||
-        !request->path.length || request->path.length > 131072) return PULSE_ERROR_ARGUMENT;
+        !request->path.length || request->path.length > 131072) return KEEL_ERROR_ARGUMENT;
     try {
         const auto cancelled = [&] { return request->cancelled(request->context) != 0; };
         const auto listing = engine::List(Wide(request->path), cancelled, {}, 4096);
-        if (cancelled() || listing.status == engine::Status::Cancelled) return PULSE_ERROR_STATE;
-        if (listing.status != engine::Status::Ok) return PULSE_ERROR_UNAVAILABLE;
+        if (cancelled() || listing.status == engine::Status::Cancelled) return KEEL_ERROR_STATE;
+        if (listing.status != engine::Status::Ok) return KEEL_ERROR_UNAVAILABLE;
         std::vector<std::string> names;
         names.reserve(listing.entries.size());
-        std::vector<PulsePreviewArchiveEntry> entries;
+        std::vector<KeelPreviewArchiveEntry> entries;
         entries.reserve(listing.entries.size());
         for (const auto& entry : listing.entries) {
             auto name = Utf8(entry.path);
@@ -256,35 +256,35 @@ PulseStatus PULSE_CALL Preview(void*, const PulsePreviewRequest* request) {
         for (size_t i = 0; i < listing.entries.size(); ++i) {
             const auto& entry = listing.entries[i];
             entries.push_back({View(names[i]), entry.size, entry.packed, entry.modified,
-                               (entry.dir ? PULSE_PREVIEW_ENTRY_DIRECTORY : 0u) | (entry.encrypted ? PULSE_PREVIEW_ENTRY_ENCRYPTED : 0u)});
+                               (entry.dir ? KEEL_PREVIEW_ENTRY_DIRECTORY : 0u) | (entry.encrypted ? KEEL_PREVIEW_ENTRY_ENCRYPTED : 0u)});
         }
         const auto format = Utf8(listing.format);
-        PulsePreviewResult result{};
+        KeelPreviewResult result{};
         result.size = sizeof(result);
-        result.kind = PULSE_PREVIEW_ARCHIVE;
+        result.kind = KEEL_PREVIEW_ARCHIVE;
         result.format = View(format);
         result.incomplete = listing.truncated ? 1u : 0u;
         result.entries = entries.data();
         result.entry_count = static_cast<uint32_t>(entries.size());
         return request->publish(request->context, &result);
-    } catch (...) { return PULSE_ERROR_INITIALIZATION; }
+    } catch (...) { return KEEL_ERROR_INITIALIZATION; }
 }
 
-PulseStatus RegisterPreviews(Plugin& plugin) {
-    if (plugin.host.Query(PULSE_PREVIEW_INTERFACE_NAME, PULSE_PREVIEW_VERSION_1, plugin.preview) != PULSE_OK) return PULSE_OK;  // optional
+KeelStatus RegisterPreviews(Plugin& plugin) {
+    if (plugin.host.Query(KEEL_PREVIEW_INTERFACE_NAME, KEEL_PREVIEW_VERSION_1, plugin.preview) != KEEL_OK) return KEEL_OK;  // optional
     for (const auto* ext : kPreviewExtensions) {
-        PulsePreviewProvider provider{};
+        KeelPreviewProvider provider{};
         provider.size = sizeof(provider);
         provider.callback = Preview;
         provider.user = &plugin;
         provider.extension = View(ext);
-        PulsePreviewProviderId id = 0;
-        if (plugin.preview.register_provider(plugin.preview.context, &provider, &id) == PULSE_OK) plugin.previews.push_back(id);
+        KeelPreviewProviderId id = 0;
+        if (plugin.preview.register_provider(plugin.preview.context, &provider, &id) == KEEL_OK) plugin.previews.push_back(id);
     }
-    return PULSE_OK;
+    return KEEL_OK;
 }
 
-void PULSE_CALL Destroy(void* value) {
+void KEEL_CALL Destroy(void* value) {
     auto* plugin = static_cast<Plugin*>(value);
     if (plugin->jobs) plugin->jobs->CancelAll();
     for (auto& registration : plugin->registrations) registration.Reset();
@@ -296,32 +296,32 @@ void PULSE_CALL Destroy(void* value) {
 }
 } // namespace
 
-PULSE_PLUGIN_SDK_PREVIEW()
-extern "C" __declspec(dllexport) PulseStatus PULSE_CALL PulsePluginEntryV1(const PulseHostV1* host, PulsePluginV1* out) {
+KEEL_PLUGIN_SDK_PREVIEW()
+extern "C" __declspec(dllexport) KeelStatus KEEL_CALL KeelPluginEntryV1(const KeelHostV1* host, KeelPluginV1* out) {
     if (!host || !out || host->size < sizeof(*host) || out->size < sizeof(*out) ||
-        host->version != PULSE_ABI_VERSION_1 || out->version != PULSE_ABI_VERSION_1) return PULSE_ERROR_ABI;
+        host->version != KEEL_ABI_VERSION_1 || out->version != KEEL_ABI_VERSION_1) return KEEL_ERROR_ABI;
     auto* plugin = new (std::nothrow) Plugin(*host);
-    if (!plugin) return PULSE_ERROR_INITIALIZATION;
-    *out = {sizeof(*out), PULSE_ABI_VERSION_1, plugin, Activate, Deactivate, Destroy};
-    PulseTasksV1 tasks{};
-    if (plugin->host.Query(PULSE_TASKS_INTERFACE_NAME, PULSE_TASKS_VERSION_1, tasks) != PULSE_OK ||
-        plugin->host.Query(PULSE_STAGING_INTERFACE_NAME, PULSE_STAGING_VERSION_1, plugin->staging) != PULSE_OK ||
-        plugin->host.Query(PULSE_COMMANDS_INTERFACE_NAME, PULSE_COMMANDS_VERSION_1, plugin->commands) != PULSE_OK ||
-        plugin->host.Query(PULSE_DIALOGS_INTERFACE_NAME, PULSE_DIALOGS_VERSION_1, plugin->dialogs_api) != PULSE_OK ||
-        plugin->host.Query(PULSE_DISPATCH_INTERFACE, PULSE_DISPATCH_VERSION, plugin->dispatch_api) != PULSE_OK)
-        return PULSE_ERROR_UNAVAILABLE;
+    if (!plugin) return KEEL_ERROR_INITIALIZATION;
+    *out = {sizeof(*out), KEEL_ABI_VERSION_1, plugin, Activate, Deactivate, Destroy};
+    KeelTasksV1 tasks{};
+    if (plugin->host.Query(KEEL_TASKS_INTERFACE_NAME, KEEL_TASKS_VERSION_1, tasks) != KEEL_OK ||
+        plugin->host.Query(KEEL_STAGING_INTERFACE_NAME, KEEL_STAGING_VERSION_1, plugin->staging) != KEEL_OK ||
+        plugin->host.Query(KEEL_COMMANDS_INTERFACE_NAME, KEEL_COMMANDS_VERSION_1, plugin->commands) != KEEL_OK ||
+        plugin->host.Query(KEEL_DIALOGS_INTERFACE_NAME, KEEL_DIALOGS_VERSION_1, plugin->dialogs_api) != KEEL_OK ||
+        plugin->host.Query(KEEL_DISPATCH_INTERFACE, KEEL_DISPATCH_VERSION, plugin->dispatch_api) != KEEL_OK)
+        return KEEL_ERROR_UNAVAILABLE;
     try {
-        plugin->dispatch = std::make_unique<pulse::sdk::DispatchQueue>(plugin->dispatch_api);
+        plugin->dispatch = std::make_unique<keel::sdk::DispatchQueue>(plugin->dispatch_api);
         plugin->dialogs = std::make_unique<Dialogs>(plugin->dialogs_api);
         plugin->jobs = std::make_unique<Jobs>(tasks, plugin->staging, *plugin->dispatch, *plugin->dialogs);
         plugin->settings = std::make_unique<Settings>();
-    } catch (...) { return PULSE_ERROR_INITIALIZATION; }
+    } catch (...) { return KEEL_ERROR_INITIALIZATION; }
     // Commands first (default titles), then settings; their load renames them.
     auto status = RegisterCommands(*plugin);
-    if (status != PULSE_OK) return status;
+    if (status != KEEL_OK) return status;
     try {
         status = plugin->settings->Initialize(plugin->host, plugin->staging, [plugin] { try { Refresh(*plugin); } catch (...) {} });
-        if (status != PULSE_OK) return status;
-    } catch (...) { return PULSE_ERROR_INITIALIZATION; }
-    return status == PULSE_OK ? RegisterPreviews(*plugin) : status;
+        if (status != KEEL_OK) return status;
+    } catch (...) { return KEEL_ERROR_INITIALIZATION; }
+    return status == KEEL_OK ? RegisterPreviews(*plugin) : status;
 }

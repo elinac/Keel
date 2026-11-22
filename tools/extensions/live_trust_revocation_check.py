@@ -15,7 +15,7 @@ from live_dev_check import child_process
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', required=True, type=Path)
+    parser.add_argument('--keel', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
@@ -68,7 +68,7 @@ def main():
         check(result.returncode == 0, 'explicit local ' + command + ' succeeds')
 
     try:
-        discovery = subprocess.run([str(args.pulse.resolve()), '--extension-api'], capture_output=True, timeout=20,
+        discovery = subprocess.run([str(args.keel.resolve()), '--extension-api'], capture_output=True, timeout=20,
                                    creationflags=subprocess.CREATE_NO_WINDOW)
         api = json.loads(discovery.stdout)
         check(discovery.returncode == 0 and 'runtimeTrustRevocation' in api.get('developerFeatures', [])
@@ -77,11 +77,11 @@ def main():
         for phase in ('revoke', 'restart'):
             capture = output / phase
             capture.mkdir()
-            env = {key: value for key, value in os.environ.items() if not key.upper().startswith('PULSE_')}
-            env.update(LOCALAPPDATA=str(output / 'local-app-data'), PULSE_TEST_DATA_DIR=str(profile),
-                       PULSE_TEST_EXTENSION_CAPTURE=str(capture), PULSE_TEST_TRUST_PHASE=phase)
+            env = {key: value for key, value in os.environ.items() if not key.upper().startswith('KEEL_')}
+            env.update(LOCALAPPDATA=str(output / 'local-app-data'), KEEL_TEST_DATA_DIR=str(profile),
+                       KEEL_TEST_EXTENSION_CAPTURE=str(capture), KEEL_TEST_TRUST_PHASE=phase)
             with (capture / 'process.log').open('wb') as log:
-                process = subprocess.Popen([str(args.pulse.resolve()), '--test-instance', '--extension-store',
+                process = subprocess.Popen([str(args.keel.resolve()), '--test-instance', '--extension-store',
                                             str(root), str(fixture)], env=env, stdout=log, stderr=subprocess.STDOUT)
                 seen = set()
                 try:
@@ -119,9 +119,9 @@ def main():
                           phase + ' preserves native screenshot inventory')
                     if phase == 'revoke':
                         check(seen == {'await-revoke', 'await-restore'}, 'both live policy transitions were exercised')
-                    check(child_process(process.pid, ('pulse.index.exe', 'pulse.content.exe')) is None,
+                    check(child_process(process.pid, ('keel.index.exe', 'keel.content.exe')) is None,
                           phase + ' leaves no search helpers')
-                    audit = subprocess.run([str(args.pulse.resolve()), '--extension-audit-read',
+                    audit = subprocess.run([str(args.keel.resolve()), '--extension-audit-read',
                                             str(profile / 'extension-audit')], env=env, capture_output=True, timeout=20)
                     (capture / 'audit.json').write_bytes(audit.stdout)
                     audit_value = json.loads(audit.stdout)

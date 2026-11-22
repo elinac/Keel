@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 enum class CapacityLevel : std::uint8_t { Normal, Warning, Critical };
 
@@ -99,4 +99,4 @@ inline DriveSpaceText DriveTileSpaceText(std::uint64_t free_bytes, std::uint64_t
     return out;
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

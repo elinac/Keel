@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::index {
+namespace keel::index {
 
 // Dense "may be present" bits in front of the sparse overlay containers.
 // Base-node scans look every node up in the patch and tombstone sets; with a
@@ -107,4 +107,4 @@ private:
     OverlayBits bits_;
 };
 
-} // namespace pulse::index
+} // namespace keel::index

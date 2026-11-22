@@ -16,11 +16,11 @@
 #include <string>
 #include <string_view>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 }
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 struct ArgRun {
     bool ok = false;
@@ -56,7 +56,7 @@ struct ArgAsk {
     bool external = false;       // 外部效果; else 影响系统
     AskIcon icon = AskIcon::System;
     std::wstring title, sub;     // 推送到远端？ / 会把 feat/report 上的 3 个提交推到 origin。…
-    std::wstring file, file_note;  // pulse-docs · feat/report → origin / 3 个提交
+    std::wstring file, file_note;  // keel-docs · feat/report → origin / 3 个提交
     std::wstring deny, accept;   // 不推送 / 推送
 };
 // True when `id` has its own card words (the rest use the generic cards).
@@ -81,4 +81,4 @@ ArgRun RunExt(AppState& s, std::string_view id, const json::Value& args);
 int ColorIndex(std::string_view word) noexcept;
 std::wstring ColorName(int index);
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

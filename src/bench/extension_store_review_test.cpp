@@ -1,6 +1,6 @@
 #include "../app/extension_store_review.h"
 #include <iostream>
-using namespace pulse;
+using namespace keel;
 int main() {
     using Kind = app::StoreReviewDecision::Kind;
     namespace store = extensions::store;

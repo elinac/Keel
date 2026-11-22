@@ -1,4 +1,4 @@
 #pragma once
-namespace pulse::app {
+namespace keel::app {
 bool RunOperationToastTest();
 }

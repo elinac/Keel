@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace pulse {
+namespace keel {
 void SyncFilterEditor(AppState& s);
 
 namespace {
@@ -193,4 +193,4 @@ void FillFilterTagSuggestionsVm(AppState& s, ui::WindowViewModel& vm) {
     vm.filter_tag_selected = g_list.selected;
     vm.filter_tag_anchor = Anchor(s);
 }
-} // namespace pulse
+} // namespace keel

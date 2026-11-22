@@ -1,11 +1,11 @@
 #pragma once
-#include "../../../../sdk/native/include/pulse/files.h"
+#include "../../../../sdk/native/include/keel/files.h"
 #include "../runtime.h"
 #include <memory>
-namespace pulse {
+namespace keel {
 struct AppState;
 }
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 // Internal seam: current production backend delegates to ResourceService and
 // its JSON model. JSON never appears in the DLL ABI. All dispatch occurs on UI.
 struct FilesBackend {
@@ -21,15 +21,15 @@ class FilesAdapter final {
     ~FilesAdapter();
     FilesAdapter(const FilesAdapter &) = delete;
     FilesAdapter &operator=(const FilesAdapter &) = delete;
-    PulseFilesV1 Table() const noexcept;
-    PulseStatus Query(uint32_t version, void *out_table, uint32_t out_size) const noexcept;
+    KeelFilesV1 Table() const noexcept;
+    KeelStatus Query(uint32_t version, void *out_table, uint32_t out_size) const noexcept;
     // Suppresses callbacks and cancels pending requests. STATE means a callback
     // is still on the stack: loader must defer FreeLibrary until it returns.
-    PulseStatus Close() noexcept;
+    KeelStatus Close() noexcept;
     bool CallbackActive() const noexcept;
     struct Impl;
 
   private:
     std::shared_ptr<Impl> impl_;
 };
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

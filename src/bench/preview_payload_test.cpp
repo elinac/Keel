@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <array>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct ThumbnailCacheTestAccess {
     static int Run(bool bench) {
         ComPtr<ID3D11Device> d3d;
@@ -117,5 +117,5 @@ struct ThumbnailCacheTestAccess {
 };
 }
 int main(int argc, char** argv) {
-    return pulse::ui::ThumbnailCacheTestAccess::Run(argc == 2 && std::strcmp(argv[1], "--bench") == 0);
+    return keel::ui::ThumbnailCacheTestAccess::Run(argc == 2 && std::strcmp(argv[1], "--bench") == 0);
 }

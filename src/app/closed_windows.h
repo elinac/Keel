@@ -15,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct ClosedWindow {
     std::wstring name;   // active tab's title, shown in the toast
@@ -120,4 +120,4 @@ inline ClosedWindow ClosedWindowFromSession(const ClosedWindowSessionSnapshot& s
     return out;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

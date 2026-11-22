@@ -34,9 +34,9 @@ inline std::wstring IntegrationGuidance(const WindowViewModel& vm) {
     using I=l10n::StringId;
     if(!vm.settings_integration_enabled) return l10n::Get(I::IntegrationInactiveHint);
     if(vm.settings_integration_just_enabled) return l10n::Get(I::IntegrationJustOn);
-    // Taking over works only while Pulse runs, and closing the window ends
-    // Pulse unless it keeps running (AppPrefs::KeepsRunningInBackground).
-    // The compatibility fallback requires Pulse to remain running.
+    // Taking over works only while Keel runs, and closing the window ends
+    // Keel unless it keeps running (AppPrefs::KeepsRunningInBackground).
+    // The compatibility fallback requires Keel to remain running.
     if(vm.settings_integration_folders_compat && !vm.settings_keep_running) return l10n::Get(I::IntegrationHintKeepCompat);
     if(vm.settings_integration_folders_compat && !vm.settings_launch_on_startup) return l10n::Get(I::IntegrationHintLaunchCompat);
     if(vm.settings_integration_experimental && !vm.settings_keep_running) return l10n::Get(I::IntegrationHintKeep);
@@ -278,7 +278,7 @@ float LayoutSettingsGeneral(SettingsLayout& l, const WindowViewModel& vm, float 
         l.startup_open_card=row(seg_h); fitted_segments(l.startup_open_card,l.startup_open_row,{I::StartupOpenLastTabs,I::OpenDefaultLocation});
         l.new_tab_open_card=row(seg_h); fitted_segments(l.new_tab_open_card,l.new_tab_open_row,{I::NewTabOpenCurrent,I::OpenDefaultLocation});
         section(I::SettingsSecOpenWindows);
-        l.open_pulse_icon_card=row(narrow ? 108.0f : 64.0f); fitted_segments(l.open_pulse_icon_card,l.open_pulse_icon_row,{I::ExternalOpenWindow,I::ExternalOpenTab,I::OpenWindowActivate});
+        l.open_keel_icon_card=row(narrow ? 108.0f : 64.0f); fitted_segments(l.open_keel_icon_card,l.open_keel_icon_row,{I::ExternalOpenWindow,I::ExternalOpenTab,I::OpenWindowActivate});
         l.new_window_shows_card=row(narrow ? 108.0f : 64.0f); fitted_segments(l.new_window_shows_card,l.new_window_shows_row,{I::OpenWindowStartup,I::OpenWindowThisPc,I::NewTabOpenCurrent});
         l.external_open_card=row(seg_h); fitted_segments(l.external_open_card,l.external_open_row,{I::ExternalOpenSmart,I::ExternalOpenTab,I::ExternalOpenWindow});
 
@@ -651,14 +651,14 @@ inline const wchar_t* RawMeta() { return L"LibRaw · LGPL-2.1 / CDDL"; }
 inline const wchar_t* Install() { return l10n::Get(l10n::StringId::DownloadAndInstall).c_str(); }
 inline const wchar_t* Remove() { return l10n::Get(l10n::StringId::Remove_2).c_str(); }
 inline const wchar_t* CustomTitle() { return l10n::Get(l10n::StringId::UseExistingFFmpeg).c_str(); }
-inline const wchar_t* CustomDesc() { return l10n::Get(l10n::StringId::OptionalSourceTurnOffToUseThePulseManagedPack).c_str(); }
+inline const wchar_t* CustomDesc() { return l10n::Get(l10n::StringId::OptionalSourceTurnOffToUseTheKeelManagedPack).c_str(); }
 inline const wchar_t* NoCustom() { return l10n::Get(l10n::StringId::NoFfmpegExeChosen).c_str(); }
 inline const wchar_t* Browse() { return l10n::Get(l10n::StringId::Browse).c_str(); }
 inline const wchar_t* UseDetected() { return l10n::Get(l10n::StringId::UseFound).c_str(); }
-inline const wchar_t* RemoveTitle() { return l10n::Get(l10n::StringId::RemovePacksWhenUninstallingPulse).c_str(); }
-inline const wchar_t* RemoveDesc() { return l10n::Get(l10n::StringId::OtherwiseTheyStayAndWorkAgainAfterReinstallingPulse).c_str(); }
+inline const wchar_t* RemoveTitle() { return l10n::Get(l10n::StringId::RemovePacksWhenUninstallingKeel).c_str(); }
+inline const wchar_t* RemoveDesc() { return l10n::Get(l10n::StringId::OtherwiseTheyStayAndWorkAgainAfterReinstallingKeel).c_str(); }
 inline const wchar_t* AutoUpdateTitle() { return l10n::Get(l10n::StringId::UpdatePreviewPacksAutomatically).c_str(); }
-inline const wchar_t* AutoUpdateDesc() { return l10n::Get(l10n::StringId::RunsWithThePulseUpdateCheckAndDownloadsInTheBackground).c_str(); }
+inline const wchar_t* AutoUpdateDesc() { return l10n::Get(l10n::StringId::RunsWithTheKeelUpdateCheckAndDownloadsInTheBackground).c_str(); }
 inline const wchar_t* Note() { return l10n::Get(l10n::StringId::PacksRunInTheIsolatedPreviewProcessACrashOrTimeoutOnlyAffect).c_str(); }
 inline std::wstring Bytes(uint64_t bytes) {
     wchar_t text[48]{};
@@ -774,10 +774,10 @@ inline const wchar_t* SourceStatus(const WindowViewModel& vm) {
     if (!vm.settings_pack_ffmpeg_enabled)
         return vm.settings_pack_use_custom
             ? l10n::Get(l10n::StringId::OffSelectedSourceExistingFFmpeg).c_str()
-            : l10n::Get(l10n::StringId::OffSelectedSourcePulseManagedPack).c_str();
+            : l10n::Get(l10n::StringId::OffSelectedSourceKeelManagedPack).c_str();
     if (vm.settings_pack_use_custom)
         return l10n::Get(l10n::StringId::SourceExistingFFmpegUserFileNotVerified).c_str();
-    return l10n::Get(l10n::StringId::SourcePulseManagedPack).c_str();
+    return l10n::Get(l10n::StringId::SourceKeelManagedPack).c_str();
 }
 // "正在下载… 42%" while a pack downloads.
 inline std::wstring Downloading(float progress) {

@@ -2,17 +2,17 @@
 #include <windows.h>
 #include "ui_compositor.h"
 
-namespace pulse::ui {
-// Explicit non-layered presentation of the existing Pulse edit bitmap. Native
+namespace keel::ui {
+// Explicit non-layered presentation of the existing Keel edit bitmap. Native
 // EDIT remains the input/IME model. Optional native raster fallback is drawn
 // offscreen into the same parent frame, never onto a separate child surface.
-HWND CreatePulsePaintedChildEdit(HWND parent, const wchar_t* text = L"", DWORD edit_style = 0, bool allow_native_raster = false);
-DWORD PulsePaintedChildEditError(HWND hwnd);
+HWND CreateKeelPaintedChildEdit(HWND parent, const wchar_t* text = L"", DWORD edit_style = 0, bool allow_native_raster = false);
+DWORD KeelPaintedChildEditError(HWND hwnd);
 // Host invokes this within the main compositor's frame, using child-client
 // bounds mapped to parent pixels. It keeps the real EDIT's input/IME geometry.
-bool DrawPulsePaintedChildEdit(Compositor& compositor, IDWriteTextFormat* format,
+bool DrawKeelPaintedChildEdit(Compositor& compositor, IDWriteTextFormat* format,
     D2D1_COLOR_F foreground, D2D1_COLOR_F background, HWND hwnd, const D2D1_RECT_F& bounds);
-UINT PulsePaintedChildEditFailureMessage();
+UINT KeelPaintedChildEditFailureMessage();
 // Applies the selected backend to existing child surfaces; returns custom mode.
 bool SynchronizeChildEditBackend(Compositor& compositor, HWND hwnd);
 bool HandleChildEditMessage(Compositor& compositor, IDWriteTextFormat* format,

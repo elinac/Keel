@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 struct WinEContextTestPeer {
     static HANDLE WINAPI Denied(DWORD, BOOL, DWORD) { SetLastError(ERROR_ACCESS_DENIED); return nullptr; }
     static void DenyProcess(WinEContextObserver& observer) { observer.open_process_ = &Denied; }
@@ -26,7 +26,7 @@ std::string EventLine(const std::string& contents, const char* event, uint64_t i
 }
 }
 int main() {
-    using namespace pulse;
+    using namespace keel;
     namespace log = diagnostics::runtime;
     const auto root = std::filesystem::absolute(std::filesystem::path(L"bench_data") /
         (L"win-e-context-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64())));

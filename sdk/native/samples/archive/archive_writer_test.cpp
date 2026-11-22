@@ -9,7 +9,7 @@
 int wmain() {
     wchar_t temp[MAX_PATH]{};
     if (!GetTempPathW(MAX_PATH,temp)) return 2;
-    const auto root=std::filesystem::path(temp)/(L"PulseWriterTest-"+std::to_wstring(GetCurrentProcessId()));
+    const auto root=std::filesystem::path(temp)/(L"KeelWriterTest-"+std::to_wstring(GetCurrentProcessId()));
     const auto source=root/L"source"; const auto stage=root/L"stage";
     std::filesystem::create_directories(source/L"empty"); std::filesystem::create_directory(stage);
     { std::ofstream f(source/L"notes beta.txt",std::ios::binary); f<<"writer round-trip"; }

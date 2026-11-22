@@ -1,4 +1,4 @@
-# Pulse 开放 PR 只读盘点
+# Keel 开放 PR 只读盘点
 
 日期：2026-09-18。用户选择先列出开放 PR、检查后再决定；本轮未执行 fetch、pull、merge、push、checkout、stash 或提交，也未运行测试。
 

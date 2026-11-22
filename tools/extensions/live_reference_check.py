@@ -1,5 +1,5 @@
 from live_dev_check import child_process
-"""Run real reference pages inside an isolated Pulse host; never substitutes mock data."""
+"""Run real reference pages inside an isolated Keel host; never substitutes mock data."""
 import argparse
 import json
 import hashlib
@@ -11,7 +11,7 @@ import sys
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--page', choices=('settings-form', 'collection-browser', 'task-monitor', 'property-sheet', 'resource-client', 'all'), default='all')
     args = parser.parse_args()
@@ -57,10 +57,10 @@ def main():
                                                      'capability': 'files.copySelectionToOtherPane'})
                 manifest = profile / 'resource-probe-manifest.json'
                 manifest.write_text(json.dumps(fixture_manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-            env = {key: value for key, value in os.environ.items() if not key.startswith('PULSE_')}
-            env.update(LOCALAPPDATA=str(run / 'local-app-data'), PULSE_TEST_DATA_DIR=str(profile),
-                       PULSE_TEST_EXTENSION_CAPTURE=str(run / 'capture'))
-            validation = subprocess.run([str(args.pulse.resolve()), '--extension-validate-json', str(manifest)],
+            env = {key: value for key, value in os.environ.items() if not key.startswith('KEEL_')}
+            env.update(LOCALAPPDATA=str(run / 'local-app-data'), KEEL_TEST_DATA_DIR=str(profile),
+                       KEEL_TEST_EXTENSION_CAPTURE=str(run / 'capture'))
+            validation = subprocess.run([str(args.keel.resolve()), '--extension-validate-json', str(manifest)],
                                         env=env, capture_output=True, timeout=30)
             (run / 'validation.json').write_bytes(validation.stdout)
             if validation.returncode or not json.loads(validation.stdout).get('valid'):
@@ -71,7 +71,7 @@ def main():
                 foreign_manifest = dict(fixture_manifest, id='sample.resource-foreign', name='Foreign resource fixture')
                 foreign_path = profile / 'resource-foreign-manifest.json'
                 foreign_path.write_text(json.dumps(foreign_manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-                foreign_validation = subprocess.run([str(args.pulse.resolve()), '--extension-validate-json', str(foreign_path)],
+                foreign_validation = subprocess.run([str(args.keel.resolve()), '--extension-validate-json', str(foreign_path)],
                                                     env=env, capture_output=True, timeout=30)
                 (run / 'foreign-validation.json').write_bytes(foreign_validation.stdout)
                 if foreign_validation.returncode or not json.loads(foreign_validation.stdout).get('valid'):
@@ -82,7 +82,7 @@ def main():
                     package_store.update(store, json.loads(path.read_text(encoding='utf-8'))['id'], 'enable')
                 launch_option, launch_path = '--extension-store', store
             with (run / 'process.log').open('wb') as log:
-                process = subprocess.Popen([str(args.pulse.resolve()), '--test-instance', launch_option, str(launch_path), str(folder)],
+                process = subprocess.Popen([str(args.keel.resolve()), '--test-instance', launch_option, str(launch_path), str(folder)],
                                            env=env, stdout=log, stderr=subprocess.STDOUT)
                 try:
                     code = process.wait(timeout=240)
@@ -91,7 +91,7 @@ def main():
                         process.terminate()
                         process.wait(timeout=15)
                     raise
-            if child_process(process.pid, ('pulse.index.exe', 'pulse.content.exe')) is not None:
+            if child_process(process.pid, ('keel.index.exe', 'keel.content.exe')) is not None:
                 raise RuntimeError('Isolated probe left a per-user search helper running')
             report = (run / 'capture/report.txt').read_text(encoding='utf-8')
             images = sorted((run / 'capture').glob('*.png'))
@@ -127,11 +127,11 @@ def main():
                     (reload_folder / ('entry-%d.txt' % index)).write_text('reload fixture %d\n' % index, encoding='utf-8')
                 reload_manifest = reload_profile / 'resource-reload-manifest.json'
                 reload_manifest.write_text(json.dumps(fixture_manifest, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-                reload_env = dict(env, PULSE_TEST_DATA_DIR=str(reload_profile),
-                                  PULSE_TEST_EXTENSION_CAPTURE=str(lifecycle / 'capture'),
+                reload_env = dict(env, KEEL_TEST_DATA_DIR=str(reload_profile),
+                                  KEEL_TEST_EXTENSION_CAPTURE=str(lifecycle / 'capture'),
                                   LOCALAPPDATA=str(lifecycle / 'local-app-data'))
                 with (lifecycle / 'process.log').open('wb') as log:
-                    reload_process = subprocess.Popen([str(args.pulse.resolve()), '--test-instance', '--extension-dev', str(reload_manifest), str(reload_folder)],
+                    reload_process = subprocess.Popen([str(args.keel.resolve()), '--test-instance', '--extension-dev', str(reload_manifest), str(reload_folder)],
                                                       env=reload_env, stdout=log, stderr=subprocess.STDOUT)
                     try:
                         reload_code = reload_process.wait(timeout=90)
@@ -141,7 +141,7 @@ def main():
                             reload_process.wait(timeout=15)
                         raise
                 reload_report = (lifecycle / 'capture/report.txt').read_text(encoding='utf-8')
-                no_helpers = child_process(reload_process.pid, ('pulse.index.exe', 'pulse.content.exe')) is None
+                no_helpers = child_process(reload_process.pid, ('keel.index.exe', 'keel.content.exe')) is None
                 reload_unchanged = all((reload_folder / ('entry-%d.txt' % i)).read_text(encoding='utf-8') == 'reload fixture %d\n' % i for i in range(3))
                 results[page]['lifecycle'] = {'exitCode': reload_code, 'passes': reload_report.count('[PASS]'),
                                              'failures': reload_report.count('[FAIL]'), 'noSearchHelpers': no_helpers,

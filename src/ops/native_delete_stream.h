@@ -5,8 +5,8 @@
 #include <vector>
 #include <utility>
 #include <algorithm>
-namespace pulse::ops::native_delete {
-#ifdef PULSE_NATIVE_DELETE_TEST
+namespace keel::ops::native_delete {
+#ifdef KEEL_NATIVE_DELETE_TEST
 inline bool fail_next_enumeration = false;
 inline bool deny_first_enumeration = false;
 inline bool force_disposition_unsupported = false;
@@ -42,7 +42,7 @@ inline DWORD DeleteNativeItem(const std::wstring& path, DWORD attributes, bool& 
         if (handle == INVALID_HANDLE_VALUE) return GetLastError();
         struct { DWORD flags; } info{kDispositionDelete | kDispositionPosixSemantics | kDispositionIgnoreReadonly};
         BOOL deleted = FALSE;
-#ifdef PULSE_NATIVE_DELETE_TEST
+#ifdef KEEL_NATIVE_DELETE_TEST
         ++disposition_probes;
         if (force_disposition_unsupported) SetLastError(ERROR_NOT_SUPPORTED);
         else
@@ -200,7 +200,7 @@ NativeDeleteOutcome DeleteNative(const std::wstring& source, std::atomic<bool>& 
             if (!frame.opened) {
                 frame.opened = true;
                 const auto pattern = JoinChild(NativePath(frame.path), L"*");
-#ifdef PULSE_NATIVE_DELETE_TEST
+#ifdef KEEL_NATIVE_DELETE_TEST
                 if (deny_first_enumeration) {
                     deny_first_enumeration = false;
                     SetLastError(ERROR_ACCESS_DENIED);
@@ -215,7 +215,7 @@ NativeDeleteOutcome DeleteNative(const std::wstring& source, std::atomic<bool>& 
             } else if (frame.advance && frame.find != INVALID_HANDLE_VALUE) {
                 frame.advance = false;
                 bool next_ok = false;
-#ifdef PULSE_NATIVE_DELETE_TEST
+#ifdef KEEL_NATIVE_DELETE_TEST
                 if (fail_next_enumeration) {
                     fail_next_enumeration = false;
                     SetLastError(ERROR_READ_FAULT);
@@ -257,7 +257,7 @@ NativeDeleteOutcome DeleteNative(const std::wstring& source, std::atomic<bool>& 
         }
         if (code == ERROR_SUCCESS) {
             outcome.mutated = true;
-#ifdef PULSE_NATIVE_DELETE_TEST
+#ifdef KEEL_NATIVE_DELETE_TEST
             if (after_mutation) after_mutation();
 #endif
         }

@@ -17,12 +17,12 @@
 #include <filesystem>
 #include <fstream>
 #include <atomic>
-namespace pulse::ui {
+namespace keel::ui {
 struct QuickPreviewAuditTest {
     static bool VideoFeedback(QuickPreviewWindow& q) {
         std::vector<wchar_t> path(32768), output(32768);
-        if (!GetEnvironmentVariableW(L"PULSE_TEST_VIDEO_FEEDBACK", path.data(), static_cast<DWORD>(path.size())) ||
-            !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", output.data(), static_cast<DWORD>(output.size()))) return false;
+        if (!GetEnvironmentVariableW(L"KEEL_TEST_VIDEO_FEEDBACK", path.data(), static_cast<DWORD>(path.size())) ||
+            !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", output.data(), static_cast<DWORD>(output.size()))) return false;
         const auto root = std::filesystem::path(output.data());
         std::ofstream log(root / L"video-feedback.log");
         WIN32_FILE_ATTRIBUTE_DATA data{};
@@ -38,7 +38,7 @@ struct QuickPreviewAuditTest {
         pending.opening = true; pending.missing_decoder = true;
         ok &= Check(!q.CodecCardVisible(pending), "codec probe cannot show failure while a playback attempt is pending");
         q.Show(item, false, WindowEffect::None, false);
-        const bool expect_failure = GetEnvironmentVariableW(L"PULSE_TEST_VIDEO_EXPECT_FAILURE", nullptr, 0) != 0;
+        const bool expect_failure = GetEnvironmentVariableW(L"KEEL_TEST_VIDEO_EXPECT_FAILURE", nullptr, 0) != 0;
         const ULONGLONG start = GetTickCount64();
         ULONGLONG settled = 0;
         bool saw_card = false, premature_card = false, card_then_picture = false;
@@ -368,10 +368,10 @@ struct QuickPreviewAuditTest {
             if (!ok) { if (owner) DestroyWindow(owner); OleUninitialize(); return false; }
             q.thumbnails_.running_ = true; // Inject owned payloads, never dispatch providers.
             QuickPreviewItem item;
-            item.path = L"C:\\PulseAuditFixtures\\frame.log"; item.name = L"frame.log"; item.modified = 2; item.size = 65536;
+            item.path = L"C:\\KeelAuditFixtures\\frame.log"; item.name = L"frame.log"; item.modified = 2; item.size = 65536;
             q.Show(item, false, WindowEffect::None, true);
-            const bool ascii = GetEnvironmentVariableW(L"PULSE_TEST_PREVIEW_ASCII", nullptr, 0) > 0;
-            const bool complex = GetEnvironmentVariableW(L"PULSE_TEST_PREVIEW_COMPLEX", nullptr, 0) > 0;
+            const bool ascii = GetEnvironmentVariableW(L"KEEL_TEST_PREVIEW_ASCII", nullptr, 0) > 0;
+            const bool complex = GetEnvironmentVariableW(L"KEEL_TEST_PREVIEW_COMPLEX", nullptr, 0) > 0;
             const std::wstring complex_line = L" \xD83D\xDC68\x200D\xD83D\xDC69\x200D\xD83D\xDC67\x200D\xD83D\xDC66 \xD83D\xDC69\xD83C\xDFFD\x200D\xD83D\xDCBB \xD83C\xDDE8\xD83C\xDDF3 \x2764\xFE0F a\x0301\x0302\x0327 \xD83D\xDE00\xD83D\xDE03\xD83D\xDE04\n";
             std::wstring body = ascii ? L"ASCII log\n" : L"Mixed \x0627\x0644\x0639\x0631\x0628\x064a\x0629 e\x0301 \x6587\x4ef6 \xD83D\xDE00\n";
             const size_t limit = complex ? 8192 : ipc::kPreviewMaxTextChars;
@@ -382,9 +382,9 @@ struct QuickPreviewAuditTest {
                 ThumbnailCache::Item payload;
                 if (kind == 0) { payload.kind = ipc::PreviewContentKind::Text; payload.text = body; }
                 else {
-                    item.path = L"C:\\PulseAuditFixtures\\frame.xlsx"; item.name = L"frame.xlsx"; q.Update(item);
+                    item.path = L"C:\\KeelAuditFixtures\\frame.xlsx"; item.name = L"frame.xlsx"; q.Update(item);
                     payload.kind = ipc::PreviewContentKind::Table;
-                    payload.text = L"PULSETBL\t1\nW\t1\t1\t0\nS\txlsx\tSheet1\t80\t4\t0\t\t0\n";
+                    payload.text = L"KEELTBL\t1\nW\t1\t1\t0\nS\txlsx\tSheet1\t80\t4\t0\t\t0\n";
                     for (int row = 0; row < 80; ++row) payload.text += L"R\tFile " + std::to_wstring(row) + L"\t\x6587\x4ef6\t1024\t2026-10-30\n";
                 }
                 Store(q, 0, std::move(payload));
@@ -400,9 +400,9 @@ struct QuickPreviewAuditTest {
                     QueryPerformanceCounter(&b);
                     printf("entry_compare chars=%zu repeats=500 total_ms=%.6f\n", body.size(), 1000.0 * (b.QuadPart-a.QuadPart)/freq.QuadPart);
                 }
-                if (kind == 0 && !GetEnvironmentVariableW(L"PULSE_TEST_PREVIEW_NO_CAPTURE", nullptr, 0)) {
+                if (kind == 0 && !GetEnvironmentVariableW(L"KEEL_TEST_PREVIEW_NO_CAPTURE", nullptr, 0)) {
                     wchar_t data_dir[32768]{};
-                    GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data_dir, ARRAYSIZE(data_dir));
+                    GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data_dir, ARRAYSIZE(data_dir));
                     const auto snapshot = [&](const wchar_t* name) {
                         ThumbnailCache::Item capture_payload; capture_payload.kind = ipc::PreviewContentKind::Text;
                         capture_payload.text = body; Store(q, 0, std::move(capture_payload));
@@ -414,7 +414,7 @@ struct QuickPreviewAuditTest {
                         q.compositor_.ReleaseHeldFrame();
                     };
                     snapshot(L"text_top");
-                    const bool previous = GetEnvironmentVariableW(L"PULSE_TEST_VISIBLE_TEXT_BASELINE", nullptr, 0) > 0;
+                    const bool previous = GetEnvironmentVariableW(L"KEEL_TEST_VISIBLE_TEXT_BASELINE", nullptr, 0) > 0;
                     ok &= Check(TextOptimizationBaselineForTest() || ((previous || complex) ? ascii || q.text_commands_.get() : !q.text_commands_.get()),
                         "current text path uses its expected bounded resources");
                     q.text_scroll_ = 319.5f; snapshot(L"text_scroll");
@@ -449,7 +449,7 @@ struct QuickPreviewAuditTest {
                     std::vector<double> times, wall_times;
                     for (int frame = 0; frame < 12; ++frame) {
                         if (kind == 0) q.text_scroll_ = static_cast<float>((frame * 19) % 1200) +
-                            (GetEnvironmentVariableW(L"PULSE_TEST_PREVIEW_FRACTIONAL", nullptr, 0) ? 0.5f : 0.0f);
+                            (GetEnvironmentVariableW(L"KEEL_TEST_PREVIEW_FRACTIONAL", nullptr, 0) ? 0.5f : 0.0f);
                         const auto start = std::chrono::steady_clock::now();
                         q.Render(); times.push_back(q.last_render_ms_);
                         wall_times.push_back(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
@@ -462,12 +462,12 @@ struct QuickPreviewAuditTest {
                     fflush(stdout);
                 }
             }
-            item.path = L"C:\\PulseAuditFixtures\\small.txt"; item.name = L"small.txt"; q.Update(item);
+            item.path = L"C:\\KeelAuditFixtures\\small.txt"; item.name = L"small.txt"; q.Update(item);
             ThumbnailCache::Item short_payload; short_payload.kind = ipc::PreviewContentKind::Text;
             short_payload.text = L"Small file \x6587\x4ef6 \xD83D\xDE00"; Store(q, 0, std::move(short_payload)); q.Render();
             ok &= Check(q.native_kind_ == QuickPreviewWindow::NativeKind::Text && q.preview_text_ == L"Small file \x6587\x4ef6 \xD83D\xDE00" && !q.text_commands_.get(),
                         "switching to a short file drops cached long text");
-            item.path = L"C:\\PulseAuditFixtures\\source.txt"; item.name = L"source.txt"; q.Update(item);
+            item.path = L"C:\\KeelAuditFixtures\\source.txt"; item.name = L"source.txt"; q.Update(item);
             ThumbnailCache::Item large_payload; large_payload.kind = ipc::PreviewContentKind::Text;
             large_payload.text.assign(ipc::kPreviewMaxTextChars + 1024, L'x'); Store(q, 0, std::move(large_payload));
             q.Render(); q.last_text_ms_ = 9.0; q.Render();
@@ -487,22 +487,22 @@ struct QuickPreviewAuditTest {
         bool ok=owner!=nullptr;
         {
             QuickPreviewWindow q;ok &= Check(q.Initialize(owner,WM_APP+201,WM_APP+202),"initialize private Quick Look window");
-            if (GetEnvironmentVariableW(L"PULSE_TEST_VIDEO_FEEDBACK", nullptr, 0)) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_VIDEO_FEEDBACK", nullptr, 0)) {
                 ok &= VideoFeedback(q);
                 DestroyWindow(owner);
                 return ok;
             }
-            if (GetEnvironmentVariableW(L"PULSE_TEST_HOVER_GIF", nullptr, 0)) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_HOVER_GIF", nullptr, 0)) {
                 ok &= HoverGif(q);
                 DestroyWindow(owner);
                 return ok;
             }
-            if (GetEnvironmentVariableW(L"PULSE_TEST_PDF_SWITCH", nullptr, 0)) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_PDF_SWITCH", nullptr, 0)) {
                 ok &= PdfSwitch(q);
                 DestroyWindow(owner);
                 return ok;
             }
-            if (GetEnvironmentVariableW(L"PULSE_TEST_CHROME_CACHE", nullptr, 0)) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_CHROME_CACHE", nullptr, 0)) {
                 auto* format = q.compositor_.SmallFormat();
                 auto first = q.UiLayout(L"中文 😀 long.extension", format, 240, 40);
                 const auto created = q.ui_layout_creations_;
@@ -621,10 +621,10 @@ struct QuickPreviewAuditTest {
                 return ok;
             }
             q.thumbnails_.running_=true;
-            QuickPreviewItem item;item.path=L"C:\\PulseAuditFixtures\\workbook.xlsx";item.name=L"workbook.xlsx";item.modified=2;item.size=3;
+            QuickPreviewItem item;item.path=L"C:\\KeelAuditFixtures\\workbook.xlsx";item.name=L"workbook.xlsx";item.modified=2;item.size=3;
             q.Show(item,false,WindowEffect::None,true);
             ThumbnailCache::Item workbook;workbook.kind=ipc::PreviewContentKind::Table;
-            workbook.text=L"PULSETBL\t1\nW\t2\t1\t0\nS\txlsx\tSheet1\t1\t1\t0\t\t0\nR\tvalue\nS\txlsx\tSheet2\t0\t0\t0\tnot-loaded\t0\n";
+            workbook.text=L"KEELTBL\t1\nW\t2\t1\t0\nS\txlsx\tSheet1\t1\t1\t0\t\t0\nR\tvalue\nS\txlsx\tSheet2\t0\t0\t0\tnot-loaded\t0\n";
             Store(q,0,std::move(workbook));q.Render();
             for (const auto kind : {QuickPreviewWindow::NativeKind::Table, QuickPreviewWindow::NativeKind::Tree}) {
                 q.native_kind_=kind;
@@ -649,17 +649,17 @@ struct QuickPreviewAuditTest {
                 "failed worksheet allows returning to the loaded first sheet");
             q.table_.Key(VK_NEXT,false,true);
             ThumbnailCache::Item recovered;recovered.kind=ipc::PreviewContentKind::Table;
-            recovered.text=L"PULSETBL\t1\nW\t2\t1\t1\nS\txlsx\tSheet1\t0\t0\t0\tnot-loaded\t0\nS\txlsx\tSheet2\t1\t1\t0\t\t0\nR\trecovered\n";
+            recovered.text=L"KEELTBL\t1\nW\t2\t1\t1\nS\txlsx\tSheet1\t0\t0\t0\tnot-loaded\t0\nS\txlsx\tSheet2\t1\t1\t0\t\t0\nR\trecovered\n";
             Store(q,1,std::move(recovered));q.Render();
             ok &= Check(q.table_.SelectedSheetIndex()==1 && !q.table_.IsSheetRequestPending() &&
                 q.preview_text_.find(L"recovered")!=std::wstring::npos,
                 "revisiting failed worksheet accepts successful retry through Render");
-            item.path=L"C:\\PulseAuditFixtures\\retry.tiff";item.name=L"retry.tiff";q.Update(item);
+            item.path=L"C:\\KeelAuditFixtures\\retry.tiff";item.name=L"retry.tiff";q.Update(item);
             ThumbnailCache::Item retry;retry.failed=retry.transient=true;retry.retry_at=GetTickCount64()+150;Store(q,0,std::move(retry));q.Render();
             Pump(350);
             bool queued=false;{std::lock_guard lock(q.thumbnails_.mutex_);queued=!q.thumbnails_.queue_.empty();}
             ok &= Check(queued,"ordinary idle message loop wakes transient preview retry without manual paint");
-            item.path=L"C:\\PulseAuditFixtures\\unicode.txt";item.name=L"unicode.txt";q.Update(item);
+            item.path=L"C:\\KeelAuditFixtures\\unicode.txt";item.name=L"unicode.txt";q.Update(item);
             const std::wstring unicode=L"A\U0001f600\U00020bb7e\u0301Z \u05d0\u05d1\u05d2";
             for (const float scale : {1.0f,1.5f,2.0f}) {
                 q.scale_=scale;
@@ -691,7 +691,7 @@ struct QuickPreviewAuditTest {
             }
             // --- P4 image chrome: footer chips, info drawer, rotation, backdrop, keyboard focus. ---
             q.scale_=1.0f;QuickPreviewWindow::info_open_=false;QuickPreviewWindow::image_backdrop_=0;
-            item.path=L"C:\\PulseAuditFixtures\\photo.png";item.name=L"photo.png";q.Update(item);
+            item.path=L"C:\\KeelAuditFixtures\\photo.png";item.name=L"photo.png";q.Update(item);
             {
                 ThumbnailCache::Item photo;photo.kind=ipc::PreviewContentKind::Bitmap;
                 photo.w=400;photo.h=200;photo.stride=400*4;photo.pixels.assign(size_t{400}*200*4,0);
@@ -730,7 +730,7 @@ struct QuickPreviewAuditTest {
             q.CycleFooterFocus(true);
             ok &= Check(tabbed && q.footer_focus_==0,"Tab enters the footer controls and Shift+Tab leaves them");
             // --- P5 performance: a full-size text payload scrolled frame by frame. ---
-            item.path=L"C:\\PulseAuditFixtures\\long.log";item.name=L"long.log";q.Update(item);
+            item.path=L"C:\\KeelAuditFixtures\\long.log";item.name=L"long.log";q.Update(item);
             {
                 std::wstring big;big.reserve(ipc::kPreviewMaxTextChars);
                 for(int line=0;big.size()+80<ipc::kPreviewMaxTextChars;++line)
@@ -765,22 +765,22 @@ struct QuickPreviewAuditTest {
 };
 }
 int RunQuickPreviewAuditTest(){
-    if (GetEnvironmentVariableW(L"PULSE_TEST_VIDEO_FEEDBACK", nullptr, 0)) {
-        pulse::compat::EnableDpiAwareness();
-        pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
-        return pulse::ui::QuickPreviewAuditTest::Run() ? 0 : 1;
+    if (GetEnvironmentVariableW(L"KEEL_TEST_VIDEO_FEEDBACK", nullptr, 0)) {
+        keel::compat::EnableDpiAwareness();
+        keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
+        return keel::ui::QuickPreviewAuditTest::Run() ? 0 : 1;
     }
-    const auto name=L"PulseQuickPreviewAudit-"+std::to_wstring(GetCurrentProcessId());
+    const auto name=L"KeelQuickPreviewAudit-"+std::to_wstring(GetCurrentProcessId());
     HDESK desktop=CreateDesktopW(name.c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);if(!desktop)return 1;
-    bool ok=false;std::thread worker([&]{if(SetThreadDesktop(desktop))ok=pulse::ui::QuickPreviewAuditTest::Run();});worker.join();CloseDesktop(desktop);return ok?0:1;
+    bool ok=false;std::thread worker([&]{if(SetThreadDesktop(desktop))ok=keel::ui::QuickPreviewAuditTest::Run();});worker.join();CloseDesktop(desktop);return ok?0:1;
 }
 
 int RunQuickPreviewFramePerf() {
-    if (!GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) return 2;
-    const auto name = L"PulseQuickPreviewFrame-" + std::to_wstring(GetCurrentProcessId());
+    if (!GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) return 2;
+    const auto name = L"KeelQuickPreviewFrame-" + std::to_wstring(GetCurrentProcessId());
     HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!desktop) return 2;
     bool ok = false;
-    std::thread worker([&] { if (SetThreadDesktop(desktop)) ok = pulse::ui::QuickPreviewAuditTest::RunFramePerf(); });
+    std::thread worker([&] { if (SetThreadDesktop(desktop)) ok = keel::ui::QuickPreviewAuditTest::RunFramePerf(); });
     worker.join(); CloseDesktop(desktop); return ok ? 0 : 1;
 }

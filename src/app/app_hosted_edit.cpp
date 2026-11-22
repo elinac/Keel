@@ -56,9 +56,9 @@
 #include <thread>
 #include <unordered_set>
 
-using namespace pulse;
+using namespace keel;
 
-namespace pulse {
+namespace keel {
 static void CancelAddressCompletion(HWND hwnd);
 std::wstring FormatAddressPath(const std::wstring& text) {
     std::wstring t = text;
@@ -73,7 +73,7 @@ std::wstring FormatAddressPath(const std::wstring& text) {
 
 // The editor shows This PC by its display name, so committing it unchanged
 // (or typing it) must reach This PC, not a folder of that name resolved
-// against the working directory (it opened "C:\Program Files\Pulse\此电脑").
+// against the working directory (it opened "C:\Program Files\Keel\此电脑").
 static bool IsThisPcDisplayName(std::wstring_view text) {
     while (!text.empty() && (iswspace(text.front()) || text.front() == L'"')) text.remove_prefix(1);
     while (!text.empty() && (iswspace(text.back()) || text.back() == L'"' || text.back() == L'\\'))
@@ -100,7 +100,7 @@ std::wstring AddressNavigationTarget(const std::wstring& text, bool* shortcut) {
     const app::AddressShortcut resolved = app::ResolveAddressShortcut(text);
     if (shortcut) *shortcut = resolved.resolved;
     if (!resolved.resolved) return FormatAddressPath(resolved.path);
-    if (resolved.path.empty() || resolved.path.starts_with(L"pulse:")) return resolved.path;
+    if (resolved.path.empty() || resolved.path.starts_with(L"keel:")) return resolved.path;
     return FormatAddressPath(resolved.path);
 }
 
@@ -179,7 +179,10 @@ HWND CreateHostedEdit(AppState& s, SUBCLASSPROC proc) {
 void LayoutAddressEditor(AppState& s) {
     if (!s.hwndAddressEdit || !s.hwnd) return;
     SyncSearchBarWidth(s);
-    D2D1_RECT_F addr = s.addressSearching ? s.renderer.SearchBarRect((float)s.compositor.Width()) : s.renderer.AddressTextRect((float)s.compositor.Width());
+    D2D1_RECT_F addr = s.addressSearching ? s.renderer.SearchBarRect((float)s.compositor.Width())
+                                         : s.renderer.FocusedPaneAddress(BuildVm(s, false));
+    if (!s.addressSearching && addr.right <= addr.left)
+        addr = s.renderer.AddressTextRect((float)s.compositor.Width());
     if (s.addressSearching) {
         PlaceHostedEdit(s.hwndAddressEdit, s.hwnd, ui::LayoutAddressSearch(addr, s.scale).input,
                         s.scale, 0, 0);
@@ -338,10 +341,10 @@ void HideAddressEditor(AppState& s, bool navigate) {
 
 bool DismissPathEditorOutside(AppState& s, int x, int y) {
     if (!s.addressEditing || s.addressSearching) return false;
-    const float w = static_cast<float>(s.compositor.Width());
-    const auto bounds = s.renderer.AddressBarRect(w);
+    const auto vm = BuildVm(s, false);
+    const auto bounds = s.renderer.FocusedPaneAddress(vm);
     if (x >= bounds.left && x < bounds.right && y >= bounds.top && y < bounds.bottom) return false;
-    const int row = s.renderer.AddressSuggestionAt(w, s.addressSuggest.size(), static_cast<float>(x),
+    const int row = s.renderer.AddressSuggestionAt(bounds, s.addressSuggest.size(), static_cast<float>(x),
                                                    static_cast<float>(y));
     if (row >= 0) {
         const std::wstring path = s.addressSuggest[static_cast<size_t>(row)].path;
@@ -516,13 +519,13 @@ void ShowFilterEditor(AppState& s, bool select_mode) {
     if (!s.tagRenameId.empty()) HideTagRenameOverlay(s, true);
     if (s.addressEditing) HideAddressEditor(s, false);
     s.filterEditing = true;
-    if (s.hwndFilterEdit && ui::PulsePaintedChildEditError(s.hwndFilterEdit)) {
+    if (s.hwndFilterEdit && ui::KeelPaintedChildEditError(s.hwndFilterEdit)) {
         DestroyWindow(s.hwndFilterEdit);
         s.hwndFilterEdit = nullptr;
     }
     if (!s.hwndFilterEdit) {
         EnsureEditVisuals(s);
-        s.hwndFilterEdit = ui::CreatePulsePaintedChildEdit(s.hwnd, L"", 0, true);
+        s.hwndFilterEdit = ui::CreateKeelPaintedChildEdit(s.hwnd, L"", 0, true);
         if (s.hwndFilterEdit) {
             SetWindowTheme(s.hwndFilterEdit, L"", L"");
             SendMessageW(s.hwndFilterEdit, WM_SETFONT, reinterpret_cast<WPARAM>(s.editFont), FALSE);
@@ -640,16 +643,16 @@ void LayoutRenameOverlay(AppState& s) {
     if (wraps) s.renameFieldW = std::max(s.renameFieldW, field.right - field.left);  // never narrows
     // Icon grids edit the name wrapped over as many lines as it needs (the
     // field grows with it, see RenameFieldRect); other views scroll one line.
-    const bool wrapped_before = GetPropW(s.hwndRenameEdit, L"Pulse.EditWrap") != nullptr;
-    if (wraps) SetPropW(s.hwndRenameEdit, L"Pulse.EditWrap", reinterpret_cast<HANDLE>(1));
-    else RemovePropW(s.hwndRenameEdit, L"Pulse.EditWrap");
+    const bool wrapped_before = GetPropW(s.hwndRenameEdit, L"Keel.EditWrap") != nullptr;
+    if (wraps) SetPropW(s.hwndRenameEdit, L"Keel.EditWrap", reinterpret_cast<HANDLE>(1));
+    else RemovePropW(s.hwndRenameEdit, L"Keel.EditWrap");
     // Exact line width for LumaText: the field's text box (frame inset 3 dip
     // and 2 px pad a side), unrounded, as RenameFieldRect wrapped it.
     const float wrapW = (field.right - field.left) - 6.0f * s.scale - 4.0f;
     if (wraps && wrapW > 1.0f)
-        SetPropW(s.hwndRenameEdit, L"Pulse.EditWrapW",
+        SetPropW(s.hwndRenameEdit, L"Keel.EditWrapW",
                  reinterpret_cast<HANDLE>(static_cast<UINT_PTR>(std::lround(wrapW * 64.0f))));
-    else RemovePropW(s.hwndRenameEdit, L"Pulse.EditWrapW");
+    else RemovePropW(s.hwndRenameEdit, L"Keel.EditWrapW");
     if (wraps != wrapped_before) {
         // The EDIT's own font (IME composition, native metrics) follows the
         // painted one: the 13 dip file-name size in icon grids.
@@ -719,7 +722,7 @@ static void EnsureRenameFieldVisible(AppState& s) {
 // Typing can add or remove a wrapped line: regrow the field and its frame.
 static void RegrowRenameField(AppState& s) {
     if (!s.hwndRenameEdit || s.renameIndex < 0 || !s.hwnd) return;
-    if (!GetPropW(s.hwndRenameEdit, L"Pulse.EditWrap")) return;
+    if (!GetPropW(s.hwndRenameEdit, L"Keel.EditWrap")) return;
     RECT before{};
     GetWindowRect(s.hwndRenameEdit, &before);
     LayoutRenameOverlay(s);
@@ -730,7 +733,7 @@ static void RegrowRenameField(AppState& s) {
         InvalidateRect(s.hwnd, nullptr, FALSE);
     }
 }
-// Every Pulse window of this process repaints: rows cache their alias.
+// Every Keel window of this process repaints: rows cache their alias.
 static void BroadcastAliasChanged(AppState& s) {
     if (!s.hwnd) return;
     struct Ctx { wchar_t cls[64]; DWORD pid; } ctx{};
@@ -796,8 +799,8 @@ void ShowRenameOverlay(AppState& s) {
     // A file's extension is dimmed while its name is edited wrapped, as it
     // is under the icon (not a folder's last dot, nor an alias).
     if (!tab->EntryAt(s.renameIndex).is_dir && !s.renameAlias)
-        SetPropW(s.hwndRenameEdit, L"Pulse.EditDimExt", reinterpret_cast<HANDLE>(1));
-    else RemovePropW(s.hwndRenameEdit, L"Pulse.EditDimExt");
+        SetPropW(s.hwndRenameEdit, L"Keel.EditDimExt", reinterpret_cast<HANDLE>(1));
+    else RemovePropW(s.hwndRenameEdit, L"Keel.EditDimExt");
     SetWindowTextW(s.hwndRenameEdit, initial.c_str());
     LayoutRenameOverlay(s);
     EnsureRenameFieldVisible(s);
@@ -1062,7 +1065,7 @@ IDWriteTextFormat* HostedEditFormat(AppState& s, HWND hwnd) {
     if (hwnd == s.hwndAddressEdit) return s.compositor.AddressFormat();
     // Icon grids edit a name in the face and size it is shown in, so its
     // lines stay put when editing starts.
-    if (hwnd == s.hwndRenameEdit && GetPropW(hwnd, L"Pulse.EditWrap")) return s.compositor.FileNameFormat();
+    if (hwnd == s.hwndRenameEdit && GetPropW(hwnd, L"Keel.EditWrap")) return s.compositor.FileNameFormat();
     return s.compositor.TextFormat();
 }
 
@@ -1475,7 +1478,7 @@ static bool RenameKeyFilter(AppState& s, HWND hwnd, UINT msg, WPARAM wParam) {
 
 LRESULT CALLBACK RenameEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam,
                                        UINT_PTR /*uIdSubclass*/, DWORD_PTR dwRefData) {
-    static const bool trace = GetEnvironmentVariableW(L"PULSE_EDIT_TRACE", nullptr, 0) > 0;
+    static const bool trace = GetEnvironmentVariableW(L"KEEL_EDIT_TRACE", nullptr, 0) > 0;
     static thread_local bool inside = false;
     if (!trace || inside || msg == WM_TIMER || msg == WM_MOUSEMOVE || msg == WM_NCHITTEST || msg == WM_SETCURSOR ||
         msg == WM_PAINT || msg == WM_ERASEBKGND || msg == WM_GETTEXT || msg == WM_GETTEXTLENGTH || msg == EM_GETSEL)
@@ -1495,7 +1498,7 @@ LRESULT CALLBACK RenameEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
         static_cast<long long>(SendMessageW(hwnd, EM_CHARFROMPOS, 0, MAKELPARAM(6, 4)) & 0xFFFF), cp.x, cp.y);
     inside = false;
     wchar_t path[MAX_PATH];
-    if (GetEnvironmentVariableW(L"PULSE_EDIT_TRACE", path, MAX_PATH)) {
+    if (GetEnvironmentVariableW(L"KEEL_EDIT_TRACE", path, MAX_PATH)) {
         FILE* f = nullptr;
         if (_wfopen_s(&f, path, L"a") == 0 && f) { fputws(line, f); fclose(f); }
     }
@@ -1584,4 +1587,4 @@ LRESULT CALLBACK TagRenameEditProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
     return DefPresentedHostedEditProc(s, hwnd, msg, wParam, lParam);
 }
 
-} // namespace pulse
+} // namespace keel

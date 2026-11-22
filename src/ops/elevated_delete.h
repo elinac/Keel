@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
-namespace pulse::ops {
+namespace keel::ops {
 // STA worker only. Recycle uses ITransferSource::RecycleItem, never DeleteItem.
 // Permanent deletion uses IFileOperation. Neither requests elevation or Shell UI.
 // Only local fixed volumes have a Recycle Bin: on a share (\\server\share, a

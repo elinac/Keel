@@ -19,12 +19,12 @@
 
 #pragma comment(lib, "advapi32.lib")
 
-using namespace pulse::index;
-using pulse::ipc::MsgHeader;
-using pulse::ipc::PayloadReader;
-using pulse::ipc::PayloadWriter;
-using pulse::ipc::PipeRead;
-using pulse::ipc::PipeWrite;
+using namespace keel::index;
+using keel::ipc::MsgHeader;
+using keel::ipc::PayloadReader;
+using keel::ipc::PayloadWriter;
+using keel::ipc::PipeRead;
+using keel::ipc::PipeWrite;
 namespace fs = std::filesystem;
 
 namespace {
@@ -246,10 +246,10 @@ int Perf(const std::wstring& dir, bool filter) {
     fs::create_directories(base / L"profile");
     fs::create_directories(base / L"cache");
     SetEnvironmentVariableW(L"LOCALAPPDATA", (base / L"profile").c_str());
-    SetEnvironmentVariableW(L"PULSE_INDEX_TEST_CALLER_FILTER", filter ? L"1" : L"0");
+    SetEnvironmentVariableW(L"KEEL_INDEX_TEST_CALLER_FILTER", filter ? L"1" : L"0");
     const std::wstring token = L"cfp" + std::to_wstring(GetCurrentProcessId());
-    const std::wstring pipe_name = L"\\\\.\\pipe\\PulseIndex.Test." + token;
-    const std::wstring exe = Sibling(L"Pulse.Index.exe");
+    const std::wstring pipe_name = L"\\\\.\\pipe\\KeelIndex.Test." + token;
+    const std::wstring exe = Sibling(L"Keel.Index.exe");
     std::wstring command = L"\"" + exe + L"\" --test-host " + token + L" \"" + dir + L"\" \"" +
         (base / L"cache").wstring() + L"\"";
     STARTUPINFOW startup{sizeof(startup)};
@@ -295,21 +295,21 @@ int wmain(int argc, wchar_t** argv) {
     const auto open = root / L"open", secret = root / L"secret", inner = secret / L"inner";
     fs::create_directories(open);
     fs::create_directories(inner);
-    fs::create_directories(secret / L"pulsecf_subdir");
+    fs::create_directories(secret / L"keelcf_subdir");
     fs::create_directories(profile);
     fs::create_directories(cache);
-    for (const auto& file : {root / L"pulsecf_top.txt", open / L"pulsecf_open.txt",
-                             secret / L"pulsecf_secret.txt", inner / L"pulsecf_inner.txt"})
-        std::ofstream(file) << "pulse caller filter";
+    for (const auto& file : {root / L"keelcf_top.txt", open / L"keelcf_open.txt",
+                             secret / L"keelcf_secret.txt", inner / L"keelcf_inner.txt"})
+        std::ofstream(file) << "keel caller filter";
     // Top-first pages: many listable folders, and the best-ranked name (an
     // exact match) in the hidden one.
     constexpr int kSpread = 600;
     for (int i = 0; i < kSpread; ++i) {
         const auto folder = root / L"spread" / (L"d" + std::to_wstring(i));
         fs::create_directories(folder);
-        std::ofstream(folder / (L"pulsetf_" + std::to_wstring(i) + L".txt")) << "x";
+        std::ofstream(folder / (L"keeltf_" + std::to_wstring(i) + L".txt")) << "x";
     }
-    std::ofstream(secret / L"pulsetf") << "x";
+    std::ofstream(secret / L"keeltf") << "x";
 
     // Root: owner/SYSTEM/admins full, Authenticated Users may read. "secret"
     // drops the Authenticated Users grant; "inner" gets it back explicitly,
@@ -329,10 +329,10 @@ int wmain(int argc, wchar_t** argv) {
     Check(restricted && !CanList(restricted, secret), "fixture: restricted caller cannot list secret");
 
     SetEnvironmentVariableW(L"LOCALAPPDATA", profile.c_str());
-    SetEnvironmentVariableW(L"PULSE_INDEX_TEST_CALLER_FILTER", L"1");
+    SetEnvironmentVariableW(L"KEEL_INDEX_TEST_CALLER_FILTER", L"1");
     const std::wstring token = L"cf" + std::to_wstring(GetCurrentProcessId());
-    const std::wstring pipe_name = L"\\\\.\\pipe\\PulseIndex.Test." + token;
-    const std::wstring exe = Sibling(L"Pulse.Index.exe");
+    const std::wstring pipe_name = L"\\\\.\\pipe\\KeelIndex.Test." + token;
+    const std::wstring exe = Sibling(L"Keel.Index.exe");
     std::wstring command = L"\"" + exe + L"\" --test-host " + token + L" \"" + root.wstring() + L"\" \"" +
         cache.wstring() + L"\"";
     STARTUPINFOW startup{sizeof(startup)};
@@ -348,14 +348,14 @@ int wmain(int argc, wchar_t** argv) {
     HANDLE other = Connect(pipe_name, restricted, 15000);
     Check(mine != INVALID_HANDLE_VALUE && other != INVALID_HANDLE_VALUE, "both callers connected");
 
-    const std::set<std::wstring> all = {L"pulsecf_top.txt", L"pulsecf_open.txt", L"pulsecf_secret.txt",
-                                        L"pulsecf_subdir", L"pulsecf_inner.txt"};
-    const std::set<std::wstring> listable = {L"pulsecf_top.txt", L"pulsecf_open.txt", L"pulsecf_inner.txt"};
+    const std::set<std::wstring> all = {L"keelcf_top.txt", L"keelcf_open.txt", L"keelcf_secret.txt",
+                                        L"keelcf_subdir", L"keelcf_inner.txt"};
+    const std::set<std::wstring> listable = {L"keelcf_top.txt", L"keelcf_open.txt", L"keelcf_inner.txt"};
     uint32_t id = 1;
     Names own;
     const ULONGLONG until = GetTickCount64() + 20000;
     while (mine != INVALID_HANDLE_VALUE && GetTickCount64() < until) {
-        own = Search(mine, id++, L"pulsecf");
+        own = Search(mine, id++, L"keelcf");
         if (own.ok && own.names == all) break;
         Sleep(100);
     }
@@ -364,17 +364,17 @@ int wmain(int argc, wchar_t** argv) {
 
     if (other != INVALID_HANDLE_VALUE) {
         const ULONGLONG started = GetTickCount64();
-        const Names first = Search(other, id++, L"pulsecf");
+        const Names first = Search(other, id++, L"keelcf");
         const ULONGLONG elapsed = GetTickCount64() - started;
         Print("restricted", first);
         std::cout << "[INFO] restricted first query ms=" << elapsed << std::endl;
         Check(first.ok && first.names == listable && first.total == 3,
               "restricted caller sees only names in folders it can list");
-        const Names again = Search(other, id++, L"pulsecf");
+        const Names again = Search(other, id++, L"keelcf");
         Check(again.ok && again.names == listable && again.total == 3, "cached checks give the same page");
-        const Names direct = Search(other, id++, L"pulsecf_secret");
+        const Names direct = Search(other, id++, L"keelcf_secret");
         Check(direct.ok && direct.names.empty() && direct.total == 0, "exact name in a hidden folder is not found");
-        const Names deep = Search(other, id++, L"pulsecf_inner");
+        const Names deep = Search(other, id++, L"keelcf_inner");
         Check(deep.ok && deep.names.size() == 1 && deep.total == 1, "listable folder below a hidden one still works");
     }
     // Ranked page over 600 unchecked folders: the restricted caller gets the
@@ -382,32 +382,32 @@ int wmain(int argc, wchar_t** argv) {
     Names spread_own;
     const ULONGLONG spread_until = GetTickCount64() + 30000;
     while (mine != INVALID_HANDLE_VALUE && GetTickCount64() < spread_until) {
-        spread_own = Search(mine, id++, L"pulsetf");
+        spread_own = Search(mine, id++, L"keeltf");
         if (spread_own.ok && spread_own.total == kSpread + 1) break;
         Sleep(200);
     }
-    Check(spread_own.ok && spread_own.total == kSpread + 1 && spread_own.names.contains(L"pulsetf"),
+    Check(spread_own.ok && spread_own.total == kSpread + 1 && spread_own.names.contains(L"keeltf"),
           "owner sees every spread name, the hidden exact match first");
     if (other != INVALID_HANDLE_VALUE) {
         const ULONGLONG started = GetTickCount64();
-        const auto pages = SearchReplies(other, id++, L"pulsetf", 2);
+        const auto pages = SearchReplies(other, id++, L"keeltf", 2);
         std::cout << "[INFO] spread replies=" << pages.size() << " ms=" << GetTickCount64() - started;
         for (const auto& page : pages) std::cout << " total=" << page.total << " hits=" << page.names.size();
         std::cout << std::endl;
         Check(pages.size() == 2, "spread: page first, exact total after");
         if (pages.size() == 2) {
-            Check(pages[0].ok && pages[0].names.size() == 48 && !pages[0].names.contains(L"pulsetf") &&
+            Check(pages[0].ok && pages[0].names.size() == 48 && !pages[0].names.contains(L"keeltf") &&
                   pages[0].total >= 48 && pages[0].total < static_cast<uint32_t>(kSpread),
                   "spread: first page is full, hides the secret name, counts confirmed names only");
             Check(pages[1].ok && pages[1].total == static_cast<uint32_t>(kSpread) && pages[1].names == pages[0].names,
                   "spread: exact total follows with the same page");
         }
-        const Names again = Search(other, id++, L"pulsetf");
-        Check(again.ok && again.total == static_cast<uint32_t>(kSpread) && !again.names.contains(L"pulsetf"),
+        const Names again = Search(other, id++, L"keeltf");
+        Check(again.ok && again.total == static_cast<uint32_t>(kSpread) && !again.names.contains(L"keeltf"),
               "spread: checked folders answer the next query at once");
     }
     // Shared engine cache must not leak the restricted view to the owner.
-    const Names own_again = Search(mine, id++, L"pulsecf");
+    const Names own_again = Search(mine, id++, L"keelcf");
     Check(own_again.ok && own_again.names == all, "owner results unaffected after restricted queries");
 
     std::vector<IndexedFolderSize> sizes;

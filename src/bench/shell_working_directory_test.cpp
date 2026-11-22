@@ -18,7 +18,7 @@ int main() {
     };
     int failures = 0;
     for (const auto& item : cases) {
-        const bool ok = pulse::shell::ContextWorkingDirectory(item.path, item.background) == item.expected;
+        const bool ok = keel::shell::ContextWorkingDirectory(item.path, item.background) == item.expected;
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", item.label);
         if (!ok) ++failures;
     }

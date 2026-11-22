@@ -3,7 +3,7 @@
 
 #include <wrl/client.h>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 bool Eligible(REFCLSID clsid, LPUNKNOWN outer, DWORD context, REFIID iid, DialogFactory& factory) {
     if (outer || context != CLSCTX_INPROC_SERVER) return false;

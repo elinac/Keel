@@ -1,6 +1,6 @@
 #pragma once
 #include "pane_drop.h"
-namespace pulse {
+namespace keel {
 struct AppState;
 struct ClosedPane {
     app::LayoutTab* owner = nullptr;

@@ -3,7 +3,7 @@
 #include <initializer_list>
 
 int main() {
-    using pulse::extension_host::MatchesLoopbackCapabilityDrop;
+    using keel::extension_host::MatchesLoopbackCapabilityDrop;
     int failures = 0;
     const auto check = [&](bool value, const char *name) {
         std::printf("[%s] %s\n", value ? "PASS" : "FAIL", name);

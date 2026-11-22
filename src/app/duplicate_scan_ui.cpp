@@ -6,7 +6,7 @@
 
 #include <thread>
 
-namespace pulse {
+namespace keel {
 
 void PersistDuplicateScanPrefs(AppState& s) {
     s.appPrefs.duplicate_scan_scope = static_cast<int>(s.duplicateScan.scope);
@@ -60,7 +60,7 @@ void StartDuplicateScan(AppState& s) {
     auto roots = app::DuplicateScanSession::ResolveRoots(
         session.scope, session.folder_path, session.drive_root, volumes);
     if (roots.empty()) return;
-    // Duplicate finding runs in Pulse.Content.exe (content enhancement pack).
+    // Duplicate finding runs in Keel.Content.exe (content enhancement pack).
     if (!OfferContentPack(s)) return;
     PersistDuplicateScanPrefs(s);
     session.ResetResults();
@@ -105,4 +105,4 @@ void OpenDuplicateLocation(AppState& s, size_t group, size_t file) {
     if (!parent.empty()) NavigateTo(s, parent);
 }
 
-} // namespace pulse
+} // namespace keel

@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <thread>
 #include <type_traits>
-using namespace pulse::extensions;
+using namespace keel::extensions;
 using namespace transfer_plan;
 namespace {
 int passed=0, failed=0;

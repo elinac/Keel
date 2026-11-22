@@ -6,7 +6,7 @@
 #include <fstream>
 #include <memory>
 #include <vector>
-namespace pulse::dialog_session {
+namespace keel::dialog_session {
 namespace fs = std::filesystem;
 std::wstring AdminDrivePath(std::wstring path) {
     // Canonical emits extended drive paths. Do not normalize UNC or devices.
@@ -69,9 +69,9 @@ bool AllowedProcess(HANDLE process, bool allow_elevated) {
     if (OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, TRUE, &thread_token.value) || GetLastError() != ERROR_NO_TOKEN) return false;
     Handle caller_token;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &caller_token.value) ||
-        pulse::security::CheckUnrestrictedToken(caller_token.value) != ERROR_SUCCESS) return false;
+        keel::security::CheckUnrestrictedToken(caller_token.value) != ERROR_SUCCESS) return false;
     Handle process_token;
-    if (!OpenProcessToken(process, TOKEN_QUERY, &process_token.value) || pulse::security::CheckUnrestrictedToken(process_token.value) != ERROR_SUCCESS) return false;
+    if (!OpenProcessToken(process, TOKEN_QUERY, &process_token.value) || keel::security::CheckUnrestrictedToken(process_token.value) != ERROR_SUCCESS) return false;
     TOKEN_ELEVATION elevation{}; DWORD returned = 0;
     if (!GetTokenInformation(process_token.value, TokenElevation, &elevation, sizeof(elevation), &returned) || bool(elevation.TokenIsElevated) != allow_elevated) return false;
     using IsWow64Process2Fn = BOOL (WINAPI*)(HANDLE, USHORT*, USHORT*);

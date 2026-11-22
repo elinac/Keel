@@ -6,7 +6,7 @@
 #include "../ui/ui_view_model.h"
 #include <string>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace app { struct Tab; }
 
@@ -16,4 +16,4 @@ void FillSyncPane(AppState& s, const app::Tab& tab, ui::PaneViewModel& pane);
 // "  ·  SVN r1234  ·  3 处更改" after the status bar text.
 void AppendSvnStatusText(AppState& s, const app::Tab& tab, std::wstring& text);
 
-}  // namespace pulse
+}  // namespace keel

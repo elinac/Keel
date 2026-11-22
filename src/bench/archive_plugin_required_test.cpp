@@ -38,13 +38,13 @@ std::string Zip() {
 
 int wmain() {
     namespace fs = std::filesystem;
-    namespace ipc = pulse::ipc;
+    namespace ipc = keel::ipc;
     const fs::path parent = fs::current_path() / L"bench_data";
     fs::create_directories(parent);
     const fs::path directory = parent / (L"archive-plugin-required-" +
         std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     if (!fs::create_directory(directory)) return 1;
-    pulse_test::Host host;
+    keel_test::Host host;
     const bool started = host.Start();
     Check(started, "start real preview host");
     if (started) {
@@ -54,7 +54,7 @@ int wmain() {
                 ? std::string("7z\xbc\xaf\x27\x1c", 6) : std::string("Rar!\x1a\x07\0", 7);
             Check(Write(path, bytes), "write isolated archive fixture");
             for (const uint32_t flags : {ipc::kPreviewRequestFlagRichText, ipc::kPreviewRequestFlagGrid}) {
-                pulse_test::Result result;
+                keel_test::Result result;
                 const bool received = host.Request(path.wstring(), result, MAXDWORD, 256,
                     ipc::PreviewRequestKind::Content, flags);
                 const bool passed = received && result.error == L"archive-plugin-required" &&
@@ -66,7 +66,7 @@ int wmain() {
         }
         const auto zip = directory / L"native.zip";
         Check(Write(zip, Zip()), "write isolated ZIP fixture");
-        pulse_test::Result result;
+        keel_test::Result result;
         Check(host.Request(zip.wstring(), result) && result.response.kind == ipc::PreviewContentKind::Archive &&
             result.text.find(L"entry.txt") != std::wstring::npos, "ZIP retains built-in archive listing");
     }

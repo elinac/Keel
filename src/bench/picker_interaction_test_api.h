@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <string>
 #include <vector>
-namespace pulse::ui {
+namespace keel::ui {
 inline constexpr UINT kPickerInteractionTestMessage = WM_APP + 93;
 struct PickerInteractionTest {
     UINT key = 0;

@@ -16,16 +16,16 @@
 #include <shlobj.h>
 #include <algorithm>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 // Shot and test runs stay out of the real shell. Selftest builds can opt an
 // isolated instance in (`variable` set) for real-shell tests; it never
-// touches the user's Pulse, but it does take part in the shell.
+// touches the user's Keel, but it does take part in the shell.
 bool ShellIntegrationAllowed(const AppState& s, const wchar_t* variable) {
     if (s.shot.active || s.menushot) return false;
     if (!s.isolatedTest) return true;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     return GetEnvironmentVariableW(variable, nullptr, 0) > 0;
 #else
     (void)variable;
@@ -34,20 +34,20 @@ bool ShellIntegrationAllowed(const AppState& s, const wchar_t* variable) {
 }
 
 bool ShellWindowsEnabled(const AppState& s) {
-    if (s.isolatedTest) return ShellIntegrationAllowed(s, L"PULSE_TEST_SHELL_WINDOWS");
-    return ShellIntegrationAllowed(s, nullptr) && s.appPrefs.integration_enabled && s.appPrefs.open_folders_in_pulse;
+    if (s.isolatedTest) return ShellIntegrationAllowed(s, L"KEEL_TEST_SHELL_WINDOWS");
+    return ShellIntegrationAllowed(s, nullptr) && s.appPrefs.integration_enabled && s.appPrefs.open_folders_in_keel;
 }
 
 bool ExplorerTakeoverEnabled(const AppState& s) {
     if (ExplorerTakeoverProbeRequested(s)) return ExplorerTakeoverProbeScope(s) != nullptr;
-    if (s.isolatedTest) return ShellIntegrationAllowed(s, L"PULSE_TEST_EXPLORER_TAKEOVER");
+    if (s.isolatedTest) return ShellIntegrationAllowed(s, L"KEEL_TEST_EXPLORER_TAKEOVER");
     // Compatibility observes callers that bypass the direct folder verb.
     return ShellIntegrationAllowed(s, nullptr) && s.appPrefs.integration_enabled &&
            (s.appPrefs.take_over_explorer_windows || s.appPrefs.integration_folders_compat);
 }
 
 void SyncExplorerTakeover(AppState& s) {
-    const bool win_e_enabled = ShellIntegrationAllowed(s, L"PULSE_TEST_WIN_E_HOTKEY") &&
+    const bool win_e_enabled = ShellIntegrationAllowed(s, L"KEEL_TEST_WIN_E_HOTKEY") &&
         s.appPrefs.integration_enabled && s.appPrefs.integration_win_e && s.appPrefs.take_over_win_e &&
         s.single_instance.OwnsEndpoint(ServiceWindow(s)) && !s.core.exiting;
     if (win_e_enabled && !s.core.win_e_hotkey)
@@ -63,7 +63,7 @@ void SyncExplorerTakeover(AppState& s) {
     const uint64_t config = uint64_t(enabled) | (uint64_t(s.appPrefs.integration_enabled) << 1) |
         (uint64_t(s.appPrefs.take_over_explorer_windows) << 2) | (uint64_t(s.appPrefs.integration_folders_compat) << 3) |
         (uint64_t(s.appPrefs.integration_this_pc) << 4) | (uint64_t(s.isolatedTest) << 5) |
-        (uint64_t(s.appPrefs.integration_folders) << 6) | (uint64_t(s.appPrefs.open_folders_in_pulse) << 7);
+        (uint64_t(s.appPrefs.integration_folders) << 6) | (uint64_t(s.appPrefs.open_folders_in_keel) << 7);
     static uint64_t last_config = UINT64_MAX;
     const bool config_changed = last_config != config;
     last_config = config;
@@ -73,7 +73,7 @@ void SyncExplorerTakeover(AppState& s) {
             {"compat", s.appPrefs.integration_folders_compat}, {"this_pc", s.appPrefs.integration_this_pc},
             {"isolated", s.isolatedTest}, {"folders_requested", s.appPrefs.integration_folders},
             {"folders_direct_desired", s.appPrefs.integration_enabled && s.appPrefs.integration_folders},
-            {"folders_direct_active", s.appPrefs.open_folders_in_pulse}});
+            {"folders_direct_active", s.appPrefs.open_folders_in_keel}});
     if (enabled && !s.explorer_takeover) {
         // Requests reach the most recent window through the host.
         s.explorer_takeover = std::make_unique<app::ExplorerWindowTakeover>(s.single_instance.CreateExplorerSubmissionPort(ServiceWindow(s), WM_OPEN_EXTERNAL), ExplorerTakeoverProbeScope(s));
@@ -212,7 +212,7 @@ void HandleShellSelect(AppState& s, const app::ShellSelectRequest& request) {
         tab = ActiveTab(s);
         if (!tab) return;
     }
-    // SVSI_EDIT (rename) still only selects: Pulse never starts a rename
+    // SVSI_EDIT (rename) still only selects: Keel never starts a rename
     // on another program's behalf.
     if (request.flags & SVSI_DESELECTOTHERS) SelectNameInTab(s, *tab, leaf);
     else AddNameToSelection(s, *tab, leaf);
@@ -221,7 +221,7 @@ void HandleShellSelect(AppState& s, const app::ShellSelectRequest& request) {
 
 ExternalOpenResult HandleExplorerTakeover(AppState& mru, const app::ExplorerOpenContext& request) {
     const bool isolated_rollback_probe = mru.isolatedTest &&
-        GetEnvironmentVariableW(L"PULSE_TEST_EXPLORER_ROLLBACK_ONLY", nullptr, 0) != 0;
+        GetEnvironmentVariableW(L"KEEL_TEST_EXPLORER_ROLLBACK_ONLY", nullptr, 0) != 0;
     if (!request.handoff || (!ExplorerTakeoverEnabled(mru) && !isolated_rollback_probe) ||
         GetTickCount64() >= request.handoff->deadline_tick ||
         request.handoff->state != app::HandoffState::Pending) return {};
@@ -481,4 +481,4 @@ void CompleteExplorerFrame(AppState& s, const ExplorerFrame& frame, bool present
     });
 }
 
-} // namespace pulse
+} // namespace keel

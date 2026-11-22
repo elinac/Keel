@@ -19,12 +19,12 @@
 
 using Microsoft::WRL::ComPtr;
 
-namespace pulse::fs {
+namespace keel::fs {
 
 namespace {
 
 // GUID_DEVINTERFACE_WPD (portabledevice.h), spelled out to keep the WPD
-// headers and DLLs out of Pulse.
+// headers and DLLs out of Keel.
 constexpr GUID kWpdInterfaceClass = {0x6AC27878, 0xA6FA, 0x4155, {0xBA, 0x85, 0xF9, 0x8F, 0x49, 0x1D, 0x4F, 0x33}};
 
 std::wstring Lower(std::wstring text) {
@@ -169,7 +169,7 @@ public:
             if (attrs & SFGAO_HIDDEN) entry.attrs |= FILE_ATTRIBUTE_HIDDEN;
             // Read-only = the shell offers neither delete nor rename: the app
             // then hides both. What the shell grants (an iPhone's photos can
-            // be deleted, as in Explorer) is what Pulse offers.
+            // be deleted, as in Explorer) is what Keel offers.
             if (SUCCEEDED(attrs_hr) && !(attrs & (SFGAO_CANDELETE | SFGAO_CANRENAME)))
                 entry.attrs |= FILE_ATTRIBUTE_READONLY;
             entry.shell_id = shell_id::FromItem(child);
@@ -270,7 +270,7 @@ private:
     }
 
     std::unordered_map<std::wstring, std::wstring> parsing_by_key_;
-    std::wstring last_listed_;     // pulse:device: path of the last Enumerate
+    std::wstring last_listed_;     // keel:device: path of the last Enumerate
     std::wstring last_listed_id_;  // and its shell id (ID list)
 };
 
@@ -289,4 +289,4 @@ bool AnyPortableDevicePresent() {
     return length > 1;  // an empty list is a single terminating NUL
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

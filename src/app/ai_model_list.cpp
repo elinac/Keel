@@ -14,7 +14,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr UINT_PTR kRefreshTimer = 0x4155;            // 'AU'
@@ -85,7 +85,7 @@ bool Has(const std::vector<std::string>& ids, const std::string& id) {
     return std::find(ids.begin(), ids.end(), id) != ids.end();
 }
 
-// models.txt: "pulse-models 2" (1 is read too), the endpoint, the fetch time,
+// models.txt: "keel-models 2" (1 is read too), the endpoint, the fetch time,
 // then one id a line, with a tab and flags in version 2: c the list marks it
 // chat only, l it refused tools, h it is not in the list (only learned).
 void Load() {
@@ -115,7 +115,7 @@ void Load() {
         lines.push_back(std::move(line));
         at = end + 1;
     }
-    if (lines.size() < 4 || (lines[0] != "pulse-models 1" && lines[0] != "pulse-models 2")) return;
+    if (lines.size() < 4 || (lines[0] != "keel-models 1" && lines[0] != "keel-models 2")) return;
     Cache c;
     c.loaded = true;
     c.url = Normalize(json::Wide(lines[1]));
@@ -140,7 +140,7 @@ void Save() {
     const std::wstring path = CachePath();
     if (path.empty()) return;
     CreateDirectoryW(AiDirectory().c_str(), nullptr);
-    std::string data = "pulse-models 2\n" + json::Utf8(g_cache.url) + "\n" + std::to_string(g_cache.at) + "\n";
+    std::string data = "keel-models 2\n" + json::Utf8(g_cache.url) + "\n" + std::to_string(g_cache.at) + "\n";
     auto line = [&](const std::string& id, bool listed) {
         std::string flags;
         if (Has(g_cache.chat_only, id)) flags += 'c';
@@ -275,4 +275,4 @@ void RefreshListedModels(HWND hwnd, const std::wstring& base_url) {
     if (hwnd) SetTimer(hwnd, kRefreshTimer, 100, RefreshTimer);
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

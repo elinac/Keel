@@ -1,6 +1,6 @@
 # 工作表标签与GIF性能阶段（2026-10-30）
 
-基线：pulse58-integrated-fixes/pulse，1.0.58整合版，保留已有logo、功能和前序优化。本批涉及工作表标签、GIF合成及切图生命周期。
+基线：keel58-integrated-fixes/keel，1.0.58整合版，保留已有logo、功能和前序优化。本批涉及工作表标签、GIF合成及切图生命周期。
 
 ## 工作表标签
 
@@ -50,10 +50,10 @@ GIF逐像素合成改为复用上一批已验证的BlendPbgraSpan，保留按行
 
 ## 验证与交付
 
-- 受影响pulse、pulse_preview、pulse_gif_decode_test及独立pulse_gif_switch_memory_test构建成功，最终构建无新增警告。
+- 受影响keel、keel_preview、keel_gif_decode_test及独立keel_gif_switch_memory_test构建成功，最终构建无新增警告。
 - GIF原模块99项检查、局部恢复/缓存6项、真实host切图20项通过。切图全部10次请求像素及校验和一致，覆盖前进、恢复、倒播、跳帧、切图、返回。
 - gif_fixture.h提取原Word/Frame构造函数，提取时逐字验证函数体未改变。
 - 工作表独立真实渲染正确性及计数基准通过，源码差异检查通过。
 - 没有运行无关全套回归，没有执行安装。主程序/宿主保持此前其他改动。
 - 日志：build/sheet_gif_final_build.log、gif_stage_regression.log、gif_stage_memory_regression.log、gif_switch_before.log、gif_switch_after.log。
-- 构建复现：cmake --build build --target pulse_gif_switch_memory_test；该目标依赖pulse_preview。播放基准：pulse_gif_decode_test.exe --blend-perf。
+- 构建复现：cmake --build build --target keel_gif_switch_memory_test；该目标依赖keel_preview。播放基准：keel_gif_decode_test.exe --blend-perf。

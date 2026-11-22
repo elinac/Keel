@@ -5,7 +5,7 @@
 
 #include <variant>
 
-namespace pulse::app {
+namespace keel::app {
 
 // A spec is ready for the host UI. A message is an immediate terminal response.
 // No windows, IPC or filesystem operations occur in either function.
@@ -15,4 +15,4 @@ ipc::picker::Message CompletePickerBridge(const ipc::picker::Message& request,
                                          const ui::FilePickerOutcome& outcome,
                                          ipc::picker::ErrorSource failure_source = ipc::picker::ErrorSource::Win32);
 
-} // namespace pulse::app
+} // namespace keel::app

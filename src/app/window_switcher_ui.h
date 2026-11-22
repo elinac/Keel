@@ -8,7 +8,7 @@
 // ui/window_switcher_view.h.
 #include <windows.h>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 // WM_KEYDOWN: Ctrl+` (Ctrl+Shift+` backwards) opens the switcher or steps it.
@@ -18,4 +18,4 @@ bool HandleWindowSwitcherKey(AppState& s, LPARAM key_lparam);
 // True when the message was consumed.
 bool WindowSwitcherMessage(AppState& s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-}  // namespace pulse
+}  // namespace keel

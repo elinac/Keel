@@ -2,10 +2,10 @@
 #include <cstdio>
 
 // No persistence is exercised by this in-memory fixture.
-namespace pulse::app { std::wstring GetPulseDataDir() { return {}; } }
+namespace keel::app { std::wstring GetKeelDataDir() { return {}; } }
 
 int main() {
-    using namespace pulse;
+    using namespace keel;
     int failures = 0;
     auto check = [&](bool okay, const char* label) {
         std::printf("[%s] %s\n", okay ? "PASS" : "FAIL", label);

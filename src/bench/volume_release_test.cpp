@@ -8,7 +8,7 @@
 
 int main() {
     using namespace std::chrono_literals;
-    const auto base = std::filesystem::temp_directory_path() / (L"pulse-release-" + std::to_wstring(GetCurrentProcessId()));
+    const auto base = std::filesystem::temp_directory_path() / (L"keel-release-" + std::to_wstring(GetCurrentProcessId()));
     const auto target = base / L"target";
     const auto other = base / L"other";
     std::filesystem::create_directories(target / L"child");
@@ -29,7 +29,7 @@ int main() {
         while (!predicate() && GetTickCount64() < end) std::this_thread::sleep_for(10ms);
         return predicate();
     };
-    pulse::fs::DirWatchSet watches;
+    keel::fs::DirWatchSet watches;
     auto sync = [&] { watches.Sync({target.wstring(), other.wstring()}, [](const auto&, bool, auto) {}); };
     sync();
     check(wait([&] { return watches.Armed(target.wstring()) && watches.Armed(other.wstring()); }), "both watches armed");
@@ -44,7 +44,7 @@ int main() {
     check(retired.size() == 1 && completed(retired[0]), "rapid navigation waits for retired target watch");
     check(watches.Armed(other.wstring()), "rapid navigation preserves unrelated watch");
     watches.ResumeVolume(target.wstring()); sync();
-    pulse::app::FolderSizes sizes;
+    keel::app::FolderSizes sizes;
     sizes.SetIndexEnabled(false);
     sizes.Sync({{(target / L"child").wstring(), true, true}}, {target.wstring()});
     check(wait([&] { return sizes.ReadStats().active_watches == 1; }), "size watch starts");

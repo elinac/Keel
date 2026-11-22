@@ -2,7 +2,7 @@
 #include "app_navigation.h"
 #include "../ui/ui_renderer.h"
 #include <algorithm>
-namespace pulse {
+namespace keel {
 void SyncSettingsSearch(AppState& s) {
     const int n = GetWindowTextLengthW(s.hwndSettingsSearchEdit);
     std::wstring text(static_cast<size_t>(n) + 1, L'\0');

@@ -7,11 +7,11 @@
 #include <mutex>
 #include <stdexcept>
 #include <thread>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::atomic<uint64_t> next_stage{0};
-bool Terminal(PulseStageState state) { return state >= PULSE_STAGE_COMPLETED && state <= PULSE_STAGE_CANCELLED; }
-std::wstring Wide(PulseStringView value) {
+bool Terminal(KeelStageState state) { return state >= KEEL_STAGE_COMPLETED && state <= KEEL_STAGE_CANCELLED; }
+std::wstring Wide(KeelStringView value) {
     if (!value.data || !value.length || value.length > 131072 || std::memchr(value.data, 0, value.length)) throw std::runtime_error("Invalid destination");
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data, static_cast<int>(value.length), nullptr, 0);
     if (!count) throw std::runtime_error("Invalid UTF-8 destination");
@@ -98,7 +98,7 @@ struct StagingAdapter::State : std::enable_shared_from_this<State> {
         ~Stage() { if (cancel_event) CloseHandle(cancel_event); }
         std::filesystem::path destination, path;
         std::string path_utf8;
-        StageOperation operation{PULSE_STAGE_PREPARING};
+        StageOperation operation{KEEL_STAGE_PREPARING};
         std::vector<DirectoryLock> ancestors;
         std::unique_ptr<DirectoryLock> directory;
         std::vector<std::wstring> sources;
@@ -118,30 +118,30 @@ struct StagingAdapter::State : std::enable_shared_from_this<State> {
         try { std::thread([self, function = std::move(function)]() mutable { try { function(); } catch (...) {} --self->workers; }).detach(); return true; }
         catch (...) { --workers; return false; }
     }
-    static PulseStatus PULSE_CALL Choose(void* context, PulseStringView initial, PulseStageChooseFn callback, void* user) {
+    static KeelStatus KEEL_CALL Choose(void* context, KeelStringView initial, KeelStageChooseFn callback, void* user) {
         try {
-            auto* raw = static_cast<State*>(context); if (!raw || !callback) return PULSE_ERROR_ARGUMENT;
-            auto self = raw->shared_from_this(); if (GetCurrentThreadId() != self->thread) return PULSE_ERROR_STATE;
-            { std::lock_guard lock(self->mutex); if (self->closed) return PULSE_ERROR_STATE; }
+            auto* raw = static_cast<State*>(context); if (!raw || !callback) return KEEL_ERROR_ARGUMENT;
+            auto self = raw->shared_from_this(); if (GetCurrentThreadId() != self->thread) return KEEL_ERROR_STATE;
+            { std::lock_guard lock(self->mutex); if (self->closed) return KEEL_ERROR_STATE; }
             const auto text = initial.length ? Wide(initial) : std::wstring{};
             ++self->callbacks;
             try {
-                auto result = self->backend.choose_destination ? self->backend.choose_destination(text) : std::pair<PulseStatus, std::wstring>{PULSE_ERROR_UNAVAILABLE, {}};
-                auto path = result.first == PULSE_OK ? Utf8(result.second) : std::string{};
+                auto result = self->backend.choose_destination ? self->backend.choose_destination(text) : std::pair<KeelStatus, std::wstring>{KEEL_ERROR_UNAVAILABLE, {}};
+                auto path = result.first == KEEL_OK ? Utf8(result.second) : std::string{};
                 callback(user, result.first, {path.data(), static_cast<uint32_t>(path.size())});
-            } catch (...) { --self->callbacks; return PULSE_ERROR_STATE; }
-            --self->callbacks; return PULSE_OK;
-        } catch (...) { return PULSE_ERROR_ARGUMENT; }
+            } catch (...) { --self->callbacks; return KEEL_ERROR_STATE; }
+            --self->callbacks; return KEEL_OK;
+        } catch (...) { return KEEL_ERROR_ARGUMENT; }
     }
-    static PulseStatus PULSE_CALL Create(void* context, PulseStringView destination, PulseStageCreateFn callback, void* user) {
+    static KeelStatus KEEL_CALL Create(void* context, KeelStringView destination, KeelStageCreateFn callback, void* user) {
         try {
-            auto* raw = static_cast<State*>(context); if (!raw || !callback) return PULSE_ERROR_ARGUMENT;
-            auto self = raw->shared_from_this(); auto text = Wide(destination); auto stage = std::make_shared<Stage>(); if (!stage->cancel_event) return PULSE_ERROR_INITIALIZATION;
-            { std::lock_guard lock(self->mutex); if (self->closed) return PULSE_ERROR_STATE; if (self->stages.size() >= 16) return PULSE_ERROR_UNAVAILABLE;
-              auto id = next_stage.load(); do { if (id == UINT64_MAX) return PULSE_ERROR_UNAVAILABLE; } while (!next_stage.compare_exchange_weak(id, id + 1));
+            auto* raw = static_cast<State*>(context); if (!raw || !callback) return KEEL_ERROR_ARGUMENT;
+            auto self = raw->shared_from_this(); auto text = Wide(destination); auto stage = std::make_shared<Stage>(); if (!stage->cancel_event) return KEEL_ERROR_INITIALIZATION;
+            { std::lock_guard lock(self->mutex); if (self->closed) return KEEL_ERROR_STATE; if (self->stages.size() >= 16) return KEEL_ERROR_UNAVAILABLE;
+              auto id = next_stage.load(); do { if (id == UINT64_MAX) return KEEL_ERROR_UNAVAILABLE; } while (!next_stage.compare_exchange_weak(id, id + 1));
               stage->id = id + 1; self->stages.emplace(stage->id, stage); }
             if (!self->Work([self, stage, text = std::move(text), callback, user] {
-                PulseStatus status = PULSE_OK;
+                KeelStatus status = KEEL_OK;
                 try {
                     stage->destination = Destination(text);
                     for (auto parent = stage->destination; !parent.empty(); parent = parent.parent_path()) {
@@ -152,7 +152,7 @@ struct StagingAdapter::State : std::enable_shared_from_this<State> {
                         if (pinned.native().size() <= 7) break;
                     }
                     for (unsigned attempt = 0; attempt < 32; ++attempt) {
-                        auto candidate = stage->destination / (L".pulse-stage-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+                        auto candidate = stage->destination / (L".keel-stage-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
                             std::to_wstring(stage->id) + L"-" + std::to_wstring(GetTickCount64()) + L"-" + std::to_wstring(attempt));
                         if (CreateDirectoryW(candidate.c_str(), nullptr)) { stage->path = candidate; break; }
                         if (GetLastError() != ERROR_ALREADY_EXISTS) throw std::runtime_error("Cannot create staging directory");
@@ -161,53 +161,53 @@ struct StagingAdapter::State : std::enable_shared_from_this<State> {
                     if (!SetFileAttributesW(stage->path.c_str(), FILE_ATTRIBUTE_HIDDEN)) throw std::runtime_error("Cannot hide staging directory");
                     stage->directory = std::make_unique<DirectoryLock>(LockDirectory(stage->path, true));
                     stage->path_utf8 = Utf8(stage->path.wstring());
-                } catch (const std::exception& error) { status = PULSE_ERROR_STATE; std::lock_guard lock(self->mutex); stage->operation.error = error.what(); }
-                { std::lock_guard lock(self->mutex); stage->operation.state = status == PULSE_OK ? (stage->cancel || self->closed ? PULSE_STAGE_CANCELLED : PULSE_STAGE_READY) : PULSE_STAGE_FAILED; stage->busy = false;
-                  if (self->closed) status = PULSE_ERROR_STATE; }
+                } catch (const std::exception& error) { status = KEEL_ERROR_STATE; std::lock_guard lock(self->mutex); stage->operation.error = error.what(); }
+                { std::lock_guard lock(self->mutex); stage->operation.state = status == KEEL_OK ? (stage->cancel || self->closed ? KEEL_STAGE_CANCELLED : KEEL_STAGE_READY) : KEEL_STAGE_FAILED; stage->busy = false;
+                  if (self->closed) status = KEEL_ERROR_STATE; }
                 const auto callback_path = stage->path_utf8;
                 ++self->callbacks;
-                try { callback(user, status, stage->id, status == PULSE_OK ? PulseStringView{callback_path.data(), static_cast<uint32_t>(callback_path.size())} : PulseStringView{}); } catch (...) {}
+                try { callback(user, status, stage->id, status == KEEL_OK ? KeelStringView{callback_path.data(), static_cast<uint32_t>(callback_path.size())} : KeelStringView{}); } catch (...) {}
                 --self->callbacks;
-            })) { std::lock_guard lock(self->mutex); self->stages.erase(stage->id); return PULSE_ERROR_INITIALIZATION; }
-            return PULSE_OK;
-        } catch (...) { return PULSE_ERROR_ARGUMENT; }
+            })) { std::lock_guard lock(self->mutex); self->stages.erase(stage->id); return KEEL_ERROR_INITIALIZATION; }
+            return KEEL_OK;
+        } catch (...) { return KEEL_ERROR_ARGUMENT; }
     }
-    static PulseStatus PULSE_CALL Commit(void* context, uint64_t id) {
+    static KeelStatus KEEL_CALL Commit(void* context, uint64_t id) {
         try {
-            auto* raw = static_cast<State*>(context); if (!raw || !id) return PULSE_ERROR_ARGUMENT;
+            auto* raw = static_cast<State*>(context); if (!raw || !id) return KEEL_ERROR_ARGUMENT;
             auto self = raw->shared_from_this(); std::shared_ptr<Stage> stage;
             { std::lock_guard lock(self->mutex); auto found = self->stages.find(id);
-              if (self->closed || found == self->stages.end()) return PULSE_ERROR_STATE; stage = found->second;
-              if (stage->busy || stage->cancel || stage->operation.state != PULSE_STAGE_READY) return PULSE_ERROR_STATE;
-              stage->busy = true; stage->operation.state = PULSE_STAGE_COMMITTING; }
+              if (self->closed || found == self->stages.end()) return KEEL_ERROR_STATE; stage = found->second;
+              if (stage->busy || stage->cancel || stage->operation.state != KEEL_STAGE_READY) return KEEL_ERROR_STATE;
+              stage->busy = true; stage->operation.state = KEEL_STAGE_COMMITTING; }
             if (!self->Work([self, stage] {
                 std::vector<std::wstring> sources; std::string error;
                 try { Inspect(stage->path, &sources); }
                 catch (const std::exception& exception) { error = exception.what(); }
                 std::lock_guard lock(self->mutex); stage->busy = false;
-                if (stage->cancel || self->closed) stage->operation.state = PULSE_STAGE_CANCELLED;
-                else if (!error.empty()) { stage->operation.state = PULSE_STAGE_FAILED; stage->operation.error = std::move(error); }
+                if (stage->cancel || self->closed) stage->operation.state = KEEL_STAGE_CANCELLED;
+                else if (!error.empty()) { stage->operation.state = KEEL_STAGE_FAILED; stage->operation.error = std::move(error); }
                 else { stage->sources = std::move(sources); stage->prepared = true; }
-            })) { std::lock_guard lock(self->mutex); stage->busy = false; stage->operation.state = PULSE_STAGE_FAILED; return PULSE_ERROR_INITIALIZATION; }
-            return PULSE_OK;
-        } catch (...) { return PULSE_ERROR_STATE; }
+            })) { std::lock_guard lock(self->mutex); stage->busy = false; stage->operation.state = KEEL_STAGE_FAILED; return KEEL_ERROR_INITIALIZATION; }
+            return KEEL_OK;
+        } catch (...) { return KEEL_ERROR_STATE; }
     }
-    static PulseStatus PULSE_CALL Get(void* context, uint64_t id, PulseStageSnapshotFn callback, void* user) {
+    static KeelStatus KEEL_CALL Get(void* context, uint64_t id, KeelStageSnapshotFn callback, void* user) {
         try {
-            auto* raw = static_cast<State*>(context); if (!raw || !id || !callback) return PULSE_ERROR_ARGUMENT;
+            auto* raw = static_cast<State*>(context); if (!raw || !id || !callback) return KEEL_ERROR_ARGUMENT;
             auto self = raw->shared_from_this(); StageOperation value; uint64_t task = 0;
-            { std::lock_guard lock(self->mutex); auto found = self->stages.find(id); if (found == self->stages.end()) return PULSE_ERROR_STATE; value = found->second->operation; task = found->second->task; }
-            PulseStageSnapshot snapshot{sizeof(snapshot), id, task, value.state, value.percent, value.completed_items, value.total_items,
+            { std::lock_guard lock(self->mutex); auto found = self->stages.find(id); if (found == self->stages.end()) return KEEL_ERROR_STATE; value = found->second->operation; task = found->second->task; }
+            KeelStageSnapshot snapshot{sizeof(snapshot), id, task, value.state, value.percent, value.completed_items, value.total_items,
                 value.completed_bytes, value.total_bytes, {value.error.data(), static_cast<uint32_t>(value.error.size())}};
-            ++self->callbacks; try { callback(user, &snapshot); } catch (...) { --self->callbacks; return PULSE_ERROR_STATE; } --self->callbacks; return PULSE_OK;
-        } catch (...) { return PULSE_ERROR_STATE; }
+            ++self->callbacks; try { callback(user, &snapshot); } catch (...) { --self->callbacks; return KEEL_ERROR_STATE; } --self->callbacks; return KEEL_OK;
+        } catch (...) { return KEEL_ERROR_STATE; }
     }
-    static PulseStatus PULSE_CALL Cancel(void* context, uint64_t id) {
-        try { auto* self = static_cast<State*>(context); if (!self || !id) return PULSE_ERROR_ARGUMENT;
-            std::lock_guard lock(self->mutex); auto found = self->stages.find(id); if (found == self->stages.end()) return PULSE_ERROR_STATE;
-            auto& stage = *found->second; if (Terminal(stage.operation.state)) return PULSE_ERROR_STATE;
-            stage.cancel = true; SetEvent(stage.cancel_event); if (!stage.busy && !stage.submitted) stage.operation.state = PULSE_STAGE_CANCELLED; return PULSE_OK;
-        } catch (...) { return PULSE_ERROR_STATE; }
+    static KeelStatus KEEL_CALL Cancel(void* context, uint64_t id) {
+        try { auto* self = static_cast<State*>(context); if (!self || !id) return KEEL_ERROR_ARGUMENT;
+            std::lock_guard lock(self->mutex); auto found = self->stages.find(id); if (found == self->stages.end()) return KEEL_ERROR_STATE;
+            auto& stage = *found->second; if (Terminal(stage.operation.state)) return KEEL_ERROR_STATE;
+            stage.cancel = true; SetEvent(stage.cancel_event); if (!stage.busy && !stage.submitted) stage.operation.state = KEEL_STAGE_CANCELLED; return KEEL_OK;
+        } catch (...) { return KEEL_ERROR_STATE; }
     }
     bool Clean(const std::shared_ptr<Stage>& stage) {
         { std::lock_guard lock(mutex); if (stage->busy || stage->cleaning || stage->released || (stage->submitted && !Terminal(stage->operation.state))) return false;
@@ -226,16 +226,16 @@ struct StagingAdapter::State : std::enable_shared_from_this<State> {
             } catch (const std::exception& exception) { error = exception.what(); }
             std::lock_guard lock(self->mutex); stage->busy = stage->cleaning = false;
             if (error.empty()) { stage->released = true; self->stages.erase(stage->id); }
-            else { stage->operation.state = PULSE_STAGE_FAILED; stage->operation.error = std::move(error); }
+            else { stage->operation.state = KEEL_STAGE_FAILED; stage->operation.error = std::move(error); }
         })) return true;
         std::lock_guard lock(mutex); stage->busy = stage->cleaning = false; return false;
     }
-    static PulseStatus PULSE_CALL Release(void* context, uint64_t id) {
-        try { auto* raw = static_cast<State*>(context); if (!raw || !id) return PULSE_ERROR_ARGUMENT; auto self = raw->shared_from_this(); std::shared_ptr<Stage> stage;
-            { std::lock_guard lock(self->mutex); auto found = self->stages.find(id); if (found == self->stages.end()) return PULSE_ERROR_STATE;
-              stage = found->second; if (stage->operation.state != PULSE_STAGE_READY && !Terminal(stage->operation.state)) return PULSE_ERROR_STATE; }
-            return self->Clean(stage) ? PULSE_OK : PULSE_ERROR_STATE;
-        } catch (...) { return PULSE_ERROR_STATE; }
+    static KeelStatus KEEL_CALL Release(void* context, uint64_t id) {
+        try { auto* raw = static_cast<State*>(context); if (!raw || !id) return KEEL_ERROR_ARGUMENT; auto self = raw->shared_from_this(); std::shared_ptr<Stage> stage;
+            { std::lock_guard lock(self->mutex); auto found = self->stages.find(id); if (found == self->stages.end()) return KEEL_ERROR_STATE;
+              stage = found->second; if (stage->operation.state != KEEL_STAGE_READY && !Terminal(stage->operation.state)) return KEEL_ERROR_STATE; }
+            return self->Clean(stage) ? KEEL_OK : KEEL_ERROR_STATE;
+        } catch (...) { return KEEL_ERROR_STATE; }
     }
     void Poll() {
         if (GetCurrentThreadId() != thread || polling) return;
@@ -251,16 +251,16 @@ struct StagingAdapter::State : std::enable_shared_from_this<State> {
               task = Terminal(stage->operation.state) ? 0 : stage->task;
               if (task && (stage->cancel || closed) && !stage->cancel_sent && !Terminal(stage->operation.state)) { stage->cancel_sent = true; cancel = true; } }
             if (submit) {
-                StageSubmitResult result{PULSE_ERROR_INITIALIZATION, 0};
+                StageSubmitResult result{KEEL_ERROR_INITIALIZATION, 0};
                 try { if (backend.submit) result = backend.submit(submission); } catch (...) {}
                 std::lock_guard lock(mutex); stage->task = result.task;
-                if (result.status == PULSE_OK && result.task) stage->operation.state = PULSE_STAGE_RUNNING;
-                else { stage->submitted = false; stage->operation.state = result.status == PULSE_ERROR_STATE ? PULSE_STAGE_CANCELLED : PULSE_STAGE_FAILED; }
+                if (result.status == KEEL_OK && result.task) stage->operation.state = KEEL_STAGE_RUNNING;
+                else { stage->submitted = false; stage->operation.state = result.status == KEEL_ERROR_STATE ? KEEL_STAGE_CANCELLED : KEEL_STAGE_FAILED; }
             }
             if (cancel && backend.cancel) { try { backend.cancel(task); } catch (...) {} }
             if (task && backend.query) {
-                StageOperation value{PULSE_STAGE_FAILED};
-                try { value = backend.query(task); } catch (...) { value.error = "Operation query failed"; } if (value.state < PULSE_STAGE_RUNNING || value.state > PULSE_STAGE_CANCELLED) value.state = PULSE_STAGE_FAILED;
+                StageOperation value{KEEL_STAGE_FAILED};
+                try { value = backend.query(task); } catch (...) { value.error = "Operation query failed"; } if (value.state < KEEL_STAGE_RUNNING || value.state > KEEL_STAGE_CANCELLED) value.state = KEEL_STAGE_FAILED;
                 std::lock_guard lock(mutex); if (!Terminal(stage->operation.state)) stage->operation = std::move(value);
             }
             bool clean = false; { std::lock_guard lock(mutex); clean = cleanup && !stage->cleanup_attempted && !stage->busy && (!stage->submitted || Terminal(stage->operation.state)); }
@@ -269,15 +269,15 @@ struct StagingAdapter::State : std::enable_shared_from_this<State> {
         polling = false;
     }
     void Close() { std::lock_guard lock(mutex); closed = true; for (auto& [id, stage] : stages) { (void)id; stage->cancel = true; SetEvent(stage->cancel_event);
-        if (!stage->busy && !stage->submitted && !Terminal(stage->operation.state)) stage->operation.state = PULSE_STAGE_CANCELLED; } }
+        if (!stage->busy && !stage->submitted && !Terminal(stage->operation.state)) stage->operation.state = KEEL_STAGE_CANCELLED; } }
 };
 StagingAdapter::StagingAdapter(HWND owner, std::function<bool()> live, StagingBackend backend) : state_(std::make_shared<State>(owner, std::move(live), std::move(backend))) {}
 StagingAdapter::~StagingAdapter() { Close(); }
-PulseStatus StagingAdapter::Query(uint32_t version, void* out, uint32_t size) const noexcept {
-    if (version != PULSE_STAGING_VERSION_1) return PULSE_ERROR_ABI;
-    if (!out || size < sizeof(PulseStagingV1)) return PULSE_ERROR_ARGUMENT;
-    const PulseStagingV1 table{sizeof(table), PULSE_STAGING_VERSION_1, state_.get(), State::Create, State::Commit, State::Get, State::Cancel, State::Release, State::Choose};
-    std::memcpy(out, &table, sizeof(table)); return PULSE_OK;
+KeelStatus StagingAdapter::Query(uint32_t version, void* out, uint32_t size) const noexcept {
+    if (version != KEEL_STAGING_VERSION_1) return KEEL_ERROR_ABI;
+    if (!out || size < sizeof(KeelStagingV1)) return KEEL_ERROR_ARGUMENT;
+    const KeelStagingV1 table{sizeof(table), KEEL_STAGING_VERSION_1, state_.get(), State::Create, State::Commit, State::Get, State::Cancel, State::Release, State::Choose};
+    std::memcpy(out, &table, sizeof(table)); return KEEL_OK;
 }
 void StagingAdapter::Poll() noexcept { auto self = state_; try { self->Poll(); } catch (...) { self->polling = false; try { self->Close(); } catch (...) {} } }
 void StagingAdapter::Close() noexcept { try { state_->Close(); } catch (...) {} }

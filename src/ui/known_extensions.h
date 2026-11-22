@@ -13,7 +13,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace known_extensions_detail {
 inline std::atomic<bool>& Hide() noexcept {
@@ -87,4 +87,4 @@ inline size_t HiddenExtensionLength(std::wstring_view name, bool is_dir) {
     return registered ? name.size() - dot : 0;
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

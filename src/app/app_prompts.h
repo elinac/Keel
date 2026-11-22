@@ -1,9 +1,9 @@
-// app_prompts.h — Yes/no questions asked from app code, in the Pulse confirm dialog.
+// app_prompts.h — Yes/no questions asked from app code, in the Keel confirm dialog.
 #pragma once
 
 #include <cstddef>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 bool ConfirmClearRecent(AppState& s);
@@ -15,4 +15,4 @@ bool AskRetryRecovery(AppState& s, size_t count, bool uncertain_destructive, boo
 // Where unscoped content searches look (content_scope_mode.h): 1 the user
 // folders (recommended), 2 all drives, 0 = closed without choosing.
 int AskContentScope(AppState& s);
-} // namespace pulse
+} // namespace keel

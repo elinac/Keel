@@ -13,7 +13,7 @@
 #include <cwctype>
 #include <unordered_map>
 
-namespace pulse::app {
+namespace keel::app {
 
 // What a tab's media columns were worked out from (Tab::media_state).
 struct MediaColumnsState {
@@ -249,9 +249,9 @@ int MediaFolderKindFor(const Tab& tab) {
     return static_cast<int>(media::Classify(tally));
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app
 
-namespace pulse {
+namespace keel {
 namespace {
 // Live re-sorts copy the listing on the window thread: keep them small and paced.
 constexpr size_t kLiveResortLimit = 20000;
@@ -328,4 +328,4 @@ bool ResortForMediaProps(AppState& s) {
     return waiting;
 }
 
-}  // namespace pulse
+}  // namespace keel

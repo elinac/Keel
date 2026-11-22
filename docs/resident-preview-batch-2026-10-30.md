@@ -1,6 +1,6 @@
 # 分批性能优化：预览常驻内存与GIF（2026-10-30）
 
-基线：pulse58-integrated-fixes/pulse；当前1.0.58整合版，不使用旧logo工作树。此次未做图形设备架构改造。
+基线：keel58-integrated-fixes/keel；当前1.0.58整合版，不使用旧logo工作树。此次未做图形设备架构改造。
 
 ## 本批改动
 
@@ -32,9 +32,9 @@ ZIP真实窗口受后台活动影响，未证实稳定的绝对工作集下降�
 
 ## 验证和限制
 
-- pulse、pulse_preview构建成功；新target警告选项冲突已限定修复，最终测试构建无新增警告。
-- pulse_preview_buffer_lifetime_test四类生命周期通过。
-- pulse_gif_decode_test --memory通过，包括独立全画布参考逐像素对照、全帧/局部/边缘/透明/连续disposal=3/反向seek。
+- keel、keel_preview构建成功；新target警告选项冲突已限定修复，最终测试构建无新增警告。
+- keel_preview_buffer_lifetime_test四类生命周期通过。
+- keel_gif_decode_test --memory通过，包括独立全画布参考逐像素对照、全帧/局部/边缘/透明/连续disposal=3/反向seek。
 - GIF直接依赖默认回归通过（Failures:0），含取消、跨线程、identity/mtime、截断/越界、循环/透明背景。
 - 编译并行期间一次UI探针的自建进程10秒退出超时，探针仅终止其自建子进程；没有证据判断原因。编译结束后同GIF场景最终版复测正常退出（closed=1），未复现。该次不计重开性能收益。
 - 测试UI输入及文件均在bench_data隔离样本/配置中；未改用户文件。没有通过EmptyWorkingSet人为降低数字。

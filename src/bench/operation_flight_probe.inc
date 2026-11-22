@@ -1,6 +1,6 @@
 #include "../ui/file_operation_dialog.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 struct OperationFlightTestAccess {
     static void Animations(FileOperationWindow& w, bool enabled) { w.flight_animations_override_ = enabled; }
     static void LocateAfter(FileOperationWindow& w) { w.locate_after_ = true; }
@@ -24,8 +24,8 @@ struct OperationFlightTestAccess {
 };
 }
 
-int RunOperationFlightProbe(pulse::AppState& s) {
-    using namespace pulse;
+int RunOperationFlightProbe(keel::AppState& s) {
+    using namespace keel;
     using Access = ui::OperationFlightTestAccess;
     std::cout << "[INFO] flight probe entered" << std::endl;
     int failures = 0;

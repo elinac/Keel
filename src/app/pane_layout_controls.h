@@ -1,7 +1,7 @@
 #pragma once
 #include "app_model.h"
 
-namespace pulse {
+namespace keel {
 struct AppState;
 inline constexpr uint64_t kPaneLayoutTransitionMs = 280;
 float PaneLayoutProgress(float progress);

@@ -5,7 +5,7 @@
 #include "../common/json_value.h"
 #include "../common/localization.h"
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 namespace store = extensions::store;
 using Phase = store::InstalledStorePhase;

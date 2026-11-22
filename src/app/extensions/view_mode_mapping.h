@@ -3,7 +3,7 @@
 #include <string_view>
 #include <optional>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 inline std::optional<std::string_view> SdkViewModeName(ui::ViewMode mode) {
     switch (mode) {
     case ui::ViewMode::ExtraLargeIcons:
@@ -26,4 +26,4 @@ inline std::optional<std::string_view> SdkViewModeName(ui::ViewMode mode) {
     return std::nullopt;
 }
 
-} // namespace pulse::extensions
+} // namespace keel::extensions

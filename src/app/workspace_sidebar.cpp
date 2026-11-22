@@ -3,7 +3,7 @@
 #include "quick_access.h"
 #include "../ui/ui_renderer.h"
 
-namespace pulse {
+namespace keel {
 const ui::SidebarItem* WorkspacePaneRow(const ui::WindowViewModel& vm, const ui::HitTestResult& hit) {
     if (hit.region != ui::HitTestResult::SidebarItem || hit.sidebar_item < 0) return nullptr;
     for (const auto& group : vm.sidebar) {
@@ -60,7 +60,7 @@ void ActivateWorkspacePane(AppState& s, int workspace, int pane) {
 
 int WorkspaceIndexFromPath(const std::wstring& path) {
     std::wstring kind, rest;
-    if (!app::ParsePulsePath(path, &kind, &rest) || kind != L"workspace" || rest.empty()) return -1;
+    if (!app::ParseKeelPath(path, &kind, &rest) || kind != L"workspace" || rest.empty()) return -1;
     wchar_t* end = nullptr;
     const long value = wcstol(rest.c_str(), &end, 10);
     return end && *end == 0 && value >= 0 && value <= INT_MAX ? static_cast<int>(value) : -1;

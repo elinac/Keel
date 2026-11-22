@@ -1,4 +1,4 @@
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 // tab_transfer_test.cpp - Multi-window M5b: WindowTabs::TakeTab/InsertTab and
 // MoveLayoutTab move a live tab between two windows sharing one core.
 #include "app_internal.h"
@@ -21,7 +21,7 @@
 #include <memory>
 #include <set>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 bool GroupRunsContiguous(const WindowTabs& tabs) {
     std::set<int> ended;
@@ -273,14 +273,14 @@ bool RunTabTransferTest() {
                   move.Remap(L"\\\\?\\c:\\WORK\\Proj\\src\\ui") == L"\\\\?\\D:\\archive\\proj-2025\\src\\ui",
               "the moved folder and the folders inside it map to the new place, ignoring case");
         check(!move.Remap(L"\\\\?\\C:\\work\\project") && !move.Remap(L"\\\\?\\C:\\work") &&
-                  !move.Remap(L"pulse:search:proj") && !move.Remap(L""),
+                  !move.Remap(L"keel:search:proj") && !move.Remap(L""),
               "a sibling sharing the name prefix, the parent, virtual views and This PC stay put");
         const FolderMove unc(L"\\\\?\\UNC\\nas\\team\\docs", L"\\\\?\\UNC\\nas\\team\\Docs");
         check(unc.Valid() && unc.Remap(L"\\\\?\\UNC\\nas\\team\\docs\\a") == L"\\\\?\\UNC\\nas\\team\\Docs\\a",
               "a share folder renamed only in case follows too");
         check(!FolderMove(L"\\\\?\\C:\\", L"\\\\?\\D:\\x").Valid() &&
                   !FolderMove(L"\\\\?\\UNC\\nas\\team", L"\\\\?\\UNC\\nas\\other\\x").Valid() &&
-                  !FolderMove(L"pulse:tag:1", L"\\\\?\\C:\\x").Valid() &&
+                  !FolderMove(L"keel:tag:1", L"\\\\?\\C:\\x").Valid() &&
                   !FolderMove(L"\\\\?\\C:\\x", L"\\\\?\\C:\\x").Valid(),
               "drive and share roots, virtual paths and a move onto itself remap nothing");
         std::stack<std::wstring> history;
@@ -296,7 +296,7 @@ bool RunTabTransferTest() {
     WNDCLASSW wc{};
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpfnWndProc = DefWindowProcW;
-    wc.lpszClassName = L"PulseTabTransferTest";
+    wc.lpszClassName = L"KeelTabTransferTest";
     RegisterClassW(&wc);
     const auto make_window = [&] {
         return CreateWindowExW(0, wc.lpszClassName, L"", WS_POPUP, -30000, -30000, 200, 200,
@@ -332,7 +332,7 @@ bool RunTabTransferTest() {
         src->fileClick.Begin({right, view, nullptr, 0, 3, L"fixture"}, 1, false, true);
         src->listTypeAheadTab = view;
         src->tabFlashKey = moved;
-        view->current_path = L"pulse:search:report";
+        view->current_path = L"keel:search:report";
         view->pending_generation = 12;
 
         check(!MoveLayoutTab(*src, 1, *src, 0) && src->window_tabs.items.size() == 3,
@@ -641,7 +641,7 @@ bool RunTabTransferTest() {
                 Tab* const here = ActiveTab(*src);
                 Tab* const there = ActiveTab(*dst);
                 Tab* const third_tab = ActiveTab(*third);
-                const std::wstring folder_a = L"C:\\PulseTest\\a", folder_b = L"C:\\PulseTest\\b", folder_c = L"C:\\PulseTest\\c";
+                const std::wstring folder_a = L"C:\\KeelTest\\a", folder_b = L"C:\\KeelTest\\b", folder_c = L"C:\\KeelTest\\c";
                 here->current_path = folder_a;
                 there->current_path = folder_b;
                 third_tab->current_path = folder_c;
@@ -652,25 +652,25 @@ bool RunTabTransferTest() {
                 core->windows.Touch(dst->hwnd);
                 check(WindowTransferFolders(*src) == std::vector<std::wstring>{folder_b, folder_c},
                       "the order follows which window was used last");
-                there->current_path = L"c:\\pulsetest\\C";
-                check(WindowTransferFolders(*src) == std::vector<std::wstring>{L"c:\\pulsetest\\C"},
+                there->current_path = L"c:\\keeltest\\C";
+                check(WindowTransferFolders(*src) == std::vector<std::wstring>{L"c:\\keeltest\\C"},
                       "two windows that show one folder offer it once");
-                there->current_path = L"C:\\PULSETEST\\A";
+                there->current_path = L"C:\\KEELTEST\\A";
                 check(WindowTransferFolders(*src) == std::vector<std::wstring>{folder_c},
                       "a window that shows the folder the selection is in is not offered");
-                there->current_path = L"pulse:recent";
+                there->current_path = L"keel:recent";
                 third_tab->net_readonly = true;
                 check(WindowTransferFolders(*src).empty(), "a virtual or a read-only folder is not offered");
                 third_tab->net_readonly = false;
                 there->current_path = folder_b;
                 auto split_off = MakeSingleLayoutTab(L"");
                 Tab* const extra_tab = split_off->panes[0]->ActiveTab();
-                extra_tab->current_path = L"C:\\PulseTest\\d";
+                extra_tab->current_path = L"C:\\KeelTest\\d";
                 if (check(AddPaneFromTab(*third->window_tabs.Active(), std::move(split_off), ContentDrop::Right),
                           "the third window is split, its new right pane focused")) {
                     BindCurrentLayout(*third);
                     core->windows.Touch(third->hwnd);
-                    check(WindowTransferFolders(*src) == std::vector<std::wstring>{L"C:\\PulseTest\\d", folder_c, folder_b},
+                    check(WindowTransferFolders(*src) == std::vector<std::wstring>{L"C:\\KeelTest\\d", folder_c, folder_b},
                           "every pane of a split window is offered, its focused pane first");
                 }
 
@@ -769,5 +769,5 @@ bool RunTabTransferTest() {
     UnregisterClassW(wc.lpszClassName, wc.hInstance);
     return ok;
 }
-}  // namespace pulse::app
+}  // namespace keel::app
 #endif

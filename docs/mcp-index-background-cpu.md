@@ -1,4 +1,4 @@
-# Pulse 后台索引 CPU 排查与隐藏窗口轮询修复
+# Keel 后台索引 CPU 排查与隐藏窗口轮询修复
 
 日期：2026-09-18。
 
@@ -8,9 +8,9 @@
 
 ## 只读现场观察
 
-- 安装版本为 1.0.32，PulseIndex 服务设置为自动启动，服务 PID 为 34724，命令行为 Pulse.Index.exe --service。服务独立于主窗口运行是现有设计。
-- pulse.exe PID 27536 仍驻留，观察时 MainWindowHandle 为 0。用户配置启用了 global_search_enabled 和 change_tracking_enabled；即使 keep_running_on_close 为 false，全局搜索也会使关闭操作隐藏窗口，而不是退出。
-- 另一个 Pulse.Index.exe PID 24884 的命令行为 --network-agent，不能与系统服务混为一谈。
+- 安装版本为 1.0.32，KeelIndex 服务设置为自动启动，服务 PID 为 34724，命令行为 Keel.Index.exe --service。服务独立于主窗口运行是现有设计。
+- keel.exe PID 27536 仍驻留，观察时 MainWindowHandle 为 0。用户配置启用了 global_search_enabled 和 change_tracking_enabled；即使 keep_running_on_close 为 false，全局搜索也会使关闭操作隐藏窗口，而不是退出。
+- 另一个 Keel.Index.exe PID 24884 的命令行为 --network-agent，不能与系统服务混为一谈。
 - 通过 Win32_Process 的 KernelModeTime/UserModeTime 对服务采样：10.2842693 秒内 CPU 时间增加 2.625 秒。系统有 6 个逻辑处理器，相当于单核约 25.5%、整机约 4.25%。这不是截图时刻的 15.9%，也不是长期平均值。
 - 另一个独立的约 15 秒窗口中，网络代理 CPU 时间增加 0.46875 秒，主程序增加 0 秒；不同时间窗口的样本不能相加。
 - 文件名索引阶段日志末尾的几条记录中，全量 rebuild 计数为 0，merge 计数保持 55，没有支持“此时持续全量重建”的证据。这些日志并不覆盖所有客户端查询成本。
@@ -36,15 +36,15 @@
 
 ## 实际验证
 
-- 通过 MSVC x64 环境执行：cmake --build build --target pulse pulse_change_tracking_polling_test --parallel 2，退出码 0。CMake 自动重链接了主目标的必要依赖；没有调用全量发布构建或安装脚本。
-- 执行 build/pulse_change_tracking_polling_test.exe，退出码 0，9 个检查通过：无句柄、创建隔离窗口、初始隐藏、可见、隐藏时 10000 次策略检查均禁止轮询、托盘恢复、最小化、最小化恢复、销毁。
+- 通过 MSVC x64 环境执行：cmake --build build --target keel keel_change_tracking_polling_test --parallel 2，退出码 0。CMake 自动重链接了主目标的必要依赖；没有调用全量发布构建或安装脚本。
+- 执行 build/keel_change_tracking_polling_test.exe，退出码 0，9 个检查通过：无句柄、创建隔离窗口、初始隐藏、可见、隐藏时 10000 次策略检查均禁止轮询、托盘恢复、最小化、最小化恢复、销毁。
 - 该目标验证生产代码共用的窗口轮询策略，不等同于对已安装服务做 CPU 性能验收。
 - src/app/app_change_tracking.cpp 和 src/bench/change_tracking_polling_test.cpp 的编辑器诊断无错误/警告。
 - git diff --check 通过；Git 提示现有 autocrlf 换行转换策略，无空白错误。
-- 当前构建 PULSE_WITH_SELFTEST=OFF，没有执行内嵌 change-app 测试，也没有运行完整历史回归。
+- 当前构建 KEEL_WITH_SELFTEST=OFF，没有执行内嵌 change-app 测试，也没有运行完整历史回归。
 
 ## 部署与后续验收
 
-修复产物在 build/pulse.exe；当前安装并驻留的旧版本仍未更新。本次未关闭用户进程、未重启服务、未替换安装目录文件、未删除索引或日志、未修改用户配置。已有未跟踪的 .workbuddy-ai/ 保持不变。
+修复产物在 build/keel.exe；当前安装并驻留的旧版本仍未更新。本次未关闭用户进程、未重启服务、未替换安装目录文件、未删除索引或日志、未修改用户配置。已有未跟踪的 .workbuddy-ai/ 保持不变。
 
 下一步需在用户确认后正常退出驻留主程序并更新运行版本，再分别观察可见、关闭到托盘、最小化、恢复的行为与服务 CPU。由于此次修复位于主程序查询发起端，重启未更新的索引服务本身不会应用该修复。若仍高占用，应对残余负载单独采样，检查查询订阅、服务工作线程和网络代理，不能以本次定向检查通过替代现场验证。

@@ -8,7 +8,7 @@
 #include <utility>
 #include <windows.h>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::atomic<uint64_t> next_data_id{0};
 uint64_t Identity() {
@@ -18,15 +18,15 @@ uint64_t Identity() {
             return old + 1;
     return 0;
 }
-PulseStringView View(const std::string &text) { return {text.data(), static_cast<uint32_t>(text.size())}; }
-bool Text(PulseStringView input, std::string &output, uint32_t limit) {
+KeelStringView View(const std::string &text) { return {text.data(), static_cast<uint32_t>(text.size())}; }
+bool Text(KeelStringView input, std::string &output, uint32_t limit) {
     if (input.length > limit || (input.length && !input.data))
         return false;
     output.assign(input.data ? input.data : "", input.length);
     return output.find('\0') == std::string::npos && (output.empty() ||
         MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, output.data(), static_cast<int>(output.size()), nullptr, 0));
 }
-bool Key(PulseStringView input, std::string &output, bool empty = false) {
+bool Key(KeelStringView input, std::string &output, bool empty = false) {
     return Text(input, output, 64) && (empty || !output.empty()) &&
         std::all_of(output.begin(), output.end(), [](char c) {
             return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
@@ -37,8 +37,8 @@ bool Key(PulseStringView input, std::string &output, bool empty = false) {
 struct UiDataAdapter::State : std::enable_shared_from_this<State> {
     struct Provider {
         uint64_t id;
-        PulseUiDataRequestFn request;
-        PulseUiDataCancelFn cancel;
+        KeelUiDataRequestFn request;
+        KeelUiDataCancelFn cancel;
         void *user;
     };
     struct Binding {
@@ -69,14 +69,14 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
         explicit Change(bool &value) : flag(value) { flag = true; }
         ~Change() { flag = false; }
     };
-    template<class F> static PulseStatus Guard(void *context, F operation) noexcept {
+    template<class F> static KeelStatus Guard(void *context, F operation) noexcept {
         if (!context)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         try {
             auto self = static_cast<State *>(context)->shared_from_this();
-            return self->Valid() ? operation(*self) : PULSE_ERROR_STATE;
+            return self->Valid() ? operation(*self) : KEEL_ERROR_STATE;
         } catch (...) {
-            return PULSE_ERROR_INITIALIZATION;
+            return KEEL_ERROR_INITIALIZATION;
         }
     }
     void Cancel(uint64_t id) {
@@ -107,25 +107,25 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
         for (auto id : ids)
             Cancel(id);
     }
-    static PulseStatus PULSE_CALL Register(void *context, PulseUiDataRequestFn request,
-        PulseUiDataCancelFn cancel, void *user, uint64_t *id) noexcept {
+    static KeelStatus KEEL_CALL Register(void *context, KeelUiDataRequestFn request,
+        KeelUiDataCancelFn cancel, void *user, uint64_t *id) noexcept {
         if (id)
             *id = 0;
-        return Guard(context, [&](State &self) -> PulseStatus {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!id || !request || !cancel || self.providers.size() >= 16)
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             const auto value = Identity();
             if (!value)
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             self.providers.emplace(value, std::make_shared<Provider>(Provider{value, request, cancel, user}));
             *id = value;
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL Unregister(void *context, uint64_t provider) noexcept {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL Unregister(void *context, uint64_t provider) noexcept {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.providers.erase(provider))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             Change change(self.changing);
             std::vector<std::string> nodes;
             for (const auto &[id, binding] : self.bindings)
@@ -135,24 +135,24 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
                 self.bindings.erase(id);
                 self.backend.bind(id, std::nullopt);
             }
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL Bind(void *context, uint64_t panel, PulseStringView node,
-        uint64_t provider, const PulseUiDataBinding *input) noexcept {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL Bind(void *context, uint64_t panel, KeelStringView node,
+        uint64_t provider, const KeelUiDataBinding *input) noexcept {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.backend.valid(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::string id;
             if (!input || input->size != sizeof(*input) || !input->page_size || input->page_size > 256 ||
                 !Key(node, id) || self.bindings.contains(id) || self.bindings.size() >= 16)
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             const auto found = self.providers.find(provider);
             if (found == self.providers.end())
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             const auto target = self.backend.node(id);
             if (!target || !target->rows.empty() || target->data_source)
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             auto value = std::make_shared<Binding>();
             value->panel = panel;
             value->provider = found->second;
@@ -161,7 +161,7 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
             auto &source = value->source;
             source.source = "native.provider." + std::to_string(provider);
             source.page_size = static_cast<int>(input->page_size);
-            const std::pair<PulseStringView, std::string *> keys[] = {
+            const std::pair<KeelStringView, std::string *> keys[] = {
                 {input->filter_state, &source.filter_state}, {input->sort_state, &source.sort_state},
                 {input->status_state, &source.status_state}, {input->error_state, &source.error_state},
                 {input->progress_state, &source.progress_state}};
@@ -170,70 +170,70 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
                 used.insert(target->state);
             for (const auto &[view, output] : keys) {
                 if (!Key(view, *output, true))
-                    return PULSE_ERROR_ARGUMENT;
+                    return KEEL_ERROR_ARGUMENT;
                 if (!output->empty() && (!used.insert(*output).second || !self.backend.state(*output)))
-                    return PULSE_ERROR_ARGUMENT;
+                    return KEEL_ERROR_ARGUMENT;
             }
             if (!source.sort_state.empty()) {
                 const auto sort = self.backend.state(source.sort_state);
                 if (sort != "nameAsc" && sort != "nameDesc")
-                    return PULSE_ERROR_ARGUMENT;
+                    return KEEL_ERROR_ARGUMENT;
             }
             Change change(self.changing);
             const bool bound = self.backend.bind(id, source);
             if (!bound)
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             self.bindings.emplace(id, std::move(value));
-            return PULSE_OK;
+            return KEEL_OK;
         });
     }
-    static PulseStatus PULSE_CALL Unbind(void *context, uint64_t panel, PulseStringView node) noexcept {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL Unbind(void *context, uint64_t panel, KeelStringView node) noexcept {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.backend.valid(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::string id;
             if (!Key(node, id))
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             auto found = self.bindings.find(id);
             if (found == self.bindings.end() || found->second->panel != panel)
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             self.bindings.erase(found);
             Change change(self.changing);
             const bool result = self.backend.bind(id, std::nullopt);
-            return result ? PULSE_OK : PULSE_ERROR_STATE;
+            return result ? KEEL_OK : KEEL_ERROR_STATE;
         });
     }
-    static PulseStatus PULSE_CALL RequestData(void *context, uint64_t panel, PulseStringView node, uint32_t operation) noexcept {
-        return Guard(context, [&](State &self) -> PulseStatus {
+    static KeelStatus KEEL_CALL RequestData(void *context, uint64_t panel, KeelStringView node, uint32_t operation) noexcept {
+        return Guard(context, [&](State &self) -> KeelStatus {
             if (!self.backend.valid(panel))
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             std::string id;
-            if (!Key(node, id) || operation > PULSE_UI_DATA_CANCEL)
-                return PULSE_ERROR_ARGUMENT;
+            if (!Key(node, id) || operation > KEEL_UI_DATA_CANCEL)
+                return KEEL_ERROR_ARGUMENT;
             auto found = self.bindings.find(id);
             if (found == self.bindings.end() || found->second->panel != panel)
-                return PULSE_ERROR_STATE;
-            const char *name = operation == PULSE_UI_DATA_REFRESH ? "refresh" :
-                operation == PULSE_UI_DATA_NEXT_PAGE ? "nextPage" : "cancel";
-            return self.backend.request(id, name) ? PULSE_OK : PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
+            const char *name = operation == KEEL_UI_DATA_REFRESH ? "refresh" :
+                operation == KEEL_UI_DATA_NEXT_PAGE ? "nextPage" : "cancel";
+            return self.backend.request(id, name) ? KEEL_OK : KEEL_ERROR_STATE;
         });
     }
-    static bool ConvertPage(const Binding &binding, const PulseUiDataPage *input, ui::UiDataPage &page) {
-        if (!input || input->size != sizeof(*input) || input->status > PULSE_UI_DATA_ERROR ||
-            input->mode > PULSE_UI_DATA_DELTA || input->progress > 100 ||
+    static bool ConvertPage(const Binding &binding, const KeelUiDataPage *input, ui::UiDataPage &page) {
+        if (!input || input->size != sizeof(*input) || input->status > KEEL_UI_DATA_ERROR ||
+            input->mode > KEEL_UI_DATA_DELTA || input->progress > 100 ||
             input->row_count > static_cast<uint32_t>(binding.source.page_size) ||
             (input->row_count && !input->rows) || input->removed_count > 256 ||
             (input->removed_count && !input->removed_ids) ||
             !Text(input->revision, page.revision, 128) || !Text(input->base_revision, page.base_revision, 128) ||
             !Text(input->next_cursor, page.next_cursor, 256) || !Text(input->error, page.error, 1024))
             return false;
-        page.status = input->status == PULSE_UI_DATA_LOADING ? "loading" : input->status == PULSE_UI_DATA_READY ? "ready" : "error";
+        page.status = input->status == KEEL_UI_DATA_LOADING ? "loading" : input->status == KEEL_UI_DATA_READY ? "ready" : "error";
         page.progress = static_cast<int>(input->progress);
-        page.delta = input->mode == PULSE_UI_DATA_DELTA;
-        if (input->status != PULSE_UI_DATA_READY)
+        page.delta = input->mode == KEEL_UI_DATA_DELTA;
+        if (input->status != KEEL_UI_DATA_READY)
             return !input->row_count && !input->removed_count && !page.delta && page.base_revision.empty() &&
                 page.revision.empty() && page.next_cursor.empty() &&
-                (input->status == PULSE_UI_DATA_ERROR ? !page.error.empty() : page.error.empty());
+                (input->status == KEEL_UI_DATA_ERROR ? !page.error.empty() : page.error.empty());
         if (page.revision.empty() || !page.error.empty() ||
             (page.delta ? page.base_revision.empty() || !page.next_cursor.empty() : !page.base_revision.empty() || input->removed_count))
             return false;
@@ -244,22 +244,22 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
                 return false;
             page.removed_ids.push_back(std::move(id));
         }
-        PulseUiModelNode root{};
+        KeelUiModelNode root{};
         root.size = sizeof(root);
         root.type = static_cast<uint32_t>(binding.node.type);
         root.id = View(binding.node.id);
         root.rows = {1, input->rows, input->row_count};
         root.state = {1, {"selection", 9}};
-        const PulseUiState selection{{"selection", 9}, {nullptr, 0}};
-        std::vector<PulseUiModelColumn> columns;
+        const KeelUiState selection{{"selection", 9}, {nullptr, 0}};
+        std::vector<KeelUiModelColumn> columns;
         for (const auto &column : binding.node.data_columns)
-            columns.push_back({sizeof(PulseUiModelColumn), View(column.id), View(column.text), {1, column.width}});
+            columns.push_back({sizeof(KeelUiModelColumn), View(column.id), View(column.text), {1, column.width}});
         if (!columns.empty())
             root.data_columns = {1, columns.data(), static_cast<uint32_t>(columns.size())};
-        std::vector<PulseStringView> commands;
+        std::vector<KeelStringView> commands;
         for (const auto &command : binding.commands)
             commands.push_back(View(command));
-        PulseUiModelTree tree{};
+        KeelUiModelTree tree{};
         tree.size = sizeof(tree);
         tree.root = &root;
         tree.states = &selection;
@@ -269,7 +269,7 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
         UiTree converted;
         std::set<std::string> validated_commands;
         std::string error;
-        if (ConvertUiModel(&tree, converted, validated_commands, error) != PULSE_OK)
+        if (ConvertUiModel(&tree, converted, validated_commands, error) != KEEL_OK)
             return false;
         for (const auto &row : converted.root.rows)
             if (removed.contains(row.id))
@@ -291,9 +291,9 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
         page.rows = std::move(converted.root.rows);
         return true;
     }
-    static PulseStatus PULSE_CALL Publish(void *context, uint64_t id, const PulseUiDataPage *input) noexcept {
+    static KeelStatus KEEL_CALL Publish(void *context, uint64_t id, const KeelUiDataPage *input) noexcept {
         if (!context || !id)
-            return PULSE_ERROR_ARGUMENT;
+            return KEEL_ERROR_ARGUMENT;
         try {
             auto self = static_cast<State *>(context)->shared_from_this();
             std::shared_ptr<const Binding> binding;
@@ -301,35 +301,35 @@ struct UiDataAdapter::State : std::enable_shared_from_this<State> {
                 std::lock_guard lock(self->mutex);
                 const auto found = self->pending.find(id);
                 if (self->stopped || found == self->pending.end())
-                    return PULSE_ERROR_STATE;
+                    return KEEL_ERROR_STATE;
                 binding = found->second.binding;
             }
             ui::UiDataPage page;
             if (!ConvertPage(*binding, input, page))
-                return PULSE_ERROR_ARGUMENT;
+                return KEEL_ERROR_ARGUMENT;
             std::lock_guard lock(self->mutex);
             const auto found = self->pending.find(id);
             if (self->stopped || found == self->pending.end())
-                return PULSE_ERROR_STATE;
+                return KEEL_ERROR_STATE;
             // Host completion only queues a copy and posts a window message.
             found->second.completion(std::move(page));
-            return PULSE_OK;
+            return KEEL_OK;
         } catch (...) {
-            return PULSE_ERROR_INITIALIZATION;
+            return KEEL_ERROR_INITIALIZATION;
         }
     }
 };
 UiDataAdapter::UiDataAdapter(UiDataBackend backend) : state_(std::make_shared<State>(std::move(backend))) {}
 UiDataAdapter::~UiDataAdapter() { Stop(); }
-PulseStatus UiDataAdapter::Query(uint32_t version, void *table, uint32_t size) {
-    if (version != PULSE_UI_DATA_VERSION || !table || size != sizeof(PulseUiDataV1))
-        return PULSE_ERROR_ABI;
+KeelStatus UiDataAdapter::Query(uint32_t version, void *table, uint32_t size) {
+    if (version != KEEL_UI_DATA_VERSION || !table || size != sizeof(KeelUiDataV1))
+        return KEEL_ERROR_ABI;
     if (!state_->Valid())
-        return PULSE_ERROR_STATE;
-    const PulseUiDataV1 value{sizeof(value), PULSE_UI_DATA_VERSION, state_.get(), State::Register, State::Unregister,
+        return KEEL_ERROR_STATE;
+    const KeelUiDataV1 value{sizeof(value), KEEL_UI_DATA_VERSION, state_.get(), State::Register, State::Unregister,
         State::Bind, State::Unbind, State::RequestData, State::Publish};
     std::memcpy(table, &value, sizeof(value));
-    return PULSE_OK;
+    return KEEL_OK;
 }
 ui::UiDataCancel UiDataAdapter::Request(const ui::UiDataRequest &request, ui::UiDataCompletion completion) {
     auto self = state_;
@@ -350,7 +350,7 @@ ui::UiDataCancel UiDataAdapter::Request(const ui::UiDataRequest &request, ui::Ui
         std::lock_guard lock(self->mutex);
         self->pending.emplace(id, State::Pending{binding, std::move(completion)});
     }
-    const PulseUiDataRequest input{sizeof(input), static_cast<uint32_t>(request.page_size), id,
+    const KeelUiDataRequest input{sizeof(input), static_cast<uint32_t>(request.page_size), id,
         binding->provider->id, binding->panel, View(request.node_id), View(request.filter), View(request.sort), View(request.cursor)};
     ++self->callbacks;
     try {
@@ -384,4 +384,4 @@ void UiDataAdapter::Stop() {
     state_->providers.clear();
 }
 bool UiDataAdapter::InCallback() const { return state_->callbacks != 0; }
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

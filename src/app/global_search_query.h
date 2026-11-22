@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 enum class GlobalSearchCommand { ToggleTheme, ToggleView, OpenStaging, ClearStaging, ContinueSearch, ClearHistory };
 std::vector<GlobalSearchCommand> MatchGlobalSearchCommands(std::wstring_view raw);
 struct GlobalSearchCalculationAlternative {

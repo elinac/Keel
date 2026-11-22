@@ -4,7 +4,7 @@
 #include "../common/windows_compat.h"
 #include <string>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 // When this build needs the pack and it is missing, outdated or damaged,
@@ -16,7 +16,7 @@ struct AppState;
 bool OfferContentPack(AppState& s, bool once_per_session = false);
 
 // From BuildVm: download progress and outcome, and the silent update of an
-// installed pack after Pulse itself was updated (Settings > auto update).
+// installed pack after Keel itself was updated (Settings > auto update).
 void TickContentPackInstall(AppState& s);
 
 // 重试 on the failure card: downloads again, without asking.
@@ -26,4 +26,4 @@ bool RetryContentPackInstall(AppState& s);
 // false when that is not why it failed.
 bool ContentPackBanner(DWORD error, std::wstring& title, std::wstring& message);
 
-} // namespace pulse
+} // namespace keel

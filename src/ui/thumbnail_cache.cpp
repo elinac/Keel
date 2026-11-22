@@ -18,7 +18,7 @@
 #include <memory>
 #include <psapi.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 uint64_t ThumbnailCache::TakeRetryDeadline() {
     std::lock_guard<std::mutex> lock(mutex_);
     const auto deadline = draw_retry_deadline_;
@@ -201,9 +201,9 @@ void ThumbnailCache::Warm() {
 }
 
 uint32_t ThumbnailCache::DefaultParallelism() {
-    // PULSE_THUMBNAIL_LANES=1..4 pins the count for measurements.
+    // KEEL_THUMBNAIL_LANES=1..4 pins the count for measurements.
     wchar_t forced[8]{};
-    if (GetEnvironmentVariableW(L"PULSE_THUMBNAIL_LANES", forced, 8) > 0 && _wtoi(forced) > 0)
+    if (GetEnvironmentVariableW(L"KEEL_THUMBNAIL_LANES", forced, 8) > 0 && _wtoi(forced) > 0)
         return (std::min)(static_cast<uint32_t>(_wtoi(forced)), kMaxLanes);
     const DWORD processors = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);
     // Leave room for the UI thread and the compositor.
@@ -218,11 +218,11 @@ void ThumbnailCache::SetParallelism(uint32_t lanes) {
     // Other programs busy on every core halve the grid's speed: hosts at
     // normal priority get a fair share at best. On screen thumbnails raise
     // their host a step, but only while two cores stay free for the UI.
-    // PULSE_THUMBNAIL_BOOST=0 turns it off for measurements.
+    // KEEL_THUMBNAIL_BOOST=0 turns it off for measurements.
     wchar_t boost[4]{};
     boost_hosts_ = !folder_thumbnail_ &&
         GetActiveProcessorCount(ALL_PROCESSOR_GROUPS) >= lane_count_ + 2 &&
-        !(GetEnvironmentVariableW(L"PULSE_THUMBNAIL_BOOST", boost, 4) > 0 && boost[0] == L'0');
+        !(GetEnvironmentVariableW(L"KEEL_THUMBNAIL_BOOST", boost, 4) > 0 && boost[0] == L'0');
 }
 
 bool ThumbnailCache::WantedByWindowLocked(const std::wstring& key) const {
@@ -666,7 +666,7 @@ bool ThumbnailCache::Connect(uint32_t lane, const Request& req, uint64_t started
     const DWORD location_error = module_location::DirectoryFromAddress(reinterpret_cast<const void*>(module_address),
         exe, ARRAYSIZE(exe));
     if (location_error != ERROR_SUCCESS) { LogFailure(lane, req, started, 1, location_error); return false; }
-    std::wstring cmd = L"\"" + std::wstring(exe) + L"Pulse.Preview.exe\" " +
+    std::wstring cmd = L"\"" + std::wstring(exe) + L"Keel.Preview.exe\" " +
         std::to_wstring(lane_token) + L" --process-pipe";
     STARTUPINFOW si{sizeof(si)};
     si.dwFlags = STARTF_FORCEOFFFEEDBACK; // background helper: no AppStarting cursor
@@ -730,7 +730,7 @@ PreviewDrawResult ThumbnailCache::Draw(ID2D1DeviceContext* dc, const D2D1_RECT_F
     // A placeholder's answer (Explorer's cached thumbnail, or nothing) is not
     // the file's: once it is downloaded the attributes change and so does the
     // key, so the real preview is fetched instead of the cached refusal.
-    if (pulse::fs::IsCloudPlaceholder(attrs)) document_key += L":cloud";
+    if (keel::fs::IsCloudPlaceholder(attrs)) document_key += L":cloud";
     const std::wstring key = Key(path, pixels, modified, size, frame_index) + document_key;
     PrepareBitmap(key, !direct_preview);
     if (!viewport && !(pan_x && pan_y) && frame_index == 0) {
@@ -934,7 +934,7 @@ PreviewDrawResult ThumbnailCache::DrawCachedGridThumbnail(ID2D1DeviceContext* dc
     uint64_t modified, uint64_t size, float opacity, bool align_bottom, D2D1_RECT_F* artwork) {
     if (artwork) *artwork = dest;
     if (!dc || path.empty()) return PreviewDrawResult::Failed;
-    const std::wstring suffix = pulse::fs::IsCloudPlaceholder(attrs) ? L":cloud" : L"";
+    const std::wstring suffix = keel::fs::IsCloudPlaceholder(attrs) ? L":cloud" : L"";
     const auto key = Key(path, pixel_size, modified, size) + suffix;
     std::lock_guard lock(mutex_);
     const auto found = items_.find(key);
@@ -992,7 +992,7 @@ bool ThumbnailCache::Properties(const std::wstring& path, DWORD attrs, uint64_t 
                                 std::vector<PreviewProperty>& properties) {
     if (path.empty()) return false;
     const std::wstring identity = Key(path, 0, modified, size) +
-        (pulse::fs::IsCloudPlaceholder(attrs) ? L":cloud" : L"");
+        (keel::fs::IsCloudPlaceholder(attrs) ? L":cloud" : L"");
     const std::wstring key = identity + L":properties";
     std::lock_guard lock(mutex_);
     if (VolumeSuspendedLocked(path)) return false;
@@ -1290,13 +1290,13 @@ void ThumbnailCache::Worker(uint32_t lane) {
     // Explicit isolated-probe tracing; no file is opened in ordinary sessions.
     FILE* trace_file = nullptr;
     wchar_t trace_path[1024]{};
-    const bool general_trace = GetEnvironmentVariableW(L"PULSE_TEST_PREVIEW_TRACE", trace_path,
+    const bool general_trace = GetEnvironmentVariableW(L"KEEL_TEST_PREVIEW_TRACE", trace_path,
         ARRAYSIZE(trace_path)) > 0;
     if (general_trace) {
         const auto file = std::wstring(trace_path) + (folder_thumbnail_ ? L".folder-" : L".ordinary-") +
             std::to_wstring(lane_token) + L".log";
         _wfopen_s(&trace_file, file.c_str(), L"a");
-    } else if (folder_thumbnail_ && GetEnvironmentVariableW(L"PULSE_TEST_FOLDER_THUMB_TRACE", trace_path,
+    } else if (folder_thumbnail_ && GetEnvironmentVariableW(L"KEEL_TEST_FOLDER_THUMB_TRACE", trace_path,
         ARRAYSIZE(trace_path)) > 0) _wfopen_s(&trace_file, trace_path, L"a");
     std::unique_ptr<FILE, decltype(&std::fclose)> trace(trace_file, &std::fclose);
     if (warm_) {
@@ -1377,7 +1377,7 @@ void ThumbnailCache::Worker(uint32_t lane) {
             {"source_bytes", req.size}, {"age_ms", request_start - req.queued_at},
             {"deferrals", req.budget_deferrals}, {"kind", static_cast<uint32_t>(req.kind)}, {"flags", req.flags}});
         std::vector<uint8_t> trace_path_bytes;
-        if (trace) pulse::EncodeUtf8Bytes(req.path, trace_path_bytes);
+        if (trace) keel::EncodeUtf8Bytes(req.path, trace_path_bytes);
         const std::string trace_request_path(trace_path_bytes.begin(), trace_path_bytes.end());
         const auto mark = [&](const char* stage, bool success, uint32_t status = 0) {
             if (!trace) return;
@@ -1764,4 +1764,4 @@ void ThumbnailCache::Worker(uint32_t lane) {
             saver->Save(folder_store ? folder_key : store_key, decode_ms, keep);
     }
 }
-} // namespace pulse::ui
+} // namespace keel::ui

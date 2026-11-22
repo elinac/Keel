@@ -1,10 +1,10 @@
-Diagnostic review: Pulse-diagnostics-20261104-163512-40808-0
+Diagnostic review: Keel-diagnostics-20261104-163512-40808-0
 Times below are China Standard Time (UTC+08:00).
 
 Export
 The manifest reports complete=true, 36 files, 905147 bytes. The support
 report records copy_complete=true, flush_completed=true, zero dropped
-events and zero write errors. Pulse-diagnostics.zip is present (927159 bytes);
+events and zero write errors. Keel-diagnostics.zip is present (927159 bytes);
 all 40 ZIP entries pass a CRC integrity read.
 The exported log snapshot ends during export; absence of export_end inside
 that snapshot is not evidence of an export failure.

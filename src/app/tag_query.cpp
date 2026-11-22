@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring Escape(const std::wstring& value) {
@@ -175,12 +175,12 @@ std::wstring MakeTagQueryPath(const TagQuery& query) {
     add(L"any", JoinIds(query.any));
     add(L"not", JoinIds(query.none));
     add(L"in", Escape(query.in));
-    return L"pulse:tags:" + rest;
+    return L"keel:tags:" + rest;
 }
 
 bool TagQueryFromPath(const PlacesCatalog& places, const std::wstring& path, TagQuery* out) {
     std::wstring kind, rest;
-    if (!ParsePulsePath(path, &kind, &rest) || !IsTagViewKind(kind)) return false;
+    if (!ParseKeelPath(path, &kind, &rest) || !IsTagViewKind(kind)) return false;
     TagQuery query;
     if (kind == L"tag") {
         const TagId id = places.ResolveTagRef(rest);
@@ -321,4 +321,4 @@ std::vector<std::pair<std::wstring, int>> TagQueryLocations(const std::vector<st
     return out;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -4,7 +4,7 @@
 #include "app_navigation.h"
 #include "rename_click_timing.h"
 
-namespace pulse {
+namespace keel {
 app::FileClickIdentity FileClickIdentityFor(AppState& s, int index) {
     auto* tab = ActiveTab(s);
     if (!tab || index < 0 || index >= tab->CountBound() ||

@@ -30,26 +30,26 @@ def main():
     manifest = runtime / 'manifest.json'
     if hashlib.sha256(manifest.read_bytes()).hexdigest() != digest:
         raise ValueError('manifest digest mismatch')
-    if {p.name for p in package.iterdir()} != {'pulse.exe', 'dialog-current.json', 'DialogBridge'}:
+    if {p.name for p in package.iterdir()} != {'keel.exe', 'dialog-current.json', 'DialogBridge'}:
         raise ValueError('package contains unexpected root runtime copies')
-    shared = ('pulse.exe', 'lumatext.dll', 'pdfium.dll', 'Pulse.Preview.exe',
-              'pulse_shell.exe', 'pulse_elevated.exe')
+    shared = ('keel.exe', 'lumatext.dll', 'pdfium.dll', 'Keel.Preview.exe',
+              'keel_shell.exe', 'keel_elevated.exe')
     for name in shared:
         if not (runtime / name).is_file():
             raise ValueError('missing shared component: ' + name)
-        if name != 'pulse.exe' and (package / name).exists():
+        if name != 'keel.exe' and (package / name).exists():
             raise ValueError('duplicate root component: ' + name)
-    if (package / 'pulse.exe').stat().st_size >= (runtime / 'pulse.exe').stat().st_size:
+    if (package / 'keel.exe').stat().st_size >= (runtime / 'keel.exe').stat().st_size:
         raise ValueError('root entry is not a smaller launcher')
     output.mkdir()
     local = output / 'local'
     local.mkdir()
     report = output / 'stable-entry.log'
     env = os.environ.copy()
-    env.update(LOCALAPPDATA=str(local), PULSE_TEST_DATA_DIR=str(output),
-               PULSE_TEST_SETTINGS_FLOW=str(report), PULSE_TEST_STABLE_ENTRY_REGISTRATION='1')
+    env.update(LOCALAPPDATA=str(local), KEEL_TEST_DATA_DIR=str(output),
+               KEEL_TEST_SETTINGS_FLOW=str(report), KEEL_TEST_STABLE_ENTRY_REGISTRATION='1')
     with (output / 'process.log').open('xb') as log:
-        child = subprocess.Popen([str(package / 'pulse.exe'), '--launcher-wait', '--test-instance',
+        child = subprocess.Popen([str(package / 'keel.exe'), '--launcher-wait', '--test-instance',
                                   '--shot', str(output / 'stable-entry.png')],
                                  cwd=output, env=env, stdout=log, stderr=subprocess.STDOUT)
         try:
@@ -66,7 +66,7 @@ def main():
     print('[PASS] one shared runtime; root has only launcher and pointer')
     print('[PASS] root launcher started actual UI and forwarded successful exit')
     print('[PASS] versioned application registered stable root entry in isolated registry')
-    print(f'launcher_bytes={(package / "pulse.exe").stat().st_size}')
+    print(f'launcher_bytes={(package / "keel.exe").stat().st_size}')
     print(f'shared_component_bytes={sum((runtime / name).stat().st_size for name in shared)}')
     print(text, end='')
     return 0

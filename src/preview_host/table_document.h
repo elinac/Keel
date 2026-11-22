@@ -2,7 +2,7 @@
 //
 // Payload (UTF-16, one record per line, fields separated by tabs; text fields
 // escape backslash, tab and newline as \\ \t \n):
-//   PULSETBL\t1
+//   KEELTBL\t1
 //   S\t<kind>\t<name>\t<columns>\t<rows>\t<truncated>\t<detail>\t<header>
 //       kind: "csv" or "xlsx"; rows/columns: what follows in R records;
 //       truncated: 1 when rows, columns, fields or payload were clipped;
@@ -28,7 +28,7 @@
 
 #include "../ipc/preview_protocol.h"
 
-namespace pulse::preview {
+namespace keel::preview {
 
 // Reads up to max_bytes of a text file and decodes it (BOM, UTF-8, else the
 // ANSI code page). cut: the file is longer; the text then ends at a line break.
@@ -44,4 +44,4 @@ bool MakeCsvTable(const std::wstring& path, std::wstring_view extension, std::ws
 bool MakeXlsxTable(const std::wstring& path, std::wstring& payload, uint32_t& bytes_read,
                    uint32_t sheet_index = 0);
 
-}  // namespace pulse::preview
+}  // namespace keel::preview

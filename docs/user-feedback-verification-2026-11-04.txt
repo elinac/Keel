@@ -18,12 +18,12 @@ Validation evidence:
 
 Limits:
 - Supplied installation screenshot establishes publication error 5, not the exact process/ACL causing it. Temporary file occupancy is a reproduced mechanism, not an assertion about that machine.
-- Supplied Win+E logs lack foreground/fullscreen data and do not uniquely establish the game-related root cause. New routing avoids direct Pulse submission in that situation; new evidence supports subsequent field diagnosis.
+- Supplied Win+E logs lack foreground/fullscreen data and do not uniquely establish the game-related root cause. New routing avoids direct Keel submission in that situation; new evidence supports subsequent field diagnosis.
 - The former export UI erased the specific error and logged no terminal stage; the original three failures cannot be uniquely classified retrospectively.
 - No installation on the user's current machine was performed. Previous installed binaries remain until the new installer is run.
 
 Final artifact:
-- dist/PulseSetup-1.0.58-feedback-fixes-20261104.exe
+- dist/KeelSetup-1.0.58-feedback-fixes-20261104.exe
 - 12,350,296 bytes; SHA256 9d6c7d9e9cbe38bb9f8d0167c6fdb23e31d5835146204505c59a9149ed823a09
 - 46 payload files individually verified; embedded setup bootstrap and main/preview/index/picker bytes match current builds.
 - Packaging and embedded resource checks passed; no installation performed.

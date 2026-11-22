@@ -5,7 +5,7 @@
 #include <cstdio>
 
 int main() {
-    using namespace pulse;
+    using namespace keel;
     namespace disk = std::filesystem;
     const auto base = disk::absolute(disk::path(L"../bench_data") /
         (L"tree-refresh-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64())));

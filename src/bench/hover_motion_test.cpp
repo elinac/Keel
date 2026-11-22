@@ -4,7 +4,7 @@
 #include <cmath>
 
 int main() {
-    using namespace pulse::ui::motion;
+    using namespace keel::ui::motion;
     SpringRectMotion motion;
     motion.SetAnimationsEnabled(true);
     const SpringSpec critical{1600.0f,80.0f};
@@ -43,7 +43,7 @@ int main() {
     hover.SetAnimationsEnabled(false);
     ok &= hover.Update(1,4,rect(120),7,1132).top==120 && !hover.Active(1132);
     std::printf("[%s] fast-to-slow retarget, position continuity, long-gap settle, context reset\n",ok?"PASS":"FAIL");
-    pulse::ui::HoverAnimation animation;
+    keel::ui::HoverAnimation animation;
     animation.Bind(L"fixture.gif", 1, 100, true);
     animation.Commit(3, 100, 1000);
     bool frames = animation.Request(1099) == 0 && animation.Request(1100) == 1 && animation.Current() == 0;

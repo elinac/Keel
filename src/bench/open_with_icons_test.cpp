@@ -1,7 +1,7 @@
 #include "../ui/open_with_icons.h"
 #include <cstdio>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct OpenWithIconCacheTest {
     static void Publish(OpenWithIconCache& cache, unsigned index, size_t bytes) {
         OpenWithIconCache::Pixels pixels; pixels.data.resize(bytes);
@@ -25,7 +25,7 @@ struct OpenWithIconCacheTest {
 }
 
 int main() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     int failed = 0;
     const auto check = [&](bool ok, const char* name) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);

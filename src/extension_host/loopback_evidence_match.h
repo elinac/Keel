@@ -5,7 +5,7 @@
 // clang-format on
 #include <cstring>
 
-namespace pulse::extension_host {
+namespace keel::extension_host {
 // Pure correlation predicate shared by the callback and boundary regressions.
 inline bool MatchesLoopbackCapabilityDrop(const FWPM_NET_EVENT2 *event, PSID sid, const FWP_BYTE_BLOB &application,
                                           UINT16 port, FILETIME started) {
@@ -23,4 +23,4 @@ inline bool MatchesLoopbackCapabilityDrop(const FWPM_NET_EVENT2 *event, PSID sid
            header.appId.size == application.size && header.appId.data &&
            std::memcmp(header.appId.data, application.data, application.size) == 0;
 }
-} // namespace pulse::extension_host
+} // namespace keel::extension_host

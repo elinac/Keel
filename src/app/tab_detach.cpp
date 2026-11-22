@@ -22,7 +22,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 // Esc inside the system move loop: the loop reads the key itself, but a
 // thread keyboard hook still sees it. Only one move loop runs at a time.
@@ -53,7 +53,7 @@ struct Drop {
     app::PanePlacement placement;                   // where the panes go when it splits (M7i)
     std::vector<D2D1_RECT_F> rects;                 // the content-area preview, client px
     NoSplit no_split = NoSplit::None;
-    // The Pulse window under the cursor, with or without a drop spot, and
+    // The Keel window under the cursor, with or without a drop spot, and
     // whether the cursor is on its content waiting to rest (M7h).
     HWND over = nullptr;
     bool resting = false;
@@ -73,7 +73,7 @@ struct Dwell {
     bool armed = false;
 };
 Dwell g_dwell;
-// A dragged tab over a Pulse window (M7h): that window draws it at the cursor.
+// A dragged tab over a Keel window (M7h): that window draws it at the cursor.
 HWND g_ghost = nullptr;
 // A title-bar drag over a strip shows the window see-through (M6c), as the
 // prototype's .38 opacity.
@@ -336,7 +336,7 @@ Drop ContentDropAt(AppState& moving, AppState& target, POINT client, float width
 }
 
 // The drop spot under `cursor` (screen px) in the topmost window below
-// `moving`, when that window is another Pulse window on the same core: its
+// `moving`, when that window is another Keel window on the same core: its
 // tab strip, or (`content`) its content area, on the window the tab came from
 // after a rest.
 Drop FindDrop(AppState& moving, POINT cursor, bool content) {
@@ -447,7 +447,7 @@ HWND OpenDetachedWindow(AppState& s, size_t index, POINT grab) {
     init.adopt_from = &s;
     init.adopt_index = index;
     init.rect = DetachedWindowRect(size, cursor, grab, offset);
-    const HWND hwnd = OpenPulseWindow(s, init);
+    const HWND hwnd = OpenKeelWindow(s, init);
     if (hwnd) {
         g_grab = Grab{hwnd, POINT{cursor.x - init.rect->left, cursor.y - init.rect->top}};
         PostMessageW(hwnd, WM_BEGIN_TAB_DETACH, reinterpret_cast<WPARAM>(s.hwnd), static_cast<LPARAM>(index));
@@ -505,7 +505,7 @@ void TrackTabDrop(AppState& s) {
         SetMovingAlpha(s.hwnd, drop.window ? kSeeThroughAlpha : 255);
         return;
     }
-    // A dragged tab over a Pulse window (M7h): the window under the cursor
+    // A dragged tab over a Keel window (M7h): the window under the cursor
     // draws it as a pill with a hint, and its own window hides so the drop
     // preview is never covered. Elsewhere it is a window again.
     ShowGhost(s, drop, cursor);
@@ -717,4 +717,4 @@ void RunDetachedTabMove(AppState& s, HWND from, size_t index) {
     DestroyWindow(hwnd);
     SetForegroundWindow(from);
 }
-}  // namespace pulse
+}  // namespace keel

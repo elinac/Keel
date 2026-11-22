@@ -10,7 +10,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 inline constexpr uint32_t kDetailsColumnModified = 1u << 2;
 inline constexpr uint32_t kDetailsColumnType = 1u << 3;
@@ -99,4 +99,4 @@ inline DetailsColumnOrder ParseDetailsColumnOrder(std::wstring_view text) {
     return NormalizeDetailsColumnOrder(order);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -1,4 +1,4 @@
-name: Build and publish Pulse
+name: Build and publish Keel
 
 on:
   push:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pulse-release-${{ github.ref }}
+  group: keel-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -49,7 +49,7 @@ jobs:
         shell: pwsh
         env:
           # Opt in only for the explicitly approved tag; other releases run tests.
-          QUICK_RELEASE_TAG: ${{ vars.PULSE_QUICK_RELEASE_TAG }}
+          QUICK_RELEASE_TAG: ${{ vars.KEEL_QUICK_RELEASE_TAG }}
         run: |
           $quick = $env:QUICK_RELEASE_TAG -eq $env:GITHUB_REF_NAME
           ./scripts/build_release_ci.ps1 -Channel '${{ matrix.channel }}' -SkipTests:$quick
@@ -57,7 +57,7 @@ jobs:
         with:
           name: installer-${{ matrix.channel }}
           path: |
-            dist/PulseSetup-*.exe
+            dist/KeelSetup-*.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
@@ -108,6 +108,6 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          PULSE_UPDATE_PRIVATE_KEY: ${{ secrets.PULSE_UPDATE_PRIVATE_KEY }}
-          PULSE_PREVIEW_PACK_SOURCE_TAG: ${{ vars.PULSE_PREVIEW_PACK_SOURCE_TAG }}
+          KEEL_UPDATE_PRIVATE_KEY: ${{ secrets.KEEL_UPDATE_PRIVATE_KEY }}
+          KEEL_PREVIEW_PACK_SOURCE_TAG: ${{ vars.KEEL_PREVIEW_PACK_SOURCE_TAG }}
         run: ./scripts/publish_release.ps1

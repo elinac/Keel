@@ -18,11 +18,11 @@ def main():
         ('same-size-type', 'uint32_t length;', 'int32_t length;'),
         ('tail-field', 'uint32_t length; }', 'uint32_t length; uint32_t tail; }'),
         ('callback-signature', '*activate)(void* instance)', '*activate)(const void* instance)'),
-        ('calling-convention', '#define PULSE_CALL __cdecl', '#define PULSE_CALL __stdcall'),
-        ('enum-value', 'PULSE_ERROR_ARGUMENT = 1', 'PULSE_ERROR_ARGUMENT = 101'),
-        ('new-type', '#pragma pack(pop)', 'typedef struct PulseAdded { uint32_t value; } PulseAdded;\n#pragma pack(pop)'),
-        ('unsupported-union', '#pragma pack(pop)', 'typedef union PulseAdded { uint32_t value; } PulseAdded;\n#pragma pack(pop)'),
-        ('unmeasured-forward', '#pragma pack(pop)', 'typedef struct PulseAdded PulseAdded;\n#pragma pack(pop)'),
+        ('calling-convention', '#define KEEL_CALL __cdecl', '#define KEEL_CALL __stdcall'),
+        ('enum-value', 'KEEL_ERROR_ARGUMENT = 1', 'KEEL_ERROR_ARGUMENT = 101'),
+        ('new-type', '#pragma pack(pop)', 'typedef struct KeelAdded { uint32_t value; } KeelAdded;\n#pragma pack(pop)'),
+        ('unsupported-union', '#pragma pack(pop)', 'typedef union KeelAdded { uint32_t value; } KeelAdded;\n#pragma pack(pop)'),
+        ('unmeasured-forward', '#pragma pack(pop)', 'typedef struct KeelAdded KeelAdded;\n#pragma pack(pop)'),
     ]
     results = []
     for name, before, after in cases:
@@ -30,7 +30,7 @@ def main():
             root = Path(directory)
             include = root / 'include'
             shutil.copytree(abi.ROOT / 'sdk/native/include', include)
-            header = include / 'pulse/abi.h'
+            header = include / 'keel/abi.h'
             if before:
                 original = header.read_text(encoding='utf-8')
                 assert before in original, name

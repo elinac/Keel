@@ -112,7 +112,7 @@ int main(int argc, char** argv) {
         cancel = true; Check("cancel preserves result", !verify(base, zip.bytes) && error == "cancelled" && out.Revision() == sentinel); cancel = false;
         if (argc == 5) {
             const auto bytes = Read(argv[1]), sig = Read(argv[2]); Value ext, pub;
-            Require(pulse::json::Parse(Read(argv[3]), ext) && pulse::json::Parse(Read(argv[4]), pub));
+            Require(keel::json::Parse(Read(argv[3]), ext) && keel::json::Parse(Read(argv[4]), pub));
             const auto& r = ext.find("versions")->at(0); Extension e; Release rel; Publisher p;
             e.id = ext.get_string("id"); e.publisher = ext.get_string("publisher"); p.id = pub.get_string("id"); p.public_key = pub.get_string("publicKey");
             rel.manifest_sha256 = r.get_string("manifestSha256");
@@ -120,7 +120,7 @@ int main(int argc, char** argv) {
             for (auto pair : {std::pair{"package", &rel.package}, std::pair{"signature", &rel.signature}}) {
                 const auto* a = r.find(pair.first); int64_t n = 0; Require(a && a->find("size")->get_int(n)); pair.second->size = static_cast<uint64_t>(n); pair.second->sha256 = a->get_string("sha256");
             }
-            Check("read-only real 7zip deflated package/catalog metadata compatibility", VerifyCatalogPackage(bytes, sig, e, rel, p, cancel, out, error) && out.Files().size() == 4 && out.Declaration().id == "pulse.7zip", error);
+            Check("read-only real 7zip deflated package/catalog metadata compatibility", VerifyCatalogPackage(bytes, sig, e, rel, p, cancel, out, error) && out.Files().size() == 4 && out.Declaration().id == "keel.7zip", error);
         }
         std::printf("%d passed, %d failed\n", passed, failed); return failed ? 1 : 0;
     } catch (const std::exception& ex) { std::printf("[FAIL] %s\n", ex.what()); return 1; }

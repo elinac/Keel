@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <string>
 
-namespace pulse::ops {
+namespace keel::ops {
 // One handle binds both metadata writes to the opened directory. Do not follow
 // a replacement junction, or mutate an object that is no longer a directory.
 inline bool ApplyDirectoryMetadata(const std::wstring& destination, const FILETIME& created,

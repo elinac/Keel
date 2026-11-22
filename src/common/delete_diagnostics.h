@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::diagnostics::deletion {
+namespace keel::diagnostics::deletion {
 inline constexpr size_t kItemLimit = 64, kHistoryLimit = 128;
 inline constexpr uint64_t kLifetimeMs = 120000;
 inline std::wstring Key(std::wstring_view path) {
@@ -99,4 +99,4 @@ void Snapshot(std::wstring_view directory, const Entries& entries, uint64_t gene
             {"entries", entries.size()}, {"since_delete_ms", now - record.at}});
     }
 }
-} // namespace pulse::diagnostics::deletion
+} // namespace keel::diagnostics::deletion

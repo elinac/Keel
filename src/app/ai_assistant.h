@@ -1,4 +1,4 @@
-// ai_assistant.h - Pulse 助手, the in-app assistant panel: open/close and
+// ai_assistant.h - Keel 助手, the in-app assistant panel: open/close and
 // docking, the
 // composer's EDIT, pointer routing for the panel, ai.json "assistant" prefs
 // and the view model ui::AiPanelView draws.
@@ -10,7 +10,7 @@
 #include <memory>
 #include <string>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ui { struct WindowViewModel; }
 struct AiChat;   // the conversation and its driver (ai_assistant_chat.h)
@@ -55,7 +55,7 @@ struct AiAssistantState {
     // Card / text colours the composer was last presented with (both paths).
     COLORREF edit_back = CLR_INVALID;
     COLORREF edit_fore = CLR_INVALID;
-    std::wstring edit_cue;   // placeholder text the EDIT's "Pulse.EditCue" points at
+    std::wstring edit_cue;   // placeholder text the EDIT's "Keel.EditCue" points at
     bool edit_visible = false;
     bool focus_pending = false;
     // A click on the composer text the panel drew (the glass panel hides the
@@ -89,13 +89,13 @@ struct AiAssistantState {
     HWND hist_rename = nullptr;
     bool hist_search_visible = false, hist_rename_visible = false;
     bool hist_search_focus = false, hist_rename_focus = false;
-    std::wstring hist_cue;          // the search EDIT's placeholder (its Pulse.EditCue)
+    std::wstring hist_cue;          // the search EDIT's placeholder (its Keel.EditCue)
 };
 
 // The status bar chip: opens or closes the panel (an outside client's open
 // question still comes forward first).
 void AiAssistantToggle(AppState& s);
-// The keymap's Pulse 助手 key (Ctrl+J): open + focus, focus, or collapse.
+// The keymap's Keel 助手 key (Ctrl+J): open + focus, focus, or collapse.
 void AiAssistantHotkey(AppState& s);
 void AiAssistantOpen(AppState& s, bool animate = true);
 void AiAssistantClose(AppState& s, bool animate = true);
@@ -142,9 +142,9 @@ void AiAssistantDestroy(AppState& s);
 // stay closed.
 bool AiAssistantOwnsTask(uint64_t task_id);
 
-// The assistant's 查看 tabs (pulse:ai-list) list files by path and have no
+// The assistant's 查看 tabs (keel:ai-list) list files by path and have no
 // folder watch: reload every visible one after files moved or came back,
 // whichever pane it is in and however the operation was started (Ctrl+Z).
 void AiAssistantRefreshLists(AppState& s);
 
-} // namespace pulse
+} // namespace keel

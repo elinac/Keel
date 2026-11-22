@@ -4,7 +4,7 @@
 #include <string_view>
 
 int main(int argc, char** argv) {
-    using pulse::ui::WallRowAspects;
+    using keel::ui::WallRowAspects;
     int failures = 0;
     const auto check = [&](bool ok, const char* name) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);

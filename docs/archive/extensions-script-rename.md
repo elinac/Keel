@@ -3,15 +3,15 @@
 # 用真实 JavaScript 生成重命名计划
 
 `script-rename-panel` 是显式开发示例，不代表生产第三方脚本隔离已验收。正常宿主默认不开启脚本。
-示例源代码位于清单 `runtime.source`，原生面板仅提供输入和四个操作按钮；改算法不需要重新编译 Pulse。
+示例源代码位于清单 `runtime.source`，原生面板仅提供输入和四个操作按钮；改算法不需要重新编译 Keel。
 
-先使用匹配版本的 Pulse、Pulse.ExtensionHost.exe 和 SDK，在测试目录中准备可丢弃文件。
-SDK 的 `bin/Pulse.ExtensionHost.exe` 及 QuickJS 许可/锁定版本随包提供；实际宿主使用与其构建匹配的辅助程序。
+先使用匹配版本的 Keel、Keel.ExtensionHost.exe 和 SDK，在测试目录中准备可丢弃文件。
+SDK 的 `bin/Keel.ExtensionHost.exe` 及 QuickJS 许可/锁定版本随包提供；实际宿主使用与其构建匹配的辅助程序。
 缺少辅助程序或隔离不可用时必须失败，不回退普通进程。
 
 ```powershell
-python tools/extensions/pulse_ext.py --pulse C:/Pulse/pulse.exe init C:/work/rename-demo --template script-rename-panel --id local.rename-demo --name "Rename demo"
-python tools/extensions/pulse_ext.py --pulse C:/Pulse/pulse.exe dev C:/work/rename-demo/manifest.json --profile C:/work/rename-profile-01 --allow-scripts
+python tools/extensions/keel_ext.py --keel C:/Keel/keel.exe init C:/work/rename-demo --template script-rename-panel --id local.rename-demo --name "Rename demo"
+python tools/extensions/keel_ext.py --keel C:/Keel/keel.exe dev C:/work/rename-demo/manifest.json --profile C:/work/rename-profile-01 --allow-scripts
 ```
 
 `--profile` 必须是新的隔离目录；已安装包的 `run --allow-scripts` 也必须提供新 profile。
@@ -27,7 +27,7 @@ CLI 在启动前检查 `isolatedJavaScriptRuntime`，但发现和清单验证不
 3. **Status** 查询所属任务，区分完成、运行中和终止但未全部完成。
 4. **Cancel** 请求取消所属任务；再查询真实结果，不声称回滚已完成重命名。
 
-每次资源调用都先检查 `response.ok`。源码使用同步 `pulse.call(request)`，不返回 Promise；单次执行最多 32 次 broker 调用。
+每次资源调用都先检查 `response.ok`。源码使用同步 `keel.call(request)`，不返回 Promise；单次执行最多 32 次 broker 调用。
 权限仅为 `files.readCurrentDirectory`、`files.renameCurrentDirectory`、`operations.own`。
 UI 输入采用命令的 inputState 白名单；编辑、关闭、重开、重载或撤权后，旧脚本结果不覆盖新状态。输入法组合期间也不提交结果。
 

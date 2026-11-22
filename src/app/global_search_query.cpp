@@ -9,7 +9,7 @@
 #include <regex>
 #include <sstream>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 std::wstring Number(double value) {
     std::wostringstream out;

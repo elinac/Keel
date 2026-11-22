@@ -8,9 +8,9 @@
 #include <cmath>
 #include <cstring>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
-constexpr wchar_t kWindowClass[] = L"Pulse.ExtensionPanel";
+constexpr wchar_t kWindowClass[] = L"Keel.ExtensionPanel";
 constexpr int kNone = -1;
 constexpr int kClose = -2;
 constexpr UINT_PTR kFieldsTimer = 0x455046;
@@ -800,7 +800,7 @@ bool ExtensionPanel::SavePreviewSnapshot(HWND owner, ExtensionPanelSpec spec, co
 
 }
 
-namespace pulse::ui {
+namespace keel::ui {
 bool ExtensionPanel::RefreshEnabled() { return impl_->RefreshEnabled(); }
 bool ExtensionPanel::ButtonEnabled(size_t index) const { return impl_->ButtonEnabled(index); }
 }

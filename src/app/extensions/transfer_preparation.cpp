@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <memory>
 
-namespace pulse::extensions::transfer_preparation {
+namespace keel::extensions::transfer_preparation {
 namespace {
 transfer_plan::Error Check(const authorization::PrincipalBinding& principal,
     authorization::Registry& registry, const std::atomic<bool>& cancelled) {

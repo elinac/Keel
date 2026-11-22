@@ -1,7 +1,7 @@
 #include "setup_options.h"
 #include <cstdio>
 int main() {
-    using namespace pulse::setup;
+    using namespace keel::setup;
     int failures = 0;
     auto check = [&](bool ok, const char* name) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); if (!ok) ++failures; };
     Tasks t;

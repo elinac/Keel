@@ -1,7 +1,7 @@
 #include "../ui/item_check_motion.h"
 #include <cstdio>
 int main() {
-    using pulse::ui::ItemCheckMotion;
+    using keel::ui::ItemCheckMotion;
     int failures = 0;
     const auto check = [&](bool ok, const char* name) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);

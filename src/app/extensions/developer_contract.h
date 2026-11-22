@@ -1,7 +1,7 @@
 #pragma once
 #include "../../common/json_value.h"
 
-namespace pulse::extensions {
+namespace keel::extensions {
 
 // Public declarative extension surface, independent of the internal action registry.
 json::Value DescribeExtensionApi();

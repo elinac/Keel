@@ -12,7 +12,7 @@
 #include <netfw.h>
 
 namespace {
-using pulse::extension_host::Isolation;
+using keel::extension_host::Isolation;
 std::wstring Quote(const std::wstring &value) { return L"\"" + value + L"\""; }
 DWORD Diagnostic(DWORD error) { return 0x10000000u | (error & 0x00ffffffu); }
 std::wstring SidText(PSID sid) {
@@ -259,7 +259,7 @@ int wmain(int argc, wchar_t **argv) {
     wchar_t temp[32768]{}, executable[32768]{};
     if (!GetTempPathW(32768, temp) || !GetModuleFileNameW(nullptr, executable, 32768))
         return 2;
-    const std::wstring root = std::wstring(temp) + L"PulseIsolation-" +
+    const std::wstring root = std::wstring(temp) + L"KeelIsolation-" +
                               std::to_wstring(GetCurrentProcessId()) + L"-" +
                               std::to_wstring(GetTickCount64());
     const std::wstring user = UserSid(), copy = root + L"\\probe.exe", allowed = root + L"\\allowed.txt",
@@ -270,14 +270,14 @@ int wmain(int argc, wchar_t **argv) {
     }
     bool setup = Acl(root, user) && CopyFileW(executable, copy.c_str(), TRUE) && Put(allowed) &&
                  Put(secret) && Acl(secret, user);
-    const std::wstring event_name = L"Local\\PulseIsolationPrivate-" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring event_name = L"Local\\KeelIsolationPrivate-" + std::to_wstring(GetCurrentProcessId());
     HANDLE event = CreateEventW(nullptr, TRUE, FALSE, event_name.c_str());
     HANDLE baseline_event = event ? OpenEventW(EVENT_MODIFY_STATE, FALSE, event_name.c_str()) : nullptr;
     setup = setup && event && baseline_event;
     if (baseline_event)
         CloseHandle(baseline_event);
     const std::wstring pipe_name =
-        L"\\\\.\\pipe\\PulseIsolationPrivate-" + std::to_wstring(GetCurrentProcessId());
+        L"\\\\.\\pipe\\KeelIsolationPrivate-" + std::to_wstring(GetCurrentProcessId());
     HANDLE pipe =
         CreateNamedPipeW(pipe_name.c_str(), PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
                          PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, 1, 256,
@@ -334,7 +334,7 @@ int wmain(int argc, wchar_t **argv) {
             const std::wstring args = L"--child " + std::wstring(mode) + L" " + Quote(root) + L" " +
                                       Quote(event_name) + L" " + std::to_wstring(ntohs(address.sin_port)) +
                                       L" " + Quote(pipe_name);
-            pulse::extension_host::LoopbackEvidence network_evidence;
+            keel::extension_host::LoopbackEvidence network_evidence;
             if (std::wstring(mode) == L"network")
                 network_evidence.Start(copy, isolation.Sid(), ntohs(address.sin_port));
             if (std::wstring(mode) == L"network")

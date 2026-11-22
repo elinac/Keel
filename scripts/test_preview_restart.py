@@ -17,7 +17,7 @@ kernel.GetNamedPipeServerProcessId.argtypes = [wintypes.HANDLE, ctypes.POINTER(w
 kernel.WriteFile.argtypes = [wintypes.HANDLE, wintypes.LPCVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
 kernel.ReadFile.argtypes = [wintypes.HANDLE, wintypes.LPVOID, wintypes.DWORD, ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
 kernel.PeekNamedPipe.argtypes = [wintypes.HANDLE, wintypes.LPVOID, wintypes.DWORD, wintypes.LPVOID, ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
-exe = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "build/Pulse.Preview.exe").resolve()
+exe = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "build/Keel.Preview.exe").resolve()
 hosts, pipes = [], []
 token = str(os.getpid())
 
@@ -28,7 +28,7 @@ def start(process_pipe):
     return host
 
 def connect(host, process_pipe):
-    name = rf"\\.\pipe\PulsePreview-{token}" + (f"-{host.pid}" if process_pipe else "")
+    name = rf"\\.\pipe\KeelPreview-{token}" + (f"-{host.pid}" if process_pipe else "")
     deadline = time.monotonic() + 3
     while True:
         pipe = kernel.CreateFileW(name, 0xC0000000, 0, None, 3, 0, None)

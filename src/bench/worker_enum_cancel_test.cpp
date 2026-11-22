@@ -1,15 +1,15 @@
-#define PULSE_WORKER_BATCH_TEST
+#define KEEL_WORKER_BATCH_TEST
 #include "../app/app_worker.cpp"
 #include <cstdio>
 static HANDLE blocked, release_io, delivered;
 static std::atomic<int> block_count{0}, callbacks{0};
-namespace pulse::fs {
+namespace keel::fs {
 // This fixture exercises filesystem scheduling only, without phone/Shell services.
-bool IsDevicePath(const std::wstring& path) { return path.starts_with(L"pulse:device:"); }
+bool IsDevicePath(const std::wstring& path) { return path.starts_with(L"keel:device:"); }
 std::wstring FormatDevicePath(const DevicePath&) { throw std::runtime_error("unexpected device fixture"); }
 uint64_t WatchClock() noexcept { return GetTickCount64(); }
 void WaitForStartingWatch(const std::wstring&, DWORD, DWORD) {}
-bool IsVirtualPath(const std::wstring& p) { return p.starts_with(L"pulse:"); }
+bool IsVirtualPath(const std::wstring& p) { return p.starts_with(L"keel:"); }
 bool IsUncPath(const std::wstring& p) { return p.starts_with(L"\\\\"); }
 DWORD ReadReparseTag(const std::wstring&) { return 0; }
 void EnumerateDirectory(const std::wstring& path, std::vector<DirEntry>&, const std::atomic_bool*) {
@@ -24,7 +24,7 @@ bool QueryDirectoryIdentity(const std::wstring&, DirectoryIdentity&) { return tr
 NetSnapshotWrite BeginNetSnapshotWrite(const std::wstring&) { return {}; }
 bool SaveNetSnapshot(const NetSnapshotWrite&, const SnapshotPtr&) { return true; }
 }
-namespace pulse::app {
+namespace keel::app {
 void RefreshDriveEjectable(const std::wstring&, uint8_t) {}
 std::vector<ThisPcLauncher> CurrentThisPcLaunchers() { return {}; }
 DeviceRegistry& DeviceRegistry::Instance() { throw std::runtime_error("unexpected device fixture"); }
@@ -46,21 +46,21 @@ void SortEntries(std::vector<fs::DirEntry>& entries, ui::SortColumn col, ui::Sor
     std::sort(entries.begin(), entries.end(), [&](const fs::DirEntry& a, const fs::DirEntry& b) { if (tick) tick(); return EntryLess(a, b, col, dir); });
 }
 }
-namespace pulse::app::startup_trace {
+namespace keel::app::startup_trace {
 void Mark(const char*) noexcept {}
 }
-namespace pulse::diagnostics::runtime {
+namespace keel::diagnostics::runtime {
 bool Enabled() noexcept { return false; }
 void Event(const char*, std::initializer_list<Field>, Level) noexcept {}
 }
 static int failures = 0;
 static void Check(bool ok, const char* label) { printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); failures += !ok; }
 static bool Drained() {
-    for (int i = 0; i < 1000 && pulse::fs::active_network_enumerations; ++i) Sleep(2);
-    return pulse::fs::active_network_enumerations == 0;
+    for (int i = 0; i < 1000 && keel::fs::active_network_enumerations; ++i) Sleep(2);
+    return keel::fs::active_network_enumerations == 0;
 }
 int main() {
-    using namespace pulse;
+    using namespace keel;
     blocked = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     release_io = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     delivered = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -104,8 +104,8 @@ int main() {
         wchar_t current[MAX_PATH]{};
         GetCurrentDirectoryW(ARRAYSIZE(current), current);
         const wchar_t marked[] = {fs::DriveLetterOf(current), 0};
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", L"worker-enumeration-fixture");
-        SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", marked);
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", L"worker-enumeration-fixture");
+        SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", marked);
         const std::wstring remote_root = std::wstring(marked) + L":\\";
         Check(fs::IsRemoteLikeDrive(remote_root), "fixture marks a drive as remote-like without a live share");
         ResetEvent(release_io); ResetEvent(blocked); ResetEvent(delivered);
@@ -131,8 +131,8 @@ int main() {
         Check(GetTickCount64() - start < 1000, "mapped/cloud cancellation stops without waiting for provider");
         SetEvent(release_io);
         Check(Drained() && callbacks == 1, "mapped/cloud late results are discarded after cancellation");
-        SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", nullptr);
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr);
     }
     for (const bool supersede : {false, true}) {
         ResetEvent(release_io); ResetEvent(blocked); callbacks = 0; block_count = 0;

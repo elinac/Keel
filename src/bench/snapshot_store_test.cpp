@@ -15,11 +15,11 @@ void Check(bool ok, const char* label) {
     if (!ok) ++failures;
 }
 
-pulse::fs::SnapshotPtr Listing(size_t count) {
-    auto entries = std::make_shared<std::vector<pulse::fs::DirEntry>>();
+keel::fs::SnapshotPtr Listing(size_t count) {
+    auto entries = std::make_shared<std::vector<keel::fs::DirEntry>>();
     entries->reserve(count);
     for (size_t i = 0; i < count; ++i) {
-        pulse::fs::DirEntry entry;
+        keel::fs::DirEntry entry;
         entry.name = L"photo-" + std::to_wstring(i) + L".jpg";
         entries->push_back(std::move(entry));
     }
@@ -27,7 +27,7 @@ pulse::fs::SnapshotPtr Listing(size_t count) {
 }
 
 void TestNeverListed() {
-    pulse::fs::SnapshotStore store;
+    keel::fs::SnapshotStore store;
     const std::wstring a = L"C:\\snap-never";
     Check(!store.IsDirty(a), "SNAP-01 an unknown folder is not dirty");
     store.MarkDirty(a);
@@ -43,9 +43,9 @@ void TestNeverListed() {
 void TestBigFolderEvicted() {
     const auto big = Listing(4000);
     const auto small = Listing(4);
-    pulse::fs::SnapshotStore measure(16, 0);
+    keel::fs::SnapshotStore measure(16, 0);
     measure.Update(L"C:\\measure", 1, big);
-    pulse::fs::SnapshotStore store(16, measure.ResidentBytes() / 2);
+    keel::fs::SnapshotStore store(16, measure.ResidentBytes() / 2);
     const std::wstring a = L"C:\\snap-big", b = L"C:\\snap-other";
     store.Update(a, 1, big);
     Check(store.Peek(a) != nullptr, "SNAP-02 the folder being stored stays while it is the newest");
@@ -60,14 +60,14 @@ void TestBigFolderEvicted() {
 
 void TestCountEviction() {
     const auto listing = Listing(2);
-    pulse::fs::SnapshotStore store(2, 0);
+    keel::fs::SnapshotStore store(2, 0);
     const std::wstring a = L"C:\\snap-a", b = L"C:\\snap-b", c = L"C:\\snap-c";
     store.Update(a, 1, listing);
     store.MarkDirty(a);
     store.Update(b, 2, listing);
     store.Update(c, 3, listing);
     Check(store.Peek(a) == nullptr && store.IsDirty(a), "SNAP-03 a dirty folder evicted by count keeps its mark");
-    pulse::fs::SnapshotStore clean(2, 0);
+    keel::fs::SnapshotStore clean(2, 0);
     clean.Update(a, 1, listing);
     clean.Update(b, 2, listing);
     clean.Update(c, 3, listing);
@@ -77,7 +77,7 @@ void TestCountEviction() {
 
 void TestCleared() {
     const auto listing = Listing(3);
-    pulse::fs::SnapshotStore store;
+    keel::fs::SnapshotStore store;
     const std::wstring x = L"C:\\snap-put", y = L"C:\\snap-start";
     store.MarkDirty(x);
     store.Put(x, listing);
@@ -89,14 +89,14 @@ void TestCleared() {
 }
 
 void TestBounded() {
-    pulse::fs::SnapshotStore store;
+    keel::fs::SnapshotStore store;
     for (int i = 0; i < 5000; ++i) store.MarkDirty(L"C:\\snap-many\\" + std::to_wstring(i));
     Check(store.IsDirty(L"C:\\snap-many\\4999"), "SNAP-07 the newest mark is kept");
     Check(!store.IsDirty(L"C:\\snap-many\\0"), "SNAP-07 marks for folders with no entry are bounded");
     Check(store.EntryCount() == 0 && store.ResidentBytes() == 0, "SNAP-07 marks hold no listings");
 }
 void TestMemoryAccounting() {
-    using namespace pulse::fs;
+    using namespace keel::fs;
     auto short_entries = std::make_shared<std::vector<DirEntry>>(100000);
     for (auto& e : *short_entries) e.name = L"x";
     const size_t short_bytes = sizeof(std::vector<DirEntry>) + short_entries->capacity() * sizeof(DirEntry);

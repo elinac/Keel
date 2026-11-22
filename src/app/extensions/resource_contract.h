@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 enum class ResourceOperation { Context, List, Stat, TaskGet, TaskCancel, SettingsGet, SettingsSet, Audit, RenamePrepare, RenameCommit };
 struct ResourceRequest {
     ResourceOperation operation = ResourceOperation::Context;

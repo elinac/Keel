@@ -1,13 +1,13 @@
-// ai_agent_search.cpp - Pulse 助手's search_files: the query card, its chips and follow-ups.
+// ai_agent_search.cpp - Keel 助手's search_files: the query card, its chips and follow-ups.
 // Split from ai_assistant_agent.cpp; the shared parts are in ai_agent_internal.h.
 #include "ai_agent_internal.h"
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 
 // ------------------------------------------------------- search_files --
 // Flow A: the model only turns the
-// sentence into conditions; Pulse's own search runs them in the active tab
+// sentence into conditions; Keel's own search runs them in the active tab
 // (sortable, previewable, Back returns to the folder) and the 搜索条件 card
 // follows the answer. A chip's × and + 条件 search again locally: no model.
 
@@ -16,7 +16,7 @@ struct SearchStats {
     uint64_t bytes = 0;
     bool dirs = false;
     std::vector<std::pair<std::wstring, size_t>> folders;   // parent, count; most first
-    std::vector<const fs::DirEntry*> items;                  // the page Pulse loaded
+    std::vector<const fs::DirEntry*> items;                  // the page Keel loaded
 };
 
 SearchStats StatsOf(const app::Tab& tab) {
@@ -63,10 +63,10 @@ std::wstring Secs(uint64_t ms) {
 
 std::wstring SearchRest(const std::wstring& path) {
     std::wstring kind, rest;
-    return app::ParsePulsePath(path, &kind, &rest) && kind == L"search" ? rest : std::wstring();
+    return app::ParseKeelPath(path, &kind, &rest) && kind == L"search" ? rest : std::wstring();
 }
 
-// Calls `done` once Pulse's search of `path` in the active tab has its first
+// Calls `done` once Keel's search of `path` in the active tab has its first
 // page (nullptr: the tab went elsewhere or the index did not answer).
 void AwaitSearch(AppState& s, const std::wstring& path, std::function<void(AppState&, const app::Tab*, uint64_t)> done) {
     const uint64_t started = Now();
@@ -164,7 +164,7 @@ void FillCounts(AppState& s, AiAgent::QueryCard& q, const SearchStats& st, uint6
 json::Value SearchResultForModel(const AiAgent::QueryCard& q, const SearchStats& st) {
     json::Value out = json::Value::Object();
     out.set("query", Utf8(SearchRest(q.path)));
-    out.set("shown_in", "the active Pulse tab, as a search the user can sort, preview and edit");
+    out.set("shown_in", "the active Keel tab, as a search the user can sort, preview and edit");
     out.set("total", static_cast<uint64_t>(st.total));
     out.set("total_size", st.bytes);
     json::Value folders = json::Value::Array();
@@ -187,7 +187,7 @@ json::Value SearchResultForModel(const AiAgent::QueryCard& q, const SearchStats&
         items.push(std::move(it));
     }
     out.set("items", std::move(items));
-    out.set("note", "Pulse already shows these results and the conditions as chips the user can edit. Do not list "
+    out.set("note", "Keel already shows these results and the conditions as chips the user can edit. Do not list "
                     "the files, folders, paths or size; say in one short sentence how many were found.");
     return out;
 }
@@ -201,7 +201,7 @@ void ToolSearch(AppState& s, const app::ai::ModelToolCall& call, const json::Val
     AddStep(s, a, ui::AiIcon::Search, Text(I::AiQStep), arg, Text(I::AiQStepRun));
     if (!app::ai::SearchSpecFromArgs(args, q->spec, error) || !s.appPrefs.search_enabled) {
         if (!s.appPrefs.search_enabled && error.ok)
-            error = ToolOutcome::Fail("unsupported", "Search is turned off in Pulse's settings, so nothing can be found by name.");
+            error = ToolOutcome::Fail("unsupported", "Search is turned off in Keel's settings, so nothing can be found by name.");
         EndStep(s, a, false, Fill(Text(I::AiAsstStepFailed), L"{reason}", json::Wide(error.error.message)));
         AddToolResult(a, call.id, error);
         ++a.call_index;
@@ -220,7 +220,7 @@ void ToolSearch(AppState& s, const app::ai::ModelToolCall& call, const json::Val
         if (ag.generation != gen) return;
         if (!tab) {
             EndStep(st, ag, false, Fill(Text(I::AiAsstStepFailed), L"{reason}", Text(I::AiQNoAnswer)));
-            AddToolResult(ag, id, ToolOutcome::Fail("timeout", "Pulse's search did not finish (the tab went elsewhere or the index did not answer).", true));
+            AddToolResult(ag, id, ToolOutcome::Fail("timeout", "Keel's search did not finish (the tab went elsewhere or the index did not answer).", true));
         } else {
             const SearchStats stats = StatsOf(*tab);
             q->count = stats.total;
@@ -272,7 +272,7 @@ void AddQueryCard(AppState& s, AiAgent& a) {
     if (a.queries.size() > 8) a.queries.erase(a.queries.begin());
 }
 
-// The card's search changed in Pulse: show it in the tab, count again, and
+// The card's search changed in Keel: show it in the tab, count again, and
 // tell the model with the next prompt.
 void Research(AppState& s, AiAgent::QueryCard& q) {
     const uint32_t block = q.block_id;
@@ -293,7 +293,7 @@ void Research(AppState& s, AiAgent::QueryCard& q) {
         const SearchStats stats = StatsOf(*t);
         FillCounts(st, *card, stats, ms, true);
         if (!c.busy) AiChatSetChip(c, ui::StatusAiState::Done, Fill(Text(I::AiQChipFound), L"{n}", Num(stats.total)));
-        ag.pending_note = L"(In Pulse the user changed the search conditions locally; the search is now \u201C" +
+        ag.pending_note = L"(In Keel the user changed the search conditions locally; the search is now \u201C" +
                           SearchRest(path) + L"\u201D with " + Num(stats.total) +
                           L" results. Follow-up requests about \u201Cthese files\u201D mean these results.)";
         Redraw(st);
@@ -337,7 +337,7 @@ void AiAgentQueryAdd(AppState& s, int block) {
     AiAgent::QueryCard* q = CardOf(*c.agent, c.blocks[static_cast<size_t>(block)].id, false);
     if (!q) return;
     const uint32_t id = q->block_id;
-    // Pulse's own advanced search, filled with the card's search.
+    // Keel's own advanced search, filled with the card's search.
     if (app::Tab* tab = ActiveTab(s); !tab || tab->current_path != q->path) NavigateTo(s, q->path);
     ShowAdvancedSearch(s);
     AiAgent::QueryCard* card = Chat(s).agent ? CardOf(*Chat(s).agent, id, false) : nullptr;
@@ -385,4 +385,4 @@ void AiAgentFollow(AppState& s, int block, int item) {
     Redraw(s);
 }
 
-} // namespace pulse
+} // namespace keel

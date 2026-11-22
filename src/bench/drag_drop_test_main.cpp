@@ -66,7 +66,7 @@ std::string ReadBytes(const std::filesystem::path& path) {
 }
 }
 
-// Pulse's own data object with a different Preferred DropEffect, the way
+// Keel's own data object with a different Preferred DropEffect, the way
 // browser download lists, staged Electron drags and archive tools publish one.
 class PreferringDataObject final : public IDataObject {
 public:
@@ -121,7 +121,7 @@ private:
 };
 
 // When set, the native loop drops on this target with these keys instead of
-// answering COPY, the way a Pulse window receives Pulse's own drag.
+// answering COPY, the way a Keel window receives Keel's own drag.
 IDropTarget* g_route_target = nullptr;
 DWORD g_route_keys = 0;
 
@@ -134,14 +134,14 @@ std::vector<VisualRecord> g_visual_records;
 bool g_audit_visual = false;
 bool g_cancel_visual = false;
 
-class RecordingDragVisual final : public pulse::ui::DragVisual {
+class RecordingDragVisual final : public keel::ui::DragVisual {
 public:
     RecordingDragVisual() : index_(g_visual_records.size()) { g_visual_records.emplace_back(); }
     void Track() override {}
     void Effect(DWORD) override {}
     void Feedback(const std::wstring& text) override { g_visual_records[index_].feedback.push_back(text); }
     void Finish(DWORD, bool cancelled) override {
-        Check(!pulse::ui::DragVisualActive(), "visual detached before finish callback");
+        Check(!keel::ui::DragVisualActive(), "visual detached before finish callback");
         g_visual_records[index_].finished = true;
         g_visual_records[index_].cancelled = cancelled;
         delete this;
@@ -151,21 +151,21 @@ private:
 };
 
 bool g_visual_dark = false;
-pulse::ui::DragVisual* CreateRecordingVisual(const std::vector<std::wstring>&, bool dark) {
+keel::ui::DragVisual* CreateRecordingVisual(const std::vector<std::wstring>&, bool dark) {
     g_visual_dark = dark;
     return new RecordingDragVisual();
 }
 
 HRESULT WINAPI AuditNativeDrag(IDataObject* data, IDropSource*, DWORD allowed, DWORD* effect) {
     ++native_calls;
-    pulse::ui::ExtractHDropPaths(data, native_paths);
+    keel::ui::ExtractHDropPaths(data, native_paths);
     if (g_audit_visual) {
-        Check(pulse::ui::DragVisualActive() && g_visual_records.back().feedback.empty(),
+        Check(keel::ui::DragVisualActive() && g_visual_records.back().feedback.empty(),
               "each native drag starts with its own empty visual feedback");
-        Check(pulse::ui::SetDragVisualFeedback(L"Move to fixture") &&
+        Check(keel::ui::SetDragVisualFeedback(L"Move to fixture") &&
               g_visual_records.back().feedback == std::vector<std::wstring>{L"Move to fixture"},
               "native drag forwards target feedback to active visual");
-        Check(pulse::ui::SetDragVisualFeedback({}) && g_visual_records.back().feedback.back().empty(),
+        Check(keel::ui::SetDragVisualFeedback({}) && g_visual_records.back().feedback.back().empty(),
               "leaving target clears active visual feedback");
         if (g_cancel_visual) {
             *effect = DROPEFFECT_NONE;
@@ -191,7 +191,7 @@ bool SourceWouldDelete(DWORD returned, DWORD performed) {
 }
 
 int EdgeScrollTest() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     edge_fixture = true;
     unsigned ticks = 0, hits = 0;
     bool at_edge = true;
@@ -243,7 +243,7 @@ int EdgeScrollTest() {
 
 int wmain(int argc, wchar_t** argv) {
     if (argc == 2 && wcscmp(argv[1], L"--edge-scroll") == 0) return EdgeScrollTest();
-    using namespace pulse::ui;
+    using namespace keel::ui;
     setvbuf(stdout, nullptr, _IONBF, 0);
     for (DWORD allowed : { DWORD(DROPEFFECT_NONE), DWORD(DROPEFFECT_COPY),
                            DWORD(DROPEFFECT_MOVE), DWORD(DROPEFFECT_COPY | DROPEFFECT_MOVE) }) {
@@ -254,7 +254,7 @@ int wmain(int argc, wchar_t** argv) {
                 DWORD observed = 0;
                 bool preference_seen = true;
                 DropTargetCallbacks callbacks;
-                // Pulse's own drags publish COPY|MOVE, which must keep the
+                // Keel's own drags publish COPY|MOVE, which must keep the
                 // same-volume move: the expectations below are unchanged.
                 const auto compute = [&](const std::vector<std::wstring>& paths, POINT,
                                          DWORD state, DWORD mask, DWORD preferred) {
@@ -289,7 +289,7 @@ int wmain(int argc, wchar_t** argv) {
                 const bool callbacks_correct = allowed
                     ? observed == allowed && over_calls == 2 && drop_calls == 1 && preference_seen
                     : over_calls == 0 && drop_calls == 0;
-                // A move is Pulse's own (optimized): reported as NONE, logical MOVE.
+                // A move is Keel's own (optimized): reported as NONE, logical MOVE.
                 const DWORD reported = expected == DROPEFFECT_MOVE ? DROPEFFECT_NONE : expected;
                 Check(entered && hovered && effect == reported &&
                       data->PerformedEffect() == reported && data->LogicalEffect() == expected &&
@@ -384,7 +384,7 @@ int wmain(int argc, wchar_t** argv) {
     const auto before_archived = ReadBytes(archived);
     Check(!before_original.empty() && !before_archived.empty(), "create isolated recycle identity fixtures");
     const DWORD rejected = DoFileDragDrop({original.wstring()}, DROPEFFECT_COPY | DROPEFFECT_MOVE,
-                                         {}, L"pulse:recycle", false);
+                                         {}, L"keel:recycle", false);
     Check(rejected == DROPEFFECT_NONE && native_calls == 0 && native_paths.empty(),
           "recycle row cannot expose recreated original to a native drag");
     Check(ReadBytes(original) == before_original && ReadBytes(archived) == before_archived,
@@ -414,7 +414,7 @@ int wmain(int argc, wchar_t** argv) {
     Check(g_visual_records.size() == 2,
           "consecutive native drags create independent visual lifetimes");
     {
-        // Shift+drag onto a Pulse pane that queues the move (a share is slow,
+        // Shift+drag onto a Keel pane that queues the move (a share is slow,
         // so the copy has not even started when Drop returns).
         DropTargetCallbacks callbacks;
         unsigned queued = 0;
@@ -430,7 +430,7 @@ int wmain(int argc, wchar_t** argv) {
         g_route_target = nullptr;
         target->Release();
         Check(queued == 1 && moved == DROPEFFECT_MOVE,
-              "Pulse source still learns that a queued Shift+drop moved its items");
+              "Keel source still learns that a queued Shift+drop moved its items");
         Check(ReadBytes(original) == before_original,
               "queued move to a share leaves the original for the move to read");
 
@@ -443,7 +443,7 @@ int wmain(int argc, wchar_t** argv) {
         Check(effect == DROPEFFECT_NONE && data->PerformedEffect() == DROPEFFECT_NONE &&
               data->LogicalEffect() == DROPEFFECT_MOVE &&
               !SourceWouldDelete(effect, data->PerformedEffect()),
-              "Explorer dragging into Pulse is told about an optimized move, so it keeps the originals");
+              "Explorer dragging into Keel is told about an optimized move, so it keeps the originals");
         explorer_target->Release();
         data->Release();
     }

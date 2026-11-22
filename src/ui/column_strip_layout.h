@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Finder-style columns: every column, the current folder's list included,
 // has the same default width, so going one level deeper only adds a column
@@ -57,4 +57,4 @@ ColumnStripLayout LayoutColumnStrip(const D2D1_RECT_F& pane_bounds, float top,
                                     const std::vector<float>& widths_dip,
                                     float scale, float scroll_from_right_dip = 0.0f) noexcept;
 
-} // namespace pulse::ui
+} // namespace keel::ui

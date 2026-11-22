@@ -7,7 +7,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Locked: SVN only (a lock this working copy holds).
 enum class GitMark : uint8_t { None = 0, Added, Renamed, Modified, Deleted, Conflict, Locked };
@@ -42,4 +42,4 @@ inline D2D1_COLOR_F GitMarkColor(GitMark mark, bool dark) {
     return D2D1::ColorF(rgb, 1.0f);
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

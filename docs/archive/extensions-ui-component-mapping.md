@@ -1,4 +1,4 @@
-# 扩展 UI 与 Pulse 现有组件的对应关系
+# 扩展 UI 与 Keel 现有组件的对应关系
 
 当前实现与实测结果见 [声明式 UI 交付记录](extensions-ui-delivery.md)。下文保留初次审计历史，旧的缺口描述不代表最终状态；末尾源码 Spec 映射是当前公开契约对应表。
 
@@ -18,7 +18,7 @@
 
 | 当前节点 | 现有组合与真实入口 | 所需适配，不能替换成系统外观 |
 | --- | --- | --- |
-| textInput | `TextFieldSpec` → `DrawTextField`；设置搜索在 `ui_settings_view.cpp:51-70`。`edit_host.h` 提供 `CreatePulsePaintedChildEdit`、`DrawPulsePaintedChildEdit`、`SynchronizeChildEditBackend`；真实创建在 `app_hosted_edit.cpp:522`、`folder_picker_dialog.cpp:1769` | EDIT 保留输入、IME、选区语义，Pulse 负责画面。不能直接显示默认系统 EDIT 作为成品。现有字段包含 placeholder、leading/trailing glyph、trailing badge/keycap、hosted_edit、suppress_text；当前 text/state 只表达标签和值，覆盖不足。 |
+| textInput | `TextFieldSpec` → `DrawTextField`；设置搜索在 `ui_settings_view.cpp:51-70`。`edit_host.h` 提供 `CreateKeelPaintedChildEdit`、`DrawKeelPaintedChildEdit`、`SynchronizeChildEditBackend`；真实创建在 `app_hosted_edit.cpp:522`、`folder_picker_dialog.cpp:1769` | EDIT 保留输入、IME、选区语义，Keel 负责画面。不能直接显示默认系统 EDIT 作为成品。现有字段包含 placeholder、leading/trailing glyph、trailing badge/keycap、hosted_edit、suppress_text；当前 text/state 只表达标签和值，覆盖不足。 |
 | select | `ButtonSpec` 下拉按钮与 `FluentMenuItem`/`FluentMenu` 组合；`settings_ui.cpp:45-64` 的 Dropdown 调用 `TrackDropdown`，并按真实按钮矩形定位 | 应复用已有浮层、主题、选中标记、键盘选择及滚动。不应另造系统 COMBOBOX。当前 options 缺少已有 item 的 command、disabled、shortcut、glyph、分隔、子菜单等语义；不能宣称覆盖完整菜单。 |
 | tabs / tab | `TabSpec` → `DrawTab`，另有 `SegmentedItemSpec` → `DrawSegmentedTrack`/`DrawSegmentedItem` | 本次搜索确认 DrawTab 的公开声明和实现，未确认业务调用，不能写成已接入现有业务标签控件。实际设置分段选择调用在 `ui_settings_core.cpp:139-149`。标签页和分段按钮须按各自真实语义选择；当前 tab 缺 glyph/show_close，关闭命令和焦点管理也不在模型中。 |
 | scrollView | `ScrollbarSpec`、`ScrollbarThumbRect`、滚动辅助函数、`ScrollbarFade` 与 `Painter::DrawScrollbar` | 设置页 `ui_settings_view.cpp` 的 `MakeSettingsScrollbar` 用 viewport/content extent、展开进度和 opacity；内容滚动与裁剪另由页面管理。根部统一滚动可适配，嵌套独立视口并无可直接套用的通用组件，当前禁止嵌套不能被表述成已支持任意滚动树。 |
@@ -37,7 +37,7 @@
 
 公开接口还包含 `SplitButtonSpec`、`SegmentedItemSpec`、`BadgeSpec`、`TagSpec`、`InfoBarSpec`、`StepSliderSpec`、`SidebarItemSpec`、`BreadcrumbSegmentSpec` 等。设置页实际使用 Badge（`ui_settings_core.cpp:204-206`）、InfoBar（`:488-498`）、分段控件及 Switch。这些不能用 text/button/group 的名称集合就声称已完整表达。
 
-这次核对没有发现可以直接暴露的完整通用虚拟列表、嵌套滚动视口或声明式布局引擎。它们是当前通用机制缺失或尚未证实的能力，不是可以靠更名获得的现有组件。后续契约应逐项列出真实宿主 spec、可安全公开的语义、输入适配及验收证据；不得把系统 GDI 控件外观或新画的近似控件称为复用 Pulse 组件。
+这次核对没有发现可以直接暴露的完整通用虚拟列表、嵌套滚动视口或声明式布局引擎。它们是当前通用机制缺失或尚未证实的能力，不是可以靠更名获得的现有组件。后续契约应逐项列出真实宿主 spec、可安全公开的语义、输入适配及验收证据；不得把系统 GDI 控件外观或新画的近似控件称为复用 Keel 组件。
 
 初次核对仅记录源码映射；后续视觉与交互证据见下文。尚未完成完整无障碍验收。
 
@@ -49,7 +49,7 @@
 
 ## 2026-11-03 共享实现验收
 
-`extension_tree.cpp` 已直接使用 Pulse Painter、EditHost、FluentMenu、字体与滚动条命中/拖动辅助函数，撤掉独立 GDI 外观。stack/grid 是扩展布局适配，不能称作原有通用布局框架；横向堆叠支持窄窗口换行。
+`extension_tree.cpp` 已直接使用 Keel Painter、EditHost、FluentMenu、字体与滚动条命中/拖动辅助函数，撤掉独立 GDI 外观。stack/grid 是扩展布局适配，不能称作原有通用布局框架；横向堆叠支持窄窗口换行。
 
 本次定向验证：原生树测试 79 项，真实宿主交互 25 项及 8 张应用内截图。独立参考绘制对照覆盖按钮、复选框、开关、下拉按钮、进度条，在明暗主题及 100%/150%/200% 缩放下 RGB 差异均为零（只忽略 DIB 传输的 alpha）。该结论仅限上述固定状态，不代表所有组件与状态都经过像素验证。
 

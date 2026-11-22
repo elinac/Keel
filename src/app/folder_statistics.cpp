@@ -11,7 +11,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 FolderStatistics ScanFolder(const std::wstring& root, const std::atomic_bool& cancel) {
     FolderStatistics result;

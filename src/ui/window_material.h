@@ -8,7 +8,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 inline constexpr int kWindowEffectCount = 4;
 
@@ -72,7 +72,7 @@ public:
     bool DrawBackdrop(ID2D1DeviceContext* dc, const D2D1_RECT_F& dest,
                       WindowEffect effect, bool dark, const std::wstring& path);
 
-#ifdef PULSE_WINDOW_MATERIAL_TESTING
+#ifdef KEEL_WINDOW_MATERIAL_TESTING
     void SetDecodeDelayForTesting(DWORD delay_ms);
     uint64_t DecodeAttemptsForTesting() const;
     bool DecodeFailedForTesting(const std::wstring& path);
@@ -130,4 +130,4 @@ private:
     ID2D1DeviceContext* blurred_dc_ = nullptr;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -1,4 +1,4 @@
-# Pulse · P2 Shell 生命周期实机回归
+# Keel · P2 Shell 生命周期实机回归
 
 日期：2026-10-06。项目：`<repo>`。
 
@@ -19,7 +19,7 @@
 | 授权协议 v3 | 17 | 0 |
 | **合计** | **389** | **0** |
 
-`git diff --check` 退出码 0。本批补丁 `pulse-review/p2-shell-lifecycle.patch` 已在本地基线通过 `git apply --check`，没有再次应用到已修复的 Windows 工作树。
+`git diff --check` 退出码 0。本批补丁 `keel-review/p2-shell-lifecycle.patch` 已在本地基线通过 `git apply --check`，没有再次应用到已修复的 Windows 工作树。
 
 ## M04-005：修复前失败，修复后通过
 
@@ -60,9 +60,9 @@
 
 ## 测试隔离
 
-新增 `src/bench/shell_reconnect_test.cpp`、`shell_reconnect_stub.cpp`，CMake 新增独立测试 target。测试驱动只在独有 `bench_data/shell-reconnect-PID-tick` 目录复制自身和 stub，并将副本命名为 `pulse_shell.exe` 以满足现有邻接启动契约。
+新增 `src/bench/shell_reconnect_test.cpp`、`shell_reconnect_stub.cpp`，CMake 新增独立测试 target。测试驱动只在独有 `bench_data/shell-reconnect-PID-tick` 目录复制自身和 stub，并将副本命名为 `keel_shell.exe` 以满足现有邻接启动契约。
 
-**没有覆盖原有 `build_st/pulse_shell.exe` 或安装目录的 helper，没有关闭用户原有 Pulse 实例，没有发起管理员授权。** 测试宏只用于测试客户端屏障，不改变生产服务端身份校验。
+**没有覆盖原有 `build_st/keel_shell.exe` 或安装目录的 helper，没有关闭用户原有 Keel 实例，没有发起管理员授权。** 测试宏只用于测试客户端屏障，不改变生产服务端身份校验。
 
 ## 证据
 
@@ -78,8 +78,8 @@
 最终构建后的第一个命令包装器因 `set` 尾随空格使成功判断提前退出，没有启动测试。确认只有构建成功记录、没有测试结果后，已单独执行七组测试并逐一核实退出码；没有把包装器完成当作测试完成。
 
 本批检查点 SHA-256（后续构建可能改变）：
-- `build_st/pulse.exe`：`5CD00FC7206D031631219267F0D55F4097950AFE76F32447FDBC6DECC1A535F6`
-- `build_st/pulse_shell_reconnect_test.exe`：`4324A6A0EF5CC4681C45196971C8753A8C9D0AE33D632CA4560EC14E56414CDF`
+- `build_st/keel.exe`：`5CD00FC7206D031631219267F0D55F4097950AFE76F32447FDBC6DECC1A535F6`
+- `build_st/keel_shell_reconnect_test.exe`：`4324A6A0EF5CC4681C45196971C8753A8C9D0AE33D632CA4560EC14E56414CDF`
 
 ## 不外推的结论
 
@@ -88,4 +88,4 @@
 - 未测试真实管理员、跨账户或第三方 Shell 扩展。未刻意强制 OS 重用相同 HANDLE 数值；已通过保留所有权避免旧读期间过早关闭句柄。
 - 389 是检查数，不是审查问题数。目前 M04 已完成定向修复的 P2 为 002、003、004、005、008、011、012、013、014；001、006、007、010 等仍需继续。
 
-用户交互要求持续保存在 `/home/user/localbridge-notes.md` 和 `pulse-review/current-task.md`：继续任务；任何询问必须使用交互式选项。
+用户交互要求持续保存在 `/home/user/localbridge-notes.md` 和 `keel-review/current-task.md`：继续任务；任何询问必须使用交互式选项。

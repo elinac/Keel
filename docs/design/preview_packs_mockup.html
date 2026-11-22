@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulse · 预览增强包 效果图</title>
+<title>Keel · 预览增强包 效果图</title>
 <style>
 :root{--font:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif}
 body.dark{
@@ -30,7 +30,7 @@ body.light .bar{color:#333}
 .stage{flex:1;min-height:0;display:flex;justify-content:center;padding:0 16px 16px}
 .win{width:min(1240px,100%);height:100%;min-height:600px;background:var(--bg);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;
   box-shadow:0 20px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}
-/* 标题栏（仿 Pulse） */
+/* 标题栏（仿 Keel） */
 .title{height:40px;background:var(--chrome);display:flex;align-items:center;gap:10px;padding:0 0 0 14px;flex:none}
 .title .logo{width:18px;height:18px;border-radius:5px;background:linear-gradient(135deg,#3d7bf7,#6aa5ff)}
 .title .app{font-weight:700;font-size:14px}.title .sub{color:var(--text2);font-size:12px}
@@ -91,7 +91,7 @@ h2{font-size:14px;font-weight:600;margin:22px 0 8px}
 .toggle::after{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--text2);transition:left .2s}
 .toggle.on{background:var(--accent);border-color:var(--accent)}
 .toggle.on::after{left:23px;background:#fff}
-/* 设置行（仿 Pulse 现有卡片行） */
+/* 设置行（仿 Keel 现有卡片行） */
 .card{background:var(--card);border-radius:8px;overflow:hidden}
 .row{display:flex;align-items:center;gap:14px;padding:12px 16px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
@@ -147,14 +147,14 @@ body.light .prompt p{color:#666}
 </head>
 <body class="dark">
 <div class="bar">
-  <b>Pulse 预览增强包 · 效果图</b><span style="opacity:.6">按钮可点：安装 / 更新 / 展开格式 / 预览前后对比</span>
+  <b>Keel 预览增强包 · 效果图</b><span style="opacity:.6">按钮可点：安装 / 更新 / 展开格式 / 预览前后对比</span>
   <div class="seg" id="segView"><button class="on" data-v="set">设置 › 预览增强包</button><button data-v="ql">Quick Look 提示</button><button data-v="grid">文件网格缩略图</button></div>
   <div class="seg" id="segTheme"><button class="on" data-v="dark">深色</button><button data-v="light">浅色</button></div>
 </div>
 <div class="stage">
 <div class="win">
   <div class="title">
-    <div class="logo"></div><span class="app">Pulse</span><span class="sub">文件管理器</span>
+    <div class="logo"></div><span class="app">Keel</span><span class="sub">文件管理器</span>
     <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></span>
     <div class="tab" id="tabTitle"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#e6a23c" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg><span>设置</span><span class="x">✕</span></div>
     <span class="ic" style="color:var(--text3)">＋</span>
@@ -171,16 +171,16 @@ body.light .prompt p{color:#666}
       <div class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>预览增强包<span class="new">新</span></div>
       <div class="grow"></div>
       <div class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>关于与诊断</div>
-      <div class="ver">Pulse 版本 1.0.53</div>
+      <div class="ver">Keel 版本 1.0.53</div>
     </div>
     <div class="main">
       <h1>预览增强包</h1>
-      <p class="lead">按需为预览、缩略图和搜索添加能力。预览增强包独立下载、在隔离进程中运行，可随时卸载，不影响 Pulse 本体。</p>
+      <p class="lead">按需为预览、缩略图和搜索添加能力。预览增强包独立下载、在隔离进程中运行，可随时卸载，不影响 Keel 本体。</p>
 
       <div class="summary">
         <div class="stat"><b id="sumCount">1</b><span>已安装</span></div><div class="vs"></div>
         <div class="stat"><b id="sumSize">28 MB</b><span>占用空间</span></div><div class="vs"></div>
-        <div><div style="color:var(--text2);font-size:12px;margin-bottom:3px">存放位置</div><div class="path">%LOCALAPPDATA%\Pulse\packs</div></div>
+        <div><div style="color:var(--text2);font-size:12px;margin-bottom:3px">存放位置</div><div class="path">%LOCALAPPDATA%\Keel\packs</div></div>
         <div class="sp"></div>
         <button class="btn">打开文件夹</button><button class="btn">检查更新</button>
       </div>
@@ -249,7 +249,7 @@ body.light .prompt p{color:#666}
           <div class="picon" style="background:linear-gradient(135deg,#0277bd,#01579b)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 15h7M9 18h4"/></svg></div>
           <div class="pmain">
             <div class="pname">Office 高保真预览 <span class="tag ok">检测到 LibreOffice 24.8</span></div>
-            <div class="pdesc">借用你已安装的 LibreOffice，把 Word / Excel / PowerPoint 按原样版式渲染；不额外下载，关闭后回到 Pulse 内置的快速预览。</div>
+            <div class="pdesc">借用你已安装的 LibreOffice，把 Word / Excel / PowerPoint 按原样版式渲染；不额外下载，关闭后回到 Keel 内置的快速预览。</div>
             <div class="caps"><span class="cap">docx / doc</span><span class="cap">xlsx / xls</span><span class="cap">pptx / ppt</span><span class="cap">odt / ods / odp</span></div>
             <div class="meta"><span>借用已安装软件 · 不占空间</span><span>C:\Program Files\LibreOffice</span></div>
           </div>
@@ -285,12 +285,12 @@ body.light .prompt p{color:#666}
           <div class="rt"><b>使用已安装的 FFmpeg</b><span>改用系统里已有的 FFmpeg，代替上方预览增强包（不做完整性校验）</span>
             <div class="detect"><i class="dot"></i>检测到 FFmpeg 7.0.2 · 通过 winget 安装 <span class="more">使用它</span></div></div>
           <div class="input">C:\Tools\ffmpeg\bin\ffmpeg.exe</div><button class="btn">浏览…</button><div class="toggle"></div></div>
-        <div class="row"><svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5"/></svg><div class="rt"><b>自动更新预览增强包</b><span>随 Pulse 更新检查一起进行，在后台下载</span></div><div class="toggle on"></div></div>
+        <div class="row"><svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 11-2.3-5.7M20 4v5h-5"/></svg><div class="rt"><b>自动更新预览增强包</b><span>随 Keel 更新检查一起进行，在后台下载</span></div><div class="toggle on"></div></div>
         <div class="row"><svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg><div class="rt"><b>下载源</b><span>GitHub 访问慢时自动改用加速镜像</span></div>
           <div class="seg"><button class="on">自动</button><button>GitHub</button><button>加速镜像</button></div></div>
-        <div class="row"><svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><div class="rt"><b>卸载 Pulse 时删除预览增强包</b><span>否则保留，重新安装 Pulse 后可直接使用</span></div><div class="toggle on"></div></div>
+        <div class="row"><svg class="ri" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><div class="rt"><b>卸载 Keel 时删除预览增强包</b><span>否则保留，重新安装 Keel 后可直接使用</span></div><div class="toggle on"></div></div>
       </div>
-      <div class="note">注：效果图中的体积、版本和格式数量为估算示意。预览增强包在隔离的预览进程中运行，崩溃或超时只影响当前预览，Pulse 会回退到现有的缩略图 / 文本 / 十六进制视图。</div>
+      <div class="note">注：效果图中的体积、版本和格式数量为估算示意。预览增强包在隔离的预览进程中运行，崩溃或超时只影响当前预览，Keel 会回退到现有的缩略图 / 文本 / 十六进制视图。</div>
     </div>
   </div>
 

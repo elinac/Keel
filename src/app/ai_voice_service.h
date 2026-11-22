@@ -16,7 +16,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 struct VoiceEndpoint {
     std::wstring base_url;   // https://api.siliconflow.cn/v1
@@ -57,4 +57,4 @@ std::string PickVoiceModel(std::string_view service, const std::vector<std::stri
 // "SenseVoiceSmall" for "FunAudioLLM/SenseVoiceSmall": the part after the last '/'.
 std::wstring ShortVoiceModel(const std::string& model);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

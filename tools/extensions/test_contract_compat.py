@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 import contract_compat as contract
 import generate_sdk
-import pulse_ext
+import keel_ext
 
 
 class ContractComparisonTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class ContractComparisonTests(unittest.TestCase):
     def test_same_version_with_removed_native_interface_requires_review(self):
         modified = self.changed()
         interfaces = modified['nativeSdk']['catalog']['interfaces']
-        interfaces[:] = [item for item in interfaces if item['name'] != 'pulse.commands']
+        interfaces[:] = [item for item in interfaces if item['name'] != 'keel.commands']
         result = contract.compare(self.api, modified)
         self.assertEqual(result['status'], 'review-required')
         self.assertIn('/nativeSdk/catalog/interfaces', {item['path'] for item in result['changes']})
@@ -110,8 +110,8 @@ class ContractComparisonTests(unittest.TestCase):
                 if changed:
                     current['nativeSdk']['abiVersion'] += 1
                 output = io.StringIO()
-                with patch.object(pulse_ext, 'host_call', return_value=current) as host, contextlib.redirect_stdout(output):
-                    code = pulse_ext.main(['--json', 'compare-sdk', str(baseline), '--require-identical'])
+                with patch.object(keel_ext, 'host_call', return_value=current) as host, contextlib.redirect_stdout(output):
+                    code = keel_ext.main(['--json', 'compare-sdk', str(baseline), '--require-identical'])
                 self.assertEqual(code, expected)
                 self.assertEqual(host.call_count, 1)
                 self.assertEqual(host.call_args.args[1], '--extension-api')

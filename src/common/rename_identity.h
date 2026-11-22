@@ -6,7 +6,7 @@
 #include <vector>
 #include <cstring>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace rename_detail {
 struct Handle {
     HANDLE value;

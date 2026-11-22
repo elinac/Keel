@@ -13,7 +13,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     int exit_code = 0, delay = 0; bool echo = false;
     wchar_t shell_record[32768]{};
     if (argc == 3 && wcscmp(argv[1], L"--shell-open") == 0 &&
-        GetEnvironmentVariableW(L"PULSE_LAUNCHER_PROBE_RECORD", shell_record, ARRAYSIZE(shell_record))) {
+        GetEnvironmentVariableW(L"KEEL_LAUNCHER_PROBE_RECORD", shell_record, ARRAYSIZE(shell_record))) {
         record = shell_record;
         exit_code = 37;
     }
@@ -27,12 +27,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
         else if (wcscmp(argv[i], L"--echo") == 0) echo = true;
     }
     LocalFree(argv);
-    const auto runtime = pulse::app_runtime_paths::RuntimeDirectory();
-    const auto stable = pulse::app_runtime_paths::StableEntryPath();
-    const auto root = pulse::app_runtime_paths::InstallRoot();
-    std::string text = "arguments=" + pulse::json::Utf8(args) + "\nruntime=" + pulse::json::Utf8(runtime) +
-        "\nstable=" + pulse::json::Utf8(stable) + "\nroot=" + pulse::json::Utf8(root) +
-        "\ncwd=" + pulse::json::Utf8(std::filesystem::current_path().wstring()) + "\n";
+    const auto runtime = keel::app_runtime_paths::RuntimeDirectory();
+    const auto stable = keel::app_runtime_paths::StableEntryPath();
+    const auto root = keel::app_runtime_paths::InstallRoot();
+    std::string text = "arguments=" + keel::json::Utf8(args) + "\nruntime=" + keel::json::Utf8(runtime) +
+        "\nstable=" + keel::json::Utf8(stable) + "\nroot=" + keel::json::Utf8(root) +
+        "\ncwd=" + keel::json::Utf8(std::filesystem::current_path().wstring()) + "\n";
     if (!record.empty()) { std::ofstream out(record, std::ios::binary); out << text; if (!out) return 3; }
     if (echo) {
         char bytes[4096]; DWORD count = 0, written = 0;

@@ -1,4 +1,4 @@
-// ai_panel_rich.h — the Pulse 助手 panel's rich text (ai_panel_rich.cpp):
+// ai_panel_rich.h — the Keel 助手 panel's rich text (ai_panel_rich.cpp):
 // an answer's Markdown or a message laid out once per text and width, and
 // the selection over it. Internal to src/ui.
 #pragma once
@@ -16,7 +16,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // One selectable run of text: a paragraph, heading, list item, a code block's
 // code, a table cell, or a message.
@@ -121,4 +121,4 @@ struct AiPanelView::RichCache {
     float quote_w = 0, quote_h = 0;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

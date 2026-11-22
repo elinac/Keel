@@ -7,7 +7,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -182,4 +182,4 @@ void PruneHeldRenames(std::vector<EntryRename>& renames, const std::vector<fs::D
         renames.erase(renames.begin(), renames.end() - kMaxHeldRenames);
 }
 
-} // namespace pulse::app
+} // namespace keel::app

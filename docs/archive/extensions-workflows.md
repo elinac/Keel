@@ -12,7 +12,7 @@
 
 ## 2026-11-04 生命周期定向验收
 
-`workflow_lifecycle_probe.cpp` 与现有工作流探针分开，继续使用真实 Pulse 窗口、面板、原生确认及受控传输首写 gate：
+`workflow_lifecycle_probe.cpp` 与现有工作流探针分开，继续使用真实 Keel 窗口、面板、原生确认及受控传输首写 gate：
 
 - 原生确认选择取消：没有任务提交、没有目标文件、后续步骤保持 idle。
 - 独立真实窗口的传输到达首写点后发送 `WM_CLOSE`：走真实 owner 清理；旧 binding 被撤销，请求跟踪清空，宿主内部按 task ID 观察终态，目标未提交，后续确认不出现。
@@ -23,7 +23,7 @@
 
 纯模型 35 项通过，日志为 `build-extensions/platform-next-workflow-model-01.log`，包含确认拒绝和 poll 回调内 owner 关闭的新增确定性用例。主代理已查看 `native-modal-owner-close.png`、`native-refusal.png`、`workflow-refused.png`、`workflow-new-owner.png`，文字和控件清晰，无空白帧。本轮记录只证明列出的隔离工作流生命周期场景，不声称未执行的任意窗口组合或全面平台回归通过。
 
-主代理定向入口：构建 `pulse` 与 `pulse_extension_workflow_test`；运行对应纯模型目标，再运行 `tools/extensions/live_workflow_check.py --pulse build-extensions/pulse.exe --output <全新隔离目录> --page transfer-workflow`。主程序需包含新增 `workflow_lifecycle_probe.cpp`；不需要全量回归。
+主代理定向入口：构建 `keel` 与 `keel_extension_workflow_test`；运行对应纯模型目标，再运行 `tools/extensions/live_workflow_check.py --keel build-extensions/keel.exe --output <全新隔离目录> --page transfer-workflow`。主程序需包含新增 `workflow_lifecycle_probe.cpp`；不需要全量回归。
 
 ## 当前窗口标签与窗格步骤
 

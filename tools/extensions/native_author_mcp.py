@@ -28,13 +28,13 @@ TOOLS = [
     dict(name='native_sdk_describe', description='Read SDK interface summaries, examples and build requirements. Supply interface to retrieve one complete header contract.', inputSchema=schema(dict(interface=STRING))),
     dict(name='native_project_create', description='Copy one public SDK example into a new author workspace project. Existing files are never replaced.',
          inputSchema=schema(dict(name=dict(type='string', pattern='^[a-z][a-z0-9-]{0,63}$'), template=STRING), ('name', 'template'))),
-    dict(name='native_project_build', description='Configure and build a workspace C++ project with CMake/Ninja and public SDK headers. Returns compiler diagnostics; no Pulse private libraries.',
+    dict(name='native_project_build', description='Configure and build a workspace C++ project with CMake/Ninja and public SDK headers. Returns compiler diagnostics; no Keel private libraries.',
          inputSchema=schema(dict(project=STRING), ('project',))),
-    dict(name='native_package_stage', description='Bind the compiled DLL hash, pack and verify a .pulse-ext package using the same Pulse author CLI.',
+    dict(name='native_package_stage', description='Bind the compiled DLL hash, pack and verify a .pulse-ext package using the same Keel author CLI.',
          inputSchema=schema(dict(project=STRING, library=STRING, files=dict(type='array', items=STRING, maxItems=63)), ('project', 'library'))),
     dict(name='native_package_install', description='Install a verified native package in this author workspace test store. Native consent must be explicit. Enable applies on next host startup.',
          inputSchema=schema(dict(package=STRING, allowNative=dict(type='boolean'), enable=dict(type='boolean')), ('package', 'allowNative'))),
-    dict(name='native_host_diagnose', description='Compare this Pulse host native SDK catalog with the author SDK; return version mismatch diagnostics without loading a plugin.', inputSchema=schema()),
+    dict(name='native_host_diagnose', description='Compare this Keel host native SDK catalog with the author SDK; return version mismatch diagnostics without loading a plugin.', inputSchema=schema()),
     dict(name='native_host_run', description='Launch the configured host with an isolated author profile and test store. Returns the process ID and log path; launch acceptance does not certify plugin loading or UI behavior.',
          inputSchema=schema(dict(allowNative=dict(type='boolean')), ('allowNative',))),
 ]
@@ -58,14 +58,14 @@ def validate(arguments, spec):
 
 
 class Author:
-    def __init__(self, workspace, sdk, pulse):
+    def __init__(self, workspace, sdk, keel):
         self.workspace = Path(workspace).resolve()
         self.sdk = Path(sdk).resolve()
-        self.pulse = Path(pulse).resolve()
+        self.keel = Path(keel).resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.catalog = self.sdk/'sdk/native/api-catalog.json'
-        if not self.catalog.is_file() or not self.pulse.is_file():
-            raise AuthorError('SDK catalog and Pulse host must exist')
+        if not self.catalog.is_file() or not self.keel.is_file():
+            raise AuthorError('SDK catalog and Keel host must exist')
 
     def inside(self, value, exists=True):
         path = (self.workspace/value).resolve()
@@ -80,7 +80,7 @@ class Author:
         return path
 
     def cli(self, *arguments):
-        return [sys.executable, str(self.sdk/'tools/extensions/pulse_ext.py'), '--pulse', str(self.pulse), '--json', *map(str, arguments)]
+        return [sys.executable, str(self.sdk/'tools/extensions/keel_ext.py'), '--keel', str(self.keel), '--json', *map(str, arguments)]
 
     def run(self, command, cancelled, commands, timeout=300, json_reply=False):
         if cancelled.is_set():
@@ -135,7 +135,7 @@ class Author:
                                      documentation=item.get('documentation')) for item in catalog['interfaces']]
                 value = dict(interfaces=contract, templates=examples,
                              workspace=str(self.workspace), requirements='Windows x64 Visual Studio developer environment, CMake, Ninja, Python 3',
-                             installStore=str(self.workspace/'.pulse-author/extensions'))
+                             installStore=str(self.workspace/'.keel-author/extensions'))
             elif name == 'native_project_create':
                 project_name, template = arguments['name'], arguments['template']
                 if (len(project_name) > 64 or not project_name[0].isascii() or not project_name[0].islower() or
@@ -157,7 +157,7 @@ class Author:
                     raise AuthorError('project requires CMakeLists.txt')
                 build = self.inside(str(project.relative_to(self.workspace))+'/build', exists=False)
                 self.run(['cmake', '-S', str(project), '-B', str(build), '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-                          '-DPULSE_SDK_INCLUDE='+str(self.sdk/'sdk/native/include')], cancelled, commands)
+                          '-DKEEL_SDK_INCLUDE='+str(self.sdk/'sdk/native/include')], cancelled, commands)
                 self.run(['cmake', '--build', str(build), '--parallel', '2'], cancelled, commands)
                 value = dict(project=str(project), build=str(build), libraries=[str(p) for p in sorted(build.glob('*.dll'))])
             elif name == 'native_package_stage':
@@ -194,7 +194,7 @@ class Author:
                 package = self.inside(arguments['package'])
                 if not package.is_file() or package.suffix != '.pulse-ext':
                     raise AuthorError('package must be a workspace .pulse-ext file')
-                store = self.inside('.pulse-author/extensions', exists=False)
+                store = self.inside('.keel-author/extensions', exists=False)
                 installed = json.loads(self.run(self.cli('install', package, '--store', store, '--allow-native', '--accept-capabilities'), cancelled, commands, 40))
                 value = dict(store=str(store), installed=installed, enabled=False, activation='next host startup')
                 if arguments.get('enable', False):
@@ -206,16 +206,16 @@ class Author:
             elif name == 'native_host_run':
                 if arguments['allowNative'] is not True:
                     raise AuthorError('allowNative=true is required to run installed native code')
-                store = self.inside('.pulse-author/extensions')
+                store = self.inside('.keel-author/extensions')
                 profiles = self.inside('profiles', exists=False)
                 profiles.mkdir(exist_ok=True)
                 profile = profiles/('run-'+str(time.time_ns()))
                 value = json.loads(self.run(self.cli('run', '--store', store, '--profile', profile), cancelled, commands))
             else:
-                result = json.loads(self.run([str(self.pulse), '--extension-api', '--extension-check'], cancelled, commands, 40, json_reply=True))
+                result = json.loads(self.run([str(self.keel), '--extension-api', '--extension-check'], cancelled, commands, 40, json_reply=True))
                 expected = json.loads(self.catalog.read_text(encoding='utf-8'))
                 actual = result.get('nativeSdk', {}).get('catalog')
-                value = dict(host=str(self.pulse), sdk=str(self.sdk), catalogMatches=actual == expected,
+                value = dict(host=str(self.keel), sdk=str(self.sdk), catalogMatches=actual == expected,
                              diagnosis='matched' if actual == expected else 'host_sdk_mismatch',
                              hostInterfaces=[dict(name=item['name'], version=item['version']) for item in (actual or {}).get('interfaces', [])])
             return dict(ok=True, result=value, commands=commands)
@@ -267,8 +267,8 @@ def serve(author, input_stream=sys.stdin.buffer, output_stream=sys.stdout):
                     requested = parameters.get('protocolVersion')
                     version = requested if requested in ('2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05') else '2025-11-25'
                     respond(identity, dict(protocolVersion=version, capabilities=dict(tools=dict(listChanged=False)),
-                        serverInfo=dict(name='pulse-native-author', version='1'),
-                        instructions='Author C++ plugins against the public Pulse SDK. Build in an x64 VS environment. Install tools use only the configured author test store.'))
+                        serverInfo=dict(name='keel-native-author', version='1'),
+                        instructions='Author C++ plugins against the public Keel SDK. Build in an x64 VS environment. Install tools use only the configured author test store.'))
                 elif method == 'ping':
                     respond(identity, {})
                 elif method == 'tools/list':
@@ -292,11 +292,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workspace', type=Path, required=True)
     parser.add_argument('--sdk-root', type=Path, default=ROOT)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     args = parser.parse_args()
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(encoding='utf-8')
-    serve(Author(args.workspace, args.sdk_root, args.pulse))
+    serve(Author(args.workspace, args.sdk_root, args.keel))
 
 
 if __name__ == '__main__':

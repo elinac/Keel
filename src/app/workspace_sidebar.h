@@ -1,6 +1,6 @@
 #pragma once
 #include "app_runtime.h"
-namespace pulse {
+namespace keel {
 int WorkspaceIndexFromPath(const std::wstring& path);
 bool UpdateWorkspaceDrag(AppState& s, int y);
 void CommitWorkspaceDrag(AppState& s, const std::wstring& path, int gap);

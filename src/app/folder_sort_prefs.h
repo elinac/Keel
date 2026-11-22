@@ -7,7 +7,7 @@
 #include <optional>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct FolderSort {
     ui::SortColumn column = ui::SortColumn::Name;
@@ -43,4 +43,4 @@ private:
     FolderSort default_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

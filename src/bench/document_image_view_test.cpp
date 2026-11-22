@@ -75,7 +75,7 @@ struct Canvas {
     }
 };
 }
-namespace pulse::ui {
+namespace keel::ui {
 struct ThumbnailCacheTestAccess {
     static void Run(Canvas& canvas, float scale, bool dark, const std::filesystem::path& root) {
         canvas.Begin(dark); canvas.End();
@@ -138,7 +138,7 @@ struct ThumbnailCacheTestAccess {
         std::wstring first, second;
         preview::MakeMarkdownDocument(L"![First](first-private.png)", first);
         preview::MakeMarkdownDocument(L"![Second](second-private.png)", second);
-        const auto chapters = L"PULSEMD\t1\nP\tFirst\n" + first.substr(first.find(L'\n') + 1) +
+        const auto chapters = L"KEELMD\t1\nP\tFirst\n" + first.substr(first.find(L'\n') + 1) +
             L"P\tSecond\n" + second.substr(second.find(L'\n') + 1);
         Check(view.SetPayload(chapters, (root / L"book.md").wstring()) && view.SectionCount() == 2, "chapter image fixture parsed");
         Check(wait_metadata(), "selected chapter image metadata completes asynchronously");
@@ -160,7 +160,7 @@ int main() {
     if (!fs::create_directory(root)) return 2;
     for (float scale : {1.0f, 1.5f}) {
         Canvas canvas; const bool ready = canvas.Init(scale); Check(ready, "WARP image view initialized");
-        if (ready) for (bool dark : {false, true}) pulse::ui::ThumbnailCacheTestAccess::Run(canvas, scale, dark, root);
+        if (ready) for (bool dark : {false, true}) keel::ui::ThumbnailCacheTestAccess::Run(canvas, scale, dark, root);
     }
     if (root.parent_path() != parent || !root.filename().wstring().starts_with(L"document-images-")) return 2;
     std::error_code cleanup;

@@ -9,7 +9,7 @@
 #include <set>
 #include <type_traits>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 struct VerifiedPackage::Data {
     Manifest declaration;
     std::string revision, manifest, signature, publisher, key;
@@ -257,7 +257,7 @@ bool VerifyCatalogPackage(std::string_view archive_bytes, std::string_view signa
     if (!IntegerTokens(metadata_bytes) || !json::Parse(metadata_bytes, metadata, nullptr, {16384, 8}) ||
         !json::Parse(manifest_bytes, root, nullptr, {kMaxManifestBytes, 40})) return fail("invalid_package_metadata");
     json::Value expected = json::Value::Object();
-    expected.set("format", "pulse-extension-local"); expected.set("formatVersion", manifest.native ? 2 : 1);
+    expected.set("format", "keel-extension-local"); expected.set("formatVersion", manifest.native ? 2 : 1);
     expected.set("apiVersion", manifest.api_version); expected.set("id", manifest.id); expected.set("manifestSha256", revision);
     std::vector<NativeFile> wanted;
     if (manifest.native) {
@@ -283,4 +283,4 @@ bool VerifyCatalogPackage(std::string_view archive_bytes, std::string_view signa
     out.data_ = std::move(data);
     return true;
 }
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

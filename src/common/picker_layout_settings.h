@@ -3,7 +3,7 @@
 #include <array>
 #include <string>
 #include <vector>
-namespace pulse::picker_layout {
+namespace keel::picker_layout {
 struct State {
     int view_mode = 0, sort = 0;
     bool descending = false, maximized = false;

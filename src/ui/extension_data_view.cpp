@@ -4,7 +4,7 @@
 #include <cmath>
 #include <functional>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 std::wstring WideData(const std::string &text) {
     const int count =
@@ -467,4 +467,4 @@ void ExtensionDataView::Draw(fluent::Painter &painter, Compositor &compositor, c
             painter.DrawScrollbar(bar);
     }
 }
-} // namespace pulse::ui
+} // namespace keel::ui

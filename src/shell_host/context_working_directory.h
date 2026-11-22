@@ -2,10 +2,10 @@
 
 #include "../common/path_utils.h"
 
-namespace pulse::shell {
+namespace keel::shell {
 
 inline std::wstring ContextWorkingDirectory(std::wstring_view path, bool background) {
-    std::wstring dir = pulse::path::StripExtendedPathPrefix(path);
+    std::wstring dir = keel::path::StripExtendedPathPrefix(path);
     if (dir.starts_with(L"::")) return {};
     if (!background) {
         const auto slash = dir.find_last_of(L'\\');
@@ -17,4 +17,4 @@ inline std::wstring ContextWorkingDirectory(std::wstring_view path, bool backgro
     return dir;
 }
 
-} // namespace pulse::shell
+} // namespace keel::shell

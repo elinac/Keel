@@ -1,5 +1,7 @@
 // drag_drop.cpp — See drag_drop.h for the contract.
 #include "drag_drop.h"
+#include "virtual_drop.h"
+#include "../app/drop_staging.h"
 #include "../fs/fs_recycle.h"
 #include "../common/shell_id.h"
 #include <shellapi.h>
@@ -13,7 +15,7 @@
 #include <mutex>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
@@ -135,7 +137,7 @@ DWORD ComputeDropEffect(DWORD key_state, const std::wstring& source_sample,
         // No modifier: a source that names exactly one of copy/move gets it.
         // Browser download lists, Electron-style staged drags and archive
         // tools offer COPY|MOVE but ask for COPY; moving those deletes the
-        // user's original. COPY|MOVE itself means "either is fine" (Pulse's
+        // user's original. COPY|MOVE itself means "either is fine" (Keel's
         // own drags publish it), so it keeps Explorer's same-volume default.
         const DWORD preferred = preferred_effect & (DROPEFFECT_COPY | DROPEFFECT_MOVE);
         if (preferred == DROPEFFECT_COPY || preferred == DROPEFFECT_MOVE) {
@@ -703,11 +705,11 @@ DWORD DoFileDragDrop(const std::vector<std::wstring>& paths, DWORD allowed_effec
     // Explorer's file drags also allow LINK. Apps that open a dropped file
     // often answer LINK, and without it they show the no-drop cursor (#235).
     // Preferred DropEffect above keeps only the caller's copy/move, so drop
-    // targets that pick a default (Explorer, Pulse) still copy or move.
+    // targets that pick a default (Explorer, Keel) still copy or move.
     const HRESULT drag_hr = ::DoDragDrop(data, source, allowed_effects | DROPEFFECT_LINK, &effect);
     g_active_drag_visual = nullptr;
     if (effect == DROPEFFECT_NONE && drag_hr == DRAGDROP_S_DROP) {
-        // Optimized move (Pulse, Explorer): the target moved the items itself
+        // Optimized move (Keel, Explorer): the target moved the items itself
         // and reports NONE so that we do not delete them; it still moved.
         const DWORD logical = fallback ? fallback->LogicalEffect()
             : ReadDwordFormat(data, (CLIPFORMAT)LogicalPerformedEffectFormat());
@@ -787,12 +789,29 @@ HRESULT WindowDropTarget::DragEnter(IDataObject* obj, DWORD key_state, POINTL pt
     StopScroll();
     sources_.clear();
     preferred_ = 0;
+    virtual_drop_ = false;
     if (!ExtractHDropPaths(obj, sources_) && !ExtractShellItemIds(obj, sources_)) {
-        *effect = DROPEFFECT_NONE;
-        return S_OK;
+        std::vector<std::wstring> names;
+        FORMATETC descriptor{static_cast<CLIPFORMAT>(RegisterClipboardFormatW(CFSTR_FILEDESCRIPTORW)),
+                             nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+        STGMEDIUM medium{};
+        if (obj && SUCCEEDED(obj->GetData(&descriptor, &medium)) && medium.hGlobal) {
+            if (const void* bytes = GlobalLock(medium.hGlobal)) {
+                names = VirtualDescriptorNames(bytes, GlobalSize(medium.hGlobal));
+                GlobalUnlock(medium.hGlobal);
+            }
+            ReleaseStgMedium(&medium);
+        }
+        if (names.empty() || (*effect & DROPEFFECT_COPY) == 0) {
+            *effect = DROPEFFECT_NONE;
+            return S_OK;
+        }
+        virtual_drop_ = true;
+        sources_ = VirtualDragPlaceholders(names);
     }
-    preferred_ = PreferredDropEffect(obj);
-    const DWORD allowed = *effect & (DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK);
+    preferred_ = virtual_drop_ ? DROPEFFECT_COPY : PreferredDropEffect(obj);
+    DWORD allowed = *effect & (DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK);
+    if (virtual_drop_) allowed &= DROPEFFECT_COPY;
     allowed_ = allowed;
     keys_ = key_state;
     if (hwnd_ && allowed && cb_.drag_scroll && !scrolling_)
@@ -808,7 +827,8 @@ HRESULT WindowDropTarget::DragOver(DWORD key_state, POINTL pt, DWORD* effect) {
         *effect = DROPEFFECT_NONE;
         return S_OK;
     }
-    const DWORD allowed = *effect & (DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK);
+    DWORD allowed = *effect & (DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK);
+    if (virtual_drop_) allowed &= DROPEFFECT_COPY;
     allowed_ = allowed;
     keys_ = key_state;
     if (!allowed) StopScroll();
@@ -823,6 +843,7 @@ HRESULT WindowDropTarget::DragLeave() {
     StopScroll();
     sources_.clear();
     preferred_ = 0;
+    virtual_drop_ = false;
     if (cb_.drag_leave) cb_.drag_leave();
     return S_OK;
 }
@@ -830,19 +851,33 @@ HRESULT WindowDropTarget::DragLeave() {
 HRESULT WindowDropTarget::Drop(IDataObject* obj, DWORD key_state, POINTL pt, DWORD* effect) {
     StopScroll();
     if (!effect) return E_POINTER;
-    const DWORD allowed = *effect & (DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK);
+    DWORD allowed = *effect & (DROPEFFECT_COPY | DROPEFFECT_MOVE | DROPEFFECT_LINK);
     std::vector<std::wstring> sources;
-    if (!allowed || (!ExtractHDropPaths(obj, sources) && !ExtractShellItemIds(obj, sources))) {
+    VirtualMaterialized materialized;
+    const bool virtual_drop = virtual_drop_;
+    if (virtual_drop) {
+        // The bytes are copied into the folder. The program that offered them keeps its own item.
+        allowed &= DROPEFFECT_COPY;
+        DWORD error = ERROR_SUCCESS;
+        if (!allowed || !MaterializeVirtualDrop(obj, app::DropStageRoot(), materialized, &error)) {
+            *effect = DROPEFFECT_NONE;
+            DragLeave();
+            return S_OK;
+        }
+        sources = materialized.sources;
+    } else if (!allowed || (!ExtractHDropPaths(obj, sources) && !ExtractShellItemIds(obj, sources))) {
         *effect = DROPEFFECT_NONE;
         DragLeave();
         return S_OK;
     }
     // Read the preference from the dropped object itself rather than the
     // DragEnter cache: Drop is the call that decides whether originals move.
-    const DWORD preferred = PreferredDropEffect(obj);
+    // Virtual bytes are always a copy into the folder under the cursor.
+    const DWORD preferred = virtual_drop ? DROPEFFECT_COPY : PreferredDropEffect(obj);
     DWORD performed = cb_.drop ? cb_.drop(sources, ClientPoint(pt), key_state, allowed, preferred) & allowed
                                : DROPEFFECT_NONE;
-    // Pulse never leaves deleting to the source: a move is queued as an ops
+    if (virtual_drop && !(performed & DROPEFFECT_COPY)) RemoveVirtualTree(materialized.stage);
+    // Keel never leaves deleting to the source: a move is queued as an ops
     // Move that removes the originals only after their copy landed. So a move
     // is reported as an optimized move (pdwEffect and Performed DropEffect
     // NONE, Logical Performed DropEffect MOVE). Reporting MOVE would ask the
@@ -853,7 +888,8 @@ HRESULT WindowDropTarget::Drop(IDataObject* obj, DWORD key_state, POINTL pt, DWO
     WriteDwordFormat(obj, (CLIPFORMAT)PerformedEffectFormat(), reported);
     WriteDwordFormat(obj, (CLIPFORMAT)LogicalPerformedEffectFormat(), performed);
     sources_.clear();
+    virtual_drop_ = false;
     return S_OK;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

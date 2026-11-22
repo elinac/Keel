@@ -2,7 +2,7 @@
 #include "pane_header_icons.h"
 #include "command_icons.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 void MainRenderer::DrawPaneHeaderIcon(const D2D1_RECT_F& rc, PaneHeaderIcon icon,
                                       const D2D1_COLOR_F& color) {
@@ -73,4 +73,4 @@ void MainRenderer::DrawPaneHeaderIcon(const D2D1_RECT_F& rc, PaneHeaderIcon icon
     command_icons::DrawTwoTone(dc, brText_.get(), accent, paneHeaderStroke_.get(), command, bounds, 1.0f, width);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

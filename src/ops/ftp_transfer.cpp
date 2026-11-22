@@ -10,7 +10,7 @@
 #include <shlobj.h>
 #include <vector>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 
 std::wstring FileNameOf(const std::wstring& path) {
@@ -49,8 +49,8 @@ std::function<bool()> CancelAdapter(const std::atomic_bool& cancel) {
     return [&]() { return cancel.load(); };
 }
 
-DWORD FromFtpError(pulse::net::FtpError error) {
-    using pulse::net::FtpError;
+DWORD FromFtpError(keel::net::FtpError error) {
+    using keel::net::FtpError;
     switch (error) {
     case FtpError::None:
         return ERROR_SUCCESS;
@@ -67,13 +67,13 @@ DWORD FromFtpError(pulse::net::FtpError error) {
     }
 }
 
-std::wstring PulseStorageSubfolder(const wchar_t* leaf) {
+std::wstring KeelStorageSubfolder(const wchar_t* leaf) {
     PWSTR local = nullptr;
     std::wstring path;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)) && local) {
         path = local;
         CoTaskMemFree(local);
-        path += L"\\Pulse\\";
+        path += L"\\Keel\\";
         path += leaf;
         path += L"\\";
     }
@@ -92,13 +92,13 @@ std::wstring UniqueTempFile(const std::wstring& base, const std::wstring& hint) 
     return base + stem + L"_" + std::to_wstring(GetTickCount64());
 }
 
-bool RemotePathExists(const std::wstring& pulse_path, bool* is_dir) {
-    const auto parent = ParentOfPath(pulse_path);
-    const std::wstring leaf = FileNameOf(pulse_path);
+bool RemotePathExists(const std::wstring& keel_path, bool* is_dir) {
+    const auto parent = ParentOfPath(keel_path);
+    const std::wstring leaf = FileNameOf(keel_path);
     if (parent.empty() || leaf.empty()) return false;
-    std::vector<pulse::fs::DirEntry> rows;
-    const auto error = pulse::app::FtpRegistry::Instance().ListFolder(parent, rows, nullptr);
-    if (error != pulse::net::FtpError::None) return false;
+    std::vector<keel::fs::DirEntry> rows;
+    const auto error = keel::app::FtpRegistry::Instance().ListFolder(parent, rows, nullptr);
+    if (error != keel::net::FtpError::None) return false;
     for (const auto& row : rows) {
         if (_wcsicmp(row.name.c_str(), leaf.c_str()) == 0) {
             if (is_dir) *is_dir = row.is_dir;
@@ -161,13 +161,13 @@ std::wstring ResolveDestFile(const std::wstring& src, const std::wstring& dest, 
     return target;
 }
 
-std::wstring FtpConnectionId(const std::wstring& pulse_path) {
-    const auto parsed = fs::ParseFtpPath(pulse_path);
+std::wstring FtpConnectionId(const std::wstring& keel_path) {
+    const auto parsed = fs::ParseFtpPath(keel_path);
     return parsed ? parsed->id : std::wstring();
 }
 
-std::string RemoteQuotePathUtf8(const std::wstring& pulse_file) {
-    const auto parsed = fs::ParseFtpPath(pulse_file);
+std::string RemoteQuotePathUtf8(const std::wstring& keel_file) {
+    const auto parsed = fs::ParseFtpPath(keel_file);
     if (!parsed) return "/";
     const std::wstring abs = fs::FtpRemoteAbsolute(*parsed);
     if (abs.empty()) return "/";
@@ -184,7 +184,7 @@ std::string RemoteQuotePathUtf8(const std::wstring& pulse_file) {
 DWORD FtpCopyOne(const std::wstring& src, const std::wstring& dest_dir_or_file, bool move, CollisionPolicy policy,
                  const std::atomic_bool& cancel, FtpProgressFn progress, std::wstring* out_dest_path) {
     if (cancel.load()) return ERROR_CANCELLED;
-    auto& registry = pulse::app::FtpRegistry::Instance();
+    auto& registry = keel::app::FtpRegistry::Instance();
     registry.Start();
     const auto cancelled = CancelAdapter(cancel);
     const bool src_ftp = fs::IsFtpPath(src);
@@ -205,15 +205,15 @@ DWORD FtpCopyOne(const std::wstring& src, const std::wstring& dest_dir_or_file, 
             if (progress) progress({});
             return FromFtpError(error);
         }
-        const std::wstring cache_root = PulseStorageSubfolder(L"ftp-cache") + src_id + L"\\";
+        const std::wstring cache_root = KeelStorageSubfolder(L"ftp-cache") + src_id + L"\\";
         const std::wstring temp = UniqueTempFile(cache_root, FileNameOf(src));
-        const pulse::net::FtpProgressSink progress_sink = progress ? [&](uint64_t done, uint64_t total) {
+        const keel::net::FtpProgressSink progress_sink = progress ? [&](uint64_t done, uint64_t total) {
             progress({done, total});
         }
-                                                                   : pulse::net::FtpProgressSink{};
+                                                                   : keel::net::FtpProgressSink{};
         const auto download = progress_sink ? registry.Download(src, temp, cancelled, progress_sink)
                                             : registry.Download(src, temp, cancelled);
-        if (download != pulse::net::FtpError::None) {
+        if (download != keel::net::FtpError::None) {
             DeleteFileW(temp.c_str());
             return FromFtpError(download);
         }
@@ -224,24 +224,24 @@ DWORD FtpCopyOne(const std::wstring& src, const std::wstring& dest_dir_or_file, 
         const auto upload = progress_sink ? registry.Upload(temp, dest, cancelled, progress_sink)
                                           : registry.Upload(temp, dest, cancelled);
         DeleteFileW(temp.c_str());
-        if (upload == pulse::net::FtpError::Cancelled || cancel.load()) {
-            if (registry.Delete(dest, cancelled) != pulse::net::FtpError::None && out_dest_path)
+        if (upload == keel::net::FtpError::Cancelled || cancel.load()) {
+            if (registry.Delete(dest, cancelled) != keel::net::FtpError::None && out_dest_path)
                 *out_dest_path = dest;
             return ERROR_CANCELLED;
         }
-        if (upload != pulse::net::FtpError::None) return FromFtpError(upload);
+        if (upload != keel::net::FtpError::None) return FromFtpError(upload);
         if (move) {
             const auto deleted = registry.Delete(src, cancelled);
-            if (deleted != pulse::net::FtpError::None) return FromFtpError(deleted);
+            if (deleted != keel::net::FtpError::None) return FromFtpError(deleted);
         }
         if (out_dest_path) *out_dest_path = dest;
         return ERROR_SUCCESS;
     }
 
-    const pulse::net::FtpProgressSink progress_sink = progress ? [&](uint64_t done, uint64_t total) {
+    const keel::net::FtpProgressSink progress_sink = progress ? [&](uint64_t done, uint64_t total) {
         progress({done, total});
     }
-                                                               : pulse::net::FtpProgressSink{};
+                                                               : keel::net::FtpProgressSink{};
 
     if (src_ftp && !dst_ftp) {
         const auto error = progress_sink ? registry.Download(src, dest, cancelled, progress_sink)
@@ -252,9 +252,9 @@ DWORD FtpCopyOne(const std::wstring& src, const std::wstring& dest_dir_or_file, 
     if (!src_ftp && dst_ftp) {
         const auto error = progress_sink ? registry.Upload(src, dest, cancelled, progress_sink)
                                          : registry.Upload(src, dest, cancelled);
-        if (error == pulse::net::FtpError::Cancelled || cancel.load()) {
+        if (error == keel::net::FtpError::Cancelled || cancel.load()) {
             // Best-effort removal of a partial remote STOR; leave the path in *out on failure.
-            if (registry.Delete(dest, cancelled) != pulse::net::FtpError::None && out_dest_path)
+            if (registry.Delete(dest, cancelled) != keel::net::FtpError::None && out_dest_path)
                 *out_dest_path = dest;
             return ERROR_CANCELLED;
         }
@@ -273,7 +273,7 @@ DWORD FtpDeleteOne(const std::wstring& path, bool undoable, const std::atomic_bo
                    std::vector<std::pair<std::wstring, std::wstring>>* undo_payloads) {
     if (cancel.load()) return ERROR_CANCELLED;
     if (!fs::IsFtpPath(path)) return ERROR_INVALID_PARAMETER;
-    auto& registry = pulse::app::FtpRegistry::Instance();
+    auto& registry = keel::app::FtpRegistry::Instance();
     registry.Start();
     const auto cancelled = CancelAdapter(cancel);
     const std::wstring id = FtpConnectionId(path);
@@ -281,8 +281,8 @@ DWORD FtpDeleteOne(const std::wstring& path, bool undoable, const std::atomic_bo
     RemotePathExists(path, &is_dir);
 
     if (is_dir) {
-        std::vector<pulse::fs::DirEntry> children;
-        if (registry.ListFolder(path, children, cancelled) != pulse::net::FtpError::None)
+        std::vector<keel::fs::DirEntry> children;
+        if (registry.ListFolder(path, children, cancelled) != keel::net::FtpError::None)
             return ERROR_GEN_FAILURE;
         for (const auto& child : children) {
             DWORD nested = FtpDeleteOne(child.full_path, undoable, cancel, undo_payloads);
@@ -290,10 +290,10 @@ DWORD FtpDeleteOne(const std::wstring& path, bool undoable, const std::atomic_bo
             if (cancel.load()) return ERROR_CANCELLED;
         }
     } else if (undoable) {
-        const std::wstring undo_root = PulseStorageSubfolder(L"ftp-undo") + id + L"\\";
+        const std::wstring undo_root = KeelStorageSubfolder(L"ftp-undo") + id + L"\\";
         const std::wstring payload = UniqueTempFile(undo_root, FileNameOf(path));
         const auto backup = registry.Download(path, payload, cancelled);
-        if (backup != pulse::net::FtpError::None) return FromFtpError(backup);
+        if (backup != keel::net::FtpError::None) return FromFtpError(backup);
         if (undo_payloads) undo_payloads->push_back({path, payload});
     }
 
@@ -305,7 +305,7 @@ DWORD FtpRenameOne(const std::wstring& path, const std::wstring& new_name, const
                    std::wstring* out_new_path) {
     if (cancel.load()) return ERROR_CANCELLED;
     if (!fs::IsFtpPath(path) || new_name.empty()) return ERROR_INVALID_PARAMETER;
-    auto& registry = pulse::app::FtpRegistry::Instance();
+    auto& registry = keel::app::FtpRegistry::Instance();
     registry.Start();
     const std::wstring dest = Join(ParentOfPath(path), new_name);
     const std::vector<std::string> commands = {
@@ -322,7 +322,7 @@ DWORD FtpCreateFolder(const std::wstring& dest_dir, const std::wstring& name, co
                       std::wstring* out_path) {
     if (cancel.load()) return ERROR_CANCELLED;
     if (!fs::IsFtpPath(dest_dir) || name.empty()) return ERROR_INVALID_PARAMETER;
-    auto& registry = pulse::app::FtpRegistry::Instance();
+    auto& registry = keel::app::FtpRegistry::Instance();
     registry.Start();
     const std::wstring folder = Join(dest_dir, name);
     const auto error = registry.MakeDirectory(folder, CancelAdapter(cancel));
@@ -334,11 +334,11 @@ DWORD FtpCreateEmptyFile(const std::wstring& dest_dir, const std::wstring& name,
                          std::wstring* out_path) {
     if (cancel.load()) return ERROR_CANCELLED;
     if (!fs::IsFtpPath(dest_dir) || name.empty()) return ERROR_INVALID_PARAMETER;
-    auto& registry = pulse::app::FtpRegistry::Instance();
+    auto& registry = keel::app::FtpRegistry::Instance();
     registry.Start();
     const std::wstring remote = Join(dest_dir, name);
     const std::wstring id = FtpConnectionId(dest_dir);
-    const std::wstring cache_root = PulseStorageSubfolder(L"ftp-cache") + id + L"\\";
+    const std::wstring cache_root = KeelStorageSubfolder(L"ftp-cache") + id + L"\\";
     const std::wstring empty = UniqueTempFile(cache_root, name);
     {
         HANDLE file = CreateFileW(empty.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -355,7 +355,7 @@ namespace {
 
 constexpr uint64_t kFtpCacheBudgetBytes = 512ull * 1024ull * 1024ull;
 
-std::wstring OpenCacheMetaPath(const std::wstring& local) { return local + L".pulse-open"; }
+std::wstring OpenCacheMetaPath(const std::wstring& local) { return local + L".keel-open"; }
 
 bool ReadOpenMeta(const std::wstring& meta, uint64_t* size, FILETIME* mtime) {
     std::ifstream in(meta);
@@ -389,7 +389,7 @@ void TrimFtpCacheLru(const std::wstring& cache_root) {
         if (ec) break;
         if (!it->is_regular_file(ec)) continue;
         const auto path = it->path();
-        if (path.extension() == L".pulse-open") continue;
+        if (path.extension() == L".keel-open") continue;
         WIN32_FILE_ATTRIBUTE_DATA fad{};
         if (!GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &fad)) continue;
         Row row;
@@ -406,7 +406,7 @@ void TrimFtpCacheLru(const std::wstring& cache_root) {
     for (const auto& row : rows) {
         if (total <= kFtpCacheBudgetBytes) break;
         DeleteFileW(row.path.c_str());
-        DeleteFileW((row.path.wstring() + L".pulse-open").c_str());
+        DeleteFileW((row.path.wstring() + L".keel-open").c_str());
         total = total > row.bytes ? total - row.bytes : 0;
     }
 }
@@ -421,9 +421,9 @@ DWORD FtpMaterializeForOpen(const std::wstring& remote_file, uint64_t size, FILE
     const auto parsed = fs::ParseFtpPath(remote_file);
     if (!parsed || parsed->parts.empty()) return ERROR_INVALID_PARAMETER;
 
-    auto& registry = pulse::app::FtpRegistry::Instance();
+    auto& registry = keel::app::FtpRegistry::Instance();
     registry.Start();
-    const std::wstring cache_root = PulseStorageSubfolder(L"ftp-cache") + parsed->id + L"\\";
+    const std::wstring cache_root = KeelStorageSubfolder(L"ftp-cache") + parsed->id + L"\\";
     const std::wstring leaf = FileNameOf(remote_file);
     // Stable leaf path so a second open with the same size+mtime reuses the file.
     const std::wstring preferred = cache_root + leaf;
@@ -450,16 +450,16 @@ DWORD FtpMaterializeForOpen(const std::wstring& remote_file, uint64_t size, FILE
     }
 
     const auto error = registry.Download(remote_file, preferred, CancelAdapter(cancel));
-    if (error != pulse::net::FtpError::None) {
+    if (error != keel::net::FtpError::None) {
         DeleteFileW(preferred.c_str());
         DeleteFileW(meta.c_str());
         return FromFtpError(error);
     }
     WriteOpenMeta(meta, size, mtime);
-    TrimFtpCacheLru(PulseStorageSubfolder(L"ftp-cache"));
+    TrimFtpCacheLru(KeelStorageSubfolder(L"ftp-cache"));
     if (downloaded) *downloaded = true;
     *local_path = preferred;
     return ERROR_SUCCESS;
 }
 
-} // namespace pulse::ops
+} // namespace keel::ops

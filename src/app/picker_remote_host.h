@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
 #include <string>
-namespace pulse::app {
+namespace keel::app {
 int RunPickerRemoteHost(const std::wstring& pipe, DWORD parent_pid);
 }

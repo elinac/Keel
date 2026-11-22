@@ -1,6 +1,6 @@
 // tag_view.cpp — condition bar and combination clicks (see the header).
 //
-// Every change builds the new query and navigates to its pulse:tags: path, so
+// Every change builds the new query and navigates to its keel:tags: path, so
 // Back steps through the refinements.
 #include "tag_view.h"
 
@@ -14,7 +14,7 @@
 #include <algorithm>
 #include <unordered_set>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 bool ActiveQuery(AppState& s, app::TagQuery* query) {
@@ -36,7 +36,7 @@ bool CombineSidebarTagClick(AppState& s, const std::wstring& tag_path) {
     app::TagQuery query;
     if (!ActiveQuery(s, &query)) return false;
     std::wstring kind, rest;
-    app::ParsePulsePath(tag_path, &kind, &rest);
+    app::ParseKeelPath(tag_path, &kind, &rest);
     const app::TagId id = s.places.ResolveTagRef(rest);
     if (id.empty()) return false;
     app::TagTermKind current{};
@@ -100,7 +100,7 @@ void HandleTagQueryChip(AppState& s, int index, POINT screen_pt) {
         app::SavedSearch saved;
         saved.name = name;
         saved.mode = app::SavedSearchMode::Tags;
-        saved.root = query.in.empty() ? std::wstring(L"pulse:tags") : query.in;
+        saved.root = query.in.empty() ? std::wstring(L"keel:tags") : query.in;
         saved.query = app::MakeTagQueryPath(query);
         // Say why when it cannot be kept: the name is taken, or the list is full.
         const auto& existing = s.savedSearches.items();
@@ -330,4 +330,4 @@ bool TagViewDropTags(const AppState& s, const std::wstring& view_path, std::vect
     return true;
 }
 
-} // namespace pulse
+} // namespace keel

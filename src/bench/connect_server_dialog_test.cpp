@@ -20,11 +20,11 @@
 #include <thread>
 #include <vector>
 
-using pulse::ui::ConnectServerDialogResult;
-using pulse::ui::ConnectServerDialogSpec;
-using pulse::ui::ConnectServerFtpForm;
-using pulse::ui::ConnectServerFtpProbe;
-using pulse::ui::ConnectServerPreview;
+using keel::ui::ConnectServerDialogResult;
+using keel::ui::ConnectServerDialogSpec;
+using keel::ui::ConnectServerFtpForm;
+using keel::ui::ConnectServerFtpProbe;
+using keel::ui::ConnectServerPreview;
 
 namespace {
 
@@ -107,7 +107,7 @@ std::wstring TextOf(HWND edit) {
 
 bool WaitDialog(Dialog& dialog, int timeout_ms = 8000) {
     for (int waited = 0; waited < timeout_ms; waited += 50) {
-        dialog.hwnd = FindWindowW(L"PulseConnectServerWindow", nullptr);
+        dialog.hwnd = FindWindowW(L"KeelConnectServerWindow", nullptr);
         if (dialog.hwnd && IsWindowVisible(dialog.hwnd) && dialog.All().size() >= 1 && dialog.visible_edits() >= 1) {
             SleepMs(200);
             return true;
@@ -163,12 +163,12 @@ void Capture(const Dialog& d, const wchar_t* name) {
 
 ConnectServerPreview Preview(const std::wstring& text) {
     ConnectServerPreview preview;
-    const auto address = pulse::app::ParseServerAddress(text, true);
-    if (address.kind == pulse::app::ServerAddressKind::Ftp) {
+    const auto address = keel::app::ParseServerAddress(text, true);
+    if (address.kind == keel::app::ServerAddressKind::Ftp) {
         preview.ok = true;
         preview.ftp = true;
         preview.text = L"ftp ok";
-    } else if (address.kind == pulse::app::ServerAddressKind::Server || address.kind == pulse::app::ServerAddressKind::Share) {
+    } else if (address.kind == keel::app::ServerAddressKind::Server || address.kind == keel::app::ServerAddressKind::Share) {
         preview.ok = true;
         preview.text = address.unc;
         preview.can_map = false;
@@ -219,14 +219,14 @@ ConnectServerDialogResult Run(const ConnectServerDialogSpec& spec, const std::fu
         Dialog dialog;
         if (!WaitDialog(dialog)) {
             Check(false, "dialog window appeared");
-            if (HWND stray = FindWindowW(L"PulseConnectServerWindow", nullptr)) PostMessageW(stray, WM_CLOSE, 0, 0);
+            if (HWND stray = FindWindowW(L"KeelConnectServerWindow", nullptr)) PostMessageW(stray, WM_CLOSE, 0, 0);
             return;
         }
         script(dialog);
         if (IsWindow(dialog.hwnd)) PostMessageW(dialog.hwnd, WM_CLOSE, 0, 0);
     });
     const ConnectServerDialogResult result =
-        pulse::ui::ShowConnectServerDialog(nullptr, spec, false, D2D1::ColorF(0.0f, 0.47f, 0.83f));
+        keel::ui::ShowConnectServerDialog(nullptr, spec, false, D2D1::ColorF(0.0f, 0.47f, 0.83f));
     driver.join();
     return result;
 }
@@ -322,7 +322,7 @@ void TestCertificateTrust() {
     g_probe_mode = L"cert";
     g_probe_calls = 0;
     const auto result = Run(BaseSpec(), [](Dialog& d) {
-        SetText(d.address(), L"ftps://pulse@127.0.0.1/");
+        SetText(d.address(), L"ftps://keel@127.0.0.1/");
         SleepMs(120);
         SetText(d.pass(), L"pw");
         Enter(d.pass());
@@ -344,7 +344,7 @@ void TestCertificateRefusedByCancel() {
     std::printf("== cancel after the certificate prompt pins nothing\n");
     g_probe_mode = L"cert";
     const auto result = Run(BaseSpec(), [](Dialog& d) {
-        SetText(d.address(), L"ftps://pulse@127.0.0.1/");
+        SetText(d.address(), L"ftps://keel@127.0.0.1/");
         SleepMs(120);
         Enter(d.host());
         SleepMs(500);
@@ -471,7 +471,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc > 1) g_capture_dir = argv[1];
     // Never switch the interactive desktop or write fixture/user files.
     HDESK original = GetThreadDesktop(GetCurrentThreadId());
-    const std::wstring name = L"PulseConnectDialog_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring name = L"KeelConnectDialog_" + std::to_wstring(GetCurrentProcessId());
     g_desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!g_desktop || !SetThreadDesktop(g_desktop)) {
         std::printf("[FAIL] isolated desktop unavailable: %lu\n", GetLastError());
@@ -481,7 +481,7 @@ int wmain(int argc, wchar_t** argv) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     INITCOMMONCONTROLSEX controls{sizeof(controls), ICC_STANDARD_CLASSES};
     InitCommonControlsEx(&controls);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
 
     TestSmbUnchanged();
     TestFtpFieldsAndSync();
@@ -495,6 +495,6 @@ int wmain(int argc, wchar_t** argv) {
     CoUninitialize();
     SetThreadDesktop(original);
     CloseDesktop(g_desktop);
-    std::printf("pulse_connect_server_dialog_test: %d passed, %d failed\n", g_passes, g_failures);
+    std::printf("keel_connect_server_dialog_test: %d passed, %d failed\n", g_passes, g_failures);
     return g_failures ? 1 : 0;
 }

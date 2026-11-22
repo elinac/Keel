@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 // 别名: the card names an item the way the list does (empty: none shown).
@@ -1268,4 +1268,4 @@ double MainRenderer::BenchHoverVideo(HWND owner, const std::wstring& path, uint3
     return first;
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

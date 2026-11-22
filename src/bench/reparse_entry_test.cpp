@@ -52,8 +52,8 @@ static bool MakeJunction(const std::filesystem::path& link, const std::filesyste
 }
 
 int main() {
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");  // link type labels
-    using namespace pulse::fs;
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");  // link type labels
+    using namespace keel::fs;
     const auto root = std::filesystem::absolute(L"bench_data/reparse-entry-" +
         std::to_wstring(GetCurrentProcessId()));
     std::filesystem::create_directories(root / L"target");
@@ -70,9 +70,9 @@ int main() {
         "cloud placeholder is not link");
     Check(ClassifyLink(FILE_ATTRIBUTE_REPARSE_POINT, 0) == LinkKind::None,
         "unknown reparse tag is not link");
-    Check(pulse::ui::LinkTypeText(LinkKind::None).empty() &&
-        !pulse::ui::LinkTypeText(LinkKind::SymbolicLink).empty() &&
-        pulse::ui::LinkTypeText(LinkKind::SymbolicLink) != pulse::ui::LinkTypeText(LinkKind::Junction),
+    Check(keel::ui::LinkTypeText(LinkKind::None).empty() &&
+        !keel::ui::LinkTypeText(LinkKind::SymbolicLink).empty() &&
+        keel::ui::LinkTypeText(LinkKind::SymbolicLink) != keel::ui::LinkTypeText(LinkKind::Junction),
         "link presentation uses distinct type labels");
     const auto junction = root / L"junction";
     Check(MakeJunction(junction, root / L"target"), "create isolated real junction");
@@ -115,7 +115,7 @@ int main() {
     entry.is_dir = entry.is_reparse = true;
     entry.reparse_tag = IO_REPARSE_TAG_MOUNT_POINT;
     entries->push_back(entry);
-    const std::wstring unc = L"\\\\pulse-reparse-fixture\\share";
+    const std::wstring unc = L"\\\\keel-reparse-fixture\\share";
     Check(SaveNetSnapshot(BeginNetSnapshotWrite(unc), entries), "save isolated v2 cache");
     auto loaded = LoadNetSnapshot(unc);
     Check(loaded && loaded->size() == 1 && (*loaded)[0].reparse_tag == IO_REPARSE_TAG_MOUNT_POINT,

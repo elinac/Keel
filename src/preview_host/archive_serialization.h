@@ -9,7 +9,7 @@
 #include <unordered_map>
 #include <utility>
 
-namespace pulse::preview::archive_serialization {
+namespace keel::preview::archive_serialization {
 using Entry = ArchiveListingEntry;
 
 struct Listing {
@@ -162,7 +162,7 @@ inline std::wstring Serialize(Listing& listing) {
     size_t rows = 0;
     const bool complete = EmitRows(root, 0, listing.has_packed, rows_text, rows);
     if (!complete) listing.incomplete = true;
-    std::wstring head = L"PULSEARC\t1\t";
+    std::wstring head = L"KEELARC\t1\t";
     head += listing.format;
     head += L'\t';
     head += listing.has_packed ? std::to_wstring(listing.packed_total) : L"-";
@@ -170,9 +170,9 @@ inline std::wstring Serialize(Listing& listing) {
     return head + rows_text;
 }
 
-} // namespace pulse::preview::archive_serialization
+} // namespace keel::preview::archive_serialization
 
-namespace pulse::preview {
+namespace keel::preview {
 // A missing packed total preserves unknown packed sizes in both header and rows.
 inline std::wstring SerializeArchiveTree(std::vector<ArchiveListingEntry> entries,
     const std::wstring& format, bool incomplete,
@@ -185,4 +185,4 @@ inline std::wstring SerializeArchiveTree(std::vector<ArchiveListingEntry> entrie
     listing.packed_total = packed_total.value_or(0);
     return archive_serialization::Serialize(listing);
 }
-} // namespace pulse::preview
+} // namespace keel::preview

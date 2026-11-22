@@ -14,7 +14,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 using Microsoft::WRL::ComPtr;
 
@@ -537,4 +537,4 @@ std::vector<int16_t> VoiceTestClip() {
     return pcm;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

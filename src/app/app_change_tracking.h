@@ -3,7 +3,7 @@
 #include "../ui/ui_view_model.h"
 #include <unordered_map>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace app { struct Tab; }
 struct ChangeDetailPending {

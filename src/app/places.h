@@ -16,7 +16,7 @@
 #include <thread>
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 
 using TagId = std::wstring;
 
@@ -83,7 +83,22 @@ struct StarredItem {
     uint32_t badge_rgb = 0x0078D4;
     std::wstring group;            // StarredGroup::id (folders only); empty = top level
     bool separator_after = false;  // a thin line after it (收藏栏, sidebar)
+    std::wstring label;            // 收藏名称; empty shows the item's current name
 };
+
+// A typed 收藏名称. Blank, or exactly the name the favorite already shows,
+// stores nothing. The compare is case-sensitive; path characters stay.
+inline std::wstring NormalizeStarredLabel(std::wstring value, const std::wstring& fallback) {
+    const auto first = value.find_first_not_of(L" \t\r\n");
+    if (first == std::wstring::npos) return {};
+    const auto last = value.find_last_not_of(L" \t\r\n");
+    value = value.substr(first, last - first + 1);
+    return value == fallback ? std::wstring{} : value;
+}
+
+inline std::wstring StarredShownName(const StarredItem& item, const std::wstring& fallback) {
+    return item.label.empty() ? fallback : item.label;
+}
 
 inline constexpr uint32_t kDefaultBadgeRgb = 0x0078D4;
 
@@ -202,7 +217,7 @@ public:
     int FindNetwork(const std::wstring& unc) const;
     int PinNetwork(const std::wstring& unc, const std::wstring& name);
     bool UnpinNetwork(const std::wstring& unc);
-    // Pulse's display name for a pin; empty goes back to the share's own name.
+    // Keel's display name for a pin; empty goes back to the share's own name.
     bool RenameNetwork(const std::wstring& unc, const std::wstring& name);
     void SetNetworkStatus(const std::wstring& unc, fs::NetStatus status, DWORD rtt_ms);
 
@@ -256,8 +271,12 @@ public:
     StarredItem* FindStarred(const std::wstring& path);
     bool ToggleStarred(const std::wstring& path,
                        PlaceItemKind kind = PlaceItemKind::Unknown);
+    // Drop starred / quick-access entries under keel:ftp:<id> (connection removed).
+    bool RemoveFtpConnectionPlaces(const std::wstring& connection_id);
     bool SetStarredBadge(const std::wstring& path, const std::wstring& text,
                          uint32_t rgb);
+    // `label` is already normalized. Empty clears the 收藏名称.
+    bool SetStarredLabel(const std::wstring& path, const std::wstring& label);
     bool SetStarredKind(const std::wstring& path, PlaceItemKind kind);
     const QuickAccessBadge* FindQuickAccessBadge(const std::wstring& path) const;
     // Empty text with the default color removes the badge.
@@ -320,7 +339,7 @@ public:
 
 private:
     friend struct PlacesPersistenceAudit;
-#ifdef PULSE_PLACES_SAVE_TEST
+#ifdef KEEL_PLACES_SAVE_TEST
     friend struct PlacesSaveTestAccess;
 #endif
     struct SaveSnapshot {
@@ -378,33 +397,33 @@ private:
     mutable uint64_t places_save_revision_ = 0;
 };
 
-inline std::wstring MakeStarredPath() { return L"pulse:starred"; }
-inline std::wstring MakeRecentPath() { return L"pulse:recent"; }
-inline std::wstring MakeRecyclePath() { return L"pulse:recycle"; }
-inline std::wstring MakeTagPath(const TagId& id) { return L"pulse:tag:" + id; }
-inline std::wstring MakeTagPath(int i) { return L"pulse:tag:" + std::to_wstring(i); }
+inline std::wstring MakeStarredPath() { return L"keel:starred"; }
+inline std::wstring MakeRecentPath() { return L"keel:recent"; }
+inline std::wstring MakeRecyclePath() { return L"keel:recycle"; }
+inline std::wstring MakeTagPath(const TagId& id) { return L"keel:tag:" + id; }
+inline std::wstring MakeTagPath(int i) { return L"keel:tag:" + std::to_wstring(i); }
 // Sidebar-only rows of the 标签 section: a group header and 所有标签 ›.
-inline std::wstring MakeTagGroupPath(const std::wstring& id) { return L"pulse:tag-group:" + id; }
-inline bool IsTagGroupPath(const std::wstring& path) { return path.starts_with(L"pulse:tag-group:"); }
+inline std::wstring MakeTagGroupPath(const std::wstring& id) { return L"keel:tag-group:" + id; }
+inline bool IsTagGroupPath(const std::wstring& path) { return path.starts_with(L"keel:tag-group:"); }
 inline std::wstring TagGroupIdFromPath(const std::wstring& path) {
     return IsTagGroupPath(path) ? path.substr(16) : std::wstring{};
 }
-inline std::wstring MakeTagManagerPath() { return L"pulse:tag-manager"; }
+inline std::wstring MakeTagManagerPath() { return L"keel:tag-manager"; }
 // A 收藏夹分组 entry (收藏栏 button, sidebar row); not a place.
-inline std::wstring MakeStarredGroupPath(const std::wstring& id) { return L"pulse:star-group:" + id; }
-inline bool IsStarredGroupPath(const std::wstring& path) { return path.starts_with(L"pulse:star-group:"); }
+inline std::wstring MakeStarredGroupPath(const std::wstring& id) { return L"keel:star-group:" + id; }
+inline bool IsStarredGroupPath(const std::wstring& path) { return path.starts_with(L"keel:star-group:"); }
 inline std::wstring StarredGroupIdFromPath(const std::wstring& path) {
     return IsStarredGroupPath(path) ? path.substr(17) : std::wstring{};
 }
-inline std::wstring MakeSearchPath(const std::wstring& q) { return L"pulse:search:" + q; }
-inline std::wstring MakeWorkspacePath(int i) { return L"pulse:workspace:" + std::to_wstring(i); }
+inline std::wstring MakeSearchPath(const std::wstring& q) { return L"keel:search:" + q; }
+inline std::wstring MakeWorkspacePath(int i) { return L"keel:workspace:" + std::to_wstring(i); }
 inline std::wstring MakeSettingsPath(std::wstring_view page = L"general") {
-    return L"pulse:settings:" + std::wstring(page);
+    return L"keel:settings:" + std::wstring(page);
 }
-bool ParsePulsePath(const std::wstring& path, std::wstring* kind, std::wstring* rest);
+bool ParseKeelPath(const std::wstring& path, std::wstring* kind, std::wstring* rest);
 
 bool WriteTagAdsV2(const std::wstring& path, const std::vector<TagAdsRecord>& tags);
 std::vector<std::wstring> ReadTagAds(const std::wstring& path);
 std::vector<TagAdsRecord> ReadTagAdsV2(const std::wstring& path);
 
-} // namespace pulse::app
+} // namespace keel::app

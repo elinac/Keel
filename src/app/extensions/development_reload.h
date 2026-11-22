@@ -7,7 +7,7 @@
 #include <string>
 #include <functional>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 struct DevelopmentUpdate {
     uint64_t generation = 0;
     uint64_t revision = 0;

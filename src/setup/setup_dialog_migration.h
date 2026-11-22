@@ -3,7 +3,7 @@
 #include <functional>
 #include <string>
 #include <vector>
-namespace pulse::setup {
+namespace keel::setup {
 struct DialogMigrationApi {
     std::function<dialog_auto::Status()> inspect;
     std::function<DWORD(const std::wstring&)> enable;

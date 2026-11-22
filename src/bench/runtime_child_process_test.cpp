@@ -18,16 +18,16 @@ void Check(bool value, const char* label) {
 }
 HMODULE RuntimeModule() {
 #ifdef _WIN64
-    return GetModuleHandleW(L"PulseFileDialogRuntime64.dll");
+    return GetModuleHandleW(L"KeelFileDialogRuntime64.dll");
 #else
-    return GetModuleHandleW(L"PulseFileDialogRuntime32.dll");
+    return GetModuleHandleW(L"KeelFileDialogRuntime32.dll");
 #endif
 }
 bool Ready() {
     const auto module = RuntimeModule();
-    using Query = HRESULT (WINAPI*)(PulseFileDialogRuntimeStatus*, uint32_t);
-    const auto query = module ? reinterpret_cast<Query>(GetProcAddress(module, "PulseFileDialogRuntimeQuery")) : nullptr;
-    PulseFileDialogRuntimeStatus status;
+    using Query = HRESULT (WINAPI*)(KeelFileDialogRuntimeStatus*, uint32_t);
+    const auto query = module ? reinterpret_cast<Query>(GetProcAddress(module, "KeelFileDialogRuntimeQuery")) : nullptr;
+    KeelFileDialogRuntimeStatus status;
     return query && query(&status, sizeof(status)) == S_OK && status.ready && status.process_id == GetCurrentProcessId();
 }
 std::wstring Environment(const wchar_t* name) {
@@ -79,15 +79,15 @@ int wmain(int argc, wchar_t** argv) {
         const auto deadline = GetTickCount64() + 10000;
         while (!Ready() && GetTickCount64() < deadline) Sleep(10);
         if (!Ready()) return 11;
-        std::printf("CHILD_READY pid=%lu control=%ls\n", GetCurrentProcessId(), Environment(L"PULSE_DIALOG_CONTROL").c_str());
+        std::printf("CHILD_READY pid=%lu control=%ls\n", GetCurrentProcessId(), Environment(L"KEEL_DIALOG_CONTROL").c_str());
         if (mode == L"--child-ready") return 0;
         if (mode == L"--child-inherited") {
             if (argc != 3) return 23;
             const auto inherited = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(_wcstoui64(argv[2], nullptr, 10)));
             return WaitForSingleObject(inherited, 0) == WAIT_OBJECT_0 ? 0 : 24;
         }
-        if (mode == L"--child-env-a") return Environment(L"PULSE_CHILD_ENV_CHECK") == L"explicit-ansi-exact" ? 0 : 15;
-        if (mode == L"--child-env-w") return Environment(L"PULSE_CHILD_ENV_CHECK") == L"unicode-\x4e2d\U0001F642" ? 0 : 16;
+        if (mode == L"--child-env-a") return Environment(L"KEEL_CHILD_ENV_CHECK") == L"explicit-ansi-exact" ? 0 : 15;
+        if (mode == L"--child-env-w") return Environment(L"KEEL_CHILD_ENV_CHECK") == L"unicode-\x4e2d\U0001F642" ? 0 : 16;
         if (mode == L"--child-parent-death") {
             if (argc != 4) return 17;
             HANDLE ready_event = OpenEventW(EVENT_MODIFY_STATE, FALSE, argv[2]);
@@ -141,7 +141,7 @@ int wmain(int argc, wchar_t** argv) {
         if (!exact_path) {
             ResumeThread(child.hThread); Finish(child, "unsupported DLL path preserves native fixture"); return 1;
         }
-        const auto result = pulse::shell_bridge::runtime::InjectChildRuntime(child.hProcess, dll.c_str(), true);
+        const auto result = keel::shell_bridge::runtime::InjectChildRuntime(child.hProcess, dll.c_str(), true);
         Check(!result.injected && result.restored && !result.rollback_failed && result.error != 0,
             "real post-update failure restores original header bytes and protections");
         Check(ResumeThread(child.hThread) == 1, "rollback preserves caller suspension until explicit resume");
@@ -154,7 +154,7 @@ int wmain(int argc, wchar_t** argv) {
         PROCESS_INFORMATION child{};
         if (Spawn(L"--child-ready", 0, child)) Finish(child, "new child receives distinct PID-bound ready runtime");
         else Check(false, "create ordinary fixture child");
-        if (Spawn(L"--child-open-cancel", 0, child)) Finish(child, "child raw default Open shows real isolated Pulse UI and cancels cleanly", 45000);
+        if (Spawn(L"--child-open-cancel", 0, child)) Finish(child, "child raw default Open shows real isolated Keel UI and cancels cleanly", 45000);
         else Check(false, "create child Open cancellation fixture");
         if (Spawn(L"--child-ready", CREATE_SUSPENDED, child)) {
             Check(WaitForSingleObject(child.hProcess, 50) == WAIT_TIMEOUT, "caller-suspended child does not execute");
@@ -182,23 +182,23 @@ int wmain(int argc, wchar_t** argv) {
         if (inherited) CloseHandle(inherited);
         // Explicit A/W blocks preserve unrelated values; NULL must retain
         // inherited Unicode even when CREATE_UNICODE_ENVIRONMENT was absent.
-        const auto old_value = Environment(L"PULSE_CHILD_ENV_CHECK");
+        const auto old_value = Environment(L"KEEL_CHILD_ENV_CHECK");
         const std::wstring unicode_value = L"unicode-\x4e2d\U0001F642";
-        Check(SetEnvironmentVariableW(L"PULSE_CHILD_ENV_CHECK", unicode_value.c_str()) != FALSE, "set private inherited Unicode fixture");
+        Check(SetEnvironmentVariableW(L"KEEL_CHILD_ENV_CHECK", unicode_value.c_str()) != FALSE, "set private inherited Unicode fixture");
         if (Spawn(L"--child-env-w", 0, child)) Finish(child, "NULL environment preserves inherited Unicode values");
         else Check(false, "create NULL-environment child");
         std::wstring wide_block = L"SystemRoot=" + Environment(L"SystemRoot");
-        wide_block.push_back(0); wide_block += L"PULSE_CHILD_ENV_CHECK=" + unicode_value;
+        wide_block.push_back(0); wide_block += L"KEEL_CHILD_ENV_CHECK=" + unicode_value;
         wide_block.push_back(0); wide_block.push_back(0);
         if (Spawn(L"--child-env-w", CREATE_UNICODE_ENVIRONMENT, child, wide_block.data())) Finish(child, "explicit Unicode environment remains exact");
         else Check(false, "create Unicode-environment child");
-        std::string ansi_block = "PULSE_CHILD_ENV_CHECK=explicit-ansi-exact";
+        std::string ansi_block = "KEEL_CHILD_ENV_CHECK=explicit-ansi-exact";
         ansi_block.push_back(0); ansi_block.push_back(0);
         if (Spawn(L"--child-env-a", 0, child, ansi_block.data())) Finish(child, "explicit ANSI environment remains exact");
         else Check(false, "create ANSI-environment child");
-        Check(SetEnvironmentVariableW(L"PULSE_CHILD_ENV_CHECK", old_value.empty() ? nullptr : old_value.c_str()) != FALSE,
+        Check(SetEnvironmentVariableW(L"KEEL_CHILD_ENV_CHECK", old_value.empty() ? nullptr : old_value.c_str()) != FALSE,
             "restore fixture process environment");
-        const auto death_name = L"Local\\PulseChildDeath-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
+        const auto death_name = L"Local\\KeelChildDeath-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
         const auto done_name = death_name + L"-done";
         HANDLE death_ready = CreateEventW(nullptr, TRUE, FALSE, death_name.c_str());
         const bool fresh_ready = death_ready && GetLastError() != ERROR_ALREADY_EXISTS;
@@ -229,12 +229,12 @@ int wmain(int argc, wchar_t** argv) {
             else Check(false, "create native child under thread impersonation");
         }
         if (restricted) CloseHandle(restricted); if (token) CloseHandle(token);
-        const auto event_name = L"Local\\PulseChildRevoke-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
+        const auto event_name = L"Local\\KeelChildRevoke-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
         HANDLE event = CreateEventW(nullptr, TRUE, FALSE, event_name.c_str());
         if (!event || GetLastError() == ERROR_ALREADY_EXISTS) return 2;
         const bool launched = Spawn(L"--child-revoke \"" + event_name + L"\"", 0, child);
         Check(launched && WaitForSingleObject(event, 12000) == WAIT_OBJECT_0, "descendant ready before tree revocation");
-        const auto marker = Environment(L"PULSE_DIALOG_CONTROL") + L"\\disable";
+        const auto marker = Environment(L"KEEL_DIALOG_CONTROL") + L"\\disable";
         HANDLE disable = CreateFileW(marker.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
         Check(disable != INVALID_HANDLE_VALUE, "fixture disables only its unique launcher session");
         if (disable != INVALID_HANDLE_VALUE) CloseHandle(disable);

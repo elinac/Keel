@@ -5,7 +5,7 @@
 #include <vector>
 
 namespace {
-using namespace pulse::ops;
+using namespace keel::ops;
 int failures = 0, launches = 0;
 std::wstring file_app = kPhotosAppId, protocol_app = kPhotosAppId, expected_uri;
 HRESULT association_error = S_OK;

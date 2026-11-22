@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <string>
 
-namespace pulse::ui {
+namespace keel::ui {
 extern IUnknown* (*g_preview_handler_factory_for_test)();
 extern std::atomic<uint32_t> g_preview_handler_provider_for_test;
 }
@@ -68,7 +68,7 @@ int main(int argc, char** argv) {
         entered = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         release_preview = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         finished = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        pulse::ui::g_preview_handler_factory_for_test = CreateSlowHandler;
+        keel::ui::g_preview_handler_factory_for_test = CreateSlowHandler;
         HWND owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"resource bound fixture",
             WS_OVERLAPPEDWINDOW | WS_VISIBLE, -30000, -30000, 300, 300, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         bool ok = true;
@@ -88,10 +88,10 @@ int main(int argc, char** argv) {
         const auto before = PreviewResourceMetrics::Capture("before");
         for (int phase = 0; phase < 2; ++phase) {
             ResetEvent(release_preview);
-            std::vector<std::unique_ptr<pulse::ui::PreviewHandlerHost>> hosts;
+            std::vector<std::unique_ptr<keel::ui::PreviewHandlerHost>> hosts;
             for (int i = 0; i < 16; ++i) {
-                pulse::ui::g_preview_handler_provider_for_test = phase == 0 ? 1 : i + 20;
-                hosts.push_back(std::make_unique<pulse::ui::PreviewHandlerHost>());
+                keel::ui::g_preview_handler_provider_for_test = phase == 0 ? 1 : i + 20;
+                hosts.push_back(std::make_unique<keel::ui::PreviewHandlerHost>());
                 auto& host = *hosts.back();
                 host.Sync(owner, {0, 0, 200, 200}, L"blocked.xls", FILE_ATTRIBUTE_NORMAL, i + 1, 1, 1,
                     false, D2D1::ColorF(D2D1::ColorF::White), D2D1::ColorF(D2D1::ColorF::Black), true, true);
@@ -118,7 +118,7 @@ int main(int argc, char** argv) {
         }
         if (std::string(argv[1]) == "--resource-bounds") {
             ResetEvent(entered); ResetEvent(release_preview);
-            pulse::ui::PreviewHandlerHost host;
+            keel::ui::PreviewHandlerHost host;
             host.Sync(owner, {0, 0, 200, 200}, L"owner-close.xls", FILE_ATTRIBUTE_NORMAL, 98, 1, 1,
                 false, D2D1::ColorF(D2D1::ColorF::White), D2D1::ColorF(D2D1::ColorF::Black), true, true);
             check(PumpUntil(entered), "owner-close case enters blocked provider");
@@ -129,10 +129,10 @@ int main(int argc, char** argv) {
             owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"resource reopen fixture",
                 WS_OVERLAPPEDWINDOW | WS_VISIBLE, -30000, -30000, 300, 300, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         }
-        pulse::ui::g_preview_handler_provider_for_test = 1;
+        keel::ui::g_preview_handler_provider_for_test = 1;
         ResetEvent(entered);
         {
-            pulse::ui::PreviewHandlerHost host;
+            keel::ui::PreviewHandlerHost host;
             host.Sync(owner, {0, 0, 200, 200}, L"resumed.xls", FILE_ATTRIBUTE_NORMAL, 99, 1, 1,
                 false, D2D1::ColorF(D2D1::ColorF::White), D2D1::ColorF(D2D1::ColorF::Black), true, true);
             check(PumpUntil(entered), "provider can reopen after released capacity");
@@ -152,7 +152,7 @@ int main(int argc, char** argv) {
         entered = CreateEventW(nullptr, TRUE, FALSE, nullptr);
         release_preview = CreateEventW(nullptr, TRUE, TRUE, nullptr);
         finished = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        pulse::ui::g_preview_handler_factory_for_test = CreateSlowHandler;
+        keel::ui::g_preview_handler_factory_for_test = CreateSlowHandler;
         HWND root = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"embedded preview regression",
             WS_OVERLAPPEDWINDOW | WS_VISIBLE, 120, 120, 500, 400, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         HWND pane = CreateWindowExW(0, L"STATIC", L"pane", WS_CHILD | WS_VISIBLE,
@@ -172,13 +172,13 @@ int main(int argc, char** argv) {
             }
         };
         {
-            pulse::ui::PreviewHandlerHost host;
+            keel::ui::PreviewHandlerHost host;
             host.Sync(pane, {10, 10, 210, 210}, L"embedded.xls", FILE_ATTRIBUTE_NORMAL, 1, 1, 1,
                 false, D2D1::ColorF(D2D1::ColorF::White), D2D1::ColorF(D2D1::ColorF::Black), true, true);
             check(PumpUntil(entered), "native handler receives embedded host");
             pump();
             HWND overlay = preview_parent.load();
-            check(host.state() == pulse::ui::PreviewHandlerHost::State::Shown, "embedded native preview is shown");
+            check(host.state() == keel::ui::PreviewHandlerHost::State::Shown, "embedded native preview is shown");
             host.Sync(pane, {10, 10, 180, 180}, L"embedded.xls", FILE_ATTRIBUTE_NORMAL, 1, 1, 1,
                 false, D2D1::ColorF(D2D1::ColorF::White), D2D1::ColorF(D2D1::ColorF::Black), true, true);
             pump();
@@ -213,7 +213,7 @@ int main(int argc, char** argv) {
 
     const auto log_root = std::filesystem::absolute(std::filesystem::path(L"bench_data") /
         (L"handler-diagnostics-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64())));
-    pulse::diagnostics::runtime::Initialize(log_root.wstring(), "handler_test");
+    keel::diagnostics::runtime::Initialize(log_root.wstring(), "handler_test");
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     entered = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     release_preview = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -230,7 +230,7 @@ int main(int argc, char** argv) {
     // the extensions whose only handler is the built-in TXT previewer.
     // Extensions with any other handler keep the handler path. Real association
     // lookups run here, so the fake factory below must not be installed yet.
-    pulse::ui::g_preview_handler_factory_for_test = nullptr;
+    keel::ui::g_preview_handler_factory_for_test = nullptr;
     {
         struct AssocFixture {
             const wchar_t* extension;
@@ -239,11 +239,11 @@ int main(int argc, char** argv) {
             const wchar_t* handler;
         };
         const AssocFixture fixtures[] = {
-            {L".pulse-handler-plain-test", L"text/plain", L"PulseHandlerPlainTest",
+            {L".keel-handler-plain-test", L"text/plain", L"KeelHandlerPlainTest",
              L"{1a2b3c4d-1111-2222-3333-445566778899}"},
-            {L".pulse-handler-txtprev-test", nullptr, L"PulseHandlerTxtprevTest",
+            {L".keel-handler-txtprev-test", nullptr, L"KeelHandlerTxtprevTest",
              L"{1531d583-8375-4d3f-b5fb-d23bbd169f22}"},
-            {L".pulse-handler-other-test", nullptr, L"PulseHandlerOtherTest",
+            {L".keel-handler-other-test", nullptr, L"KeelHandlerOtherTest",
              L"{1a2b3c4d-1111-2222-3333-445566778899}"},
         };
         auto set_string = [](const std::wstring& key_path, const wchar_t* name,
@@ -269,11 +269,11 @@ int main(int argc, char** argv) {
                                      nullptr, fixture.handler);
         }
         if (registered) {
-            check(!pulse::ui::PreviewHandlerHost::CanHost(L"a.pulse-handler-plain-test"),
+            check(!keel::ui::PreviewHandlerHost::CanHost(L"a.keel-handler-plain-test"),
                   "text/plain content type stays on the native text path");
-            check(!pulse::ui::PreviewHandlerHost::CanHost(L"b.pulse-handler-txtprev-test"),
+            check(!keel::ui::PreviewHandlerHost::CanHost(L"b.keel-handler-txtprev-test"),
                   "built-in TXT previewer stays on the native text path");
-            check(pulse::ui::PreviewHandlerHost::CanHost(L"c.pulse-handler-other-test"),
+            check(keel::ui::PreviewHandlerHost::CanHost(L"c.keel-handler-other-test"),
                   "other preview handlers keep the handler path");
         } else {
             std::printf("[SKIP] handler association fixtures need HKCU write access\n");
@@ -285,9 +285,9 @@ int main(int argc, char** argv) {
                 (std::wstring(L"Software\\Classes\\") + fixture.progid).c_str());
         }
     }
-    pulse::ui::g_preview_handler_factory_for_test = CreateSlowHandler;
+    keel::ui::g_preview_handler_factory_for_test = CreateSlowHandler;
     {
-        pulse::ui::PreviewHandlerHost host;
+        keel::ui::PreviewHandlerHost host;
         D2D1_RECT_F bounds{0, 0, 200, 200};
         host.Sync(owner, bounds, L"isolated.docx", FILE_ATTRIBUTE_NORMAL, 1, 1, 1,
             true, D2D1::ColorF(D2D1::ColorF::White), D2D1::ColorF(D2D1::ColorF::Black), true, true);
@@ -309,14 +309,14 @@ int main(int argc, char** argv) {
         check(PumpUntil(entered), "next preview initializes after cancellation");
         SetEvent(release_preview);
         const auto deadline = GetTickCount64() + 5000;
-        while (host.state() != pulse::ui::PreviewHandlerHost::State::Shown && GetTickCount64() < deadline) {
+        while (host.state() != keel::ui::PreviewHandlerHost::State::Shown && GetTickCount64() < deadline) {
             MSG msg{};
             while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
                 TranslateMessage(&msg); DispatchMessageW(&msg);
             }
             Sleep(5);
         }
-        check(host.state() == pulse::ui::PreviewHandlerHost::State::Shown &&
+        check(host.state() == keel::ui::PreviewHandlerHost::State::Shown &&
             (GetWindowLongPtrW(preview_parent.load(), GWL_STYLE) & WS_VISIBLE),
             "current successful preview becomes visible");
     }
@@ -324,22 +324,22 @@ int main(int argc, char** argv) {
         window_result = phase == 0 ? E_ACCESSDENIED : S_OK;
         preview_result = phase == 1 ? E_FAIL : S_OK;
         initialize_result = phase == 2 ? E_ACCESSDENIED : S_OK;
-        pulse::ui::PreviewHandlerHost host;
+        keel::ui::PreviewHandlerHost host;
         host.Sync(owner, D2D1_RECT_F{0, 0, 200, 200}, L"failure-private.docx", FILE_ATTRIBUTE_NORMAL,
             3 + phase, 1, 1, true, D2D1::ColorF(D2D1::ColorF::White),
             D2D1::ColorF(D2D1::ColorF::Black), true, true);
         const auto deadline = GetTickCount64() + 5000;
-        while (host.state() != pulse::ui::PreviewHandlerHost::State::Failed && GetTickCount64() < deadline) {
+        while (host.state() != keel::ui::PreviewHandlerHost::State::Failed && GetTickCount64() < deadline) {
             MSG msg{};
             while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
                 TranslateMessage(&msg); DispatchMessageW(&msg);
             }
             Sleep(5);
         }
-        check(host.state() == pulse::ui::PreviewHandlerHost::State::Failed,
+        check(host.state() == keel::ui::PreviewHandlerHost::State::Failed,
             "injected SetWindow, DoPreview or initialization failure reaches failed state");
     }
-    pulse::diagnostics::runtime::Shutdown();
+    keel::diagnostics::runtime::Shutdown();
     const auto log_path = log_root / L"Diagnostics" / L"Runtime" /
         (L"handler_test-" + std::to_wstring(GetCurrentProcessId()) + L".jsonl");
     std::ifstream log_file(log_path, std::ios::binary);

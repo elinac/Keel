@@ -1,7 +1,7 @@
-// shell_window_plan.h — Which Pulse panes the shell sees as folder windows
+// shell_window_plan.h — Which Keel panes the shell sees as folder windows
 // (B站 #1 phase 2a), and what has to change when panes navigate or close.
 //
-// With Pulse as the default file manager, "open file location" in other
+// With Keel as the default file manager, "open file location" in other
 // programs (SHOpenFolderAndSelectItems) looks up IShellWindows for a window
 // showing the folder and asks it to select the item. ShellWindowRegistry
 // registers each pane there; this header holds the pure planning part.
@@ -12,12 +12,12 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct ShellWindowEntry {
     uint64_t key = 0;      // pane identity
     std::wstring path;     // folder shown; empty = This PC
-    // The Pulse window showing the pane (multi-window M4b): the shell
+    // The Keel window showing the pane (multi-window M4b): the shell
     // activates it and it receives the select message. Null = the
     // registry's own window. Fixed per key: SyncShellWindows mixes the
     // window into the key, so a pane that moves is revoked and re-registered.
@@ -34,7 +34,7 @@ struct ShellWindowAction {
     bool operator==(const ShellWindowAction&) const = default;
 };
 
-// A drive or UNC folder, or This PC (empty). Pulse's own views (pulse:…
+// A drive or UNC folder, or This PC (empty). Keel's own views (keel:…
 // search, settings, recycle bin) have no shell folder to report. Expects the
 // plain form: strip \\?\ first (path::StripExtendedPathPrefix).
 bool IsShellWindowPath(const std::wstring& path);
@@ -56,7 +56,7 @@ struct ShellSelectRequest {
 // a parent folder.
 bool SplitShellItemPath(const std::wstring& path, std::wstring& folder, std::wstring& leaf);
 
-// B站 #1 phase 2b: a File Explorer window opened behind Pulse's back
+// B站 #1 phase 2b: a File Explorer window opened behind Keel's back
 // (explorer.exe /select,… run directly). What one poll of it found:
 struct ExplorerWindowProbe {
     unsigned age_ms = 0;          // since the window registered
@@ -105,11 +105,11 @@ private:
 // Wait for stable contents before submitting, bounded by registration age.
 ExplorerTakeoverStep DecideExplorerTakeover(const ExplorerWindowProbe& probe);
 
-// The source window once Pulse has acknowledged the folder.
+// The source window once Keel has acknowledged the folder.
 struct SourceCloseProbe {
     bool identity_kept = false;     // same window, process and folder; view still readable
     bool single_tab = false;        // exactly one tab and one shell view: nothing else to lose
-    bool selection_changed = false; // differs from what was sent to Pulse
+    bool selection_changed = false; // differs from what was sent to Keel
     bool sent_selection = false;    // the request carried names
     unsigned view_age_ms = 0;
 };
@@ -120,4 +120,4 @@ enum class SourceCloseStep { Wait, Close, SelectAndKeep, Abort };
 // but cannot authorize Quit without a new presentation acknowledgement.
 SourceCloseStep DecideSourceClose(const SourceCloseProbe& probe);
 
-} // namespace pulse::app
+} // namespace keel::app

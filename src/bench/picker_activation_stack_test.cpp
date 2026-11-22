@@ -1,7 +1,7 @@
 #include "../picker_inprocess/caller_activation_scope.h"
 #include <cstdio>
 #include <stdexcept>
-using namespace pulse::picker_inprocess;
+using namespace keel::picker_inprocess;
 namespace {
 unsigned checks=0, failures=0;
 void Check(bool ok,const char* name){++checks;if(!ok)++failures;std::printf("[%s] %s\n",ok?"PASS":"FAIL",name);}

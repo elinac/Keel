@@ -1,5 +1,5 @@
 #pragma once
-namespace pulse {
+namespace keel {
 struct AppState;
 struct DialogManagementUiState;
 namespace ui { struct WindowViewModel; }

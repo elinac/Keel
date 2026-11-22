@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::index {
+namespace keel::index {
 namespace {
 constexpr size_t kLanes = static_cast<size_t>(ContentTimingLane::Count);
 constexpr size_t kStages = static_cast<size_t>(ContentTimingStage::Count);
@@ -134,11 +134,11 @@ void PruneForeignLogs(const std::filesystem::path& directory) noexcept {
     } catch (...) {}
 }
 std::wstring LogPath() {
-    auto directory = Environment(L"PULSE_CONTENT_TIMING_DIR");
+    auto directory = Environment(L"KEEL_CONTENT_TIMING_DIR");
     if (directory.empty()) {
         directory = Environment(L"LOCALAPPDATA");
         if (directory.empty()) return {};
-        directory += L"\\Pulse\\logs";
+        directory += L"\\Keel\\logs";
     }
     std::error_code error;
     std::filesystem::create_directories(directory, error);

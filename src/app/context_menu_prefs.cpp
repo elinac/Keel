@@ -9,10 +9,10 @@
 #include <unordered_set>
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
-using pulse::json::ExtractObject;
+using keel::json::ExtractObject;
 constexpr size_t kSeenCatalogLimit = 400;
 
 void RetireOldestSeen(ContextMenuPrefs& prefs) {
@@ -40,7 +40,7 @@ int ClampCap(int v, int lo, int hi, int fallback) {
     return v;
 }
 
-// context_menu.json "pulse_order" keys, indexed by BuiltinMenuSurface.
+// context_menu.json "keel_order" keys, indexed by BuiltinMenuSurface.
 constexpr const wchar_t* kOrderKeys[] = { L"item", L"background", L"row_buttons" };
 static_assert(std::size(kOrderKeys) == static_cast<size_t>(BuiltinMenuSurface::Count));
 
@@ -276,7 +276,7 @@ std::wstring ContextMenuPrefs::ToJson() const {
     cat(L"open_with_com", open_with_com, false);
     cat(L"system_extra", system_extra, false);
     cat(L"print", print, true);
-    out += L"  },\n  \"pulse_items\":{";
+    out += L"  },\n  \"keel_items\":{";
     bool first_builtin = true;
     for (int i = 0; i < kBuiltinMenuItemCount; ++i) {
         const auto item = static_cast<BuiltinMenuItem>(i);
@@ -287,8 +287,8 @@ std::wstring ContextMenuPrefs::ToJson() const {
         first_builtin = false;
     }
     out += first_builtin ? L"},\n" : L"\n  },\n";
-    // "pulse_order": comma-joined keys per surface, only when moved.
-    out += L"  \"pulse_order\":{";
+    // "keel_order": comma-joined keys per surface, only when moved.
+    out += L"  \"keel_order\":{";
     bool first_order = true;
     for (int s = 0; s < static_cast<int>(BuiltinMenuSurface::Count); ++s) {
         const auto surface = static_cast<BuiltinMenuSurface>(s);
@@ -309,7 +309,7 @@ std::wstring ContextMenuPrefs::ToJson() const {
     size_t n = 0;
     for (const auto& kv : item_enabled) {
         std::wstring key;
-        pulse::json::Escape(kv.first, key);
+        keel::json::Escape(kv.first, key);
         out += L"    \"";
         out += key;
         out += L"\":{\"enabled\":";
@@ -322,8 +322,8 @@ std::wstring ContextMenuPrefs::ToJson() const {
     for (size_t i = 0; i < seen.size(); ++i) {
         const auto& item = seen[i];
         std::wstring key, text;
-        pulse::json::Escape(item.key, key);
-        pulse::json::Escape(item.text, text);
+        keel::json::Escape(item.key, key);
+        keel::json::Escape(item.text, text);
         out += L"    {\"key\":\"";
         out += key;
         out += L"\",\"text\":\"";
@@ -341,7 +341,7 @@ std::wstring ContextMenuPrefs::ToJson() const {
     size_t se = 0;
     for (const auto& kv : slow_ext) {
         std::wstring key;
-        pulse::json::Escape(kv.first, key);
+        keel::json::Escape(kv.first, key);
         out += L"    \"";
         out += key;
         out += L"\":{\"ms\":";
@@ -363,33 +363,33 @@ std::wstring ContextMenuPrefs::ToJson() const {
 }
 
 bool ContextMenuPrefs::FromJson(const std::wstring& json) {
-    if (!pulse::json::ValidConfigObject(json)) return false;
+    if (!keel::json::ValidConfigObject(json)) return false;
     // "explorer_cap" of older files is ignored: the menu has no row cap.
-    open_with_mru = ClampCap(pulse::json::ExtractInt(json, L"open_with_mru", -1), -1, 8, -1);
+    open_with_mru = ClampCap(keel::json::ExtractInt(json, L"open_with_mru", -1), -1, 8, -1);
 
     const std::wstring cats = ExtractObject(json, L"categories");
     const std::wstring& src = cats.empty() ? json : cats;
-    software = pulse::json::ExtractBool(src, L"software", true);
-    share = pulse::json::ExtractBool(src, L"share", true);
-    wallpaper = pulse::json::ExtractBool(src, L"wallpaper", true);
-    rotate = pulse::json::ExtractBool(src, L"rotate", true);
-    shortcut = pulse::json::ExtractBool(src, L"shortcut", true);
-    open_with = pulse::json::ExtractBool(src, L"open_with", true);
-    open_with_com = pulse::json::ExtractBool(src, L"open_with_com", true);
-    system_extra = pulse::json::ExtractBool(src, L"system_extra", true);
-    print = pulse::json::ExtractBool(src, L"print", true);
+    software = keel::json::ExtractBool(src, L"software", true);
+    share = keel::json::ExtractBool(src, L"share", true);
+    wallpaper = keel::json::ExtractBool(src, L"wallpaper", true);
+    rotate = keel::json::ExtractBool(src, L"rotate", true);
+    shortcut = keel::json::ExtractBool(src, L"shortcut", true);
+    open_with = keel::json::ExtractBool(src, L"open_with", true);
+    open_with_com = keel::json::ExtractBool(src, L"open_with_com", true);
+    system_extra = keel::json::ExtractBool(src, L"system_extra", true);
+    print = keel::json::ExtractBool(src, L"print", true);
 
     builtin_hidden = 0;
-    const std::wstring builtin = ExtractObject(json, L"pulse_items");
+    const std::wstring builtin = ExtractObject(json, L"keel_items");
     for (int i = 0; i < kBuiltinMenuItemCount && !builtin.empty(); ++i) {
         const auto item = static_cast<BuiltinMenuItem>(i);
-        if (!pulse::json::ExtractBool(builtin, std::wstring(BuiltinMenuKey(item)), true))
+        if (!keel::json::ExtractBool(builtin, std::wstring(BuiltinMenuKey(item)), true))
             builtin_hidden |= BuiltinMenuBit(item);
     }
     ResetBuiltinOrder();
-    const std::wstring orders = ExtractObject(json, L"pulse_order");
+    const std::wstring orders = ExtractObject(json, L"keel_order");
     for (int s = 0; s < static_cast<int>(BuiltinMenuSurface::Count) && !orders.empty(); ++s) {
-        const std::wstring keys = pulse::json::ExtractString(orders, kOrderKeys[s]);
+        const std::wstring keys = keel::json::ExtractString(orders, kOrderKeys[s]);
         BuiltinMenuOrder order;
         for (size_t at = 0; at < keys.size();) {
             size_t end = keys.find(L',', at);
@@ -405,20 +405,20 @@ bool ContextMenuPrefs::FromJson(const std::wstring& json) {
     // Keys are menu ids such as "h:{GUID}" and texts are whatever the menu
     // shows, so values are walked with the shared string-aware readers.
     item_enabled.clear();
-    pulse::json::ForEachMember(ExtractObject(json, L"items"),
+    keel::json::ForEachMember(ExtractObject(json, L"items"),
         [&](const std::wstring& key, const std::wstring& block) {
-            item_enabled[key] = pulse::json::ExtractBool(block, L"enabled", true);
+            item_enabled[key] = keel::json::ExtractBool(block, L"enabled", true);
         });
 
     seen.clear();
-    pulse::json::ForEachElement(pulse::json::ExtractArray(json, L"seen"), [&](const std::wstring& block) {
+    keel::json::ForEachElement(keel::json::ExtractArray(json, L"seen"), [&](const std::wstring& block) {
         if (block.empty() || block.front() != L'{') return;
         SeenMenuItem item;
-        item.key = pulse::json::ExtractString(block, L"key");
-        item.text = pulse::json::ExtractString(block, L"text");
-        item.flyout = pulse::json::ExtractString(block, L"kind") == L"flyout";
-        item.from_com = pulse::json::ExtractString(block, L"source") == L"com";
-        item.category = ipc::ParseCtxMenuCategory(pulse::json::ExtractString(block, L"category"));
+        item.key = keel::json::ExtractString(block, L"key");
+        item.text = keel::json::ExtractString(block, L"text");
+        item.flyout = keel::json::ExtractString(block, L"kind") == L"flyout";
+        item.from_com = keel::json::ExtractString(block, L"source") == L"com";
+        item.category = ipc::ParseCtxMenuCategory(keel::json::ExtractString(block, L"category"));
         if (!item.key.empty() && !item.text.empty()) seen.push_back(std::move(item));
     });
 
@@ -426,24 +426,24 @@ bool ContextMenuPrefs::FromJson(const std::wstring& json) {
     CoalesceCompressCatalog();
 
     slow_ext.clear();
-    pulse::json::ForEachMember(ExtractObject(json, L"slow_ext"),
+    keel::json::ForEachMember(ExtractObject(json, L"slow_ext"),
         [&](const std::wstring& key, const std::wstring& block) {
             if (key.empty() || block.empty() || block.front() != L'{') return;
             SlowComExt st;
             st.last_ms = static_cast<uint32_t>(
-                std::max(0, pulse::json::ExtractInt(block, L"ms", 0)));
+                std::max(0, keel::json::ExtractInt(block, L"ms", 0)));
             st.slow_hits = static_cast<uint32_t>(
-                std::max(0, pulse::json::ExtractInt(block, L"slow", 0)));
+                std::max(0, keel::json::ExtractInt(block, L"slow", 0)));
             st.timeout_hits = static_cast<uint32_t>(
-                std::max(0, pulse::json::ExtractInt(block, L"timeout", 0)));
-            st.deferred = pulse::json::ExtractBool(block, L"deferred", false);
-            st.disabled = pulse::json::ExtractBool(block, L"disabled", false);
+                std::max(0, keel::json::ExtractInt(block, L"timeout", 0)));
+            st.deferred = keel::json::ExtractBool(block, L"deferred", false);
+            st.disabled = keel::json::ExtractBool(block, L"disabled", false);
             slow_ext[key] = st;
         });
     // Purge disable state older builds persisted for SendTo (#77): the
     // exemption above keeps it clear, so this migration is idempotent.
     slow_ext.erase(ipc::SendToHandlerCatalogKey());
-    const int version = pulse::json::ExtractInt(json, L"version", 1);
+    const int version = keel::json::ExtractInt(json, L"version", 1);
     if (version < 2) {
         // Drop the old heuristic's verdicts (every entry there was recorded
         // as a synthetic 1000 ms "timeout") and the per-type timings nothing
@@ -459,7 +459,7 @@ bool ContextMenuPrefs::FromJson(const std::wstring& json) {
             it->second.disabled = false;
             ++it;
         }
-        // Explorer's 打开方式 flyout now stands in for Pulse's static row and
+        // Explorer's 打开方式 flyout now stands in for Keel's static row and
         // follows the 打开方式 switch; older catalogs filed it as a COM row.
         for (auto& item : seen) {
             if (item.flyout && item.category == ipc::CtxMenuCategory::OpenWith)
@@ -483,7 +483,7 @@ bool ContextMenuPrefs::FromJson(const std::wstring& json) {
 // switching one of them off left its siblings on. Only display-text identities
 // are migrated; command and handler identities must remain language independent.
 void ContextMenuPrefs::MigrateSeenKeys() {
-    constexpr std::wstring_view quick_access = L"pulse:quick-access";
+    constexpr std::wstring_view quick_access = L"keel:quick-access";
     const auto display_key = [](std::wstring_view key) {
         return key.starts_with(L"v:") || key.starts_with(L"f:");
     };
@@ -501,7 +501,7 @@ void ContextMenuPrefs::MigrateSeenKeys() {
     std::unordered_set<std::wstring> observed_keys;
     for (const auto& item : seen) observed_keys.insert(item.key);
     // Older preferences can retain an override after its seen row was evicted.
-    // Only infer the legacy Pulse alias when no row identifies it as COM/other.
+    // Only infer the legacy Keel alias when no row identifies it as COM/other.
     for (const auto& [key, enabled] : item_enabled) {
         (void)enabled;
         if (observed_keys.contains(key) || !key.starts_with(L"v:")) continue;
@@ -588,7 +588,7 @@ void ContextMenuPrefs::CoalesceCompressCatalog() {
 }
 
 bool ContextMenuPrefs::Load() {
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     if (dir.empty()) { load_failed = true; return false; }
     const std::wstring file = dir + L"\\context_menu.json";
     const DWORD attributes = GetFileAttributesW(file.c_str());
@@ -611,9 +611,9 @@ bool ContextMenuPrefs::Load() {
 bool ContextMenuPrefs::Save() const {
     if (!persist) return true;
     if (load_failed) return false;
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     if (dir.empty()) return false;
     return WriteUtf8FileAtomic(dir + L"\\context_menu.json", ToJson());
 }
 
-} // namespace pulse::app
+} // namespace keel::app

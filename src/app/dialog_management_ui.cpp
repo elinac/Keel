@@ -9,7 +9,7 @@
 #include <future>
 #include <thread>
 
-namespace pulse {
+namespace keel {
 struct DialogManagementUiState {
     std::shared_ptr<app::DialogManagementController> controller;
     app::DialogManagementResult snapshot;
@@ -60,7 +60,7 @@ void RestoreOthers(AppState& s,DialogManagementUiState& current) {
     current.restore_tags=completion->get_future();
     std::thread([completion] {
         DWORD error=ERROR_GEN_FAILURE;
-        try {error=app::RemoveTagMenu(app::GetPulseDataDir()+L"\\tagicons") ? ERROR_SUCCESS : ERROR_WRITE_FAULT;} catch(...) {}
+        try {error=app::RemoveTagMenu(app::GetKeelDataDir()+L"\\tagicons") ? ERROR_SUCCESS : ERROR_WRITE_FAULT;} catch(...) {}
         completion->set_value(error);
     }).detach();
 }
@@ -164,7 +164,7 @@ void DialogManagementAction(AppState& s,int action) {
 }
 }
 
-namespace pulse {
+namespace keel {
 bool TestDialogManagementBackgroundVm(AppState& s) {
     const auto saved=s.core.dialogManagement;
     auto fixture=std::make_shared<DialogManagementUiState>();

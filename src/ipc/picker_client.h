@@ -2,7 +2,7 @@
 
 #include "picker_transport.h"
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 // Synchronous caller-thread bridge. Pumps messages, owns only its child host,
 // and never opens a native fallback. Same-thread owners use owned modality.
 // Cross-thread/process owners must already be disabled by their caller, be
@@ -13,4 +13,4 @@ namespace pulse::ipc::picker {
 // The optional cancellation event is borrowed and must remain valid until return.
 Message RunPickerClient(std::wstring executable, Message request,
                         HWND owner = nullptr, HANDLE cancel = nullptr);
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

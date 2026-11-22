@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <algorithm>
 #include <windows.h>
-namespace pulse::app_runtime_paths {
+namespace keel::app_runtime_paths {
 namespace {
 struct Paths {
     std::wstring runtime, entry, root;
@@ -15,13 +15,13 @@ struct Paths {
         executable.resize(count);
         const std::filesystem::path image(executable), directory = image.parent_path();
         runtime = root = directory.wstring(); entry = executable;
-        if (_wcsicmp(image.filename().c_str(), L"pulse.exe") != 0) return;
+        if (_wcsicmp(image.filename().c_str(), L"keel.exe") != 0) return;
         const auto hash = directory.filename().wstring();
         if (hash.size() != 64 || !std::all_of(hash.begin(), hash.end(), [](wchar_t c) {
             return (c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'f');
         }) || directory.parent_path().filename() != L"DialogBridge") return;
         const auto installed = directory.parent_path().parent_path();
-        const auto stable = installed / L"pulse.exe";
+        const auto stable = installed / L"keel.exe";
         // Identity belongs to this verified version, independently of an
         // upgrade replacing (or temporarily removing) the current pointer.
         const DWORD attributes = GetFileAttributesW(stable.c_str());

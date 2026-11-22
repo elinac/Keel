@@ -1,7 +1,7 @@
 // ops_manager.h — Operation queue, progress status, undo stack (UI-process side).
 //
 // All file operations are serialized on one worker thread and executed through
-// pulse_shell.exe (ShellClient). The UI thread never touches COM/shell:
+// keel_shell.exe (ShellClient). The UI thread never touches COM/shell:
 // it calls Submit/Cancel/Undo/Status and gets repaints via the notify callback.
 //
 // Undo model (stage 1B-1):
@@ -37,7 +37,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::ops {
+namespace keel::ops {
 
 enum class OpType { Copy, Move, RecycleDelete, RealDelete, Rename, CreateFolder, CreateTextFile, RestoreRecycle, EmptyRecycle, BatchRename, External };
 enum class CollisionPolicy { System, Replace, KeepBoth };
@@ -129,9 +129,9 @@ struct OpRequest {
     bool lock_retry = false;
     bool duplicate_cleanup = false;
     std::vector<DuplicateCleanupGroup> duplicate_groups;
-    // Phone operations (IsShellTransferRequest): Pulse folders to re-list
-    // when the task ends (a pulse:device: folder, a local target). A phone
-    // folder has no change notifications Pulse can follow.
+    // Phone operations (IsShellTransferRequest): Keel folders to re-list
+    // when the task ends (a keel:device: folder, a local target). A phone
+    // folder has no change notifications Keel can follow.
     std::vector<std::wstring> refresh_directories;
 };
 
@@ -153,7 +153,7 @@ inline bool IsShellTransferRequest(const OpRequest& req) {
 
 const wchar_t* OpVerbText(OpType t);
 std::wstring OpDescribe(const OpRequest& r);
-inline bool IsFtpPath(const std::wstring& p) { return pulse::fs::IsFtpPath(p); }
+inline bool IsFtpPath(const std::wstring& p) { return keel::fs::IsFtpPath(p); }
 inline bool IsFtpTransferRequest(const OpRequest& req) {
     if (IsFtpPath(req.dest_dir)) return true;
     for (const auto& source : req.sources)
@@ -341,7 +341,7 @@ struct RecoverySnapshot {
     bool has_uncertain_destructive = false;
 };
 
-// One Explorer verb coming back from a pulse_shell context-menu session.
+// One Explorer verb coming back from a keel_shell context-menu session.
 // Software submenus keep one level: header row (has_children) + child rows.
 struct ShellMenuItem {
     uint32_t id = 0;             // host menu id; pass to InvokeShellMenu
@@ -376,7 +376,7 @@ struct ShellMenuAnswer {
 };
 
 class OpsManager {
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
     friend struct OpsManagerReviewTestAccess;
 #endif
 public:
@@ -395,9 +395,11 @@ public:
     void DiscardRecovery();
     void SetVerifyCopies(bool enabled) noexcept { verify_copies_.store(enabled); }
     bool VerifyCopies() const noexcept { return verify_copies_.load(); }
+    void SetFastRecycle(bool enabled) noexcept { fast_recycle_.store(enabled); }
+    bool FastRecycle() const noexcept { return fast_recycle_.load(); }
     // Owner window for the shell dialogs the open thread raises (打开方式…,
     // 属性). Explorer parents those to the folder window; passing our own HWND
-    // keeps them tied to Pulse instead of whatever happens to be foreground
+    // keeps them tied to Keel instead of whatever happens to be foreground
     // when the ops thread gets to the request.
     void SetUiWindow(HWND hwnd) noexcept { ui_hwnd_.store(hwnd); }
     HWND UiWindow() const noexcept { return ui_hwnd_.load(); }
@@ -487,7 +489,7 @@ public:
     void OpenShortcutProgram(const std::wstring& lnk, const std::wstring& program,
                              const std::wstring& args);
 
-    // --- Explorer context-menu sessions (pulse_shell IContextMenu) ---------
+    // --- Explorer context-menu sessions (keel_shell IContextMenu) ---------
     // Runs on a dedicated forwarding thread so a slow pipe reconnect or an
     // in-flight transfer never delays a right-click. The callback fires on the
     // shell client's reader thread; PostMessage from it, do not paint.
@@ -612,7 +614,7 @@ private:
 
     QueueItem* CurrentTransferLocked(); // mutex_ held; active request or queue front
     // Phone operations (IsShellTransferRequest), on the worker thread: the
-    // conflicts are settled with Pulse's own dialog first, then the shell
+    // conflicts are settled with Keel's own dialog first, then the shell
     // host's IFileOperation does the transfer with progress and cancel.
     void RunShellTransfer(const OpRequest& req, uint64_t task_id);
     void RunShellItemOp(const OpRequest& req, uint64_t task_id);
@@ -620,7 +622,7 @@ private:
     void RunFtpItemOp(const OpRequest& req, uint64_t task_id);
     void CompleteFtpRequest(const OpRequest& req, uint64_t task_id, std::vector<std::wstring> destinations);
     // Completion of a phone operation: re-list its folders (refresh only, no
-    // undo step: Pulse cannot put a phone's files back).
+    // undo step: Keel cannot put a phone's files back).
     void CompleteShellRequest(const OpRequest& req, uint64_t task_id,
                               std::vector<std::wstring> destinations);
 
@@ -768,6 +770,7 @@ private:
     std::atomic<bool> transfer_cancel_{false};
     std::atomic<bool> transfer_pause_{false};
     std::atomic<bool> verify_copies_{false};
+    std::atomic<bool> fast_recycle_{true};
 
     mutable std::mutex transfer_control_mutex_;
     std::condition_variable transfer_control_cv_;
@@ -824,4 +827,4 @@ private:
 // compile-verified only in 1B-2).
 std::wstring TerminalCommandLine(const std::wstring& dir);
 
-} // namespace pulse::ops
+} // namespace keel::ops

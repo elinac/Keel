@@ -5,7 +5,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 // Streams an HTTPS response with a size limit, cancellation, and a total deadline.
 bool ReadUpdateResponse(std::wstring_view url, uint64_t maximum_bytes,
                         const std::atomic<bool>& cancelled,
@@ -25,7 +25,7 @@ using UpdateResponseReader = std::function<decltype(ReadUpdateResponse)>;
 std::wstring AcceleratedUpdateUrl(std::wstring_view url);
 
 // Settings > 增强包 > 高级 > 下载源 (packs.json "download_source"), used by
-// packs and by Pulse's own update. The values are the stored ones.
+// packs and by Keel's own update. The values are the stored ones.
 enum class UpdateSource : uint32_t {
     Automatic = 0,   // mirror 1, mirror 2, then GitHub
     GitHub = 1,      // github.com only (through the system proxy)

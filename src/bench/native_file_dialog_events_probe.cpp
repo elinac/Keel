@@ -323,12 +323,12 @@ int wmain(int argc, wchar_t** argv) {
         Check(fixture != INVALID_HANDLE_VALUE, "exclusive owned selection file");
         if (fixture != INVALID_HANDLE_VALUE) CloseHandle(fixture);
         HDESK previous = GetThreadDesktop(GetCurrentThreadId());
-        HDESK desktop = CreateDesktopW((L"PulseNativeEvents-" + suffix).c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
+        HDESK desktop = CreateDesktopW((L"KeelNativeEvents-" + suffix).c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
         if (desktop && SetThreadDesktop(desktop)) {
             const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
             Check(SUCCEEDED(com), "private desktop STA initialized (never SwitchDesktop)");
             if (SUCCEEDED(com)) {
-                HWND owner = CreateWindowExW(0, L"STATIC", L"Pulse owned events probe", WS_OVERLAPPED, 0, 0, 200, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+                HWND owner = CreateWindowExW(0, L"STATIC", L"Keel owned events probe", WS_OVERLAPPED, 0, 0, 200, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
                 Check(owner != nullptr, "private desktop owner");
                 if (owner) {
                     if (close_only) Run(owner, a.wstring(), b.wstring(), true, true);

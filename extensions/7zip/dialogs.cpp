@@ -1,15 +1,15 @@
 #include "dialogs.h"
 #include "text.h"
-#include <pulse/client.hpp>
+#include <keel/client.hpp>
 #include <windows.h>
 #include <filesystem>
 #include <optional>
 #include <vector>
 
-using pulse::sdk::ModelNode;
-using pulse::sdk::ModelTree;
-using pulse::sdk::View;
-using N = PulseUiModelNode;
+using keel::sdk::ModelNode;
+using keel::sdk::ModelTree;
+using keel::sdk::View;
+using N = KeelUiModelNode;
 using T = text::Id;
 
 namespace {
@@ -27,7 +27,7 @@ std::wstring Wide(const std::string& value) {
     MultiByteToWideChar(CP_UTF8, 0, value.data(), static_cast<int>(value.size()), out.data(), n);
     return out;
 }
-std::string Copy(PulseStringView value) { return value.data && value.length ? std::string(value.data, value.length) : std::string{}; }
+std::string Copy(KeelStringView value) { return value.data && value.length ? std::string(value.data, value.length) : std::string{}; }
 
 constexpr const char* kFormats[] = {"7z", "zip", "tar", "tar.gz", "tar.xz", "tar.bz2"};
 constexpr engine::Format kFormatValues[] = {engine::Format::SevenZip, engine::Format::Zip, engine::Format::Tar,
@@ -51,7 +51,7 @@ struct Dialogs::Request {
     std::string title, message;
     struct Button { std::string id, text; uint32_t kind; };
     std::vector<Button> buttons;
-    uint32_t default_button = 0, cancel_button = PULSE_DIALOG_NO_BUTTON, width = 0, height = 0;
+    uint32_t default_button = 0, cancel_button = KEEL_DIALOG_NO_BUTTON, width = 0, height = 0;
     std::optional<ModelTree> tree;
     std::function<void(Dialogs&, uint64_t, const States&, const States&)> on_change;  // changes, all-so-far
     std::function<void(bool, const std::string&, const States&)> on_closed;
@@ -69,10 +69,10 @@ void Dialogs::Next() {
     while (!current_ && !queue_.empty()) {
         auto request = queue_.front();
         queue_.pop_front();
-        std::vector<PulseDialogButton> buttons;
+        std::vector<KeelDialogButton> buttons;
         for (const auto& button : request->buttons)
-            buttons.push_back({sizeof(PulseDialogButton), button.kind, View(button.id), View(button.text)});
-        PulseDialogRequest spec{};
+            buttons.push_back({sizeof(KeelDialogButton), button.kind, View(button.id), View(button.text)});
+        KeelDialogRequest spec{};
         spec.size = sizeof(spec);
         spec.width = request->width;
         spec.height = request->height;
@@ -85,14 +85,14 @@ void Dialogs::Next() {
         spec.model = request->tree ? &request->tree->Build() : nullptr;
         current_ = request;
         uint64_t id = 0;
-        if (api_.show(api_.context, &spec, request->on_change ? Changed : nullptr, Closed, request.get(), &id) != PULSE_OK) {
+        if (api_.show(api_.context, &spec, request->on_change ? Changed : nullptr, Closed, request.get(), &id) != KEEL_OK) {
             current_.reset();
             if (request->on_closed) request->on_closed(false, {}, request->states);
         }
     }
 }
 
-void PULSE_CALL Dialogs::Changed(void* user, uint64_t dialog, const PulseUiState* changes, uint32_t count) {
+void KEEL_CALL Dialogs::Changed(void* user, uint64_t dialog, const KeelUiState* changes, uint32_t count) {
     auto& request = *static_cast<Request*>(user);
     try {
         States batch;
@@ -104,43 +104,43 @@ void PULSE_CALL Dialogs::Changed(void* user, uint64_t dialog, const PulseUiState
     } catch (...) {}
 }
 
-void PULSE_CALL Dialogs::Closed(void* user, uint64_t, PulseStatus status, PulseStringView button,
-                                const PulseUiState* states, uint32_t count) {
+void KEEL_CALL Dialogs::Closed(void* user, uint64_t, KeelStatus status, KeelStringView button,
+                                const KeelUiState* states, uint32_t count) {
     auto* request = static_cast<Request*>(user);
     auto* owner = request->owner;
     auto keep = owner->current_;  // the request stays alive through its callback
     owner->current_.reset();
     try {
         for (uint32_t i = 0; i < count; ++i) request->states[Copy(states[i].key)] = Copy(states[i].value);
-        if (request->on_closed) request->on_closed(status == PULSE_OK, Copy(button), request->states);
+        if (request->on_closed) request->on_closed(status == KEEL_OK, Copy(button), request->states);
     } catch (...) {}
     owner->Next();
 }
 
 namespace {
 ModelNode Caption(const char* id, const std::string& value) {
-    return ModelNode(PULSE_UI_MODEL_TEXT, id).String(&N::text, value).String(&N::role, "caption");
+    return ModelNode(KEEL_UI_MODEL_TEXT, id).String(&N::text, value).String(&N::role, "caption");
 }
 ModelNode Section(const char* id, const std::string& value) {
-    return ModelNode(PULSE_UI_MODEL_TEXT, id).String(&N::text, value).String(&N::role, "section");
+    return ModelNode(KEEL_UI_MODEL_TEXT, id).String(&N::text, value).String(&N::role, "section");
 }
 // A settings-style row: title and description on the left, the control on the right.
 ModelNode Row(const std::string& id, const std::string& title, const std::string& description, ModelNode control,
               const char* description_binding = nullptr) {
-    auto detail = ModelNode(PULSE_UI_MODEL_TEXT, (id + "-desc").c_str()).String(&N::text, description).String(&N::role, "caption");
+    auto detail = ModelNode(KEEL_UI_MODEL_TEXT, (id + "-desc").c_str()).String(&N::text, description).String(&N::role, "caption");
     if (description_binding) detail.String(&N::binding, description_binding);
-    return ModelNode(PULSE_UI_MODEL_STACK, (id + "-row").c_str()).String(&N::orientation, "horizontal").String(&N::alignment, "center")
+    return ModelNode(KEEL_UI_MODEL_STACK, (id + "-row").c_str()).String(&N::orientation, "horizontal").String(&N::alignment, "center")
         .Int(&N::gap, 12).Children({
-            ModelNode(PULSE_UI_MODEL_STACK, (id + "-text").c_str()).Int(&N::gap, 0).Int(&N::flex, 1).Children({
-                ModelNode(PULSE_UI_MODEL_TEXT, (id + "-title").c_str()).String(&N::text, title), std::move(detail)}),
+            ModelNode(KEEL_UI_MODEL_STACK, (id + "-text").c_str()).Int(&N::gap, 0).Int(&N::flex, 1).Children({
+                ModelNode(KEEL_UI_MODEL_TEXT, (id + "-title").c_str()).String(&N::text, title), std::move(detail)}),
             std::move(control)});
 }
 ModelNode Card(const char* id, std::vector<ModelNode> children) {
-    return ModelNode(PULSE_UI_MODEL_GROUP, id).Bool(&N::bordered, true).Int(&N::gap, 10).Children(std::move(children));
+    return ModelNode(KEEL_UI_MODEL_GROUP, id).Bool(&N::bordered, true).Int(&N::gap, 10).Children(std::move(children));
 }
 // The row's title names the switch; a label here would not fit its 48 DIP column.
 ModelNode Switch(const char* id, const char* state, const std::string&) {
-    return ModelNode(PULSE_UI_MODEL_SWITCH, id).String(&N::state, state).Int(&N::min_width, 48).Int(&N::max_width, 48);
+    return ModelNode(KEEL_UI_MODEL_SWITCH, id).String(&N::state, state).Int(&N::min_width, 48).Int(&N::max_width, 48);
 }
 std::string Bool(bool value) { return value ? "true" : "false"; }
 std::string Lower(std::string value) {
@@ -165,21 +165,21 @@ void Dialogs::AskPassword(const std::wstring& archive, bool retry, bool remember
                           std::function<void(bool, std::wstring)> done) {
     auto request = std::make_shared<Request>();
     request->title = text::Get(T::PasswordTitle);
-    request->buttons = {{"ok", text::Get(T::PasswordStart), PULSE_DIALOG_BUTTON_PRIMARY}, {"cancel", text::Get(T::Cancel), PULSE_DIALOG_BUTTON_STANDARD}};
+    request->buttons = {{"ok", text::Get(T::PasswordStart), KEEL_DIALOG_BUTTON_PRIMARY}, {"cancel", text::Get(T::Cancel), KEEL_DIALOG_BUTTON_STANDARD}};
     request->default_button = 0;
     request->cancel_button = 1;
     request->width = 440;
     request->height = 320;  // a ceiling: the host fits the dialog to the form
     std::vector<ModelNode> children;
-    children.push_back(ModelNode(PULSE_UI_MODEL_STACK, "password-head").Int(&N::gap, 2).Children({
+    children.push_back(ModelNode(KEEL_UI_MODEL_STACK, "password-head").Int(&N::gap, 2).Children({
         Section("password-archive", Utf8(archive)), Caption("password-hint", text::Get(T::PasswordHint))}));
     if (retry)
-        children.push_back(ModelNode(PULSE_UI_MODEL_INFO_BAR, "password-wrong").String(&N::kind, "error")
+        children.push_back(ModelNode(KEEL_UI_MODEL_INFO_BAR, "password-wrong").String(&N::kind, "error")
             .String(&N::message, text::Get(T::PasswordWrong)));
-    children.push_back(ModelNode(PULSE_UI_MODEL_TEXT_INPUT, "password-input").String(&N::text, text::Get(T::PasswordLabel))
+    children.push_back(ModelNode(KEEL_UI_MODEL_TEXT_INPUT, "password-input").String(&N::text, text::Get(T::PasswordLabel))
         .String(&N::placeholder, text::Get(T::PasswordLabel)).String(&N::state, "password").String(&N::kind, "password"));
     if (remembering) children.push_back(Caption("password-memory", text::Get(T::PasswordMemory)));
-    request->tree.emplace(ModelNode(PULSE_UI_MODEL_STACK, "password-root").Int(&N::gap, 12).Children(std::move(children)));
+    request->tree.emplace(ModelNode(KEEL_UI_MODEL_STACK, "password-root").Int(&N::gap, 12).Children(std::move(children)));
     request->tree->State("password", "");
     request->on_closed = [done = std::move(done)](bool ok, const std::string& button, const States& states) {
         const auto at = states.find("password");
@@ -205,53 +205,53 @@ void Dialogs::ChooseCompression(const CompressSource& source, int format, int le
                       {"protectdesc", !protecting ? text::Get(T::ProtectOff) : f == 0 ? text::Get(T::Protect7z) : text::Get(T::ProtectZip)}};
     };
     request->title = text::Get(T::AddTitle);
-    request->buttons = {{"start", text::Get(T::AddStart), PULSE_DIALOG_BUTTON_PRIMARY}, {"cancel", text::Get(T::Cancel), PULSE_DIALOG_BUTTON_STANDARD}};
+    request->buttons = {{"start", text::Get(T::AddStart), KEEL_DIALOG_BUTTON_PRIMARY}, {"cancel", text::Get(T::Cancel), KEEL_DIALOG_BUTTON_STANDARD}};
     request->default_button = 0;
     request->cancel_button = 1;
     request->width = 560;
     request->height = 640;  // a ceiling: the host fits the dialog to the visible fields
     auto select = [](const char* id, const char* state, std::vector<std::string> options) {
-        return ModelNode(PULSE_UI_MODEL_SELECT, id).String(&N::state, state).Options(std::move(options))
+        return ModelNode(KEEL_UI_MODEL_SELECT, id).String(&N::state, state).Options(std::move(options))
             .Int(&N::min_width, 180).Int(&N::max_width, 180);
     };
     auto secret = [](const char* id, const char* state, const char* placeholder) {
-        return ModelNode(PULSE_UI_MODEL_TEXT_INPUT, id).String(&N::text, placeholder).String(&N::placeholder, placeholder)
+        return ModelNode(KEEL_UI_MODEL_TEXT_INPUT, id).String(&N::text, placeholder).String(&N::placeholder, placeholder)
             .String(&N::state, state).String(&N::kind, "password");
     };
     std::vector<std::string> levels;
     for (const auto id : kLevelNames) levels.push_back(text::Get(id));
     std::vector<ModelNode> children;
-    children.push_back(Card("source", {ModelNode(PULSE_UI_MODEL_STACK, "source-text").Int(&N::gap, 0).Children({
+    children.push_back(Card("source", {ModelNode(KEEL_UI_MODEL_STACK, "source-text").Int(&N::gap, 0).Children({
         Section("source-title", source.title), Caption("source-detail", source.detail)})}));
     if (!error.empty())
-        children.push_back(ModelNode(PULSE_UI_MODEL_INFO_BAR, "error").String(&N::kind, "error").String(&N::message, error));
-    children.push_back(ModelNode(PULSE_UI_MODEL_STACK, "name-block").Int(&N::gap, 6).Children({
-        ModelNode(PULSE_UI_MODEL_TEXT, "name-label").String(&N::text, text::Get(T::AddName)),
-        ModelNode(PULSE_UI_MODEL_TEXT_INPUT, "name-input").String(&N::text, text::Get(T::AddName)).String(&N::state, "name")
+        children.push_back(ModelNode(KEEL_UI_MODEL_INFO_BAR, "error").String(&N::kind, "error").String(&N::message, error));
+    children.push_back(ModelNode(KEEL_UI_MODEL_STACK, "name-block").Int(&N::gap, 6).Children({
+        ModelNode(KEEL_UI_MODEL_TEXT, "name-label").String(&N::text, text::Get(T::AddName)),
+        ModelNode(KEEL_UI_MODEL_TEXT_INPUT, "name-input").String(&N::text, text::Get(T::AddName)).String(&N::state, "name")
             .String(&N::badge_text, "state.ext")}));
-    children.push_back(ModelNode(PULSE_UI_MODEL_STACK, "format-block").Int(&N::gap, 6).Children({
-        ModelNode(PULSE_UI_MODEL_TEXT, "format-label").String(&N::text, text::Get(T::AddFormat)),
-        ModelNode(PULSE_UI_MODEL_SEGMENTED, "format-input").String(&N::state, "format").Options({kFormats, kFormats + 6}),
-        ModelNode(PULSE_UI_MODEL_TEXT, "format-note").String(&N::binding, "state.fmtdesc").String(&N::role, "caption")}));
-    children.push_back(ModelNode(PULSE_UI_MODEL_STACK, "level-block").Int(&N::gap, 0).Children({
-        ModelNode(PULSE_UI_MODEL_STACK, "level-head").String(&N::orientation, "horizontal").String(&N::alignment, "center").Children({
-            ModelNode(PULSE_UI_MODEL_TEXT, "level-label").String(&N::text, text::Get(T::AddLevel)).Int(&N::flex, 1),
-            ModelNode(PULSE_UI_MODEL_TEXT, "level-name").String(&N::binding, "state.levelname").String(&N::role, "caption")
+    children.push_back(ModelNode(KEEL_UI_MODEL_STACK, "format-block").Int(&N::gap, 6).Children({
+        ModelNode(KEEL_UI_MODEL_TEXT, "format-label").String(&N::text, text::Get(T::AddFormat)),
+        ModelNode(KEEL_UI_MODEL_SEGMENTED, "format-input").String(&N::state, "format").Options({kFormats, kFormats + 6}),
+        ModelNode(KEEL_UI_MODEL_TEXT, "format-note").String(&N::binding, "state.fmtdesc").String(&N::role, "caption")}));
+    children.push_back(ModelNode(KEEL_UI_MODEL_STACK, "level-block").Int(&N::gap, 0).Children({
+        ModelNode(KEEL_UI_MODEL_STACK, "level-head").String(&N::orientation, "horizontal").String(&N::alignment, "center").Children({
+            ModelNode(KEEL_UI_MODEL_TEXT, "level-label").String(&N::text, text::Get(T::AddLevel)).Int(&N::flex, 1),
+            ModelNode(KEEL_UI_MODEL_TEXT, "level-name").String(&N::binding, "state.levelname").String(&N::role, "caption")
                 .String(&N::alignment, "right").Int(&N::min_width, 160).Int(&N::max_width, 160)}),
-        ModelNode(PULSE_UI_MODEL_SLIDER, "level-input").String(&N::state, "level").Int(&N::stops, 6).Options(levels)
+        ModelNode(KEEL_UI_MODEL_SLIDER, "level-input").String(&N::state, "level").Int(&N::stops, 6).Options(levels)
             .String(&N::enabled_binding, "state.leveled")}));
     children.push_back(Card("protect", {
         Row("protect", text::Get(T::ProtectTitle), {}, Switch("protect-input", "protect", text::Get(T::ProtectTitle)), "state.protectdesc"),
-        ModelNode(PULSE_UI_MODEL_GRID, "password-grid").Int(&N::columns, 2).Int(&N::gap, 10).String(&N::visible_binding, "state.protecting")
+        ModelNode(KEEL_UI_MODEL_GRID, "password-grid").Int(&N::columns, 2).Int(&N::gap, 10).String(&N::visible_binding, "state.protecting")
             .Children({secret("password-input", "password", text::Get(T::PasswordLabel)),
                        secret("confirm-input", "confirm", text::Get(T::AddConfirm))}),
-        ModelNode(PULSE_UI_MODEL_CHECKBOX, "encrypt-names").String(&N::state, "names").String(&N::text, text::Get(T::AddEncryptNames))
+        ModelNode(KEEL_UI_MODEL_CHECKBOX, "encrypt-names").String(&N::state, "names").String(&N::text, text::Get(T::AddEncryptNames))
             .String(&N::visible_binding, "state.sevenprotect"),
-        ModelNode(PULSE_UI_MODEL_STACK, "zipmethod-row").String(&N::orientation, "horizontal").String(&N::alignment, "center")
+        ModelNode(KEEL_UI_MODEL_STACK, "zipmethod-row").String(&N::orientation, "horizontal").String(&N::alignment, "center")
             .String(&N::visible_binding, "state.zipprotect").Children({
-                ModelNode(PULSE_UI_MODEL_TEXT, "zipmethod-label").String(&N::text, text::Get(T::AddZipMethod)).Int(&N::flex, 1),
+                ModelNode(KEEL_UI_MODEL_TEXT, "zipmethod-label").String(&N::text, text::Get(T::AddZipMethod)).Int(&N::flex, 1),
                 select("zipmethod-input", "zipmethod", {text::Get(T::ZipAes), text::Get(T::ZipCrypto)})}),
-        ModelNode(PULSE_UI_MODEL_INFO_BAR, "mismatch").String(&N::kind, "error").String(&N::message, text::Get(T::AddMismatch))
+        ModelNode(KEEL_UI_MODEL_INFO_BAR, "mismatch").String(&N::kind, "error").String(&N::message, text::Get(T::AddMismatch))
             .String(&N::visible_binding, "state.mismatch")}).String(&N::visible_binding, "state.encryptable"));
     children.push_back(Caption("more-label", text::Get(T::AddMore)));
     children.push_back(Card("more", {
@@ -259,7 +259,7 @@ void Dialogs::ChooseCompression(const CompressSource& source, int format, int le
             select("volume-input", "volume", {text::Get(T::VolumeNone), "100 MB", "700 MB (CD)", "4092 MB (FAT32)", "4.7 GB (DVD)"})),
         Row("solid", text::Get(T::SolidTitle), text::Get(T::SolidDesc), Switch("solid-input", "solid", text::Get(T::SolidTitle)))
             .String(&N::visible_binding, "state.sevenzip")}));
-    request->tree.emplace(ModelNode(PULSE_UI_MODEL_STACK, "compress-content").Int(&N::gap, 14).Children(std::move(children)));
+    request->tree.emplace(ModelNode(KEEL_UI_MODEL_STACK, "compress-content").Int(&N::gap, 14).Children(std::move(children)));
     auto& tree = *request->tree;
     tree.State("name", Utf8(source.base)).State("format", std::to_string(format)).State("level", std::to_string(level))
         .State("protect", "false").State("volume", "0").State("password", "").State("confirm", "").State("names", "true")
@@ -278,7 +278,7 @@ void Dialogs::ChooseCompression(const CompressSource& source, int format, int le
             updates.push_back({"mismatch", Bool(!confirm.empty() && get("password") != confirm)});
         }
         if (updates.empty()) return;
-        std::vector<PulseUiState> views;
+        std::vector<KeelUiState> views;
         for (const auto& [key, value] : updates) views.push_back({View(key), View(value)});
         dialogs.api_.set_states(dialogs.api_.context, dialog, views.data(), static_cast<uint32_t>(views.size()));
     };
@@ -319,7 +319,7 @@ void Dialogs::ChooseCompression(const CompressSource& source, int format, int le
 void Dialogs::ShowChecksums(const std::vector<engine::HashResult>& results, std::function<void(bool)> done) {
     auto request = std::make_shared<Request>();
     request->title = text::Get(T::HashTitle);
-    request->buttons = {{"copy", text::Get(T::HashCopyAll), PULSE_DIALOG_BUTTON_PRIMARY}, {"close", text::Get(T::Close), PULSE_DIALOG_BUTTON_STANDARD}};
+    request->buttons = {{"copy", text::Get(T::HashCopyAll), KEEL_DIALOG_BUTTON_PRIMARY}, {"close", text::Get(T::Close), KEEL_DIALOG_BUTTON_STANDARD}};
     request->default_button = 0;
     request->cancel_button = 1;
     request->width = 600;
@@ -331,7 +331,7 @@ void Dialogs::ShowChecksums(const std::vector<engine::HashResult>& results, std:
         const auto& item = results[index];
         const auto id = "file" + std::to_string(index);
         std::vector<ModelNode> rows;
-        rows.push_back(ModelNode(PULSE_UI_MODEL_STACK, (id + "-head").c_str()).Int(&N::gap, 0).Children({
+        rows.push_back(ModelNode(KEEL_UI_MODEL_STACK, (id + "-head").c_str()).Int(&N::gap, 0).Children({
             Section((id + "-name").c_str(), Utf8(std::filesystem::path(item.path).filename().wstring())),
             Caption((id + "-size").c_str(), item.error.empty() ? text::Format(T::HashBytes, Grouped(item.size)) : item.error)}));
         if (item.error.empty()) {
@@ -339,25 +339,25 @@ void Dialogs::ShowChecksums(const std::vector<engine::HashResult>& results, std:
             for (const auto& [name, value] : values) {
                 known.push_back({*value, name});
                 const auto key = id + "-" + Lower(name);
-                rows.push_back(ModelNode(PULSE_UI_MODEL_STACK, (key + "-row").c_str()).String(&N::orientation, "horizontal")
+                rows.push_back(ModelNode(KEEL_UI_MODEL_STACK, (key + "-row").c_str()).String(&N::orientation, "horizontal")
                     .String(&N::alignment, "center").Int(&N::gap, 12).Children({
-                        ModelNode(PULSE_UI_MODEL_TEXT, (key + "-label").c_str()).String(&N::text, name).String(&N::role, "caption")
+                        ModelNode(KEEL_UI_MODEL_TEXT, (key + "-label").c_str()).String(&N::text, name).String(&N::role, "caption")
                             .Int(&N::min_width, 64).Int(&N::max_width, 64),
-                        ModelNode(PULSE_UI_MODEL_TEXT, (key + "-value").c_str()).String(&N::text, *value).String(&N::role, "caption").Int(&N::flex, 1)}));
+                        ModelNode(KEEL_UI_MODEL_TEXT, (key + "-value").c_str()).String(&N::text, *value).String(&N::role, "caption").Int(&N::flex, 1)}));
             }
         }
         children.push_back(Card(id.c_str(), std::move(rows)).Int(&N::gap, 4));
     }
-    children.push_back(ModelNode(PULSE_UI_MODEL_STACK, "verify-block").Int(&N::gap, 6).Children({
-        ModelNode(PULSE_UI_MODEL_STACK, "verify-head").String(&N::orientation, "horizontal").String(&N::alignment, "center").Children({
-            ModelNode(PULSE_UI_MODEL_TEXT, "verify-label").String(&N::text, text::Get(T::HashVerify)).Int(&N::flex, 1),
-            ModelNode(PULSE_UI_MODEL_TEXT, "verify-hint").String(&N::text, text::Get(T::HashVerifyHint)).String(&N::role, "caption")
+    children.push_back(ModelNode(KEEL_UI_MODEL_STACK, "verify-block").Int(&N::gap, 6).Children({
+        ModelNode(KEEL_UI_MODEL_STACK, "verify-head").String(&N::orientation, "horizontal").String(&N::alignment, "center").Children({
+            ModelNode(KEEL_UI_MODEL_TEXT, "verify-label").String(&N::text, text::Get(T::HashVerify)).Int(&N::flex, 1),
+            ModelNode(KEEL_UI_MODEL_TEXT, "verify-hint").String(&N::text, text::Get(T::HashVerifyHint)).String(&N::role, "caption")
                 .String(&N::alignment, "right").Int(&N::min_width, 280).Int(&N::max_width, 280)}),
-        ModelNode(PULSE_UI_MODEL_TEXT_INPUT, "verify-input").String(&N::text, text::Get(T::HashVerify))
+        ModelNode(KEEL_UI_MODEL_TEXT_INPUT, "verify-input").String(&N::text, text::Get(T::HashVerify))
             .String(&N::placeholder, text::Get(T::HashVerifyPlaceholder)).String(&N::state, "verify"),
-        ModelNode(PULSE_UI_MODEL_TEXT, "verdict").String(&N::binding, "state.verdict").String(&N::role, "caption")
+        ModelNode(KEEL_UI_MODEL_TEXT, "verdict").String(&N::binding, "state.verdict").String(&N::role, "caption")
             .String(&N::visible_binding, "state.checked")}));
-    request->tree.emplace(ModelNode(PULSE_UI_MODEL_STACK, "hash-content").Int(&N::gap, 12).Children(std::move(children)));
+    request->tree.emplace(ModelNode(KEEL_UI_MODEL_STACK, "hash-content").Int(&N::gap, 12).Children(std::move(children)));
     request->tree->State("verify", "").State("verdict", "").State("checked", "false");
     request->on_change = [known](Dialogs& dialogs, uint64_t dialog, const States& changes, const States&) {
         const auto at = changes.find("verify");
@@ -370,7 +370,7 @@ void Dialogs::ShowChecksums(const std::vector<engine::HashResult>& results, std:
                 if (value == pasted) { verdict = text::Format(T::HashMatch, name); break; }
         }
         const std::string checked = Bool(!pasted.empty());
-        const PulseUiState views[] = {{View("verdict"), View(verdict)}, {View("checked"), View(checked)}};
+        const KeelUiState views[] = {{View("verdict"), View(verdict)}, {View("checked"), View(checked)}};
         dialogs.api_.set_states(dialogs.api_.context, dialog, views, 2);
     };
     request->on_closed = [done = std::move(done)](bool ok, const std::string& button, const States&) { done(ok && button == "copy"); };

@@ -14,7 +14,7 @@ void Check(bool passed, const char* description) {
 }
 bool WriteFixture(const std::filesystem::path& path, const std::wstring& json) {
     std::vector<uint8_t> bytes;
-    if (!pulse::EncodeUtf8Bytes(json, bytes)) return false;
+    if (!keel::EncodeUtf8Bytes(json, bytes)) return false;
     HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) return false;
     DWORD written = 0;
@@ -24,15 +24,15 @@ bool WriteFixture(const std::filesystem::path& path, const std::wstring& json) {
 }
 }
 int main() {
-    using namespace pulse::app;
+    using namespace keel::app;
     PickerAppearanceSnapshot value;
     Check(ParsePickerAppearanceJson(L"{}", value) && value.ui_font_scale == 100 && value.text_render == 0 &&
-        value.row_height == 34 && value.smart_date && value.zebra_rows && value.thumbnail_badges, "empty object has Pulse defaults");
+        value.row_height == 34 && value.smart_date && value.zebra_rows && value.thumbnail_badges, "empty object has Keel defaults");
     for (int action : {0, 1, 2, 99}) {
         const int expected = action == 1 || action == 2 ? action : 0;
         Check(ParsePickerAppearanceJson(L"{\"blank_click_action\":" + std::to_wstring(action) + L"}", value) &&
             value.blank_click_action == expected, "blank action JSON is normalized");
-        pulse::ui::FolderPickerSpec action_spec;
+        keel::ui::FolderPickerSpec action_spec;
         ApplyPickerAppearanceToSpec(value, action_spec);
         Check(action_spec.blank_click_action == expected, "blank action reaches open/save spec");
         AppPrefs action_prefs; action_prefs.blank_click_action = action;
@@ -42,7 +42,7 @@ int main() {
         "legacy blank back preference remains supported");
     ParsePickerAppearanceJson(L"{}", value);
     auto colors = ResolvePickerAppearanceColors(value, false, 0x123456);
-    Check(!colors.dark && colors.accent_rgb == 0x527D70, "light default uses Pulse pine accent");
+    Check(!colors.dark && colors.accent_rgb == 0x527D70, "light default uses Keel pine accent");
     colors = ResolvePickerAppearanceColors(value, true, 0x123456);
     Check(colors.dark && colors.accent_rgb == 0x123456, "legacy without session follows system");
     colors = ResolvePickerAppearanceColors(value, true, 0x123456, false);
@@ -58,7 +58,7 @@ int main() {
     colors = ResolvePickerAppearanceColors(value, false, 0x654321);
     Check(colors.dark && colors.accent_rgb == 0xABCD12, "custom accent takes precedence over system");
     Check(PickerAppearanceRowHeightDip(value) == 35, "125 percent text raises compact row minimum");
-    pulse::ui::FolderPickerSpec spec;
+    keel::ui::FolderPickerSpec spec;
     Check(!spec.explicit_details_columns, "ordinary spec retains implicit default columns");
     spec.initial_path = L"C:\\fixture"; spec.filename = L"keep.txt"; spec.show_hidden = true;
     spec.advisory_file_filters = true; spec.skip_access_validation = true;
@@ -74,7 +74,7 @@ int main() {
     Check(ParsePickerAppearanceJson(LR"({"nested":{"theme_mode":2,"ui_font_scale":125},"language":"unsupported","theme_mode":99,"text_render":99,"row_height":4,"ui_font_scale":111,"accent_rgb":"oops"})", value) &&
         value.theme_mode == -1 && value.language == L"system" && value.ui_font_scale == 100 && value.text_render == 0 &&
         value.row_height == 34 && !value.accent_rgb, "invalid values normalize and nested values never substitute");
-    Check(ParsePickerAppearanceJson(LR"({"details_columns":0})", value) && value.details_columns == pulse::ui::kDetailsColumnStatus,
+    Check(ParsePickerAppearanceJson(LR"({"details_columns":0})", value) && value.details_columns == keel::ui::kDetailsColumnStatus,
         "legacy columns add status just as AppPrefs does");
     Check(ParsePickerAppearanceJson(LR"({"ui_font_scale":999999999999999999999999,"row_height":34.5,"text_render":-9999999999999999999999})", value) &&
         value.ui_font_scale == 100 && value.row_height == 34 && value.text_render == 0,
@@ -118,7 +118,7 @@ int main() {
     Check(wrote && loaded.status == PickerAppearanceReadStatus::Loaded && loaded.error == ERROR_SUCCESS &&
         loaded.snapshot.language == L"zh-TW" && loaded.snapshot.accent_rgb == 0xABCD12u, "read-only snapshot loads whitelist");
     std::wstring after;
-    Check(pulse::ReadUtf8File(file.wstring(), after) && after == json, "read does not rewrite fixture content");
+    Check(keel::ReadUtf8File(file.wstring(), after) && after == json, "read does not rewrite fixture content");
     const auto missing_dir = base / L"absent";
     const auto missing = ReadPickerAppearanceFileReadOnly((missing_dir / L"app.json").wstring());
     Check(missing.status == PickerAppearanceReadStatus::Missing && missing.error == ERROR_PATH_NOT_FOUND &&

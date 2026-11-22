@@ -1,5 +1,5 @@
 #include "../shell_bridge/file_dialog_wrapper.h"
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
 #include "../shell_bridge/file_dialog_remote_provider.h"
 #else
 #include "../shell_bridge/file_dialog_ui_provider.h"
@@ -12,19 +12,19 @@
 #include <cstring>
 #include <thread>
 #include <vector>
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 using Microsoft::WRL::ComPtr;
 namespace {
-// Snapshot requests: the remote picker HWND lives in pulse.exe, so pass the
+// Snapshot requests: the remote picker HWND lives in keel.exe, so pass the
 // path as a global atom; in-process pickers accept a same-process pointer.
 HANDLE SnapshotRequest(const std::wstring& path) {
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
     return reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(GlobalAddAtomW(path.c_str())));
 #else
     return const_cast<wchar_t*>(path.c_str());
 #endif
 }
-PulsePickerUiV2Api real_api{};
+KeelPickerUiV2Api real_api{};
 unsigned failures=0, ready=0, file_ok=0;
 uint64_t accepted_generation=0;
 std::thread driver;
@@ -36,18 +36,18 @@ std::filesystem::path snapshot_directory;
 std::wstring typed_names;
 std::vector<std::wstring> packed;
 void Check(bool ok,const char* label) { std::printf("[%s] %s\n",ok?"PASS":"FAIL",label); failures+=!ok; }
-struct Forward { const PulsePickerUiV2Callbacks* original; };
-HRESULT WINAPI Event(void* context,const PulsePickerUiV2Event* event) {
+struct Forward { const KeelPickerUiV2Callbacks* original; };
+HRESULT WINAPI Event(void* context,const KeelPickerUiV2Event* event) {
     auto& forward=*static_cast<Forward*>(context);
-    if(event->kind==PULSE_PICKER_UI_V2_EVENT_FILE_OK) { ++file_ok;accepted_generation=event->generation; }
+    if(event->kind==KEEL_PICKER_UI_V2_EVENT_FILE_OK) { ++file_ok;accepted_generation=event->generation; }
     const HRESULT hr=forward.original->callback ? forward.original->callback(forward.original->context,event):S_OK;
-    if(event->kind==PULSE_PICKER_UI_V2_EVENT_READY) {
+    if(event->kind==KEEL_PICKER_UI_V2_EVENT_READY) {
         ++ready;
         DWORD pid=0; GetWindowThreadProcessId(event->window,&pid);
         HWND edit=GetDlgItem(event->window,102);
-#ifdef PULSE_REMOTE_PROVIDER_TEST
+#ifdef KEEL_REMOTE_PROVIDER_TEST
         Check(pid!=0 && pid!=GetCurrentProcessId() && IsWindowVisible(event->window) && edit,"real remote dialog and filename editor ready");
-        Check(GetModuleHandleW(L"PulsePickerUiProof.dll")==nullptr,"caller has no picker UI DLL loaded");
+        Check(GetModuleHandleW(L"KeelPickerUiProof.dll")==nullptr,"caller has no picker UI DLL loaded");
 #else
         Check(pid==GetCurrentProcessId() && IsWindowVisible(event->window) && edit,"real own dialog and filename editor ready");
 #endif
@@ -98,9 +98,9 @@ HRESULT WINAPI Event(void* context,const PulsePickerUiV2Event* event) {
                         Check(reached,"marquee edge scroll reaches offscreen final item");
                     }
                     const auto snapshot=snapshot_directory/L"marquee-active.png";
-                    SetPropW(window,L"Pulse.PickerTestSnapshot",SnapshotRequest(snapshot));
+                    SetPropW(window,L"Keel.PickerTestSnapshot",SnapshotRequest(snapshot));
                     SendMessageTimeoutW(window,WM_PAINT,0,0,SMTO_ABORTIFHUNG,2000,&ignored);
-                    RemovePropW(window,L"Pulse.PickerTestSnapshot");
+                    RemovePropW(window,L"Keel.PickerTestSnapshot");
                     if(marquee_mode==L"--marquee-cancel")SendMessageTimeoutW(window,WM_KEYDOWN,VK_ESCAPE,0,SMTO_ABORTIFHUNG,2000,&ignored);
                     else if(marquee_mode==L"--marquee-capture")ReleaseCapture();
                     else SendMessageTimeoutW(window,WM_LBUTTONUP,0,point(500,last),SMTO_ABORTIFHUNG,2000,&ignored);
@@ -111,14 +111,14 @@ HRESULT WINAPI Event(void* context,const PulsePickerUiV2Event* event) {
                     SendMessageTimeoutW(window,WM_KEYDOWN,VK_SPACE,0,SMTO_ABORTIFHUNG,2000,&ignored);
                     SendMessageTimeoutW(window,WM_KEYDOWN,VK_DOWN,0,SMTO_ABORTIFHUNG,2000,&ignored);
                     const auto snapshot=snapshot_directory/L"focus-without-selection-change.png";
-                    SetPropW(window,L"Pulse.PickerTestSnapshot",SnapshotRequest(snapshot));
+                    SetPropW(window,L"Keel.PickerTestSnapshot",SnapshotRequest(snapshot));
                     SendMessageTimeoutW(window,WM_PAINT,0,0,SMTO_ABORTIFHUNG,2000,&ignored);
-                    RemovePropW(window,L"Pulse.PickerTestSnapshot");
+                    RemovePropW(window,L"Keel.PickerTestSnapshot");
                     SendMessageTimeoutW(window,WM_KEYDOWN,VK_SPACE,0,SMTO_ABORTIFHUNG,2000,&ignored);
                     const auto removed=snapshot_directory/L"ctrl-deselected.png";
-                    SetPropW(window,L"Pulse.PickerTestSnapshot",SnapshotRequest(removed));
+                    SetPropW(window,L"Keel.PickerTestSnapshot",SnapshotRequest(removed));
                     SendMessageTimeoutW(window,WM_PAINT,0,0,SMTO_ABORTIFHUNG,2000,&ignored);
-                    RemovePropW(window,L"Pulse.PickerTestSnapshot");
+                    RemovePropW(window,L"Keel.PickerTestSnapshot");
                     wchar_t names[4096]{};
                     SendMessageTimeoutW(edit,WM_GETTEXT,std::size(names),reinterpret_cast<LPARAM>(names),SMTO_ABORTIFHUNG,2000,&ignored);
                     const std::wstring text(names);
@@ -131,8 +131,8 @@ HRESULT WINAPI Event(void* context,const PulsePickerUiV2Event* event) {
     }
     return hr;
 }
-HRESULT WINAPI Show(PulsePickerUiV2Session session,const PulsePickerUiV2Config* config,
-    const PulsePickerUiV2Callbacks* callbacks,PulsePickerUiV2Result* result) {
+HRESULT WINAPI Show(KeelPickerUiV2Session session,const KeelPickerUiV2Config* config,
+    const KeelPickerUiV2Callbacks* callbacks,KeelPickerUiV2Result* result) {
     Forward forward{callbacks}; auto proxy=*callbacks;proxy.context=&forward;proxy.callback=Event;
     const HRESULT hr=real_api.Show(session,config,&proxy,result);
     std::printf("REAL_SHOW hr=%08lx status=%u count=%u units=%u generation=%llu fileok_generation=%llu\n",
@@ -169,7 +169,7 @@ int wmain(int argc,wchar_t** argv) {
     const std::filesystem::path root(argv[2]);
     snapshot_directory=root;
     std::vector<wchar_t> env(32768);
-    if(!root.is_absolute() || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR",env.data(),static_cast<DWORD>(env.size())) || root!=std::filesystem::path(env.data()) || !std::filesystem::is_empty(root))return 2;
+    if(!root.is_absolute() || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR",env.data(),static_cast<DWORD>(env.size())) || root!=std::filesystem::path(env.data()) || !std::filesystem::is_empty(root))return 2;
     if(!GetEnvironmentVariableW(L"LOCALAPPDATA",env.data(),static_cast<DWORD>(env.size())) || std::filesystem::path(env.data()).parent_path()!=root)return 2;
     std::filesystem::create_directories(std::filesystem::path(env.data()));
     HANDLE finished=CreateEventW(nullptr,TRUE,FALSE,nullptr);if(!finished)return 2;
@@ -185,7 +185,7 @@ int wmain(int argc,wchar_t** argv) {
         if(marquee_mode==L"--marquee-ctrl")expected.erase(expected.begin(),expected.begin()+4);
         if(marquee_mode==L"--marquee-shift"){expected.resize(5);expected.erase(expected.begin()+1);}
         std::shared_ptr<const FileDialogInprocessProvider> loaded;
-        #ifdef PULSE_REMOTE_PROVIDER_TEST
+        #ifdef KEEL_REMOTE_PROVIDER_TEST
         Check(LoadFileDialogRemoteProvider(argv[1],loaded,true)==S_OK && loaded,"real remote provider loaded");
 #else
         Check(LoadFileDialogUiProvider(argv[1],loaded,true)==S_OK && loaded,"real provider loaded");

@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
-namespace pulse::ui {
+namespace keel::ui {
 constexpr uint32_t kPickerCustomSeparator = 9;
 inline bool PickerCustomInteractive(uint32_t kind) {
     return kind != 1 && kind != 5 && kind != kPickerCustomSeparator;

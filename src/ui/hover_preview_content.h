@@ -12,7 +12,7 @@
 #include <string>
 #include <unordered_map>
 
-namespace pulse::ui::hover_preview_content {
+namespace keel::ui::hover_preview_content {
 
 // The shell's name for the file type ("JPEG 图像"), by extension: a registry
 // lookup (SHGFI_USEFILEATTRIBUTES never opens the file), remembered per
@@ -95,4 +95,4 @@ inline int FolderKind(const std::wstring& name) {
     return it == kinds.end() ? kHoverKindOther : it->second;
 }
 
-} // namespace pulse::ui::hover_preview_content
+} // namespace keel::ui::hover_preview_content

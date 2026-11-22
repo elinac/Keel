@@ -33,7 +33,7 @@
 
 使用 `src/bench/playback_ui_test.cpp` 链接当前生产对象，执行 `bench_data/playback-regression/run-ui.cmd`，不运行无关历史套件。
 
-- 主程序 `pulse` 定向构建成功。
+- 主程序 `keel` 定向构建成功。
 - 最终窗口 / 播放控制测试 54 项断言通过。
 - 模拟截图中的第 38 / 806 帧、70 ms：等待 / 不等待下一帧时，完整信息文本相同。
 - 模拟解码停滞期间连续 1001 个拖动位置：滑块逐点跟随；在途目标不变，只保存最后目标。
@@ -64,4 +64,4 @@ bench_data\playback-regression\run-ui.cmd
 
 最终日志：`build/playback-check/scrub-ui-tests.log`。
 
-新版主程序：`build/pulse.exe`。没有打包安装器、安装、替换或重启用户当前运行的 Pulse；工作区其它已有修改保持不动。
+新版主程序：`build/keel.exe`。没有打包安装器、安装、替换或重启用户当前运行的 Keel；工作区其它已有修改保持不动。

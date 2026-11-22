@@ -16,7 +16,7 @@
 #pragma comment(lib, "shlwapi.lib")
 #pragma comment(lib, "xmllite.lib")
 
-namespace pulse::shell {
+namespace keel::shell {
 namespace {
 
 constexpr wchar_t kContextMenuCategory[] = L"windows.fileExplorerContextMenus";
@@ -554,7 +554,7 @@ std::vector<PackagedCtxVerb> PackagedContextMenuVerbs() {
 
 std::vector<std::wstring> PackagedItemTypesFor(bool background, const std::wstring& path) {
     if (background) return { L"directory\\background" };
-    const std::wstring plain = pulse::path::StripExtendedPathPrefix(path);
+    const std::wstring plain = keel::path::StripExtendedPathPrefix(path);
     const DWORD attrs = GetFileAttributesW(plain.c_str());
     if (attrs != INVALID_FILE_ATTRIBUTES && (attrs & FILE_ATTRIBUTE_DIRECTORY)) {
         const bool drive = plain.size() <= 3 && plain.size() >= 2 && plain[1] == L':';
@@ -626,4 +626,4 @@ HRESULT CreateFolderViewSite(PCIDLIST_ABSOLUTE folder, IUnknown** out) {
     return S_OK;
 }
 
-} // namespace pulse::shell
+} // namespace keel::shell

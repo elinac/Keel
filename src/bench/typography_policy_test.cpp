@@ -10,7 +10,7 @@
 #include <chrono>
 #include <limits>
 
-namespace pulse::ui::fluent {
+namespace keel::ui::fluent {
 struct PainterTestPeer {
     static IDWriteTextFormat* Body(const Painter& painter) { return painter.BodyFormat(); }
     static IDWriteTextFormat* Nav(const Painter& painter) { return painter.NavFormat(); }
@@ -18,7 +18,7 @@ struct PainterTestPeer {
 };
 }
 
-namespace pulse::ui {
+namespace keel::ui {
 struct FluentMenuTestPeer {
     static bool CheckSnapshotReplacement() {
         Compositor compositor;
@@ -225,7 +225,7 @@ float DirectAdvance(IDWriteFactory2* factory, IDWriteTextFormat* format, const s
                          : std::numeric_limits<float>::quiet_NaN();
 }
 int AdvanceCacheRegression() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     IDWriteFactory2* factory = nullptr;
     const HRESULT hr = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory2), reinterpret_cast<IUnknown**>(&factory));
     Check(SUCCEEDED(hr) && factory, "create real DirectWrite factory for advance reference");
@@ -301,7 +301,7 @@ int AdvanceCacheRegression() {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     if (argc == 2 && std::wstring(argv[1]) == L"--advance-cache") return AdvanceCacheRegression();
     if (argc == 2 && std::wstring(argv[1]) == L"--menu-identity") {
         Check(FluentMenuTestPeer::CheckSnapshotReplacement(),
@@ -321,7 +321,7 @@ int wmain(int argc, wchar_t** argv) {
         FluentMenuModel model;
         model.SetItems({{1, L"Reusable menu command"}});
         typography::SetUiFontScale(100);
-        pulse::l10n::SetLanguage(L"zh-CN");
+        keel::l10n::SetLanguage(L"zh-CN");
         typography::InvalidateCaches();
         Check(painter.BeginFrame(theme), "warm painter frame initializes its own font cache");
         compositor.RecreateTextFormats(1.0f);
@@ -395,7 +395,7 @@ int wmain(int argc, wchar_t** argv) {
             fluent::PainterTestPeer::Body(painter)->GetFontSize(), original_width, model.WidthPx(), model.Truncated(0));
         Check(std::abs(fluent::PainterTestPeer::Body(painter)->GetFontSize() - original_size * 1.25f) < 0.01f &&
             model.WidthPx() > original_width, "warm painter and menu layout follow font scale without manual painter invalidation");
-        pulse::l10n::SetLanguage(L"zh-TW");
+        keel::l10n::SetLanguage(L"zh-TW");
         typography::InvalidateCaches(); // same language-change entry point as the application.
         Check(painter.BeginFrame(theme), "language painter frame refreshes its own font cache");
         wchar_t locale[32]{};
@@ -442,10 +442,10 @@ int wmain(int argc, wchar_t** argv) {
             Check(GetObjectW(handle, sizeof(font), &font) && font.lfHeight == -18,
                 "reused filter native font refreshes to 125 percent");
             FluentMenuTestPeer::Show(menu);
-            SetEnvironmentVariableW(L"PULSE_TEST_LUMATEXT_PRESENT_FAILURE", L"1");
+            SetEnvironmentVariableW(L"KEEL_TEST_LUMATEXT_PRESENT_FAILURE", L"1");
             SendMessageW(edit, WM_SETTEXT, 0, reinterpret_cast<LPARAM>(L"fallback 中文"));
-            SetEnvironmentVariableW(L"PULSE_TEST_LUMATEXT_PRESENT_FAILURE", nullptr);
-            Check(GetPropW(edit, L"Pulse.NativeEditFallback") != nullptr,
+            SetEnvironmentVariableW(L"KEEL_TEST_LUMATEXT_PRESENT_FAILURE", nullptr);
+            Check(GetPropW(edit, L"Keel.NativeEditFallback") != nullptr,
                 "real menu presentation failure selects persistent native fallback");
             SendMessageW(edit, EM_SETSEL, 0, 8);
             SendMessageW(edit, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(L"native"));
@@ -456,7 +456,7 @@ int wmain(int argc, wchar_t** argv) {
             GetWindowTextW(edit, text, 64);
             Check(std::wstring(text) == L"fallback 中文", "real menu native fallback preserves undo");
             FluentMenuTestPeer::Reopen(menu);
-            Check(GetPropW(edit, L"Pulse.NativeEditFallback") != nullptr,
+            Check(GetPropW(edit, L"Keel.NativeEditFallback") != nullptr,
                 "reopening the menu preserves the working native fallback");
         }
         typography::SetUiFontScale(100);

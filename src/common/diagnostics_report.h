@@ -4,7 +4,7 @@
 #include <string_view>
 #include "runtime_log.h"
 
-namespace pulse::diagnostics {
+namespace keel::diagnostics {
 struct ExportOptions;
 std::string SanitizeRuntime(std::string_view text, uint64_t& rejected);
 bool WriteSupportReport(const ExportOptions& options, bool copied, bool flushed,

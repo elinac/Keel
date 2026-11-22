@@ -1,5 +1,5 @@
 // Small TIFF fixtures for tiff_reduce_test.cpp, written by tifffile
-// (fixtures/make_tiff_fixtures.py in the Pulse perf notes). 49x33. Do not edit.
+// (fixtures/make_tiff_fixtures.py in the Keel perf notes). 49x33. Do not edit.
 #pragma once
 #include <cstdint>
 

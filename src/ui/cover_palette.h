@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct CoverPalette {
     bool valid = false;        // false for grey / black-and-white / empty covers
@@ -204,4 +204,4 @@ inline ImageStats ComputeImageStats(const uint8_t* bgra, uint32_t width, uint32_
     return out;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

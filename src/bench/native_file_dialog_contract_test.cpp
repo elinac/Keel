@@ -549,12 +549,12 @@ Observation Run(HWND owner, const std::filesystem::path& root, const wchar_t* fi
     const auto& journal_directory = validation && validation->journal_directory ? *validation->journal_directory : root;
     ComPtr<IFileDialog> dialog;
     unsigned bridge_calls = 0;
-    pulse::shell_bridge::FileDialogBridgeServices services;
-    services.run_bridge = [&](const auto&, HWND, HANDLE) { ++bridge_calls; return pulse::ipc::picker::Message{}; };
+    keel::shell_bridge::FileDialogBridgeServices services;
+    services.run_bridge = [&](const auto&, HWND, HANDLE) { ++bridge_calls; return keel::ipc::picker::Message{}; };
     // validation_verified and show_native deliberately remain absent: real
     // native Show with the production default validation gate closed.
-    HRESULT hr = wrapper_events ? pulse::shell_bridge::CreatePulseFileDialog(
-        save ? pulse::shell_bridge::DialogFactory::Save : pulse::shell_bridge::DialogFactory::Open,
+    HRESULT hr = wrapper_events ? keel::shell_bridge::CreateKeelFileDialog(
+        save ? keel::shell_bridge::DialogFactory::Save : keel::shell_bridge::DialogFactory::Open,
         services, IID_PPV_ARGS(&dialog)) : CoCreateInstance(save ? CLSID_FileSaveDialog : CLSID_FileOpenDialog, nullptr,
             CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));
     if ((options & FOS_PICKFOLDERS) || native_options_probe) {
@@ -1290,7 +1290,7 @@ int IsolationProbe() {
     GUID nonce{};
     wchar_t nonce_text[40]{};
     if (FAILED(CoCreateGuid(&nonce)) || !StringFromGUID2(nonce, nonce_text, 40)) return 2;
-    const auto name = L"PulseNativeContract-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+    const auto name = L"KeelNativeContract-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
         std::to_wstring(GetTickCount64());
     const std::wstring leaf = name + L"-" + nonce_text;
     const auto root = std::filesystem::absolute(std::filesystem::path(__FILE__).parent_path().parent_path().parent_path() /
@@ -1304,7 +1304,7 @@ int IsolationProbe() {
     HANDLE journal = CreateFileW(journal_path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr,
         CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (journal == INVALID_HANDLE_VALUE) return 2;
-    const std::string record = "HKCU\\Software\\" + leaf_ascii + "\tPulseNativeContractMarker\t" + marker_ascii + "\r\n";
+    const std::string record = "HKCU\\Software\\" + leaf_ascii + "\tKeelNativeContractMarker\t" + marker_ascii + "\r\n";
     DWORD written = 0;
     const bool persisted = WriteFile(journal, record.data(), static_cast<DWORD>(record.size()), &written, nullptr) &&
         written == record.size() && FlushFileBuffers(journal);
@@ -1323,12 +1323,12 @@ int IsolationProbe() {
         KEY_ALL_ACCESS, nullptr, &scratch.value, &disposition);
     if (status != ERROR_SUCCESS || disposition != REG_CREATED_NEW_KEY) return 2;
     const DWORD marker_bytes = static_cast<DWORD>((wcslen(nonce_text) + 1) * sizeof(wchar_t));
-    status = RegSetValueExW(scratch.value, L"PulseNativeContractMarker", 0, REG_SZ,
+    status = RegSetValueExW(scratch.value, L"KeelNativeContractMarker", 0, REG_SZ,
         reinterpret_cast<const BYTE*>(nonce_text), marker_bytes);
     const auto owned = [&] {
         wchar_t actual[40]{};
         DWORD bytes = sizeof(actual), type = 0;
-        return RegQueryValueExW(scratch.value, L"PulseNativeContractMarker", nullptr, &type,
+        return RegQueryValueExW(scratch.value, L"KeelNativeContractMarker", nullptr, &type,
             reinterpret_cast<BYTE*>(actual), &bytes) == ERROR_SUCCESS && type == REG_SZ &&
             bytes == marker_bytes && std::memcmp(actual, nonce_text, marker_bytes) == 0;
     };
@@ -1375,8 +1375,8 @@ int CleanupJournal(const wchar_t* argument) {
     const auto journal = std::filesystem::absolute(argument).lexically_normal();
     const auto root = journal.parent_path();
     if (journal.filename() != L"native-client-guids.tsv" || root.parent_path() != bench ||
-        !std::regex_match(root.filename().wstring(), std::wregex(L"PulseNativeContract-[0-9]+-[0-9]+"))) {
-        std::puts("[FAIL] cleanup requires this checkout's bench_data/PulseNativeContract-<pid>-<tick>/native-client-guids.tsv");
+        !std::regex_match(root.filename().wstring(), std::wregex(L"KeelNativeContract-[0-9]+-[0-9]+"))) {
+        std::puts("[FAIL] cleanup requires this checkout's bench_data/KeelNativeContract-<pid>-<tick>/native-client-guids.tsv");
         return 2;
     }
     for (auto path = journal; !path.empty(); path = path.parent_path()) {
@@ -1449,7 +1449,7 @@ int wmain(int argc, wchar_t** argv) {
     const bool save_validation = argc == 2 && std::wstring_view(argv[1]) == L"--save-validation";
     const bool save_overwrite_accept = argc == 2 && std::wstring_view(argv[1]) == L"--save-overwrite-accept";
     if (argc != 1 && !folder_names && !wrapper_events && !open_validation && !open_sharing && !native_options && !open_novalidate && !save_validation && !save_overwrite_accept) return 2;
-    const auto desktop_name = L"PulseNativeContract-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
+    const auto desktop_name = L"KeelNativeContract-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64());
     const HDESK desktop = CreateDesktopW(desktop_name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!desktop || !SetThreadDesktop(desktop)) { if (desktop) CloseDesktop(desktop); return 2; }
     // Never SwitchDesktop: every HWND and driver belongs to this isolated desktop.
@@ -1458,7 +1458,7 @@ int wmain(int argc, wchar_t** argv) {
     WNDCLASSW cls{};
     cls.lpfnWndProc = OwnerProc;
     cls.hInstance = GetModuleHandleW(nullptr);
-    cls.lpszClassName = L"PulseNativeContractOwner";
+    cls.lpszClassName = L"KeelNativeContractOwner";
     RegisterClassW(&cls);
     HWND owner = CreateWindowW(cls.lpszClassName, L"native contract", WS_OVERLAPPED, 0, 0, 300, 200,
         nullptr, nullptr, cls.hInstance, nullptr);

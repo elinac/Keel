@@ -26,7 +26,7 @@ Native picker cases run on a private desktop in isolated workspace fixtures.
 Production test hooks remain disabled. No computer-use tools are involved.
 
 Final results:
-- Release pulse, PulsePickerUiProof and focused operation target built successfully.
+- Release keel, KeelPickerUiProof and focused operation target built successfully.
   bench_data/picker-create-final-build.log
 - Native dialog Open/Save x Details/MediumIcons: light 52 PASS, dark 52 PASS.
   Includes directory/file creation, actual-path selection, scroll visibility,

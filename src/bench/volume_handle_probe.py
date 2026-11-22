@@ -21,13 +21,13 @@ lines = [line.strip() for line in manifest.read_text(encoding="utf-8-sig").split
 roots, image = lines[:-1], Path(lines[-1]).resolve()
 assert roots and all(re.fullmatch(r"[A-Za-z]:\\", root) for root in roots)
 assert all(root[:2].upper() != os.environ.get("SystemDrive", "C:").upper() for root in roots)
-assert image.parent == Path(tempfile.gettempdir()).resolve() and image.name.startswith("pulse-")
+assert image.parent == Path(tempfile.gettempdir()).resolve() and image.name.startswith("keel-")
 assert image.suffix.lower() == ".vhdx" and image.is_file()
 env = os.environ.copy()
-env["PULSE_HANDLE_FIXTURE"] = str(manifest)
+env["KEEL_HANDLE_FIXTURE"] = str(manifest)
 verify = r"""
 $ErrorActionPreference = 'Stop'
-$lines = Get-Content -LiteralPath $env:PULSE_HANDLE_FIXTURE | Where-Object { $_.Trim() }
+$lines = Get-Content -LiteralPath $env:KEEL_HANDLE_FIXTURE | Where-Object { $_.Trim() }
 $imagePath = $lines[-1]
 $image = Get-DiskImage -ImagePath $imagePath
 if (-not $image.Attached -or $image.DevicePath -notmatch '^\\\\\.\\PhysicalDrive(\d+)$') { throw 'VHD mapping unavailable' }
@@ -37,7 +37,7 @@ $volumes = $disk | Get-Partition | Get-Volume
 foreach ($root in $lines[0..($lines.Count-2)]) {
     if (-not ($volumes | Where-Object { ($_.DriveLetter + ':\') -eq $root })) { throw 'Volume mapping mismatch' }
 }
-$marker = Get-Content -LiteralPath (Join-Path $lines[0] 'pulse-eject-fixture.txt') -Raw
+$marker = Get-Content -LiteralPath (Join-Path $lines[0] 'keel-eject-fixture.txt') -Raw
 if ($marker -notmatch [regex]::Escape($imagePath)) { throw 'Fixture marker mismatch' }
 @{ disk_number = $disk.Number; attached = $image.Attached } | ConvertTo-Json -Compress
 """

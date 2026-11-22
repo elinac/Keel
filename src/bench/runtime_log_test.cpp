@@ -10,7 +10,7 @@
 #include <thread>
 #include <vector>
 
-using namespace pulse::diagnostics::runtime;
+using namespace keel::diagnostics::runtime;
 namespace {
 std::string Read(const std::filesystem::path& file) {
     std::ifstream stream(file, std::ios::binary);
@@ -34,9 +34,9 @@ int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--win-e-foreground") {
         check(Initialize(root.wstring(), "wine"), "initialize shortcut diagnostic fixture");
         const RECT monitor{0, 0, 2560, 1440};
-        pulse::app::LogWinEForeground(true, 123, true, monitor, monitor);
-        pulse::app::LogWinEForeground(false, 456, false, {}, {});
-        pulse::app::LogWinEGate(1, 789);
+        keel::app::LogWinEForeground(true, 123, true, monitor, monitor);
+        keel::app::LogWinEForeground(false, 456, false, {}, {});
+        keel::app::LogWinEGate(1, 789);
         check(Flush(), "flush actual production foreground records");
         check(GetHealth().dropped_events == 0, "foreground records fit logger field limit");
         Shutdown();
@@ -206,10 +206,10 @@ int main(int argc, char** argv) {
         "warning level is preserved in runtime records");
     const auto exported = root / L"export";
     std::filesystem::create_directory(exported);
-    pulse::diagnostics::ExportOptions export_options;
+    keel::diagnostics::ExportOptions export_options;
     export_options.source_root = root.wstring(); export_options.destination = exported.wstring();
     export_options.include_dumps = false;
-    check(pulse::diagnostics::Export(export_options) && Read(exported / L"Runtime" / file.filename()) == text,
+    check(keel::diagnostics::Export(export_options) && Read(exported / L"Runtime" / file.filename()) == text,
         "real runtime records survive the existing diagnostics export pipeline");
     const auto rotated = root / L"rotation";
     std::filesystem::create_directory(rotated);
@@ -246,7 +246,7 @@ int main(int argc, char** argv) {
     const auto critical_export = root / L"critical-export";
     std::filesystem::create_directory(critical_export);
     export_options.source_root = rotated.wstring(); export_options.destination = critical_export.wstring();
-    check(pulse::diagnostics::Export(export_options) && Read(critical_export / L"Runtime" / critical_file.filename()) == bounded_critical,
+    check(keel::diagnostics::Export(export_options) && Read(critical_export / L"Runtime" / critical_file.filename()) == bounded_critical,
         "critical evidence survives diagnostics export");
     const auto blocked_root = root / L"blocked";
     std::ofstream(blocked_root) << "fixture";

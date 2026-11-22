@@ -1,10 +1,10 @@
 #pragma once
 #include <windows.h>
 #include <cstddef>
-#include "../../../../sdk/native/include/pulse/abi.h"
+#include "../../../../sdk/native/include/keel/abi.h"
 #include "../../../common/json_value.h"
-namespace pulse { struct AppState; }
-namespace pulse::extensions::native {
+namespace keel { struct AppState; }
+namespace keel::extensions::native {
 class UiAdapter;
 class SettingsPagesAdapter;
 SettingsPagesAdapter* PackageSettings(HWND owner, size_t package);
@@ -16,7 +16,7 @@ void StopPackage(HWND owner, size_t package);
 void StopPackage(size_t package);
 UiAdapter* PackageUi(HWND owner, size_t package);
 bool PackageActive(HWND owner, size_t package);
-PulseStatus PackageLastStatus(HWND owner, size_t package);
+KeelStatus PackageLastStatus(HWND owner, size_t package);
 void StopOwner(HWND owner);
 void StopAll();
 UiAdapter* OwnerUi(HWND owner);

@@ -4,14 +4,14 @@
 #include <string>
 #include <vector>
 
-namespace pulse::extensions::native::crash_guard {
+namespace keel::extensions::native::crash_guard {
 
-// A native package runs in Pulse's process, so its crash is Pulse's crash.
+// A native package runs in Keel's process, so its crash is Keel's crash.
 // This keeps one such crash from repeating: the package that was loading or
 // activating, or whose image the fault address fell in, is disabled at the
 // next start until a different build of it is installed.
 //
-// Files live beside the package store (LOCALAPPDATA\Pulse\extensions, or the
+// Files live beside the package store (LOCALAPPDATA\Keel\extensions, or the
 // test profile's extensions folder):
 //   native-activating.txt  "id\tsha256" while load + activate run
 //   native-crashed.txt     written by the crash reporter for a fault inside a plugin image
@@ -42,4 +42,4 @@ void ForgetModule(size_t package);
 // The user turned the package back on: drop its crash record.
 void ForgetPackageCrash(size_t package);
 
-} // namespace pulse::extensions::native::crash_guard
+} // namespace keel::extensions::native::crash_guard

@@ -5,7 +5,7 @@
 #include <span>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct SearchHighlight { uint32_t start, length; bool current; };
 
 // A synchronous, borrowed view. Search offsets are sorted and share one query
@@ -65,4 +65,4 @@ private:
     uint32_t length_ = 0;
     size_t current_ = 0;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

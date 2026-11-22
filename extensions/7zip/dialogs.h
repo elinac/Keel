@@ -1,7 +1,7 @@
-// dialogs.h - the extension's dialogs over pulse.dialogs. UI thread only. The
+// dialogs.h - the extension's dialogs over keel.dialogs. UI thread only. The
 // host shows one dialog per session, so requests wait in a queue.
 #pragma once
-#include <pulse/dialogs.h>
+#include <keel/dialogs.h>
 #include "engine.h"
 #include <deque>
 #include <functional>
@@ -17,7 +17,7 @@ struct CompressChoice {
 
 class Dialogs {
 public:
-    explicit Dialogs(const PulseDialogsV1& api) : api_(api) {}
+    explicit Dialogs(const KeelDialogsV1& api) : api_(api) {}
     // `done(ok, password)`; ok is false when cancelled or the dialog could not show.
     // `remembering` adds a note that the password is kept for this session.
     void AskPassword(const std::wstring& archive, bool retry, bool remembering, std::function<void(bool, std::wstring)> done);
@@ -34,10 +34,10 @@ public:
 private:
     void Enqueue(std::shared_ptr<Request> request);
     void Next();
-    static void PULSE_CALL Changed(void* user, uint64_t dialog, const PulseUiState* changes, uint32_t count);
-    static void PULSE_CALL Closed(void* user, uint64_t dialog, PulseStatus status, PulseStringView button,
-                                  const PulseUiState* states, uint32_t count);
-    PulseDialogsV1 api_;
+    static void KEEL_CALL Changed(void* user, uint64_t dialog, const KeelUiState* changes, uint32_t count);
+    static void KEEL_CALL Closed(void* user, uint64_t dialog, KeelStatus status, KeelStringView button,
+                                  const KeelUiState* states, uint32_t count);
+    KeelDialogsV1 api_;
     std::deque<std::shared_ptr<Request>> queue_;
     std::shared_ptr<Request> current_;
 };

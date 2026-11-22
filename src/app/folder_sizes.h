@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <future>
 
-namespace pulse::app {
+namespace keel::app {
 enum class FolderSizeState { Manual, Calculating, Ready, Updating, Partial, Unavailable, Cached, Indexed };
 enum class FolderSizeSource { Unknown, Scan, Index };
 enum class FolderSizeActivity { Idle, Queued, Scanning, Deferred, Failed, Cancelled };

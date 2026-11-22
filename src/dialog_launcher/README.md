@@ -1,6 +1,6 @@
 # Managed launch profile (experimental)
 
-`PulseDialogLauncher --save-profile <absolute file>` accepts the existing
+`KeelDialogLauncher --save-profile <absolute file>` accepts the existing
 `--host`, `--dll`, `--cwd`, `--control-root`, and `-- <absolute target> [arguments]`
 syntax. Saving does not start a process. `--check-profile <absolute file>` only
 validates. `--profile <absolute file>` validates again and uses the existing
@@ -11,15 +11,15 @@ preserves argument boundaries, including empty arguments. Unknown versions,
 trailing data, malformed UTF-16, relative/UNC/traversal paths and excessive
 lengths are rejected. Save uses CREATE_NEW; an existing profile is not replaced.
 
-The component directory must contain the actual launcher, pulse.exe and the
+The component directory must contain the actual launcher, keel.exe and the
 explicit runtime DLL. Their volume/file identities, sizes and modification times
 are captured and rechecked. This is **not cryptographic version verification**,
-and does not bind the separately loaded PulsePickerUiProof.dll or its resources.
+and does not bind the separately loaded KeelPickerUiProof.dll or its resources.
 It does not hold image locks through process creation. A future published bundle
 requires its own complete integrity/deployment contract. Target applications may
 update in place: their current absolute path and PE architecture are revalidated,
 not pinned to the previously captured file identity. Launcher/runtime/target must
-have the same architecture; the separate Pulse host may have either supported
+have the same architecture; the separate Keel host may have either supported
 architecture. Profile input is local-drive, existing, non-reparse paths only.
 
 No UI capability is enabled by saving a profile. Explicitly selecting an existing
@@ -32,11 +32,11 @@ local disable marker separately. `routing_status=not_queried` means that current
 runtime policy and ancestor-session state have not been queried by the launcher.
 The runtime continues to enforce ancestor disable markers itself. Exit code 0
 from status certifies only the stated local checks and historical handshake, not
-that a particular dialog will use Pulse. A disabled or exited session returns 3.
+that a particular dialog will use Keel. A disabled or exited session returns 3.
 
 ## Focused verification (root runs; no browser)
 
-Build `pulse_dialog_launcher` and `pulse_managed_launch_profile_test`. The latter
+Build `keel_dialog_launcher` and `keel_managed_launch_profile_test`. The latter
 uses only a uniquely created bench_data directory and never executes its copied
 PE test files. Its default invocation checks the codec, exact component binding,
 allowed target replacement and real disable marker states.
@@ -50,8 +50,8 @@ $bundle = Join-Path $repo 'build'
 $fixture = Join-Path $repo ('bench_data\managed-launch-live-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $fixture | Out-Null
 $profile = Join-Path $fixture 'launch.profile'
-$launcher = Join-Path $bundle 'PulseDialogLauncher.exe'
-& $launcher --save-profile $profile --host (Join-Path $bundle 'pulse.exe') --dll (Join-Path $bundle 'PulseFileDialogRuntime64.dll') --cwd $fixture --control-root $fixture -- (Join-Path $bundle 'pulse_managed_launch_profile_test.exe') --launch-fixture (Join-Path $fixture 'launch.tsv') 'two words'
+$launcher = Join-Path $bundle 'KeelDialogLauncher.exe'
+& $launcher --save-profile $profile --host (Join-Path $bundle 'keel.exe') --dll (Join-Path $bundle 'KeelFileDialogRuntime64.dll') --cwd $fixture --control-root $fixture -- (Join-Path $bundle 'keel_managed_launch_profile_test.exe') --launch-fixture (Join-Path $fixture 'launch.tsv') 'two words'
 & $launcher --check-profile $profile
 & $launcher --profile $profile
 # Repeat the same profile. Each target writes launch-<pid>-<tick>.tsv.
@@ -97,11 +97,11 @@ delay imports, required dynamic helpers/licenses, and absence of unlisted files.
 It uses the C++ verifier; Python is not needed to launch. This is integrity and
 version binding, not a publisher signature or additional dialog compatibility.
 Current C++ package entry names must be ASCII; parent/root paths may be Unicode.
-The launcher must itself be the verified package's `PulseDialogLauncher.exe`.
+The launcher must itself be the verified package's `KeelDialogLauncher.exe`.
 Do not add logs, profiles or session control files inside a verified package.
 
 ```
-<new-package>\PulseDialogLauncher.exe --bundle <absolute-new-package> --cwd <absolute-working-directory> --control-root <absolute-control-directory> -- <absolute-target.exe> <args>
+<new-package>\KeelDialogLauncher.exe --bundle <absolute-new-package> --cwd <absolute-working-directory> --control-root <absolute-control-directory> -- <absolute-target.exe> <args>
 ```
 
 Add `--save-profile <absolute-new-profile>` before `--` to save without launching.
@@ -132,9 +132,9 @@ build directory containing the self-test executable. `control` is outside the
 package. Create both directories before saving:
 
 ```
-<r10>\PulseDialogLauncher.exe --bundle <r10> --cwd <fixture> --control-root <control> --save-profile <fixture>\profile-v2.bin -- <build>\pulse_managed_launch_profile_test.exe --launch-fixture <fixture>\report.tsv "two words" --wait-release
-<r10>\PulseDialogLauncher.exe --check-profile <fixture>\profile-v2.bin
-<r10>\PulseDialogLauncher.exe --profile <fixture>\profile-v2.bin
+<r10>\KeelDialogLauncher.exe --bundle <r10> --cwd <fixture> --control-root <control> --save-profile <fixture>\profile-v2.bin -- <build>\keel_managed_launch_profile_test.exe --launch-fixture <fixture>\report.tsv "two words" --wait-release
+<r10>\KeelDialogLauncher.exe --check-profile <fixture>\profile-v2.bin
+<r10>\KeelDialogLauncher.exe --profile <fixture>\profile-v2.bin
 ```
 
 Use the existing asynchronous Start-Process inspection procedure above to avoid
@@ -142,7 +142,7 @@ inherited output-pipe waits. Check handshake and exact argv report; status, disa
 then status must report disabled; create `release-<pid>.signal` within the unchanged
 20-second fixture budget, verify child exit 0 and stale-status rejection.
 
-The standalone `pulse_dialog_bundle_test.exe` creates synthetic, never-executed
+The standalone `keel_dialog_bundle_test.exe` creates synthetic, never-executed
 PE/manifest files only under its unique `bench_data/dialog-bundle-test-*` folder.
-`pulse_dialog_bundle_test.exe --verify <r10>` only reads the supplied complete
+`keel_dialog_bundle_test.exe --verify <r10>` only reads the supplied complete
 package and checks the retained directory; it does not launch or load components.

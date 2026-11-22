@@ -1,26 +1,26 @@
 #pragma once
-#include "../../../../sdk/native/include/pulse/fileops.h"
+#include "../../../../sdk/native/include/keel/fileops.h"
 #include "../runtime.h"
 #include <functional>
 #include <memory>
 
-namespace pulse { struct AppState; }
-namespace pulse::extensions::native {
+namespace keel { struct AppState; }
+namespace keel::extensions::native {
 class DirectoriesAdapter;
 struct FileOpsBackend {
     std::function<bool(const CallerBinding&)> live;
-    std::function<PulseStatus(const CallerBinding&, uint32_t, PulseFileOperationRequestId*)> submit;
-    std::function<PulseStatus(const CallerBinding&, PulseFileOperationRequestId, PulseFileOperation*)> get;
-    std::function<PulseStatus(const CallerBinding&, PulseFileOperationRequestId)> cancel;
+    std::function<KeelStatus(const CallerBinding&, uint32_t, KeelFileOperationRequestId*)> submit;
+    std::function<KeelStatus(const CallerBinding&, KeelFileOperationRequestId, KeelFileOperation*)> get;
+    std::function<KeelStatus(const CallerBinding&, KeelFileOperationRequestId)> cancel;
     std::function<void(const CallerBinding&)> release;
-    std::function<PulseStatus(const CallerBinding&, uint32_t, PulseDirectoryId, PulseFileOperationRequestId*)> submit_to_directory;
-    std::function<void(const CallerBinding&, PulseFileOperationRequestId)> consume;
-    std::function<PulseStatus(const CallerBinding&, uint32_t, PulseDirectoryId, uint64_t,
-        const uint64_t*, uint32_t, PulseDirectoryId, PulseFileOperationRequestId*)> submit_entries;
-    std::function<PulseStatus(const CallerBinding&, PulseDirectoryId, uint64_t, uint64_t,
-        PulseDirectoryId, PulseFileOperationRequestId*)> submit_directory_tree;
-    std::function<PulseStatus(const CallerBinding&, PulseFileOperationRequestId, uint32_t,
-        char*, uint32_t, PulseFileOperationItem*)> get_item;
+    std::function<KeelStatus(const CallerBinding&, uint32_t, KeelDirectoryId, KeelFileOperationRequestId*)> submit_to_directory;
+    std::function<void(const CallerBinding&, KeelFileOperationRequestId)> consume;
+    std::function<KeelStatus(const CallerBinding&, uint32_t, KeelDirectoryId, uint64_t,
+        const uint64_t*, uint32_t, KeelDirectoryId, KeelFileOperationRequestId*)> submit_entries;
+    std::function<KeelStatus(const CallerBinding&, KeelDirectoryId, uint64_t, uint64_t,
+        KeelDirectoryId, KeelFileOperationRequestId*)> submit_directory_tree;
+    std::function<KeelStatus(const CallerBinding&, KeelFileOperationRequestId, uint32_t,
+        char*, uint32_t, KeelFileOperationItem*)> get_item;
 };
 class FileOpsAdapter final {
 public:
@@ -30,14 +30,14 @@ public:
     ~FileOpsAdapter();
     FileOpsAdapter(const FileOpsAdapter&) = delete;
     FileOpsAdapter& operator=(const FileOpsAdapter&) = delete;
-    PulseFileOpsV1 Table() const noexcept;
-    PulseFileOpsV2 TableV2() const noexcept;
-    PulseFileOpsV3 TableV3() const noexcept;
-    PulseFileOpsV4 TableV4() const noexcept;
-    PulseStatus Query(uint32_t version, void* out_table, uint32_t out_size) const noexcept;
-    PulseStatus Close() noexcept;
+    KeelFileOpsV1 Table() const noexcept;
+    KeelFileOpsV2 TableV2() const noexcept;
+    KeelFileOpsV3 TableV3() const noexcept;
+    KeelFileOpsV4 TableV4() const noexcept;
+    KeelStatus Query(uint32_t version, void* out_table, uint32_t out_size) const noexcept;
+    KeelStatus Close() noexcept;
     struct Impl;
 private:
     std::shared_ptr<Impl> impl_;
 };
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

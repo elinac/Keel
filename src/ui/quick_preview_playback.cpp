@@ -12,7 +12,7 @@
 #include <cmath>
 #include <cwctype>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 constexpr UINT_PTR kAnimationTimer = 7;
 constexpr UINT_PTR kVideoTimer = 8;
@@ -977,7 +977,7 @@ void QuickPreviewWindow::SetCloudDownloadOffer(const CloudDownloadOffer& offer) 
     if (hwnd_ && visible() && OfflinePlaceholder()) InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
-// 下载并预览 (C4b): same card as the codec hint - what is missing, why Pulse
+// 下载并预览 (C4b): same card as the codec hint - what is missing, why Keel
 // waits (it never downloads just to preview), one accent button; a progress
 // bar takes the button's place while the file comes down.
 bool QuickPreviewWindow::DrawCloudCard(ID2D1DeviceContext* dc, const D2D1_RECT_F& content,
@@ -1000,7 +1000,7 @@ bool QuickPreviewWindow::DrawCloudCard(ID2D1DeviceContext* dc, const D2D1_RECT_F
         ? fill(fill(l10n::Get(l10n::StringId::CloudDownloadingFrom), L"{provider}", provider),
                L"{n}", std::to_wstring(cloud_offer_.percent))
         : fill(fill(l10n::Get(l10n::StringId::CloudOnlyNote), L"{size}",
-                    pulse::format::ByteSize(item_.size, true)), L"{provider}", provider);
+                    keel::format::ByteSize(item_.size, true)), L"{provider}", provider);
     const float width = (std::min)(440.0f * s, content.right - content.left - 32.0f * s);
     if (width < 160.0f * s) return false;
     const float inner = width - 40.0f * s;
@@ -1380,8 +1380,8 @@ void QuickPreviewWindow::SetMediaFooter(const VideoPreview::State& state, std::v
     if (state.duration > 0) parts.push_back(ShortClock(state.duration, state.duration >= 36000000000LL));
     for (std::wstring& part : extra)
         if (!part.empty()) parts.push_back(std::move(part));
-    if (item_.size) parts.push_back(pulse::format::ByteSize(item_.size, true));
+    if (item_.size) parts.push_back(keel::format::ByteSize(item_.size, true));
     SetFooterParts(std::move(parts));
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -29,7 +29,7 @@
 #include <vector>
 #include <unordered_map>
 
-namespace pulse {
+namespace keel {
 
 // A folder card's listing, read on its own thread: the card cancels it when
 // it goes, and reads what it published so far every frame.
@@ -130,7 +130,7 @@ struct FolderReadOptions {
 
 struct SortCancelled {};
 
-// PULSE_TEST_HOVER_FOLDER_LOG=file: one timing line per folder read, for the
+// KEEL_TEST_HOVER_FOLDER_LOG=file: one timing line per folder read, for the
 // performance probe; nothing is measured or written without it.
 struct FolderReadTiming {
     std::wstring path;
@@ -149,7 +149,7 @@ struct FolderReadTiming {
     }
     ~FolderReadTiming() {
         wchar_t out[MAX_PATH]{};
-        if (!GetEnvironmentVariableW(L"PULSE_TEST_HOVER_FOLDER_LOG", out, MAX_PATH)) return;
+        if (!GetEnvironmentVariableW(L"KEEL_TEST_HOVER_FOLDER_LOG", out, MAX_PATH)) return;
         const double end_ms = Ms();
         std::string utf8(static_cast<size_t>(WideCharToMultiByte(CP_UTF8, 0, path.c_str(), -1, nullptr, 0,
                                                                  nullptr, nullptr)), '\0');
@@ -705,10 +705,10 @@ bool StageHoverPreviewShot(AppState& s, int nth_file) {
     app::FillPaneViewModel(pane, *s.pane, &s.places);
     const D2D1_RECT_F bounds = FocusedPaneRect(s);
     const int count = static_cast<int>(tab->EntryCount());
-    // PULSE_TEST_HOVER_FOLDER=1: the Nth folder instead (its listing read
-    // before the shot); PULSE_TEST_HOVER_SCROLL=px scrolls its list.
+    // KEEL_TEST_HOVER_FOLDER=1: the Nth folder instead (its listing read
+    // before the shot); KEEL_TEST_HOVER_SCROLL=px scrolls its list.
     wchar_t env[16]{};
-    const bool folders = GetEnvironmentVariableW(L"PULSE_TEST_HOVER_FOLDER", env, 16) > 0 && env[0] == L'1';
+    const bool folders = GetEnvironmentVariableW(L"KEEL_TEST_HOVER_FOLDER", env, 16) > 0 && env[0] == L'1';
     int seen = 0;
     for (int row = 0; row < count; ++row) {
         const fs::DirEntry& entry = tab->EntryAt(static_cast<size_t>(row));
@@ -746,7 +746,7 @@ bool StageHoverPreviewShot(AppState& s, int nth_file) {
         card.slow = !folders && SlowToDecode(entry, card.path);
         card.shown_at = GetTickCount64() - 1000;  // settled: a video opens at once
         SetFolderCard(s, *tab, entry, true);
-        if (folders && GetEnvironmentVariableW(L"PULSE_TEST_HOVER_SCROLL", env, 16) > 0)
+        if (folders && GetEnvironmentVariableW(L"KEEL_TEST_HOVER_SCROLL", env, 16) > 0)
             card.folder_scroll = static_cast<float>((std::max)(0, _wtoi(env)));
         return true;
     }
@@ -837,7 +837,7 @@ void FillHoverPreviewView(AppState& s, const ui::WindowViewModel& vm, ui::HoverP
     }
     if (staged) {
         wchar_t zoom[4]{};
-        view.zoom = GetEnvironmentVariableW(L"PULSE_TEST_HOVER_ZOOM", zoom, 4) > 0 && zoom[0] == L'1';
+        view.zoom = GetEnvironmentVariableW(L"KEEL_TEST_HOVER_ZOOM", zoom, 4) > 0 && zoom[0] == L'1';
     } else {
         view.zoom = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     }
@@ -921,29 +921,29 @@ const char* BenchResultName(int result) {
 
 } // namespace
 
-// --bench-hover: PULSE_BENCH_HOVER_LIST names a UTF-8 list of files, one per
+// --bench-hover: KEEL_BENCH_HOVER_LIST names a UTF-8 list of files, one per
 // line; each is asked for the way the card asks (cold, then again at a new
 // size with the preview host and file cache warm), videos also opened in the
-// silent player. One tab-separated row per file goes to PULSE_BENCH_HOVER_OUT.
-// The card asks for the preview before the facts; PULSE_BENCH_HOVER_ORDER=
+// silent player. One tab-separated row per file goes to KEEL_BENCH_HOVER_OUT.
+// The card asks for the preview before the facts; KEEL_BENCH_HOVER_ORDER=
 // properties times the old order (facts first).
 bool RunHoverBench(AppState& s) {
-    const std::wstring list_path = BenchEnv(L"PULSE_BENCH_HOVER_LIST");
-    const std::wstring out_path = BenchEnv(L"PULSE_BENCH_HOVER_OUT");
+    const std::wstring list_path = BenchEnv(L"KEEL_BENCH_HOVER_LIST");
+    const std::wstring out_path = BenchEnv(L"KEEL_BENCH_HOVER_OUT");
     if (list_path.empty() || out_path.empty()) return false;
-    const std::wstring timeout_text = BenchEnv(L"PULSE_BENCH_HOVER_TIMEOUT");
+    const std::wstring timeout_text = BenchEnv(L"KEEL_BENCH_HOVER_TIMEOUT");
     const uint32_t timeout_ms = timeout_text.empty() ? 15000u : static_cast<uint32_t>(_wtoi(timeout_text.c_str()));
-    const bool properties_first = BenchEnv(L"PULSE_BENCH_HOVER_ORDER") == L"properties";
-    // PULSE_BENCH_HOVER_PREFETCH=N: the settled-pointer prefetch, then N ms of
+    const bool properties_first = BenchEnv(L"KEEL_BENCH_HOVER_ORDER") == L"properties";
+    // KEEL_BENCH_HOVER_PREFETCH=N: the settled-pointer prefetch, then N ms of
     // dwell; cold_ms is then what is left to wait once the card opens.
-    const std::wstring prefetch_text = BenchEnv(L"PULSE_BENCH_HOVER_PREFETCH");
+    const std::wstring prefetch_text = BenchEnv(L"KEEL_BENCH_HOVER_PREFETCH");
     const DWORD prefetch_ms = prefetch_text.empty() ? 0u : static_cast<DWORD>(_wtoi(prefetch_text.c_str()));
-    const int prefetch_mode = _wtoi(BenchEnv(L"PULSE_BENCH_HOVER_PREFETCH_MODE").c_str());
+    const int prefetch_mode = _wtoi(BenchEnv(L"KEEL_BENCH_HOVER_PREFETCH_MODE").c_str());
     const std::vector<std::wstring> files = BenchList(list_path);
-    // PULSE_BENCH_HOVER_DECOY: a file whose decode is left in flight before
-    // each sample, PULSE_BENCH_HOVER_DECOY_MS (default 450) earlier.
-    const std::wstring decoy = BenchEnv(L"PULSE_BENCH_HOVER_DECOY");
-    const std::wstring decoy_text = BenchEnv(L"PULSE_BENCH_HOVER_DECOY_MS");
+    // KEEL_BENCH_HOVER_DECOY: a file whose decode is left in flight before
+    // each sample, KEEL_BENCH_HOVER_DECOY_MS (default 450) earlier.
+    const std::wstring decoy = BenchEnv(L"KEEL_BENCH_HOVER_DECOY");
+    const std::wstring decoy_text = BenchEnv(L"KEEL_BENCH_HOVER_DECOY_MS");
     const DWORD decoy_ms = decoy_text.empty() ? 450u : static_cast<DWORD>(_wtoi(decoy_text.c_str()));
     HANDLE out = CreateFileW(out_path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
                              FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -961,7 +961,7 @@ bool RunHoverBench(AppState& s) {
     {
         wchar_t temp[MAX_PATH]{};
         GetTempPathW(MAX_PATH, temp);
-        const std::wstring warm = std::wstring(temp) + L"pulse_bench_warmup.txt";
+        const std::wstring warm = std::wstring(temp) + L"keel_bench_warmup.txt";
         HANDLE file = CreateFileW(warm.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file != INVALID_HANDLE_VALUE) {
             DWORD written = 0;
@@ -1047,4 +1047,4 @@ void AfterHoverPreviewDraw(AppState& s) {
     SetFrameTimer(s, ms);
 }
 
-} // namespace pulse
+} // namespace keel

@@ -32,7 +32,7 @@
 
 #pragma comment(lib, "uxtheme.lib")
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 // 别名: the title names the item the way the list does — the alias, then the
@@ -51,7 +51,7 @@ std::wstring PreviewCardName(const Item& item) {
     return alias.empty() ? item.name : alias;
 }
 
-constexpr wchar_t kWindowClass[] = L"Pulse.QuickPreview";
+constexpr wchar_t kWindowClass[] = L"Keel.QuickPreview";
 constexpr float kCloseGlyphSize = 16.0f * 0.66f;
 constexpr float kFindBarHeight = 44.0f;
 // Rollback switch: false shows Markdown as highlighted source only (no host
@@ -196,7 +196,7 @@ bool QuickPreviewWindow::Initialize(HWND owner, UINT navigate_message, UINT open
         MAKEINTRESOURCEW(1), IMAGE_ICON, 32, 32, LR_DEFAULTCOLOR));
     RegisterClassExW(&window_class);
     hwnd_ = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP,
-        kWindowClass, pulse::l10n::Get(pulse::l10n::StringId::QuickPreview).c_str(),
+        kWindowClass, keel::l10n::Get(keel::l10n::StringId::QuickPreview).c_str(),
         embedded_ ? (WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS) : (WS_POPUP | WS_THICKFRAME | WS_SYSMENU | WS_CLIPCHILDREN),
         CW_USEDEFAULT, CW_USEDEFAULT, 960, 680, owner, nullptr, window_class.hInstance, this);
     return hwnd_ != nullptr;
@@ -383,7 +383,7 @@ void QuickPreviewWindow::Show(const QuickPreviewItem& item, bool dark, WindowEff
     RECT owner_rect{};
     GetWindowRect(owner_, &owner_rect);
     // Size: Settings > 快速预览 > 预览窗口 (a remembered drag wins), centred
-    // on Pulse's window.
+    // on Keel's window.
     LeaveFullScreen(false);
     user_sized_ = false;
     fit_pending_ = false;
@@ -396,7 +396,7 @@ void QuickPreviewWindow::Show(const QuickPreviewItem& item, bool dark, WindowEff
     const int width = (std::max)(1L, placed.right - placed.left);
     const int height = (std::max)(1L, placed.bottom - placed.top);
     SetWindowTextW(hwnd_, item_.name.empty()
-        ? pulse::l10n::Get(pulse::l10n::StringId::QuickPreview).c_str() : PreviewTitle(item_).c_str());
+        ? keel::l10n::Get(keel::l10n::StringId::QuickPreview).c_str() : PreviewTitle(item_).c_str());
     // Zoom out of the item's icon. Only with a plain (None) window effect:
     // a DWM system backdrop would pop in at full size around the zooming
     // content. The DWM show transition is disabled while our zoom runs.
@@ -484,7 +484,7 @@ void QuickPreviewWindow::Update(const QuickPreviewItem& item) {
         if (!fit_pending_) ApplyRect(next);   // pending: keep the size until the first frame
     }
     SetWindowTextW(hwnd_, item_.name.empty()
-        ? pulse::l10n::Get(pulse::l10n::StringId::QuickPreview).c_str() : PreviewTitle(item_).c_str());
+        ? keel::l10n::Get(keel::l10n::StringId::QuickPreview).c_str() : PreviewTitle(item_).c_str());
     InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
@@ -879,8 +879,8 @@ void QuickPreviewWindow::ToggleLoop() {
     if (video) options_.loop = VideoLoops() ? 0 : 1;
     else options_.loop = AnimationLoops() ? 2 : 0;
     const bool on = video ? VideoLoops() : AnimationLoops();
-    playback_note_ = pulse::l10n::Get(on ? pulse::l10n::StringId::PreviewLoopOn
-                                         : pulse::l10n::StringId::PreviewLoopOff);
+    playback_note_ = keel::l10n::Get(on ? keel::l10n::StringId::PreviewLoopOn
+                                         : keel::l10n::StringId::PreviewLoopOff);
     playback_note_until_ = GetTickCount64() + 1500;
     // Turning it back on wakes an animation that stopped on its last frame.
     if (!video && on && !animation_active_ && frame_count_ > 1 && frame_index_ + 1 >= frame_count_)
@@ -893,7 +893,7 @@ void QuickPreviewWindow::ShowSizeMenu(POINT screen) {
     if (!text_menu_.Create(hwnd_, &compositor_, scale_)) return;
     text_menu_.SetTheme(dark_, accent_);
     text_menu_.SetTopmost(native_kind_ == NativeKind::None);
-    using pulse::l10n::StringId;
+    using keel::l10n::StringId;
     static constexpr StringId kLabels[5] = {StringId::PreviewSizeFit, StringId::PreviewSizeStandard,
         StringId::PreviewSizeLarge, StringId::PreviewSizeMaximized, StringId::PreviewSizeFullScreen};
     static constexpr const wchar_t* kKeys[5] = {L"", L"Ctrl+1", L"Ctrl+2", L"Ctrl+3", L"F"};
@@ -902,7 +902,7 @@ void QuickPreviewWindow::ShowSizeMenu(POINT screen) {
     for (int i = 0; i < 5; ++i) {
         FluentMenuItem item;
         item.command = kSizeCmdFirst + i;
-        item.text = pulse::l10n::Get(kLabels[i]);
+        item.text = keel::l10n::Get(kLabels[i]);
         item.shortcut = kKeys[i];
         item.radio_group = true;
         item.radio = i == current;
@@ -911,7 +911,7 @@ void QuickPreviewWindow::ShowSizeMenu(POINT screen) {
     }
     FluentMenuItem remember;
     remember.command = kSizeCmdRemember;
-    remember.text = pulse::l10n::Get(StringId::PreviewRememberSize);
+    remember.text = keel::l10n::Get(StringId::PreviewRememberSize);
     remember.glyph = L"\xE81C";
     remember.toggle = true;
     remember.checked = options_.remember_size;
@@ -940,7 +940,7 @@ void QuickPreviewWindow::PostAction(QuickPreviewAction action, const QuickPrevie
     if (!target && native_kind_ == NativeKind::Archive &&
         !CanApplyPreviewFileAction(archive_.IsFolderListing(), archive_.HasSelection())) {
         if (action == QuickPreviewAction::CopyPath || action == QuickPreviewAction::Copy)
-            pulse::ops::WriteClipboardText(archive_.SelectedPath());
+            keel::ops::WriteClipboardText(archive_.SelectedPath());
         return;
     }
     QuickPreviewCommand command;
@@ -1050,9 +1050,9 @@ uint32_t QuickPreviewWindow::RequestedPixelSize(const D2D1_RECT_F& content) cons
     return ipc::BucketPreviewPixelSize(static_cast<uint32_t>((std::max)(1.0f, longest)));
 }
 
-// PULSEICO payload from the host (preview_host/image_frames.h).
+// KEELICO payload from the host (preview_host/image_frames.h).
 void QuickPreviewWindow::ParseIconSizes(const std::wstring& payload) {
-    if (payload.rfind(L"PULSEICO\t1\n", 0) != 0) return;
+    if (payload.rfind(L"KEELICO\t1\n", 0) != 0) return;
     std::vector<IconSize> sizes;
     int selected = -1;
     size_t pos = payload.find(L'\n') + 1;
@@ -1154,12 +1154,12 @@ void QuickPreviewWindow::SetImageFooter(const D2D1_RECT_F& content) {
     parts.push_back(dims);
     if (source_w_ && source_h_ && (source_w_ != decoded_w_ || source_h_ != decoded_h_)) {
         wchar_t preview[64];
-        swprintf_s(preview, pulse::l10n::Get(pulse::l10n::StringId::PreviewDecodedFormat).c_str(),
+        swprintf_s(preview, keel::l10n::Get(keel::l10n::StringId::PreviewDecodedFormat).c_str(),
                    (std::max)(decoded_w_, decoded_h_));
         parts.push_back(preview);
     }
     if (std::wstring ext = ExtensionLabel(item_.path); !ext.empty()) parts.push_back(std::move(ext));
-    if (std::wstring size = pulse::format::ByteSize(item_.size, true); !size.empty())
+    if (std::wstring size = keel::format::ByteSize(item_.size, true); !size.empty())
         parts.push_back(std::move(size));
     SetFooterParts(std::move(parts));
     // Screen pixels per image pixel: fit scales the whole picture into the view.
@@ -1174,20 +1174,20 @@ void QuickPreviewWindow::SetImageFooter(const D2D1_RECT_F& content) {
     wchar_t percent[16];
     swprintf_s(percent, L"%.0f%%", ratio * 100.0f);
     std::wstring zoom = percent;
-    if (image_fit_) zoom = std::wstring(pulse::l10n::Get(pulse::l10n::StringId::PreviewFit)) + L" \x00B7 " + zoom;
+    if (image_fit_) zoom = std::wstring(keel::l10n::Get(keel::l10n::StringId::PreviewFit)) + L" \x00B7 " + zoom;
     AddFooterControl(kFooterZoomOut, L"\x2212");
     AddFooterControl(kFooterZoom, std::move(zoom));
     AddFooterControl(kFooterZoomIn, L"+");
     if ((!kImageExtras || !IsIconFile(item_.path)) && frame_count_ <= 1)
         AddFooterControl(kFooterRotate, L"\x21BB");
     if (!kImageExtras || !IsIconFile(item_.path)) {
-        using pulse::l10n::StringId;
+        using keel::l10n::StringId;
         static constexpr StringId kBackdrop[] = {StringId::PreviewBgAuto, StringId::PreviewBgLight,
                                                  StringId::PreviewBgDark, StringId::PreviewBgChecker};
-        AddFooterControl(kFooterImageBg, pulse::l10n::Get(kBackdrop[image_backdrop_ & 3]));
+        AddFooterControl(kFooterImageBg, keel::l10n::Get(kBackdrop[image_backdrop_ & 3]));
     }
     if (!embedded_) {
-        AddFooterControl(kFooterInfo, pulse::l10n::Get(pulse::l10n::StringId::Information));
+        AddFooterControl(kFooterInfo, keel::l10n::Get(keel::l10n::StringId::Information));
         footer_controls_.back().on = info_open_;
     }
 }
@@ -1398,13 +1398,13 @@ void QuickPreviewWindow::CopyTextSelection(bool require_selection) const {
     if (native_kind_ == NativeKind::Table) {
         // Cells as TSV (Excel pastes it back as a range).
         if (require_selection && !table_.HasSelection()) return;
-        pulse::ops::WriteClipboardText(table_.SelectionText());
+        keel::ops::WriteClipboardText(table_.SelectionText());
         return;
     }
     if (native_kind_ == NativeKind::Tree) {
         // The current node's value (a subtree as JSON/XML), else the source.
         if (require_selection && !tree_.HasCurrent()) return;
-        pulse::ops::WriteClipboardText(tree_.CurrentValue());
+        keel::ops::WriteClipboardText(tree_.CurrentValue());
         return;
     }
     if (preview_text_.empty()) return;
@@ -1414,10 +1414,10 @@ void QuickPreviewWindow::CopyTextSelection(bool require_selection) const {
     b = (std::min)(b, static_cast<uint32_t>(preview_text_.size()));
     if (b <= a) {
         if (require_selection) return;
-        pulse::ops::WriteClipboardText(preview_text_);
+        keel::ops::WriteClipboardText(preview_text_);
         return;
     }
-    pulse::ops::WriteClipboardText(preview_text_.substr(a, b - a));
+    keel::ops::WriteClipboardText(preview_text_.substr(a, b - a));
 }
 
 void QuickPreviewWindow::SelectAllText() {
@@ -1495,7 +1495,7 @@ bool QuickPreviewWindow::EnsureFindEdit() {
         find_edit_brush_ = CreateSolidBrush(FindEditBrushColor(dark_));
     SendMessageW(find_edit_, EM_SETLIMITTEXT, static_cast<WPARAM>(kFindQueryLimit), 0);
     SendMessageW(find_edit_, EM_SETCUEBANNER, TRUE,
-        reinterpret_cast<LPARAM>(pulse::l10n::Get(pulse::l10n::StringId::Search).c_str()));
+        reinterpret_cast<LPARAM>(keel::l10n::Get(keel::l10n::StringId::Search).c_str()));
     SetWindowSubclass(find_edit_, FindEditProc, 1, reinterpret_cast<DWORD_PTR>(this));
     return true;
 }
@@ -1706,7 +1706,7 @@ void QuickPreviewWindow::ShowContextMenu(POINT screen) {
     // System preview handlers (video, PDF, Office) sit in a topmost overlay
     // over the content area; a plain popup would open underneath it.
     text_menu_.SetTopmost(native_kind_ == NativeKind::None);
-    using pulse::l10n::StringId;
+    using keel::l10n::StringId;
     const bool text_kind = native_kind_ == NativeKind::Text || native_kind_ == NativeKind::Hex ||
                            native_kind_ == NativeKind::Markdown || native_kind_ == NativeKind::Table;
     const QuickPreviewItem target = ActionTarget();
@@ -1722,7 +1722,7 @@ void QuickPreviewWindow::ShowContextMenu(POINT screen) {
                          bool separator_after = false) {
         FluentMenuItem item;
         item.command = command;
-        item.text = pulse::l10n::Get(label);
+        item.text = keel::l10n::Get(label);
         item.glyph = glyph;
         item.shortcut = shortcut;
         item.enabled = enabled;
@@ -1749,7 +1749,7 @@ void QuickPreviewWindow::ShowContextMenu(POINT screen) {
     }
     if (archive_entry) {
         add(kArchiveCmdCopyPath, StringId::CopyPath, kLinkGlyph, L"Ctrl+Shift+C");
-        items.back().text = pulse::l10n::Get(pulse::l10n::StringId::CopyPathInsideArchive).c_str();
+        items.back().text = keel::l10n::Get(keel::l10n::StringId::CopyPathInsideArchive).c_str();
     }
     if (text_kind) {
         // Text verbs keep their ids and order; file verbs follow below them.
@@ -1762,8 +1762,8 @@ void QuickPreviewWindow::ShowContextMenu(POINT screen) {
         if (line_toggle) {
             FluentMenuItem item;
             item.command = kTextCmdLineNumbers;
-            item.text = line_numbers_ ? (pulse::l10n::Get(pulse::l10n::StringId::HideLineNumbers).c_str())
-                                      : (pulse::l10n::Get(pulse::l10n::StringId::ShowLineNumbers).c_str());
+            item.text = line_numbers_ ? (keel::l10n::Get(keel::l10n::StringId::HideLineNumbers).c_str())
+                                      : (keel::l10n::Get(keel::l10n::StringId::ShowLineNumbers).c_str());
             item.glyph = L"\xE8FD";
             item.shortcut = L"";
             item.separator_after = file_verbs;
@@ -1781,7 +1781,7 @@ void QuickPreviewWindow::ShowContextMenu(POINT screen) {
         add(file_cmd(QuickPreviewAction::ToggleStar),
             target.starred ? StringId::Unstar : StringId::Star,
             target.starred ? kStarFilledGlyph : kStarGlyph, L"", true, true);
-        if (child) items.back().text = pulse::l10n::Get(pulse::l10n::StringId::ToggleStar).c_str();
+        if (child) items.back().text = keel::l10n::Get(keel::l10n::StringId::ToggleStar).c_str();
         add(file_cmd(QuickPreviewAction::Rename), StringId::Rename, kRenameGlyph, L"F2", writable);
         add(file_cmd(QuickPreviewAction::Delete), StringId::Delete, kDeleteGlyph, L"Delete",
             writable, true);
@@ -1802,7 +1802,7 @@ void QuickPreviewWindow::ShowContextMenu(POINT screen) {
         }
     }
     else if (cmd == kTextCmdCopy) CopyTextSelection(true);
-    else if (cmd == kArchiveCmdCopyPath) pulse::ops::WriteClipboardText(archive_path);
+    else if (cmd == kArchiveCmdCopyPath) keel::ops::WriteClipboardText(archive_path);
     else if (cmd == kTextCmdSelectAll) SelectAllText();
     else if (cmd == kTextCmdFind) OpenFind();
     else if (cmd == kTextCmdLineNumbers) {
@@ -2054,7 +2054,7 @@ void QuickPreviewWindow::SetTableFooter(uint32_t encoding) {
     if (parts.empty()) return;
     if (table_.IsSpreadsheet()) {
         parts.insert(parts.begin(), ExtensionLabel(item_.path));
-        if (item_.size) parts.push_back(pulse::format::ByteSize(item_.size, true));
+        if (item_.size) parts.push_back(keel::format::ByteSize(item_.size, true));
     }
     SetFooterParts(std::move(parts));
 }
@@ -2063,10 +2063,10 @@ void QuickPreviewWindow::SetTextFooter(bool hex, uint32_t bytes_read, bool trunc
                                        uint32_t encoding, bool show_eol) {
     std::vector<std::wstring> parts;
     if (hex) {
-        parts.push_back(pulse::l10n::Get(pulse::l10n::StringId::Hex).c_str());
+        parts.push_back(keel::l10n::Get(keel::l10n::StringId::Hex).c_str());
     } else {
         parts.push_back(!syntax_language_.empty() ? syntax_language_
-                                                  : std::wstring(pulse::l10n::Get(pulse::l10n::StringId::PlainText).c_str()));
+                                                  : std::wstring(keel::l10n::Get(keel::l10n::StringId::PlainText).c_str()));
         std::wstring name;
         switch (static_cast<ipc::PreviewTextEncoding>(encoding)) {
         case ipc::PreviewTextEncoding::Utf8: name = L"UTF-8"; break;
@@ -2090,7 +2090,7 @@ void QuickPreviewWindow::SetTextFooter(bool hex, uint32_t bytes_read, bool trunc
         case 1: parts.push_back(L"LF"); break;
         case 2: parts.push_back(L"CRLF"); break;
         case 3: parts.push_back(L"CR"); break;
-        case 4: parts.push_back(pulse::l10n::Get(pulse::l10n::StringId::PreviewMixedEol).c_str()); break;
+        case 4: parts.push_back(keel::l10n::Get(keel::l10n::StringId::PreviewMixedEol).c_str()); break;
         default: break;
         }
     }
@@ -2104,9 +2104,9 @@ void QuickPreviewWindow::SetTextFooter(bool hex, uint32_t bytes_read, bool trunc
     };
     if (!hex)
         parts.push_back(std::to_wstring(text_line_count_) + L" " +
-                        bare(pulse::l10n::Get(pulse::l10n::StringId::Lines).c_str()));
-    parts.push_back(pulse::format::ByteSize(bytes_read, true));
-    if (truncated) parts.push_back(bare(pulse::l10n::Get(pulse::l10n::StringId::Truncated).c_str()));
+                        bare(keel::l10n::Get(keel::l10n::StringId::Lines).c_str()));
+    parts.push_back(keel::format::ByteSize(bytes_read, true));
+    if (truncated) parts.push_back(bare(keel::l10n::Get(keel::l10n::StringId::Truncated).c_str()));
     if (const int focus = HexFocus(); hex && focus >= 0) {
         // 0x0000001F = 0x41 'A'
         const size_t cell = static_cast<size_t>(focus) / 16u * 76u + 10u +
@@ -2349,7 +2349,7 @@ void QuickPreviewWindow::Render() {
     if (offline) {
         native_kind_ = NativeKind::None;
         if (!DrawCloudCard(dc, ContentRect(), text_brush.get()))
-            status = pulse::l10n::Get(pulse::l10n::StringId::PreviewCloudOnly);
+            status = keel::l10n::Get(keel::l10n::StringId::PreviewCloudOnly);
     } else if (video_.active()) {
         native_kind_ = NativeKind::None;
         const auto video = video_.Snapshot();
@@ -2381,29 +2381,29 @@ void QuickPreviewWindow::Render() {
             }
             SetMediaFooter(shown, std::move(facts));
             if (video.ready && SUCCEEDED(video.error) && GetTickCount64() < key_hint_until_)
-                footer_hint_ = pulse::l10n::Get(pulse::l10n::StringId::PreviewKeyHint);
+                footer_hint_ = keel::l10n::Get(keel::l10n::StringId::PreviewKeyHint);
             else if (video.ready && SUCCEEDED(video.error))
-                footer_hint_ = pulse::l10n::Get(video.ffmpeg ? pulse::l10n::StringId::PreviewDecodeFfmpeg
-                                                             : pulse::l10n::StringId::PreviewDecodeSystem);
+                footer_hint_ = keel::l10n::Get(video.ffmpeg ? keel::l10n::StringId::PreviewDecodeFfmpeg
+                                                             : keel::l10n::StringId::PreviewDecodeSystem);
         }
         if (codec_card) {
             // The card explains the missing picture.
         } else if (video.opening)
-            status = pulse::l10n::Get(pulse::l10n::StringId::PreviewLoading);
+            status = keel::l10n::Get(keel::l10n::StringId::PreviewLoading);
         else if (FAILED(video.error))
             status = video.unsupported_audio
                 ? l10n::HantText(l10n::Get(l10n::StringId::WindowsCannotDecodeThisAudioOpenItInTheDefaultApp).c_str())
-                : pulse::l10n::Get(pulse::l10n::StringId::PreviewCannotRender);
+                : keel::l10n::Get(keel::l10n::StringId::PreviewCannotRender);
         else if (!video.ready && !audio)
-            status = pulse::l10n::Get(pulse::l10n::StringId::PreviewLoading);
+            status = keel::l10n::Get(keel::l10n::StringId::PreviewLoading);
     } else if (use_handler) {
         native_kind_ = NativeKind::None;
         const auto state = handler_.state();
         if (state == PreviewHandlerHost::State::Loading ||
             state == PreviewHandlerHost::State::Idle)
-            status = pulse::l10n::Get(pulse::l10n::StringId::PreviewLoading);
+            status = keel::l10n::Get(keel::l10n::StringId::PreviewLoading);
         else if (state == PreviewHandlerHost::State::Failed)
-            status = pulse::l10n::Get(pulse::l10n::StringId::PreviewHostUnavailable);
+            status = keel::l10n::Get(keel::l10n::StringId::PreviewHostUnavailable);
     } else if (pages_count_ > 1) {
         native_kind_ = NativeKind::Pages;
         DrawPages(dc, secondary_brush.get());
@@ -2492,7 +2492,7 @@ void QuickPreviewWindow::Render() {
             preview_pixels_ = want;
         }
         if (folder && result == PreviewDrawResult::Archive &&
-            shared_payload && shared_payload->rfind(L"PULSEARC\t1\tDIR\t-\t2", 0) == 0) {
+            shared_payload && shared_payload->rfind(L"KEELARC\t1\tDIR\t-\t2", 0) == 0) {
             // The quick pass ran out of time: the full count replaces it when ready.
             std::shared_ptr<const std::wstring> full_text;
             std::wstring full_error;
@@ -2618,8 +2618,8 @@ void QuickPreviewWindow::Render() {
             const SearchHighlights marks(find_matches_, static_cast<uint32_t>(find_query_.size()), find_index_);
             markdown_.SetTocHidden(toc_hidden_);
             if (markdown_.HasToc() && content.right - content.left >= 640.0f * scale_)
-                AddFooterControl(kFooterToc, pulse::l10n::Get(toc_hidden_
-                    ? pulse::l10n::StringId::PreviewShowToc : pulse::l10n::StringId::PreviewHideToc).c_str());
+                AddFooterControl(kFooterToc, keel::l10n::Get(toc_hidden_
+                    ? keel::l10n::StringId::PreviewShowToc : keel::l10n::StringId::PreviewHideToc).c_str());
             if (markdown_.Draw(dc, compositor_.DwriteFactory(), content, CurrentTheme(), dark_,
                                scale_, &thumbnails_, generation_,
                                (std::min)(sel_anchor_, sel_focus_),
@@ -2632,34 +2632,34 @@ void QuickPreviewWindow::Render() {
                                     ? std::wstring(L"Jupyter")
                                     : L"Jupyter \x00B7 " + markdown_.NotebookKernel());
                 parts.push_back(std::to_wstring(markdown_.NotebookCells()) +
-                                (pulse::l10n::Get(pulse::l10n::StringId::Cells).c_str()));
-                std::wstring size = pulse::format::ByteSize(bytes_read, true);
-                if (truncated) size += pulse::l10n::Get(pulse::l10n::StringId::Truncated).c_str();
+                                (keel::l10n::Get(keel::l10n::StringId::Cells).c_str()));
+                std::wstring size = keel::format::ByteSize(bytes_read, true);
+                if (truncated) size += keel::l10n::Get(keel::l10n::StringId::Truncated).c_str();
                 parts.push_back(std::move(size));
                 SetFooterParts(std::move(parts));
             } else if (markdown_.DocFormat() == L"docx") {
                 // Word 文档  |  约 1,240 字  |  38 KB
-                const bool zh = pulse::l10n::IsChinese();
+                const bool zh = keel::l10n::IsChinese();
                 std::vector<std::wstring> parts;
-                parts.push_back(pulse::l10n::Get(pulse::l10n::StringId::WordDocument).c_str());
+                parts.push_back(keel::l10n::Get(keel::l10n::StringId::WordDocument).c_str());
                 const std::wstring words = GroupedNumber(markdown_.WordCount());
-                parts.push_back(zh ? pulse::l10n::Cn(L"\x7EA6 ") + words + pulse::l10n::Cn(L" \x5B57") : L"about " + words + L" words");
-                std::wstring size = pulse::format::ByteSize(item_.size ? item_.size : bytes_read, true);
-                if (truncated) size += pulse::l10n::Get(pulse::l10n::StringId::Truncated).c_str();
+                parts.push_back(zh ? keel::l10n::Cn(L"\x7EA6 ") + words + keel::l10n::Cn(L" \x5B57") : L"about " + words + L" words");
+                std::wstring size = keel::format::ByteSize(item_.size ? item_.size : bytes_read, true);
+                if (truncated) size += keel::l10n::Get(keel::l10n::StringId::Truncated).c_str();
                 parts.push_back(std::move(size));
                 SetFooterParts(std::move(parts));
             } else if (markdown_.DocFormat() == L"epub") {
                 // EPUB  |  第 1 / 27 章  |  author
-                const bool zh = pulse::l10n::IsChinese();
+                const bool zh = keel::l10n::IsChinese();
                 std::vector<std::wstring> parts;
                 parts.push_back(L"EPUB");
                 const int count = (std::max)(1, markdown_.SectionCount());
                 const std::wstring at = std::to_wstring(markdown_.SectionIndex() + 1) + L" / " + std::to_wstring(count);
-                parts.push_back(zh ? pulse::l10n::Cn(L"\x7B2C ") + at + pulse::l10n::Cn(L" \x7AE0") : L"Chapter " + at);
+                parts.push_back(zh ? keel::l10n::Cn(L"\x7B2C ") + at + keel::l10n::Cn(L" \x7AE0") : L"Chapter " + at);
                 std::wstring who = markdown_.DocAuthor();
                 if (who.size() > 40) who = who.substr(0, 39) + L"\x2026";
                 if (!who.empty()) parts.push_back(std::move(who));
-                if (truncated) parts.push_back(pulse::l10n::Get(pulse::l10n::StringId::Truncated_2).c_str());
+                if (truncated) parts.push_back(keel::l10n::Get(keel::l10n::StringId::Truncated_2).c_str());
                 SetFooterParts(std::move(parts));
             } else if (markdown_.DocFormat().empty()) {
                 // Markdown  |  12 个标题  |  约 3,400 字  |  14 KB
@@ -2667,17 +2667,17 @@ void QuickPreviewWindow::Render() {
                 parts.push_back(L"Markdown");
                 wchar_t buffer[96];
                 if (markdown_.HeadingCount()) {
-                    swprintf_s(buffer, pulse::l10n::Get(pulse::l10n::StringId::PreviewHeadings).c_str(),
+                    swprintf_s(buffer, keel::l10n::Get(keel::l10n::StringId::PreviewHeadings).c_str(),
                                markdown_.HeadingCount());
                     parts.push_back(buffer);
                 }
                 if (markdown_.WordCount()) {
-                    swprintf_s(buffer, pulse::l10n::Get(pulse::l10n::StringId::PreviewAboutWords).c_str(),
+                    swprintf_s(buffer, keel::l10n::Get(keel::l10n::StringId::PreviewAboutWords).c_str(),
                                GroupedNumber(markdown_.WordCount()).c_str());
                     parts.push_back(buffer);
                 }
-                std::wstring size = pulse::format::ByteSize(item_.size ? item_.size : bytes_read, true);
-                if (truncated) size += pulse::l10n::Get(pulse::l10n::StringId::Truncated).c_str();
+                std::wstring size = keel::format::ByteSize(item_.size ? item_.size : bytes_read, true);
+                if (truncated) size += keel::l10n::Get(keel::l10n::StringId::Truncated).c_str();
                 parts.push_back(std::move(size));
                 SetFooterParts(std::move(parts));
             }
@@ -2748,7 +2748,7 @@ void QuickPreviewWindow::Render() {
                     std::vector<std::wstring> parts;
                     parts.push_back(tree_.IsXml() ? L"XML" : L"JSON");
                     parts.push_back(tree_.ErrorText());
-                    parts.push_back(pulse::format::ByteSize(bytes_read, true));
+                    parts.push_back(keel::format::ByteSize(bytes_read, true));
                     SetFooterParts(std::move(parts));
                 } else {
                     SetTextFooter(false, bytes_read, truncated, text_encoding);
@@ -2766,12 +2766,12 @@ void QuickPreviewWindow::Render() {
                 const SearchHighlights marks(find_matches_, static_cast<uint32_t>(find_query_.size()), find_index_);
                 tree_.Draw(dc, compositor_.DwriteFactory(), content, CurrentTheme(), dark_, scale_, marks);
                 if (tree_.HasCurrent())
-                    AddFooterControl(kFooterCopyPath, pulse::l10n::Get(pulse::l10n::StringId::CopyPath).c_str());
-                AddFooterControl(kFooterFoldAll, pulse::l10n::Get(tree_.AnyCollapsed()
-                    ? pulse::l10n::StringId::PreviewExpandAll : pulse::l10n::StringId::PreviewCollapseAll).c_str());
+                    AddFooterControl(kFooterCopyPath, keel::l10n::Get(keel::l10n::StringId::CopyPath).c_str());
+                AddFooterControl(kFooterFoldAll, keel::l10n::Get(tree_.AnyCollapsed()
+                    ? keel::l10n::StringId::PreviewExpandAll : keel::l10n::StringId::PreviewCollapseAll).c_str());
                 auto parts = tree_.StatusParts();
-                std::wstring size = pulse::format::ByteSize(bytes_read, true);
-                if (truncated) size += pulse::l10n::Get(pulse::l10n::StringId::Truncated).c_str();
+                std::wstring size = keel::format::ByteSize(bytes_read, true);
+                if (truncated) size += keel::l10n::Get(keel::l10n::StringId::Truncated).c_str();
                 parts.push_back(std::move(size));
                 SetFooterParts(std::move(parts));
             }
@@ -2790,11 +2790,11 @@ void QuickPreviewWindow::Render() {
             DrawTextPreview(dc, content, text_brush.get());
             SetTextFooter(result == PreviewDrawResult::Hex, bytes_read, truncated, text_encoding, true);
             if (text_layout_reading_) {
-                static constexpr pulse::l10n::StringId kWidths[] = {
-                    pulse::l10n::StringId::PreviewWidthNarrow, pulse::l10n::StringId::PreviewWidthMedium,
-                    pulse::l10n::StringId::PreviewWidthWide};
+                static constexpr keel::l10n::StringId kWidths[] = {
+                    keel::l10n::StringId::PreviewWidthNarrow, keel::l10n::StringId::PreviewWidthMedium,
+                    keel::l10n::StringId::PreviewWidthWide};
                 AddFooterControl(kFooterReadWidth,
-                                 pulse::l10n::Get(kWidths[std::clamp(reading_width_, 0, 2)]).c_str());
+                                 keel::l10n::Get(kWidths[std::clamp(reading_width_, 0, 2)]).c_str());
             }
         } else if (TableFileKind(item_.path) == 2 && table_.HasData() &&
                    (result == PreviewDrawResult::Pending || result == PreviewDrawResult::Failed)) {
@@ -2805,7 +2805,7 @@ void QuickPreviewWindow::Render() {
             SetTableFooter(text_encoding);
         } else if (result == PreviewDrawResult::Pending && !animation_started_) {
             native_kind_ = NativeKind::None;
-            status = pulse::l10n::Get(pulse::l10n::StringId::PreviewLoading);
+            status = keel::l10n::Get(keel::l10n::StringId::PreviewLoading);
         } else if (result == PreviewDrawResult::Failed && kImageExtras &&
                    error.rfind(L"image-codec-missing:", 0) == 0) {
             native_kind_ = NativeKind::None;
@@ -2815,9 +2815,9 @@ void QuickPreviewWindow::Render() {
             DrawImageCodecCard(dc, content, L"pack", text_brush.get());
         } else if (result == PreviewDrawResult::Failed) {
             native_kind_ = NativeKind::None;
-            status = pulse::l10n::Get(error == L"archive-plugin-required" ? pulse::l10n::StringId::ArchivePluginRequired : error == L"path-unavailable"
-                ? pulse::l10n::StringId::PreviewFileUnavailable
-                : pulse::l10n::StringId::PreviewCannotRender);
+            status = keel::l10n::Get(error == L"archive-plugin-required" ? keel::l10n::StringId::ArchivePluginRequired : error == L"path-unavailable"
+                ? keel::l10n::StringId::PreviewFileUnavailable
+                : keel::l10n::StringId::PreviewCannotRender);
         }
         dc->PopAxisAlignedClip();
         if (FindBarHeight() > 0.0f) {
@@ -2862,10 +2862,10 @@ void QuickPreviewWindow::Render() {
     if (result == D2DERR_RECREATE_TARGET || result == DXGI_ERROR_DEVICE_REMOVED ||
         result == DXGI_ERROR_DEVICE_RESET) compositor_.NotifyDeviceLost(result);
     else {
-#if defined(PULSE_PICKER_INPROCESS_PROOF)
-        if (native_kind_ != NativeKind::None) SetPropW(hwnd_, L"Pulse.PreviewTestContentReady", reinterpret_cast<HANDLE>(1));
-        else RemovePropW(hwnd_, L"Pulse.PreviewTestContentReady");
-        if (const auto snapshot = reinterpret_cast<const wchar_t*>(RemovePropW(hwnd_, L"Pulse.PreviewTestSnapshot")))
+#if defined(KEEL_PICKER_INPROCESS_PROOF)
+        if (native_kind_ != NativeKind::None) SetPropW(hwnd_, L"Keel.PreviewTestContentReady", reinterpret_cast<HANDLE>(1));
+        else RemovePropW(hwnd_, L"Keel.PreviewTestContentReady");
+        if (const auto snapshot = reinterpret_cast<const wchar_t*>(RemovePropW(hwnd_, L"Keel.PreviewTestSnapshot")))
             compositor_.SaveSnapshot(snapshot);
 #endif
         compositor_.Present();
@@ -2945,7 +2945,7 @@ LRESULT QuickPreviewWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lp
         break;
     }
     case WM_CREATE:
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
+        scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
         if (!compositor_.Init(hwnd_)) return -1;
         compositor_.RecreateTextFormats(scale_);
         RecreateFormats();
@@ -3651,7 +3651,7 @@ LRESULT QuickPreviewWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lp
         if (native_kind_ == NativeKind::Tree && !find_open_ && ctrl && shift && wparam == 'C' &&
             tree_.HasCurrent()) {
             // The node's path ($.items[3].name) rather than the file's.
-            pulse::ops::WriteClipboardText(tree_.CurrentPath());
+            keel::ops::WriteClipboardText(tree_.CurrentPath());
             return 0;
         }
         if (!find_open_ && command_message_) {
@@ -3824,4 +3824,4 @@ LRESULT QuickPreviewWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lp
     return DefWindowProcW(hwnd_, message, wparam, lparam);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

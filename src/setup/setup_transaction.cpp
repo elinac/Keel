@@ -6,7 +6,7 @@
 #include <windows.h>
 
 
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 
 bool Exists(const std::wstring& p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
@@ -42,7 +42,7 @@ bool UndoStep(const std::wstring& app, const std::wstring& backup, bool had_old,
 
 FileTransaction::FileTransaction(std::wstring app_dir, Recovery recovery)
     : recovery_(std::move(recovery)), app_(NormalizeDir(std::move(app_dir))),
-      work_(app_ + L"\\.pulse-setup"),
+      work_(app_ + L"\\.keel-setup"),
       staging_(work_ + L"\\staging"),
       backup_(work_ + L"\\backup"),
       journal_(work_ + L"\\journal.txt") {}
@@ -185,4 +185,4 @@ void FileTransaction::Abort() {
     RemoveTree(work_);
 }
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

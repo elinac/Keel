@@ -12,7 +12,7 @@
 #include <cwctype>
 #include <initializer_list>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 // Words as a reader counts them: each CJK character is one, a run of letters
@@ -196,7 +196,7 @@ bool MarkdownView::SetPayloadImpl(const std::wstring& payload, const std::wstrin
     payload_identity_.reset();
     if (parsed_ && payload == Payload() && file_path == path_) return true;
     Clear();
-    if (payload.rfind(L"PULSEMD\t1\n", 0) != 0) return false;
+    if (payload.rfind(L"KEELMD\t1\n", 0) != 0) return false;
     image_session_ = std::make_shared<DocumentImageSession>();
     StorePayload(payload, std::move(owner));
     path_ = file_path;
@@ -889,7 +889,7 @@ bool MarkdownView::DrawDocument(ID2D1DeviceContext* dc, IDWriteFactory2* factory
                 dc->FillRoundedRectangle(D2D1::RoundedRect(box, 6.0f * s, 6.0f * s), brush_.Get());
                 std::wstring label = L"\xD83D\xDDBC  " + b.text;
                 if (b.image_metadata_ready && b.image_path.empty())
-                    label += pulse::l10n::Get(pulse::l10n::StringId::RemoteOrMissingImageNotLoaded).c_str();
+                    label += keel::l10n::Get(keel::l10n::StringId::RemoteOrMissingImageNotLoaded).c_str();
                 WrlPtr<IDWriteTextLayout> tl;
                 factory->CreateTextLayout(label.data(), static_cast<UINT32>(label.size()), body_.Get(),
                                           (std::max)(1.0f, b.w - 24.0f * s), b.h, &tl);
@@ -974,7 +974,7 @@ bool MarkdownView::DrawDocument(ID2D1DeviceContext* dc, IDWriteFactory2* factory
         const float fy = oy + footer_y_;
         brush_->SetColor(line);
         dc->FillRectangle(R(origin_x_, fy, origin_x_ + W, fy + 1.0f * s), brush_.Get());
-        std::wstring label = pulse::l10n::Get(pulse::l10n::StringId::NextChapter).c_str();
+        std::wstring label = keel::l10n::Get(keel::l10n::StringId::NextChapter).c_str();
         const std::wstring& name = sections_[section_ + 1].name;
         if (!name.empty()) label += L"  ·  " + name.substr(0, 60);
         label += L"  ›";
@@ -1343,4 +1343,4 @@ bool MarkdownView::ScrollAt(float x, float y, float wheel_steps) {
     return false;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

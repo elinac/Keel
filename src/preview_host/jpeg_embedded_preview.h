@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 struct JpegHeaderInfo {
     uint32_t width = 0, height = 0;   // the main picture (SOF)
@@ -41,4 +41,4 @@ struct JpegEmbeddedPreview {
 // photo is refused). False when there is none: decode the main picture.
 bool ReadJpegEmbeddedPreview(const std::wstring& path, uint32_t min_edge, JpegEmbeddedPreview& out);
 
-} // namespace pulse::preview
+} // namespace keel::preview

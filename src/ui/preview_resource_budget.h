@@ -4,7 +4,7 @@
 #include <string>
 #include <utility>
 
-namespace pulse::ui {
+namespace keel::ui {
 // Admission never waits for a provider. A lease covers teardown as well as open,
 // so a blocked retired worker continues to consume its process-wide slot.
 class PreviewResourceBudget {
@@ -69,4 +69,4 @@ inline PreviewResourceBudget& VideoWorkerBudget() {
     static auto* budget = new PreviewResourceBudget(4);
     return *budget;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // HitTestResult::SettingsAi indices.
 enum AiHit : int {
@@ -25,7 +25,7 @@ enum AiHit : int {
     kAiRowLimit = 99,           // rows per list that get buttons
 };
 
-// app::ai::ClientGrant values, plus "allowed until Pulse quits".
+// app::ai::ClientGrant values, plus "allowed until Keel quits".
 enum class AiGrantView : uint8_t { Ask, Allowed, Session, Denied };
 
 struct AiClientRowView {
@@ -36,7 +36,7 @@ struct AiClientRowView {
 
 struct AiRuleRowView {
     std::wstring client;
-    std::string tool;          // "pulse.create_zip" (what RemoveAiAllowRule needs)
+    std::string tool;          // "keel.create_zip" (what RemoveAiAllowRule needs)
     std::wstring tool_label;   // 新建压缩包
     std::wstring folder;
 };
@@ -98,7 +98,7 @@ struct AiPageLayout {
     D2D1_RECT_F pack_section{}, uninstall_row{}, uninstall{};
 };
 
-// Settings > AI 助手 (kSettingsPageAssistant): Pulse's own assistant (Ctrl+J), its
+// Settings > AI 助手 (kSettingsPageAssistant): Keel's own assistant (Ctrl+J), its
 // model service and voice input, and a way to AI 与 MCP. Built by
 // app/ai_assistant_settings.cpp; never holds a key, only its mask.
 enum AssistantHit : int {
@@ -252,4 +252,4 @@ struct AssistantPageLayout {
     D2D1_RECT_F mcp_section{}, mcp_card{}, mcp_badge{}, mcp_button{}, mcp_meta{};
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -1,16 +1,16 @@
-// ai_mcp_test - Pulse.AI.exe --mcp and pulse.exe --mcp-stdio, driven over
+// ai_mcp_test - Keel.AI.exe --mcp and keel.exe --mcp-stdio, driven over
 // real pipes the way an MCP client drives them.
 //
-//   * Pulse.AI.exe against a ToolBroker in this process (which is then the
-//     "pulse.exe" the host must find on the pipe): legacy initialize, modern
+//   * Keel.AI.exe against a ToolBroker in this process (which is then the
+//     "keel.exe" the host must find on the pipe): legacy initialize, modern
 //     server/discover and _meta, tools/list, tools/call with argument
-//     checks, progress while Pulse asks, cancellation without an answer,
+//     checks, progress while Keel asks, cancellation without an answer,
 //     out-of-order answers, the call limit, JSON-RPC errors.
-//   * Refusals: no Pulse, a pipe served by another program, a peer the broker
+//   * Refusals: no Keel, a pipe served by another program, a peer the broker
 //     rejects (pack_outdated), a client the user denied.
 //   * The launcher: the bundled host of this build directory, a copy of
-//     pulse.exe without a pack (exit 3), and the same copy with the real
-//     Pulse.AI.exe installed through InstallPack (Ready: held and started);
+//     keel.exe without a pack (exit 3), and the same copy with the real
+//     Keel.AI.exe installed through InstallPack (Ready: held and started);
 //     killing the launcher kills the host (job object).
 // LOCALAPPDATA points into a scratch directory; the real packs are untouched.
 #include "../app/ai_broker.h"
@@ -30,10 +30,10 @@
 #include <string>
 #include <vector>
 
-using namespace pulse;
-using namespace pulse::app;
-using namespace pulse::app::ai;
-namespace json = pulse::json;
+using namespace keel;
+using namespace keel::app;
+using namespace keel::app::ai;
+namespace json = keel::json;
 
 namespace {
 int g_failed = 0, g_passed = 0;
@@ -307,7 +307,7 @@ std::string Lower(std::string s) {
 } // namespace
 
 int ExtensionToolsOnly() {
-    const std::wstring pipe = L"\\\\.\\pipe\\Pulse.Tools.extensions." + std::to_wstring(GetCurrentProcessId());
+    const std::wstring pipe = L"\\\\.\\pipe\\Keel.Tools.extensions." + std::to_wstring(GetCurrentProcessId());
     std::atomic<DWORD> host_pid{0};
     BrokerOptions options;
     options.pipe_name = pipe;
@@ -316,14 +316,14 @@ int ExtensionToolsOnly() {
         return GetNamedPipeClientProcessId(p, &pid) && pid == host_pid.load();
     };
     ToolBroker broker(options);
-    broker.Register({"pulse.describe_extension_api", PermissionClass::Read, extensions::DescribeExtensionApiTool});
-    broker.Register({"pulse.validate_extension_manifest", PermissionClass::Read, extensions::ValidateExtensionManifestTool});
-    broker.Register({"pulse.get_extension_template", PermissionClass::Read, extensions::GetExtensionTemplateTool});
+    broker.Register({"keel.describe_extension_api", PermissionClass::Read, extensions::DescribeExtensionApiTool});
+    broker.Register({"keel.validate_extension_manifest", PermissionClass::Read, extensions::ValidateExtensionManifestTool});
+    broker.Register({"keel.get_extension_template", PermissionClass::Read, extensions::GetExtensionTemplateTool});
     DWORD error = 0;
     if (!broker.Start(error)) { Check(false, "extension broker starts"); return 1; }
     {
         Child c;
-        const auto host = ModuleDirectory() + L"\\Pulse.AI.exe";
+        const auto host = ModuleDirectory() + L"\\Keel.AI.exe";
         if (!c.Start(L"\"" + host + L"\" --mcp --server \"" + ModulePath() + L"\" --pipe " + pipe)) {
             Check(false, "MCP host starts"); return 1;
         }
@@ -416,27 +416,27 @@ int ExtensionToolsOnly() {
 
 int main(int argc, char** argv) {
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
-#ifdef PULSE_EXTENSION_MCP_ONLY
+#ifdef KEEL_EXTENSION_MCP_ONLY
     if (argc == 1) return ExtensionToolsOnly();
 #endif
     if (argc == 2 && std::string(argv[1]) == "--extensions-only") return ExtensionToolsOnly();
     const std::wstring build = ModuleDirectory();
-    const std::wstring host = build + L"\\Pulse.AI.exe";
+    const std::wstring host = build + L"\\Keel.AI.exe";
     const std::wstring self = ModulePath();
     wchar_t tmp[MAX_PATH]{};
     GetTempPathW(MAX_PATH, tmp);
-    const std::wstring root = std::wstring(tmp) + L"pulse_ai_mcp_test_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring root = std::wstring(tmp) + L"keel_ai_mcp_test_" + std::to_wstring(GetCurrentProcessId());
     packs::CreateDirectoryChain(root);
     SetEnvironmentVariableW(L"LOCALAPPDATA", (root + L"\\local0").c_str());
 
     // --- command line.
     Check(Run(L"\"" + host + L"\" --mcp") == ERROR_INVALID_PARAMETER, "--mcp without --server is refused");
     Check(Run(L"\"" + host + L"\" --mcp --server \"" + self + L"\" --pipe \\\\.\\pipe\\Other") == ERROR_INVALID_PARAMETER,
-          "a pipe outside Pulse.Tools.* is refused");
+          "a pipe outside Keel.Tools.* is refused");
     Check(Run(L"\"" + host + L"\" --version") == 0, "--version still works");
 
-    // --- a broker in this process; Pulse.AI.exe must find this executable on it.
-    const std::wstring pipe = L"\\\\.\\pipe\\Pulse.Tools.test." + std::to_wstring(GetCurrentProcessId());
+    // --- a broker in this process; Keel.AI.exe must find this executable on it.
+    const std::wstring pipe = L"\\\\.\\pipe\\Keel.Tools.test." + std::to_wstring(GetCurrentProcessId());
     std::atomic<DWORD> host_pid{0};
     std::atomic<bool> search_cancelled{false};
     std::mutex names_mu;
@@ -458,20 +458,20 @@ int main(int argc, char** argv) {
     };
     options.always_allowed = [](const std::wstring&, const std::string&, const std::wstring&) { return false; };
     ToolBroker broker(options);
-    broker.Register({"pulse.list_folder", PermissionClass::Read, [](const ToolCall& call) {
+    broker.Register({"keel.list_folder", PermissionClass::Read, [](const ToolCall& call) {
         ToolOutcome o;
         o.data = json::Value::Object();
         o.data.set("echo_path", call.args.get_string("path"));
         o.data.set("items", json::Value::Array());
         return o;
     }});
-    broker.Register({"pulse.search", PermissionClass::Read, [&](const ToolCall& call) {
+    broker.Register({"keel.search", PermissionClass::Read, [&](const ToolCall& call) {
         WaitCancel(call, 10000);
         if (call.cancelled) search_cancelled = true;
         return ToolOutcome{};
     }});
-    broker.Register({"pulse.get_properties", PermissionClass::Read, [](const ToolCall&) -> ToolOutcome { throw 1; }});
-    ToolSpec zip{"pulse.create_zip", PermissionClass::Create, [](const ToolCall&) {
+    broker.Register({"keel.get_properties", PermissionClass::Read, [](const ToolCall&) -> ToolOutcome { throw 1; }});
+    ToolSpec zip{"keel.create_zip", PermissionClass::Create, [](const ToolCall&) {
         ToolOutcome o;
         o.data = json::Value::Object();
         o.data.set("path", "C:\\Data\\a.zip");
@@ -484,7 +484,7 @@ int main(int argc, char** argv) {
 
     {
         Child c;
-        Check(c.Start(L"\"" + host + L"\" --mcp --server \"" + self + L"\" --pipe " + pipe), "Pulse.AI.exe --mcp starts on pipes");
+        Check(c.Start(L"\"" + host + L"\" --mcp --server \"" + self + L"\" --pipe " + pipe), "Keel.AI.exe --mcp starts on pipes");
         host_pid = c.pid();
         json::Value r;
 
@@ -495,9 +495,9 @@ int main(int argc, char** argv) {
         init.set("clientInfo", Args({{"name", "test-client"}, {"version", "1.0"}}));
         c.Send(Request(1, "initialize", init));
         Check(c.Response(1, r) && r.find("result") && r.find("result")->get_string("protocolVersion") == "2025-06-18" &&
-                  r.find("result")->find("serverInfo")->get_string("name") == "pulse" &&
+                  r.find("result")->find("serverInfo")->get_string("name") == "keel" &&
                   r.find("result")->find("capabilities")->find("tools") && !r.find("result")->find("resultType"),
-              "initialize (2025-06-18): that version, serverInfo pulse, tools capability, legacy shape");
+              "initialize (2025-06-18): that version, serverInfo keel, tools capability, legacy shape");
         init.set("protocolVersion", "1999-01-01");
         c.Send(Request(2, "initialize", init));
         Check(c.Response(2, r) && r.find("result")->get_string("protocolVersion") == "2025-11-25",
@@ -562,7 +562,7 @@ int main(int argc, char** argv) {
         c.Send(Request(10, "tools/call", CallParams("get_properties", Args({{"paths", json::Value::Array()}}))));
         Check(c.Response(10, r) && ToolErrorIs(r, "invalid_args"), "an empty paths array is refused");
         c.Send(Request(11, "tools/call", CallParams("reveal", Args({{"paths", Strings({"C:\\a.txt"})}}))));
-        Check(c.Response(11, r) && ToolErrorIs(r, "unsupported"), "a tool Pulse does not run yet: unsupported from the broker");
+        Check(c.Response(11, r) && ToolErrorIs(r, "unsupported"), "a tool Keel does not run yet: unsupported from the broker");
         c.Send(Request(12, "tools/call", CallParams("get_properties", Args({{"paths", Strings({"C:\\a.txt"})}}))));
         Check(c.Response(12, r) && ToolErrorIs(r, "internal"), "a failing tool: internal");
         c.Send(Request(13, "tools/call", CallParams("no_such_tool")));
@@ -573,7 +573,7 @@ int main(int argc, char** argv) {
         c.Send(Request(14, "tools/call", bad_args));
         Check(c.Response(14, r) && ErrorCode(r) == -32602, "arguments that are not an object: -32602");
 
-        // run_actions (P5): Pulse.AI.exe checks the steps' shape before the broker sees them.
+        // run_actions (P5): Keel.AI.exe checks the steps' shape before the broker sees them.
         auto step = [](const char* action) {
             json::Value v = json::Value::Object();
             v.set("action", action);
@@ -668,7 +668,7 @@ int main(int argc, char** argv) {
         Check(c.Response(91, r) && ToolErrorIs(r, "unsupported"),
               "run_actions: well-formed steps reach the broker (the test broker has no such tool)");
 
-        // Progress while Pulse asks the user.
+        // Progress while Keel asks the user.
         json::Value zip_params = CallParams("create_zip", Args({{"paths", Strings({"C:\\Data\\a.txt"})}}));
         json::Value meta = json::Value::Object();
         meta.set("progressToken", "tok-1");
@@ -738,7 +738,7 @@ int main(int argc, char** argv) {
             for (const auto& v : res.find("supportedVersions")->items()) versions += v.as_string() + " ";
             modern = res.get_string("resultType") == "complete" && versions.find("2026-07-28") != std::string::npos &&
                      versions.find("2025-11-25") != std::string::npos && res.find("capabilities")->find("tools") &&
-                     res.find("_meta")->find("io.modelcontextprotocol/serverInfo")->get_string("name") == "pulse" &&
+                     res.find("_meta")->find("io.modelcontextprotocol/serverInfo")->get_string("name") == "keel" &&
                      res.find("ttlMs") && res.get_string("cacheScope") == "private";
         }
         Check(modern, "server/discover: resultType complete, modern and legacy versions, tools, serverInfo, cache hints");
@@ -762,8 +762,8 @@ int main(int argc, char** argv) {
               "an unsupported _meta version: -32022 with supported and requested");
 
         c.CloseInput();
-        Check(c.WaitExit(5000) == 0, "Pulse.AI.exe exits 0 when stdin closes");
-        Check(c.ReadErr().find("Pulse.AI:") != std::string::npos, "stderr has diagnostics, stdout only protocol");
+        Check(c.WaitExit(5000) == 0, "Keel.AI.exe exits 0 when stdin closes");
+        Check(c.ReadErr().find("Keel.AI:") != std::string::npos, "stderr has diagnostics, stdout only protocol");
     }
 
     auto quick_call = [&](Child& c, const char* client, json::Value& r) {
@@ -781,18 +781,18 @@ int main(int argc, char** argv) {
     // --- refusals.
     {
         Child c;
-        c.Start(L"\"" + host + L"\" --mcp --server \"" + self + L"\" --pipe \\\\.\\pipe\\Pulse.Tools.none." +
+        c.Start(L"\"" + host + L"\" --mcp --server \"" + self + L"\" --pipe \\\\.\\pipe\\Keel.Tools.none." +
                 std::to_wstring(GetCurrentProcessId()));
         json::Value r;
-        Check(quick_call(c, "test-client", r) && ToolErrorIs(r, "pulse_not_running") &&
+        Check(quick_call(c, "test-client", r) && ToolErrorIs(r, "keel_not_running") &&
                   ToolText(r).find("retryable") != std::string::npos,
-              "Pulse not running: initialize and tools/list work, calls get pulse_not_running (retryable)");
+              "Keel not running: initialize and tools/list work, calls get keel_not_running (retryable)");
     }
     {
         Child c;
         c.Start(L"\"" + host + L"\" --mcp --server \"" + self + L"\"");
         json::Value r;
-        Check(quick_call(c, "test-client", r) && ToolErrorIs(r, "pulse_not_running"), "no pipe given: pulse_not_running");
+        Check(quick_call(c, "test-client", r) && ToolErrorIs(r, "keel_not_running"), "no pipe given: keel_not_running");
     }
     {
         Child c;
@@ -823,40 +823,40 @@ int main(int argc, char** argv) {
     broker.Stop();
 
     // --- the launcher.
-    const std::wstring pulse_exe = build + L"\\pulse.exe";
-    const bool have_pulse = GetFileAttributesW(pulse_exe.c_str()) != INVALID_FILE_ATTRIBUTES;
-    Check(have_pulse, "pulse.exe is built beside the test");
-    if (have_pulse) {
-        // Bundled (Pulse.AI.exe beside pulse.exe).
+    const std::wstring keel_exe = build + L"\\keel.exe";
+    const bool have_keel = GetFileAttributesW(keel_exe.c_str()) != INVALID_FILE_ATTRIBUTES;
+    Check(have_keel, "keel.exe is built beside the test");
+    if (have_keel) {
+        // Bundled (Keel.AI.exe beside keel.exe).
         SetEnvironmentVariableW(L"LOCALAPPDATA", (root + L"\\local1").c_str());
         packs::CreateDirectoryChain(root + L"\\local1");
         {
             Child c;
-            Check(c.Start(L"\"" + pulse_exe + L"\" --mcp-stdio"), "pulse.exe --mcp-stdio starts");
+            Check(c.Start(L"\"" + keel_exe + L"\" --mcp-stdio"), "keel.exe --mcp-stdio starts");
             json::Value r;
-            Check(quick_call(c, "launcher-client", r) && ToolErrorIs(r, "pulse_not_running"),
-                  "through the launcher (bundled host): initialize, tools/list, calls report pulse_not_running");
-            const auto hosts = ChildrenOf(c.pid(), L"Pulse.AI.exe");
+            Check(quick_call(c, "launcher-client", r) && ToolErrorIs(r, "keel_not_running"),
+                  "through the launcher (bundled host): initialize, tools/list, calls report keel_not_running");
+            const auto hosts = ChildrenOf(c.pid(), L"Keel.AI.exe");
             Check(hosts.size() == 1 && _wcsicmp(ImageOf(hosts.front()).c_str(), host.c_str()) == 0,
-                  "the launcher started the Pulse.AI.exe beside it");
+                  "the launcher started the Keel.AI.exe beside it");
             c.CloseInput();
             Check(c.WaitExit(5000) == 0, "closing stdin ends host and launcher (exit 0)");
         }
         {
             Child c;
-            c.Start(L"\"" + pulse_exe + L"\" --mcp-stdio");
+            c.Start(L"\"" + keel_exe + L"\" --mcp-stdio");
             json::Value r;
             c.Send(Request(1, "ping"));
             c.Response(1, r);
-            const auto hosts = ChildrenOf(c.pid(), L"Pulse.AI.exe");
+            const auto hosts = ChildrenOf(c.pid(), L"Keel.AI.exe");
             TerminateProcess(c.process(), 9);
             Check(hosts.size() == 1 && ProcessGone(hosts.front(), 5000), "killing the launcher kills the host (job object)");
         }
 
-        // A copy of pulse.exe without a sibling host: the installed pack decides.
-        const std::wstring lone_dir = root + L"\\lone", lone = lone_dir + L"\\pulse.exe";
+        // A copy of keel.exe without a sibling host: the installed pack decides.
+        const std::wstring lone_dir = root + L"\\lone", lone = lone_dir + L"\\keel.exe";
         packs::CreateDirectoryChain(lone_dir);
-        Check(CopyFileW(pulse_exe.c_str(), lone.c_str(), FALSE) != FALSE, "copy pulse.exe away from its host");
+        Check(CopyFileW(keel_exe.c_str(), lone.c_str(), FALSE) != FALSE, "copy keel.exe away from its host");
         SetEnvironmentVariableW(L"LOCALAPPDATA", (root + L"\\local2").c_str());
         packs::CreateDirectoryChain(root + L"\\local2");
         {
@@ -864,11 +864,11 @@ int main(int argc, char** argv) {
             c.Start(L"\"" + lone + L"\" --mcp-stdio");
             const DWORD code = c.WaitExit(10000);
             const std::string err = c.ReadErr();
-            Check(code == kLauncherPackUnusable && err.rfind("Pulse: ", 0) == 0 && err.find("AI") != std::string::npos,
+            Check(code == kLauncherPackUnusable && err.rfind("Keel: ", 0) == 0 && err.find("AI") != std::string::npos,
                   "no pack installed: exit 3 and one line on stderr");
         }
 
-        // The real Pulse.AI.exe installed as the pack of this build.
+        // The real Keel.AI.exe installed as the pack of this build.
         std::string catalog;
         {
             const auto h = ReadAll(build + L"\\generated\\ai_pack_catalog.h");
@@ -882,7 +882,7 @@ int main(int argc, char** argv) {
             return close == std::string::npos ? std::string{} : catalog.substr(open + 2, close - open - 2);
         };
         const std::string version = quoted_after("kAiPackRelease{L\"ai\",", 0);
-        const size_t row = catalog.find("{L\"Pulse.AI.exe\"");
+        const size_t row = catalog.find("{L\"Keel.AI.exe\"");
         const std::string sha = quoted_after("ull, ", row);
         const std::string packed_sha = quoted_after("ull, ", catalog.find("ull, ", row) + 5);
         // The asset name carries the release channel (ai-windows-..., ai-win81-...).
@@ -896,7 +896,7 @@ int main(int argc, char** argv) {
         const std::wstring version_w(version.begin(), version.end()), sha_w(sha.begin(), sha.end()),
             packed_sha_w(packed_sha.begin(), packed_sha.end());
         const std::wstring base_url = L"https://packs.example.invalid/";
-        const PackFile file{L"Pulse.AI.exe", plain.size(), sha_w.c_str(), packed.size(), packed_sha_w.c_str(), asset.c_str()};
+        const PackFile file{L"Keel.AI.exe", plain.size(), sha_w.c_str(), packed.size(), packed_sha_w.c_str(), asset.c_str()};
         const PackRelease release{L"ai", version_w.c_str(), base_url.c_str(), &file, 1};
         const UpdateResponseReader reader = [&](std::wstring_view url, uint64_t maximum, const std::atomic<bool>&,
                                                 const std::function<bool(const void*, DWORD)>& consume,
@@ -906,21 +906,21 @@ int main(int argc, char** argv) {
             return consume(packed.data(), static_cast<DWORD>(packed.size()));
         };
         SetEnvironmentVariableW(L"LOCALAPPDATA", (root + L"\\local3").c_str());
-        const std::wstring packs_root = root + L"\\local3\\Pulse\\packs";
+        const std::wstring packs_root = root + L"\\local3\\Keel\\packs";
         packs::CreateDirectoryChain(packs_root);
         PackInstallProgress progress;
         DWORD install_error = 0;
         Check(InstallPack(release, packs_root, progress, install_error, reader) == PackInstallOutcome::Installed,
-              "the real Pulse.AI.exe installs as this build's AI pack");
+              "the real Keel.AI.exe installs as this build's AI pack");
         {
             Child c;
             c.Start(L"\"" + lone + L"\" --mcp-stdio");
             json::Value r;
-            Check(quick_call(c, "launcher-client", r) && ToolErrorIs(r, "pulse_not_running"),
+            Check(quick_call(c, "launcher-client", r) && ToolErrorIs(r, "keel_not_running"),
                   "Ready pack: the launcher verifies, holds and starts it; the MCP server answers");
-            const auto hosts = ChildrenOf(c.pid(), L"Pulse.AI.exe");
+            const auto hosts = ChildrenOf(c.pid(), L"Keel.AI.exe");
             const std::string image = hosts.size() == 1 ? json::Utf8(ImageOf(hosts.front())) : std::string{};
-            Check(Lower(image).find("\\local3\\pulse\\packs\\ai\\") != std::string::npos,
+            Check(Lower(image).find("\\local3\\keel\\packs\\ai\\") != std::string::npos,
                   "the host runs from packs\\ai\\<version>");
             c.CloseInput();
             Check(c.WaitExit(5000) == 0, "and exits with it");

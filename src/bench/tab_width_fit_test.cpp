@@ -6,9 +6,9 @@
 
 static bool FitSingleRow(std::vector<float>& widths, const std::vector<size_t>& ids,
                          float budget, float scale, size_t active) {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     if (FitTabWidths(widths, ids, budget, 64 * scale)) return true;
-#ifdef PULSE_TAB_NARROW_BASELINE
+#ifdef KEEL_TAB_NARROW_BASELINE
     const float active_width = (std::min)(widths[active], 140 * scale);
     for (auto i : ids) widths[i] = i == active ? active_width : 40 * scale;
     return std::accumulate(widths.begin(), widths.end(), 0.f) <= budget;
@@ -18,12 +18,12 @@ static bool FitSingleRow(std::vector<float>& widths, const std::vector<size_t>& 
 }
 
 int main() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     int fails = 0;
     auto check = [&](bool ok, const char* label) { printf("[%s] %s\n", ok?"PASS":"FAIL", label); fails += !ok; };
     std::vector<size_t> ids{0,1,2,3,4,5,6,7};
     std::vector<float> widths(8,180);
-#ifdef PULSE_TAB_BASELINE
+#ifdef KEEL_TAB_BASELINE
     const bool fit = 780.f/8 >= 104.f;
 #else
     const bool fit = FitTabWidths(widths, ids, 780, 64);
@@ -63,14 +63,14 @@ int main() {
     widths.assign(12, 160);
     const auto original = widths;
     check(!FitSingleRow(widths, dozen, 479, 1, 5), "overflow remains necessary below the icon minimum");
-#ifndef PULSE_TAB_NARROW_BASELINE
+#ifndef KEEL_TAB_NARROW_BASELINE
     check(widths == original, "failed allocation leaves overflow inputs unchanged");
 #endif
     widths = {160, 999, 160};
     check(FitSingleRow(widths, {0,2}, 110, 1, 2) && widths[1] == 999 &&
           std::abs(widths[0] + widths[2] - 110) < .02f,
           "hidden group members do not consume the visible budget");
-#ifdef PULSE_TAB_BASELINE
+#ifdef KEEL_TAB_BASELINE
     check(false, "explicit single-row rectangles retain tab motion");
 #else
     check(TabStripMotionSupported(true,0) && !TabStripMotionSupported(true,1), "explicit single-row rectangles retain tab motion");

@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <utility>
 namespace fs = std::filesystem;
-using pulse::ops::TransferEnumerationCursor;
+using keel::ops::TransferEnumerationCursor;
 static void Check(bool value, const char* text) {
     if (!value) throw std::runtime_error(text);
     printf("[PASS] %s\n", text);

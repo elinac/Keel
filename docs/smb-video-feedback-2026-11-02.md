@@ -2,7 +2,7 @@
 
 ## 用户信息与日志边界
 
-用户反馈通过 SMB 挂载飞牛 NAS 上的网盘：浏览目录正常，双击视频及空格预览均卡顿，并称容易导致 Pulse 崩溃。来源为 Desktop/New folder (2)/User，内嵌 Pulse-diagnostics/User 是重复导出内容，不叠加计数。只读用户日志。
+用户反馈通过 SMB 挂载飞牛 NAS 上的网盘：浏览目录正常，双击视频及空格预览均卡顿，并称容易导致 Keel 崩溃。来源为 Desktop/New folder (2)/User，内嵌 Keel-diagnostics/User 是重复导出内容，不叠加计数。只读用户日志。
 
 support-report：1,570条运行记录，6种失败模式。诊断包不含崩溃转储、异常地址或堆栈，因此不能宣称已定位/修复用户主程序崩溃根因。日志记录版本1.0.58，build 20261027T200036Z-0B84E1AE；不能仅凭时间戳推断全部代码差异。
 
@@ -34,10 +34,10 @@ scripts/test_preview_restart.py已实跑通过：legacy占用失败负对照复�
 
 ## 最终验证结果
 
-- pulse、pulse_preview、pulse_picker_ui_proof、pulse_elevated受影响目标构建成功。构建曾报告app_input.cpp既有/其他改动中的pointer_moved未使用警告，本次未修改该文件，不扩大修复。
-- pulse_open_item_directory_test：12/12通过，UNC、扩展UNC、映射盘、带空格中文名称不调用属性查询；本地存在/不存在/非目录及Shell路径规则通过。
+- keel、keel_preview、keel_picker_ui_proof、keel_elevated受影响目标构建成功。构建曾报告app_input.cpp既有/其他改动中的pointer_moved未使用警告，本次未修改该文件，不扩大修复。
+- keel_open_item_directory_test：12/12通过，UNC、扩展UNC、映射盘、带空格中文名称不调用属性查询；本地存在/不存在/非目录及Shell路径规则通过。
 - scripts/test_preview_restart.py：真实预览进程的旧命名冲突负对照，以及新命名三代共存、合法响应、进程身份与请求代际检查均通过；测试进程全部清理，日志写入独立bench_data目录。
 - 发布载荷检查与静态运行库检查通过，测试开关保持关闭。
 - 没有更改NAS、用户文件或偏好，没有在不存在的用户NAS连接上声称实测。
 
-交付安装包：dist\PulseSetup-1.0.58-test-smb-preview-20261102.exe。46个载荷文件逐项哈希及版本目录闭包检查通过，4个受影响生产二进制均与最新build一致。SHA256：5f1219b218872eae11021337e1568dc1da6c35a5c49777d2d115840a88adb224。尚未替换本机已安装版本。
+交付安装包：dist\KeelSetup-1.0.58-test-smb-preview-20261102.exe。46个载荷文件逐项哈希及版本目录闭包检查通过，4个受影响生产二进制均与最新build一致。SHA256：5f1219b218872eae11021337e1568dc1da6c35a5c49777d2d115840a88adb224。尚未替换本机已安装版本。

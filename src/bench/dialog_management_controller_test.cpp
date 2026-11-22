@@ -10,10 +10,10 @@
 #include <optional>
 #include <thread>
 #include <fstream>
-using namespace pulse::app;
+using namespace keel::app;
 namespace fs=std::filesystem;
-namespace cfg=pulse::shell_bridge::runtime;
-namespace pulse::app { std::wstring GetPulseDataDir(){return {};} }
+namespace cfg=keel::shell_bridge::runtime;
+namespace keel::app { std::wstring GetKeelDataDir(){return {};} }
 namespace {
 int checks=0,failures=0;
 void Check(bool ok,const char* text){++checks;if(!ok)++failures;std::printf("[%s] %s\n",ok?"PASS":"FAIL",text);std::fflush(stdout);}
@@ -119,41 +119,41 @@ void SessionTests(const fs::path& root){
     s->machine=IMAGE_FILE_MACHINE_I386;
 #endif
     FILETIME exit{},kernel{},user{};GetProcessTimes(GetCurrentProcess(),&s->target_created,&exit,&kernel,&user);
-    const auto self=pulse::dialog_session::Canonical(Self(),false),control=pulse::dialog_session::Canonical(directory,true);
+    const auto self=keel::dialog_session::Canonical(Self(),false),control=keel::dialog_session::Canonical(directory,true);
     wcscpy_s(s->nonce,nonce.c_str());wcscpy_s(s->target_path,self.c_str());wcscpy_s(s->launcher_path,self.c_str());
     wcscpy_s(s->control_path,control.c_str());wcscpy_s(s->host_path,self.c_str());
     Check(Write(directory/cfg::kSessionFile,s.get(),static_cast<DWORD>(sizeof(*s))),"write only owned session fixture");
     cfg::Ready ready;ready.target_pid=s->target_pid;ready.target_created=s->target_created;ready.machine=s->machine;
     ready.status=S_OK;ready.installed_entries=1;wcscpy_s(ready.nonce,nonce.c_str());
     Check(Write(directory/cfg::kReadyFile,&ready,static_cast<DWORD>(sizeof(ready))),"write historical handshake fixture");
-    pulse::dialog_session::Status status;
-    const DWORD inspected=pulse::dialog_session::Inspect(directory.wstring(),Self(),false,status);
+    keel::dialog_session::Status status;
+    const DWORD inspected=keel::dialog_session::Inspect(directory.wstring(),Self(),false,status);
     Check(inspected==0 && status.process_alive && status.historical_handshake && !status.local_disabled,"live process and historical handshake are independent facts");
-    Check(pulse::dialog_session::Inspect(directory.wstring(),Self(),true,status)==0 && status.local_disabled,"exact own session disable marker");
+    Check(keel::dialog_session::Inspect(directory.wstring(),Self(),true,status)==0 && status.local_disabled,"exact own session disable marker");
     Check(WaitForSingleObject(GetCurrentProcess(),0)==WAIT_TIMEOUT,"disable leaves application running");
-    Check(pulse::dialog_session::Inspect(directory.wstring(),L"C:\\missing-launcher.exe",true,status)!=0,"wrong launcher identity cannot modify session");
+    Check(keel::dialog_session::Inspect(directory.wstring(),L"C:\\missing-launcher.exe",true,status)!=0,"wrong launcher identity cannot modify session");
     for (const uint32_t reserved : {uint32_t{cfg::kAdminSession}, uint32_t{0x80000000u}}) {
         const auto rejected=root/Unique();
         if(!CreateDirectoryW(rejected.c_str(),nullptr)){Check(false,"exclusive reserved session fixture creation");return;}
         wcscpy_s(s->nonce,rejected.filename().c_str());
-        wcscpy_s(s->control_path,pulse::dialog_session::Canonical(rejected,true).c_str());
+        wcscpy_s(s->control_path,keel::dialog_session::Canonical(rejected,true).c_str());
         s->reserved=reserved;
         Check(Write(rejected/cfg::kSessionFile,s.get(),static_cast<DWORD>(sizeof(*s))),"write reserved session in owned user directory");
-        Check(pulse::dialog_session::Inspect(rejected.wstring(),Self(),false,status)!=0,"ordinary inspection rejects admin or unknown reserved session");
-        Check(pulse::dialog_session::Inspect(rejected.wstring(),Self(),true,status)!=0 && !fs::exists(rejected/cfg::kDisableFile),"rejected reserved session creates no disable marker");
+        Check(keel::dialog_session::Inspect(rejected.wstring(),Self(),false,status)!=0,"ordinary inspection rejects admin or unknown reserved session");
+        Check(keel::dialog_session::Inspect(rejected.wstring(),Self(),true,status)!=0 && !fs::exists(rejected/cfg::kDisableFile),"rejected reserved session creates no disable marker");
     }
     s->reserved=0;
     const auto other=root/Unique();
     if(!CreateDirectoryW(other.c_str(),nullptr)){Check(false,"exclusive second session fixture creation");return;}
-    wcscpy_s(s->nonce,other.filename().c_str());wcscpy_s(s->control_path,pulse::dialog_session::Canonical(other,true).c_str());
+    wcscpy_s(s->nonce,other.filename().c_str());wcscpy_s(s->control_path,keel::dialog_session::Canonical(other,true).c_str());
     ++s->target_created.dwLowDateTime;
     Check(Write(other/cfg::kSessionFile,s.get(),static_cast<DWORD>(sizeof(*s))),"write mismatching creation-time fixture");
-    Check(pulse::dialog_session::Inspect(other.wstring(),Self(),true,status)!=0 && !fs::exists(other/cfg::kDisableFile),"PID reuse mismatch cannot disable another process");
+    Check(keel::dialog_session::Inspect(other.wstring(),Self(),true,status)!=0 && !fs::exists(other/cfg::kDisableFile),"PID reuse mismatch cannot disable another process");
 }
 }
 int wmain(int argc,wchar_t** argv){
     if (argc == 2 && std::wstring_view(argv[1]) == L"--auto-path") {
-        const auto expected = (fs::path(L"C:\\fixture\\current") / pulse::dialog_auto::DllName).wstring();
+        const auto expected = (fs::path(L"C:\\fixture\\current") / keel::dialog_auto::DllName).wstring();
         Check(!DialogAutoPathMismatch(true, expected, L"C:\\fixture\\current"), "same registered component is not a mismatch");
         Check(!DialogAutoPathMismatch(true, expected, L"c:\\fixture\\current\\."), "case and lexical path normalization preserve registration match");
         Check(DialogAutoPathMismatch(true, expected, L"C:\\fixture\\new"), "enabled component from another installation is a mismatch");
@@ -162,7 +162,7 @@ int wmain(int argc,wchar_t** argv){
         return failures ? 1 : 0;
     }
     wchar_t event_name[256]{};
-    if(GetEnvironmentVariableW(L"PULSE_TEST_MANAGEMENT_CHILD",event_name,256)){
+    if(GetEnvironmentVariableW(L"KEEL_TEST_MANAGEMENT_CHILD",event_name,256)){
         HANDLE ready=OpenEventW(EVENT_MODIFY_STATE,FALSE,(std::wstring(event_name)+L".ready").c_str());
         HANDLE done=OpenEventW(SYNCHRONIZE,FALSE,event_name);
         if(ready)SetEvent(ready);
@@ -184,10 +184,10 @@ int wmain(int argc,wchar_t** argv){
     HWND host=CreateWindowExW(0,L"STATIC",L"management fixture",0,0,0,0,0,HWND_MESSAGE,nullptr,GetModuleHandleW(nullptr),nullptr);
     Check(host!=nullptr,"private wake host");
     if(argc==2 && std::wstring_view(argv[1])==L"--installed-default") {
-        pulse::dialog_bundle::BundleLease installed;
-        const auto error=pulse::dialog_bundle::ResolveInstalledBundle(fs::path(Self()).parent_path().wstring(),installed);
+        keel::dialog_bundle::BundleLease installed;
+        const auto error=keel::dialog_bundle::ResolveInstalledBundle(fs::path(Self()).parent_path().wstring(),installed);
         Check(error==0,"installed-default fixture has a verified pointer");
-        const auto selected=installed.Directory();installed=pulse::dialog_bundle::BundleLease{};
+        const auto selected=installed.Directory();installed=keel::dialog_bundle::BundleLease{};
         if(!error) {
             {
                 DialogManagementController c(host,WM_APP+970,(root/L"state").wstring());
@@ -210,7 +210,7 @@ int wmain(int argc,wchar_t** argv){
         std::printf("Checks: %d, failures: %d\n",checks,failures);return failures?1:0;
     }
     if(argc==3 && std::wstring_view(argv[1])==L"--auto-bundle") {
-        const auto registry_name=L"Software\\PulseStartupTest_"+Unique();HKEY registry=nullptr;
+        const auto registry_name=L"Software\\KeelStartupTest_"+Unique();HKEY registry=nullptr;
         const LSTATUS create_error=RegCreateKeyExW(HKEY_CURRENT_USER,registry_name.c_str(),0,nullptr,0,KEY_ALL_ACCESS,nullptr,&registry,nullptr);
         if(create_error!=ERROR_SUCCESS) {
             std::printf("[FAIL] isolated registry fixture creation error=%ld\n",create_error);
@@ -225,10 +225,10 @@ int wmain(int argc,wchar_t** argv){
         {
             DialogManagementController c(host,WM_APP+970,(root/L"state").wstring());
             auto result=Await(c,c.Refresh());
-            pulse::dialog_bundle::BundleLease installed;
-            const auto installed_error=pulse::dialog_bundle::ResolveInstalledBundle(fs::path(Self()).parent_path().wstring(),installed);
+            keel::dialog_bundle::BundleLease installed;
+            const auto installed_error=keel::dialog_bundle::ResolveInstalledBundle(fs::path(Self()).parent_path().wstring(),installed);
             Check(result && result->bundle_error==installed_error && result->configuration.bundle_root==installed.Directory(),"formal refresh resolves only the installed pointer snapshot");
-            installed=pulse::dialog_bundle::BundleLease{};
+            installed=keel::dialog_bundle::BundleLease{};
             result=Await(c,c.SelectBundle(argv[2]));Check(result && !result->error && result->bundle_verified,"verified component fixture accepted");
             if(!result || result->error || !result->bundle_verified)
                 std::printf("[DETAIL] selection result=%d error=%lu bundle_error=%lu\n",result.has_value(),
@@ -279,13 +279,13 @@ int wmain(int argc,wchar_t** argv){
         auto result=Await(c,c.Refresh());Check(result && result->application_valid,"configuration survives controller recreation");
     }
     if(argc==3 && std::wstring_view(argv[1])==L"--bundle"){
-        const std::wstring event=L"Local\\Pulse.Management.Test."+Unique();
+        const std::wstring event=L"Local\\Keel.Management.Test."+Unique();
         HANDLE done=CreateEventW(nullptr,TRUE,FALSE,event.c_str()),ready=CreateEventW(nullptr,TRUE,FALSE,(event+L".ready").c_str());
-        SetEnvironmentVariableW(L"PULSE_TEST_MANAGEMENT_CHILD",event.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_MANAGEMENT_CHILD",event.c_str());
         auto c=std::make_unique<DialogManagementController>(host,WM_APP+970,(root/L"state").wstring());
         const std::wstring raw_bundle=argv[2];
         DWORD raw_error=0;
-        { pulse::dialog_bundle::BundleLease raw;raw_error=pulse::dialog_bundle::VerifyBundle(raw_bundle,{},raw); }
+        { keel::dialog_bundle::BundleLease raw;raw_error=keel::dialog_bundle::VerifyBundle(raw_bundle,{},raw); }
         // CLI accepts Windows slash spelling; only separators are normalized.
         // Absolute/no-dot/reparse/manifest checks remain in VerifyBundle unchanged.
         fs::path bundle_argument(raw_bundle);bundle_argument.make_preferred();
@@ -325,7 +325,7 @@ int wmain(int argc,wchar_t** argv){
                     result->sessions.front().historical_handshake,"exited application retains historical handshake without live claim");
             }
         }
-        SetEvent(done);SetEnvironmentVariableW(L"PULSE_TEST_MANAGEMENT_CHILD",nullptr);
+        SetEvent(done);SetEnvironmentVariableW(L"KEEL_TEST_MANAGEMENT_CHILD",nullptr);
         CloseHandle(ready);CloseHandle(done);
     } else std::puts("[NOT RUN] --bundle <verified fixture bundle> required for managed launch/cancel/destruction case");
     DestroyWindow(host);

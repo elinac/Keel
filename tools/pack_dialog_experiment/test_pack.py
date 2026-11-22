@@ -43,7 +43,7 @@ def image(path, machine=0x8664, normal=(), delay=()):
 
 class PackageTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix='pulse-dialog-pack-synthetic-')
+        self.temp = tempfile.TemporaryDirectory(prefix='keel-dialog-pack-synthetic-')
         self.base = Path(self.temp.name).resolve()
         self.repo = self.base / 'repo'; self.build = self.base / 'build'; self.repo.mkdir(); self.build.mkdir()
         self.output = self.base / 'new-experiment'
@@ -60,10 +60,10 @@ class PackageTests(unittest.TestCase):
     def package(self): return pack.package(self.build, self.output, 'experiment-1', 'x64', self.repo)
 
     def installed(self):
-        image(self.build / 'pulse_launcher.exe', normal=['kernel32.dll'])
+        image(self.build / 'keel_launcher.exe', normal=['kernel32.dll'])
         for name in pack.roots('x64', True)[-2:]: image(self.build / name)
         return pack.package_installed(self.build, self.output, 'same-version', 'x64', self.repo,
-                                      [(self.build / 'pulse.exe', 'pulse.exe'),
+                                      [(self.build / 'keel.exe', 'keel.exe'),
                                        (self.build / 'lumatext.dll', 'lumatext.dll')])
 
     def test_installed_private_schema1_closure(self):
@@ -74,13 +74,13 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(pointer['directory'], 'DialogBridge/' + pack.digest(bundle / 'manifest.json'))
         manifest = pack.verify(bundle)
         self.assertEqual(manifest['schema'], 1)
-        self.assertTrue((bundle / 'pulse.exe').is_file())
+        self.assertTrue((bundle / 'keel.exe').is_file())
         self.assertTrue((bundle / 'normal.dll').is_file())
         self.assertTrue((bundle / 'delayed.dll').is_file())
         self.assertFalse((self.output / 'manifest.json').exists())
-        self.assertFalse((self.output / 'PulseDialogAuto64.dll').exists())
+        self.assertFalse((self.output / 'KeelDialogAuto64.dll').exists())
         # Neither the private host nor its dependency resolution uses root files.
-        image(self.output / 'pulse.exe', normal=['user32.dll'])
+        image(self.output / 'keel.exe', normal=['user32.dll'])
         self.assertFalse((self.output / 'lumatext.dll').exists())
         self.assertEqual(pointer, pack.verify_installed(self.output))
 
@@ -92,7 +92,7 @@ class PackageTests(unittest.TestCase):
         reused = pack.package_addressed(self.build, bridge, 'same-version', 'x64', self.repo)
         self.assertEqual(first, reused)
         self.assertEqual(old_manifest.stat().st_mtime_ns, before)
-        source = self.build / 'pulse.exe'
+        source = self.build / 'keel.exe'
         source.write_bytes(source.read_bytes() + b'new build same version')
         second = pack.package_addressed(self.build, bridge, 'same-version', 'x64', self.repo)
         self.assertNotEqual(first['directory'], second['directory'])
@@ -102,17 +102,17 @@ class PackageTests(unittest.TestCase):
 
     def test_all_runtime_files_share_private_closure(self):
         for name in pack.roots('x64', True)[-2:]: image(self.build / name)
-        image(self.build / 'pulse_launcher.exe', normal=['kernel32.dll'])
-        image(self.build / 'Pulse.AI.exe', normal=['runtime-only.dll'])
+        image(self.build / 'keel_launcher.exe', normal=['kernel32.dll'])
+        image(self.build / 'Keel.AI.exe', normal=['runtime-only.dll'])
         image(self.build / 'runtime-only.dll', normal=['kernel32.dll'])
         pointer = pack.package_installed(self.build, self.output, 'same-version', 'x64', self.repo,
-            [(self.build / name, name) for name in ('pulse.exe', 'lumatext.dll', 'Pulse.AI.exe')])
+            [(self.build / name, name) for name in ('keel.exe', 'lumatext.dll', 'Keel.AI.exe')])
         private = self.output / pointer['directory']
-        self.assertEqual({p.name for p in self.output.iterdir()}, {'pulse.exe', 'dialog-current.json', 'DialogBridge'})
-        self.assertEqual((self.output / 'pulse.exe').read_bytes(), (self.build / 'pulse_launcher.exe').read_bytes())
-        self.assertTrue((private / 'Pulse.AI.exe').is_file())
+        self.assertEqual({p.name for p in self.output.iterdir()}, {'keel.exe', 'dialog-current.json', 'DialogBridge'})
+        self.assertEqual((self.output / 'keel.exe').read_bytes(), (self.build / 'keel_launcher.exe').read_bytes())
+        self.assertTrue((private / 'Keel.AI.exe').is_file())
         self.assertTrue((private / 'runtime-only.dll').is_file())
-        self.assertEqual((private / 'pulse.exe').read_bytes(), (self.build / 'pulse.exe').read_bytes())
+        self.assertEqual((private / 'keel.exe').read_bytes(), (self.build / 'keel.exe').read_bytes())
         pack.verify_installed(self.output)
 
     def test_installed_pointer_rejects_hash_paths_schema_and_extra_keys(self):
@@ -144,11 +144,11 @@ class PackageTests(unittest.TestCase):
 
     def test_no_flat_bridge_components_or_corrupt_reuse(self):
         pointer = self.installed()
-        flat = self.output / 'PulsePickerUiProof.dll'
+        flat = self.output / 'KeelPickerUiProof.dll'
         image(flat)
         with self.assertRaisesRegex(pack.PackageError, 'flat dialog'): pack.verify_installed(self.output)
         flat.unlink()
-        private = self.output / pointer['directory'] / 'pulse.exe'
+        private = self.output / pointer['directory'] / 'keel.exe'
         private.write_bytes(private.read_bytes() + b'tamper')
         with self.assertRaisesRegex(pack.PackageError, 'mismatch'):
             pack.package_addressed(self.build, self.output / 'DialogBridge', 'same-version', 'x64', self.repo)
@@ -189,7 +189,7 @@ class PackageTests(unittest.TestCase):
         original = pack.publish_directory
         def changed(source, destination):
             original(source, destination)
-            image = destination / 'pulse.exe'
+            image = destination / 'keel.exe'
             image.write_bytes(image.read_bytes() + b'changed after publish')
         with mock.patch.object(pack, 'publish_directory', changed):
             with self.assertRaisesRegex(pack.PackageError, 'mismatch'): self.installed()

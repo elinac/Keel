@@ -16,7 +16,7 @@
 #include <map>
 #include <unordered_set>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr uint64_t kDay = 24ull * 3600ull * 10000000ull;   // FILETIME units
@@ -53,7 +53,7 @@ std::wstring Lower(std::wstring s) {
 
 bool Under(const std::wstring& path, const std::wstring& root) {
     if (root.empty() || path.size() < root.size()) return false;
-    if (!pulse::path::EqualInsensitive(std::wstring_view(path).substr(0, root.size()), root)) return false;
+    if (!keel::path::EqualInsensitive(std::wstring_view(path).substr(0, root.size()), root)) return false;
     return path.size() == root.size() || path[root.size()] == L'\\' || root.back() == L'\\';
 }
 
@@ -107,7 +107,7 @@ bool Find(const std::map<std::wstring, uint64_t>& sizes, const std::wstring& pat
 SpaceRoots CurrentSpaceRoots() {
     SpaceRoots r;
     wchar_t over[MAX_PATH]{};
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_AI_SPACE_ROOT", over, MAX_PATH);
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_AI_SPACE_ROOT", over, MAX_PATH);
     if (n && n < MAX_PATH) {
         const std::wstring root = over;
         r.fixture = true;
@@ -181,7 +181,7 @@ bool MeasureDisk(wchar_t drive, DiskUsage& out, const std::atomic<bool>& cancel)
         List(profile, [&](const WIN32_FIND_DATAW& d) {
             if (!(d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) || (d.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) return;
             const std::wstring p = Join(profile, d.cFileName);
-            if (pulse::path::EqualInsensitive(p, appdata)) return;
+            if (keel::path::EqualInsensitive(p, appdata)) return;
             profile_dirs.push_back(p);
             ask.push_back(p);
         });
@@ -211,12 +211,12 @@ bool MeasureDisk(wchar_t drive, DiskUsage& out, const std::atomic<bool>& cancel)
         const std::wstring leaf = lower_leaf(it.path);
         if (it.dir) {
             if (!Find(sizes, it.path, it.bytes)) { ++out.unindexed; continue; }
-            if (pulse::path::EqualInsensitive(it.path, users_dir)) { out.users += it.bytes; continue; }
+            if (keel::path::EqualInsensitive(it.path, users_dir)) { out.users += it.bytes; continue; }
             if (leaf == L"$recycle.bin") continue;   // counted as the bin
-            const bool sys = pulse::path::EqualInsensitive(it.path, windows) || leaf == L"system volume information" ||
+            const bool sys = keel::path::EqualInsensitive(it.path, windows) || leaf == L"system volume information" ||
                              leaf == L"recovery" || leaf == L"$winreagent" || leaf == L"$windows.~bt" || leaf == L"$windows.~ws";
-            const bool prog = pulse::path::EqualInsensitive(it.path, pf) || pulse::path::EqualInsensitive(it.path, pfx) ||
-                              pulse::path::EqualInsensitive(it.path, pd);
+            const bool prog = keel::path::EqualInsensitive(it.path, pf) || keel::path::EqualInsensitive(it.path, pfx) ||
+                              keel::path::EqualInsensitive(it.path, pd);
             t.place = sys ? DiskPlace::System : prog ? DiskPlace::Programs : DiskPlace::Other;
             if (sys) out.system += it.bytes;
             if (prog) out.programs += it.bytes;
@@ -802,4 +802,4 @@ bool GetAiList(uint32_t id, std::wstring& title, std::vector<AiListRow>& rows) {
     return true;
 }
 
-}  // namespace pulse::app::ai
+}  // namespace keel::app::ai

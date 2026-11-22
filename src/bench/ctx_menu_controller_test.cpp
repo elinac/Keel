@@ -13,7 +13,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::app { std::wstring GetPulseDataDir() { return {}; } }
+namespace keel::app { std::wstring GetKeelDataDir() { return {}; } }
 
 namespace {
 
@@ -24,16 +24,16 @@ void Check(bool ok, const char* label) {
     if (!ok) ++failures;
 }
 
-pulse::ops::ShellMenuItem Item(uint32_t id, const wchar_t* text) {
-    pulse::ops::ShellMenuItem item;
+keel::ops::ShellMenuItem Item(uint32_t id, const wchar_t* text) {
+    keel::ops::ShellMenuItem item;
     item.id = id;
     item.text = text;
     return item;
 }
 
-pulse::ops::ShellMenuItem Row(uint32_t id, const wchar_t* clsid, const wchar_t* verb,
+keel::ops::ShellMenuItem Row(uint32_t id, const wchar_t* clsid, const wchar_t* verb,
                               const wchar_t* text, bool parent = false, bool child = false) {
-    pulse::ops::ShellMenuItem item;
+    keel::ops::ShellMenuItem item;
     item.id = id;
     item.clsid = clsid;
     item.verb = verb;
@@ -43,16 +43,16 @@ pulse::ops::ShellMenuItem Row(uint32_t id, const wchar_t* clsid, const wchar_t* 
     return item;
 }
 
-const pulse::ops::ShellMenuItem* RowNamed(const std::vector<pulse::ops::ShellMenuItem>& items,
+const keel::ops::ShellMenuItem* RowNamed(const std::vector<keel::ops::ShellMenuItem>& items,
                                           const wchar_t* text) {
     for (const auto& item : items)
         if (item.text == text) return &item;
     return nullptr;
 }
 
-pulse::ops::ShellMenuHandlerStatus Handler(const wchar_t* clsid, bool done, uint32_t ms,
+keel::ops::ShellMenuHandlerStatus Handler(const wchar_t* clsid, bool done, uint32_t ms,
                                            uint32_t rows = 0) {
-    pulse::ops::ShellMenuHandlerStatus status;
+    keel::ops::ShellMenuHandlerStatus status;
     status.clsid = clsid;
     status.done = done;
     status.elapsed_ms = ms;
@@ -60,46 +60,46 @@ pulse::ops::ShellMenuHandlerStatus Handler(const wchar_t* clsid, bool done, uint
     return status;
 }
 
-std::wstring Texts(const std::vector<pulse::ops::ShellMenuItem>& items) {
+std::wstring Texts(const std::vector<keel::ops::ShellMenuItem>& items) {
     std::wstring out;
     for (const auto& item : items) out += item.text + L"|";
     return out;
 }
 
 bool Predicted(uint32_t id) {
-    return id >= pulse::app::ContextMenuController::kPredictedIdFirst &&
-           id <= pulse::app::ContextMenuController::kPredictedIdLast;
+    return id >= keel::app::ContextMenuController::kPredictedIdFirst &&
+           id <= keel::app::ContextMenuController::kPredictedIdLast;
 }
 
 bool Contains(const std::string& haystack, const char* needle) {
     return haystack.find(needle) != std::string::npos;
 }
 
-pulse::ui::FluentMenuItem MenuRow(int command, const wchar_t* text, bool separator = false) {
-    pulse::ui::FluentMenuItem row;
+keel::ui::FluentMenuItem MenuRow(int command, const wchar_t* text, bool separator = false) {
+    keel::ui::FluentMenuItem row;
     row.command = command;
     row.text = text;
     row.separator_after = separator;
     return row;
 }
 
-pulse::ui::FluentMenuItem MenuFlyout(const wchar_t* text, std::vector<int> commands) {
-    pulse::ui::FluentMenuItem row;
+keel::ui::FluentMenuItem MenuFlyout(const wchar_t* text, std::vector<int> commands) {
+    keel::ui::FluentMenuItem row;
     row.text = text;
     for (int command : commands)
         row.children.push_back(MenuRow(command, (L"c" + std::to_wstring(command)).c_str()));
     return row;
 }
 
-bool SameShape(const std::vector<pulse::ui::FluentMenuItem>& a,
-               const std::vector<pulse::ui::FluentMenuItem>& b) {
+bool SameShape(const std::vector<keel::ui::FluentMenuItem>& a,
+               const std::vector<keel::ui::FluentMenuItem>& b) {
     if (a.size() != b.size()) return false;
     for (size_t i = 0; i < a.size(); ++i)
         if (a[i].separator_after != b[i].separator_after) return false;
     return true;
 }
 
-int RowIndex(const std::vector<pulse::ui::FluentMenuItem>& rows, const wchar_t* text) {
+int RowIndex(const std::vector<keel::ui::FluentMenuItem>& rows, const wchar_t* text) {
     for (size_t i = 0; i < rows.size(); ++i)
         if (rows[i].text == text) return static_cast<int>(i);
     return -1;
@@ -113,7 +113,7 @@ int RowIndex(const std::vector<pulse::ui::FluentMenuItem>& rows, const wchar_t* 
 int wmain(int argc, wchar_t** argv) {
     if (argc == 2 && std::wstring_view(argv[1]) == L"--nested-only") return NestedMenuControllerTests();
     if (argc == 2 && std::wstring_view(argv[1]) == L"--shell-actions") return ShellActionRoutingTests();
-    using namespace pulse;
+    using namespace keel;
     app::ContextMenuPrefs prefs;
     prefs.persist = false;
 

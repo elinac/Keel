@@ -1,4 +1,4 @@
-// engine.h - 7-Zip engine for the Pulse 7-Zip extension. Every function here
+// engine.h - 7-Zip engine for the Keel 7-Zip extension. Every function here
 // blocks: call it on a worker. No function shows UI; passwords arrive through
 // the AskPassword callback, which the caller may route to the UI thread.
 #pragma once

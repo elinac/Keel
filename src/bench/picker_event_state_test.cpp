@@ -2,7 +2,7 @@
 #include <iostream>
 #include <limits>
 
-using namespace pulse::ipc::picker;
+using namespace keel::ipc::picker;
 namespace {
 int checks = 0, failures = 0;
 void Check(bool ok, const char* name) {

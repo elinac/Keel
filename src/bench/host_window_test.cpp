@@ -16,8 +16,8 @@
 
 namespace {
 
-using Coordinator = pulse::app::SingleInstanceCoordinator;
-using pulse::app::HostWindow;
+using Coordinator = keel::app::SingleInstanceCoordinator;
+using keel::app::HostWindow;
 
 int g_failures = 0;
 void Check(bool ok, const char* what) {
@@ -89,13 +89,13 @@ int wmain(int argc, wchar_t** argv) {
         return sender.ForwardOpenPath(argv[3], 5000) ? 0 : 3;
     }
 
-    const std::wstring endpoint = L"PulseHostWindowTest-" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring endpoint = L"KeelHostWindowTest-" + std::to_wstring(GetCurrentProcessId());
     Coordinator primary;
     Check(primary.Acquire(endpoint) == Coordinator::AcquireResult::Primary, "test process owns a private endpoint");
 
     int opens = 0, consumed = 0, broadcasts = 0;
     std::wstring opened;
-    g_broadcast = RegisterWindowMessageW(L"PulseHostWindowTest.Broadcast");
+    g_broadcast = RegisterWindowMessageW(L"KeelHostWindowTest.Broadcast");
     HostWindow host;
     const bool created = host.Create(GetModuleHandleW(nullptr),
         [&](HWND hwnd, UINT message, WPARAM, LPARAM lparam) -> std::optional<LRESULT> {
@@ -130,7 +130,7 @@ int wmain(int argc, wchar_t** argv) {
     WNDCLASSW cls{};
     cls.lpfnWndProc = MessageOnlyProc;
     cls.hInstance = GetModuleHandleW(nullptr);
-    cls.lpszClassName = L"PulseHostWindowTestMessageOnly";
+    cls.lpszClassName = L"KeelHostWindowTestMessageOnly";
     RegisterClassW(&cls);
     const HWND message_only = CreateWindowW(cls.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE,
                                             nullptr, cls.hInstance, nullptr);
@@ -162,7 +162,7 @@ int wmain(int argc, wchar_t** argv) {
           "forwarding fails after the host is gone (no stray delivery)");
 
     // Routing table (host_routing.h).
-    using namespace pulse;
+    using namespace keel;
     bool unique = true;
     for (size_t i = 0; i < std::size(app::kHostRoutedMessages); ++i)
         for (size_t j = i + 1; j < std::size(app::kHostRoutedMessages); ++j)
@@ -183,7 +183,7 @@ int wmain(int argc, wchar_t** argv) {
     Check(app::IsHostRoutedMessage(WM_SHELLCTX_ITEMS), "shell context menu rows reach the active window (M4a)");
     Check(app::IsHostRoutedMessage(WM_NETWORK_LIVE_SEARCH),
           "a tab's live network search is routed: the tab may move to another window (M6f)");
-    Check(app::IsHostRoutedMessage(WM_RECYCLE_SEARCH), "recycle search results reach a Pulse window");
+    Check(app::IsHostRoutedMessage(WM_RECYCLE_SEARCH), "recycle search results reach a Keel window");
     Check(!app::IsHostRoutedMessage(WM_DUP_VOLUMES), "per-dialog results stay on their window");
     bool window_local = true;
     for (UINT m : {WM_FRAME_PUMP, WM_QUICK_PREVIEW_NAVIGATE, WM_QUICK_PREVIEW_OPEN, WM_QUICK_PREVIEW_COMMAND,
@@ -259,7 +259,7 @@ int wmain(int argc, wchar_t** argv) {
     WNDCLASSW order_cls{};
     order_cls.lpfnWndProc = OrderWindowProc;
     order_cls.hInstance = GetModuleHandleW(nullptr);
-    order_cls.lpszClassName = L"PulseHostWindowTestOrder";
+    order_cls.lpszClassName = L"KeelHostWindowTestOrder";
     RegisterClassW(&order_cls);
     const HWND window = CreateWindowW(order_cls.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr,
                                       nullptr, order_cls.hInstance, nullptr);

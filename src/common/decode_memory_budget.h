@@ -6,7 +6,7 @@
 #include <mutex>
 #include <utility>
 
-namespace pulse::preview {
+namespace keel::preview {
 // Estimates cover task-owned codec buffers, output and IPC copies, not total
 // process commit. The owner process holds leases until mapping ACK or host exit.
 class DecodeMemoryBudget {
@@ -60,7 +60,7 @@ private:
 inline DecodeMemoryBudget& SharedDecodeMemoryBudget() {
     static DecodeMemoryBudget budget([] {
         wchar_t value[32]{};
-        const auto n = GetEnvironmentVariableW(L"PULSE_GRID_DECODE_BUDGET_MIB", value, 32);
+        const auto n = GetEnvironmentVariableW(L"KEEL_GRID_DECODE_BUDGET_MIB", value, 32);
         wchar_t* end = nullptr;
         const auto mib = n && n < 32 ? wcstoul(value, &end, 10) : 0;
         return uint64_t(mib >= 32 && mib <= 4096 && end && !*end ? mib : 1024) << 20;

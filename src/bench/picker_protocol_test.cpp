@@ -5,7 +5,7 @@
 #include <iostream>
 #include <string_view>
 
-using namespace pulse::ipc::picker;
+using namespace keel::ipc::picker;
 namespace {
 LONG WINAPI TraceException(EXCEPTION_POINTERS* exception) {
     MEMORY_BASIC_INFORMATION memory{};

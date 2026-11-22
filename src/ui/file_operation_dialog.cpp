@@ -29,7 +29,7 @@
 #pragma comment(lib, "imm32.lib")
 #pragma comment(lib, "windowscodecs.lib")
 
-namespace pulse::ui {
+namespace keel::ui {
 // Shared with the native-task render probe: external terminal states must not
 // inherit the built-in transfer assumption that Completed always means 100%.
 float OperationDisplayPercent(const ops::OpStatus& status) {
@@ -54,10 +54,10 @@ D2D1_COLOR_F OpFooter(HWND hwnd, bool backdrop, bool dark) {
     return dark ? HexColor(0x000000, 0.2f) : HexColor(0x000000, 0.045f);
 }
 
-constexpr wchar_t kTransferClass[] = L"PulseFileOperationWindow";
-constexpr wchar_t kConflictClass[] = L"PulseFileConflictWindow";
-constexpr wchar_t kDeleteClass[] = L"PulsePermanentDeleteWindow";
-constexpr wchar_t kLockedClass[] = L"PulseLockedItemWindow";
+constexpr wchar_t kTransferClass[] = L"KeelFileOperationWindow";
+constexpr wchar_t kConflictClass[] = L"KeelFileConflictWindow";
+constexpr wchar_t kDeleteClass[] = L"KeelPermanentDeleteWindow";
+constexpr wchar_t kLockedClass[] = L"KeelLockedItemWindow";
 constexpr UINT_PTR kRenderTimer = 1;
 constexpr UINT_PTR kZoomTimer = 7;
 // Progress window (DIPs). The footer
@@ -97,7 +97,7 @@ float TaskLayoutReduction(const ops::OpStatus& status) {
         (CompactTaskProgress(status) ? 60.0f : 0.0f);
 }
 
-using pulse::ui::ScaleDip;
+using keel::ui::ScaleDip;
 
 struct TransferChrome {
     D2D1_RECT_F more{};
@@ -477,7 +477,7 @@ void DrawStatusIcon(ID2D1DeviceContext* dc, StatusIcon kind, float x, float y, f
 }
 
 D2D1_RECT_F Rect(float scale, float x, float y, float width, float height) {
-    return pulse::ui::DipRect(scale, x, y, width, height);
+    return keel::ui::DipRect(scale, x, y, width, height);
 }
 
 std::wstring LeafName(const std::wstring& path) {
@@ -502,12 +502,12 @@ std::wstring ParentName(const std::wstring& path) {
 // label in step with whichever unit the task actually tracks.
 std::wstring FormatSpeedText(ops::OpSpeedBasis basis, double value) {
     if (basis != ops::OpSpeedBasis::Items)
-        return pulse::format::ByteSize(static_cast<uint64_t>(value)) + L"/s";
+        return keel::format::ByteSize(static_cast<uint64_t>(value)) + L"/s";
     // Item rates are small: deleting a folder tree of many files reports one item per
     // several seconds, so rounding to whole items would print a flat "0 items/s" while
     // the graph visibly moves. Keep decimals below 10 and trim the trailing zeros.
     if (value >= 10.0)
-        return pulse::format::GroupedInt(static_cast<uint64_t>(value + 0.5)) + L" " +
+        return keel::format::GroupedInt(static_cast<uint64_t>(value + 0.5)) + L" " +
             l10n::Get(l10n::StringId::OpItemsPerSecond);
     wchar_t text[32]{};
     if (value >= 1.0) swprintf_s(text, L"%.1f", value);
@@ -679,7 +679,7 @@ public:
         destination_dir_ = ParentPath(conflict_.destination);
         dark_ = dark;
         accent_ = accent;
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(owner)) / 96.0f;
+        scale_ = static_cast<float>(keel::compat::WindowDpi(owner)) / 96.0f;
         diagnostics::runtime::Event("operation_conflict_ui_begin", {{"task", conflict.task_id}, {"token", conflict.token}});
         diagnostics::runtime::Event("operation_conflict_icon_begin", {{"task", conflict.task_id}, {"token", conflict.token}});
         icons_[0] = ShellTypeIcon(LeafName(conflict_.source), conflict_.source_is_directory, 32.0f * scale_);
@@ -708,7 +708,7 @@ public:
             ReleaseIcons(); return result_;
         }
         diagnostics::runtime::Event("operation_conflict_ui_created", {{"task", conflict.task_id}, {"token", conflict.token}});
-        pulse::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
+        keel::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
         EnableWindow(owner_, FALSE);
         ShowWindow(hwnd_, SW_SHOW);
         SetForegroundWindow(hwnd_);
@@ -800,10 +800,10 @@ private:
     }
 
     int Hit(float x, float y) const {
-        if (pulse::ui::ContainsRect(CloseRect(), x, y)) return 7;
-        for (int i = 0; i < 3; ++i) if (pulse::ui::ContainsRect(ActionRect(i), x, y)) return i + 1;
-        if (ShowsApplyAll() && pulse::ui::ContainsRect(ApplyRect(), x, y)) return 4;
-        if (pulse::ui::ContainsRect(CancelRect(), x, y)) return 6;
+        if (keel::ui::ContainsRect(CloseRect(), x, y)) return 7;
+        for (int i = 0; i < 3; ++i) if (keel::ui::ContainsRect(ActionRect(i), x, y)) return i + 1;
+        if (ShowsApplyAll() && keel::ui::ContainsRect(ApplyRect(), x, y)) return 4;
+        if (keel::ui::ContainsRect(CancelRect(), x, y)) return 6;
         return 0;
     }
 
@@ -926,9 +926,9 @@ private:
         const uint64_t other = source ? conflict_.destination_size : conflict_.source_size;
         const bool larger = Files() && size > other;
         const bool newer = source ? SourceNewer() : DestinationNewer();
-        meta_line(y + 48, directory ? l10n::Get(l10n::StringId::OpFolderKind) : pulse::format::ByteSize(size),
+        meta_line(y + 48, directory ? l10n::Get(l10n::StringId::OpFolderKind) : keel::format::ByteSize(size),
                   larger ? l10n::Get(l10n::StringId::OpLarger) : std::wstring());
-        meta_line(y + 66, pulse::format::LocalFileTime(source ? conflict_.source_modified : conflict_.destination_modified,
+        meta_line(y + 66, keel::format::LocalFileTime(source ? conflict_.source_modified : conflict_.destination_modified,
                                                        l10n::Get(l10n::StringId::OpUnknown).c_str()),
                   newer ? l10n::Get(l10n::StringId::OpNewer) : std::wstring());
         // Cut to the column; hovering shows it whole (#55).
@@ -989,7 +989,7 @@ private:
         const float s = scale_;
         const bool high_contrast = IsHighContrast();
         const Theme theme = high_contrast ? MakeHighContrastTheme() : MakeTheme(dark_, accent_);
-        pulse::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_, s);
+        keel::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_, s);
         const D2D1_COLOR_F accent = high_contrast || !dark_ ? theme.accent
             : D2D1::ColorF(theme.accent.r + (1.0f - theme.accent.r) * 0.28f,
                            theme.accent.g + (1.0f - theme.accent.g) * 0.28f,
@@ -1013,8 +1013,8 @@ private:
             LeafName(destination_dir_);
         if (Total() > 1)
             where += L"  \x00B7  " + l10n::Get(l10n::StringId::OpConflictCountLead) +
-                pulse::format::GroupedInt(Ordinal()) + l10n::Get(l10n::StringId::OpConflictCountSep) +
-                pulse::format::GroupedInt(Total()) + l10n::Get(l10n::StringId::OpConflictCountEnd);
+                keel::format::GroupedInt(Ordinal()) + l10n::Get(l10n::StringId::OpConflictCountSep) +
+                keel::format::GroupedInt(Total()) + l10n::Get(l10n::StringId::OpConflictCountEnd);
         DrawEllipsizedText(compositor_, sub_format_.get(), Rect(s, kPad, 46, kConflictW - kPad * 2, 20), where,
                            theme.text_secondary);
 
@@ -1026,8 +1026,8 @@ private:
         const bool files = Files();
         std::wstring replace_sub = l10n::Get(l10n::StringId::OpReplaceDesc);
         if (files)
-            replace_sub = l10n::Get(l10n::StringId::OpReplaceUseLead) + pulse::format::ByteSize(conflict_.source_size) +
-                l10n::Get(l10n::StringId::OpReplaceUseMid) + pulse::format::ByteSize(conflict_.destination_size) +
+            replace_sub = l10n::Get(l10n::StringId::OpReplaceUseLead) + keel::format::ByteSize(conflict_.source_size) +
+                l10n::Get(l10n::StringId::OpReplaceUseMid) + keel::format::ByteSize(conflict_.destination_size) +
                 l10n::Get(l10n::StringId::OpReplaceUseEnd);
         const std::wstring keep_sub = conflict_.keep_both_name.empty()
             ? l10n::Get(l10n::StringId::OpKeepBothDesc)
@@ -1055,7 +1055,7 @@ private:
             check.focused = keyboard_focus_ && focus_ == 3;
             check.keyboard_focus = check.focused;
             const std::wstring label = l10n::Get(conflict_.remaining_is_snapshot ? l10n::StringId::OpApplyKnownLead : l10n::StringId::OpApplyRestLead) +
-                pulse::format::GroupedInt(conflict_.remaining - 1) + l10n::Get(conflict_.remaining_is_snapshot ? l10n::StringId::OpApplyKnownEnd : l10n::StringId::OpApplyRestEnd);
+                keel::format::GroupedInt(conflict_.remaining - 1) + l10n::Get(conflict_.remaining_is_snapshot ? l10n::StringId::OpApplyKnownEnd : l10n::StringId::OpApplyRestEnd);
             painter_.DrawCheckBox(ApplyRect(), label, check);
         }
         fluent::ControlState cancel_state{};
@@ -1067,7 +1067,7 @@ private:
                               cancel_state });
         SetPathTip(1, PathRect(0));
         SetPathTip(2, PathRect(1));
-        pulse::ui::EndSurface(compositor_);
+        keel::ui::EndSurface(compositor_);
     }
 
     void Choose(int index) {
@@ -1079,8 +1079,8 @@ private:
     LRESULT Handle(UINT message, WPARAM wparam, LPARAM lparam) {
         switch (message) {
         case WM_CREATE:
-            scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
-            backdrop_enabled_ = pulse::ui::ApplyBackdrop(hwnd_, dark_);
+            scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
+            backdrop_enabled_ = keel::ui::ApplyBackdrop(hwnd_, dark_);
             if (!compositor_.Init(hwnd_)) return -1;
             compositor_.RecreateTextFormats(scale_);
             painter_.SetCompositor(&compositor_);
@@ -1094,7 +1094,7 @@ private:
         case WM_NCCALCSIZE:
             return 0;
         case WM_NCHITTEST:
-            return pulse::ui::BorderlessHitTest(hwnd_, lparam, 40 * scale_, CloseRect());
+            return keel::ui::BorderlessHitTest(hwnd_, lparam, 40 * scale_, CloseRect());
         case WM_SIZE:
             if (compositor_.Dc()) compositor_.Resize(LOWORD(lparam), HIWORD(lparam));
             InvalidateRect(hwnd_, nullptr, FALSE);
@@ -1281,7 +1281,7 @@ public:
         info_ = info;
         dark_ = dark;
         accent_ = accent;
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(owner)) / 96.0f;
+        scale_ = static_cast<float>(keel::compat::WindowDpi(owner)) / 96.0f;
         Measure();
         for (size_t i = 0; i < items_.size(); ++i)
             icons_[i] = ShellTypeIcon(items_[i].name, items_[i].directory, 16.0f * scale_);
@@ -1299,7 +1299,7 @@ public:
             l10n::Get(l10n::StringId::PermanentDelete).c_str(), WS_POPUP | WS_THICKFRAME | WS_SYSMENU,
             CW_USEDEFAULT, CW_USEDEFAULT, width, height, owner, nullptr, wc.hInstance, this);
         if (!hwnd_) { ReleaseIcons(); return choice_; }
-        pulse::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
+        keel::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
         if (owner_) EnableWindow(owner_, FALSE);
         ShowWindow(hwnd_, SW_SHOW);
         SetForegroundWindow(hwnd_);
@@ -1374,7 +1374,7 @@ private:
         if (info_.paths.size() == 1 && !items_.empty())
             return l10n::Get(l10n::StringId::PermDeleteOneLead) + items_.front().name +
                    l10n::Get(l10n::StringId::PermDeleteOneEnd);
-        return l10n::Get(l10n::StringId::PermDeleteManyLead) + pulse::format::GroupedInt(info_.paths.size()) +
+        return l10n::Get(l10n::StringId::PermDeleteManyLead) + keel::format::GroupedInt(info_.paths.size()) +
                l10n::Get(l10n::StringId::PermDeleteManyEnd);
     }
 
@@ -1398,9 +1398,9 @@ private:
     // What the whole selection holds: "共 3.1 MB", or folders · files.
     std::wstring Counts() const {
         if (!totals_known_) return {};
-        if (folders_ == 0) return l10n::Get(l10n::StringId::PermDeleteTotalLead) + pulse::format::ByteSize(total_);
-        std::wstring counts = pulse::format::GroupedInt(folders_) + l10n::Get(l10n::StringId::Folders);
-        if (files_) counts += L" \x00B7 " + pulse::format::GroupedInt(files_) + l10n::Get(l10n::StringId::PermDeleteFiles);
+        if (folders_ == 0) return l10n::Get(l10n::StringId::PermDeleteTotalLead) + keel::format::ByteSize(total_);
+        std::wstring counts = keel::format::GroupedInt(folders_) + l10n::Get(l10n::StringId::Folders);
+        if (files_) counts += L" \x00B7 " + keel::format::GroupedInt(files_) + l10n::Get(l10n::StringId::PermDeleteFiles);
         return counts;
     }
 
@@ -1434,10 +1434,10 @@ private:
     int FocusTarget(int focus) const { return info_.offer_recycle ? focus : focus + 1; } // 0 bin, 1 cancel, 2 delete
 
     int Hit(float x, float y) const {
-        if (pulse::ui::ContainsRect(CloseRect(), x, y)) return 4;
-        if (pulse::ui::ContainsRect(ButtonRect(2), x, y)) return 3;
-        if (pulse::ui::ContainsRect(ButtonRect(1), x, y)) return 2;
-        if (info_.offer_recycle && pulse::ui::ContainsRect(ButtonRect(0), x, y)) return 1;
+        if (keel::ui::ContainsRect(CloseRect(), x, y)) return 4;
+        if (keel::ui::ContainsRect(ButtonRect(2), x, y)) return 3;
+        if (keel::ui::ContainsRect(ButtonRect(1), x, y)) return 2;
+        if (info_.offer_recycle && keel::ui::ContainsRect(ButtonRect(0), x, y)) return 1;
         return 0;
     }
 
@@ -1498,7 +1498,7 @@ private:
         const float s = scale_;
         const bool high_contrast = IsHighContrast();
         const Theme theme = high_contrast ? MakeHighContrastTheme() : MakeTheme(dark_, accent_);
-        pulse::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_, s);
+        keel::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_, s);
         const D2D1_COLOR_F warn = high_contrast ? theme.danger : dark_ ? HexColor(0xFF99A4) : HexColor(0xC42B1C);
         const D2D1_COLOR_F stroke = high_contrast ? theme.text
             : dark_ ? HexColor(0xFFFFFF, 0.0698f) : HexColor(0x000000, 0.0578f);
@@ -1533,7 +1533,7 @@ private:
             }
             if (i >= items_.size()) {
                 const std::wstring more = l10n::Get(l10n::StringId::PermDeleteMoreLead) +
-                    pulse::format::GroupedInt(MoreCount()) + l10n::Get(l10n::StringId::PermDeleteMoreEnd);
+                    keel::format::GroupedInt(MoreCount()) + l10n::Get(l10n::StringId::PermDeleteMoreEnd);
                 const float more_w = TextWidth(compositor_.DwriteFactory(), meta_format_.get(), more) / s;
                 painter_.DrawText(more, Rect(s, x0, y, more_w + 2, kRowH), meta_format_.get(), theme.text_secondary);
                 continue;
@@ -1545,7 +1545,7 @@ private:
             else
                 DrawPageIcon(dc, icon.left, icon.top, s * 0.5f);
             const std::wstring size = item.directory ? l10n::Get(l10n::StringId::Folder)
-                                    : item.sized ? pulse::format::ByteSize(item.bytes) : std::wstring();
+                                    : item.sized ? keel::format::ByteSize(item.bytes) : std::wstring();
             const float size_w = size.empty() ? 0.0f : TextWidth(compositor_.DwriteFactory(), meta_format_.get(), size) / s;
             DrawEllipsizedText(compositor_, sub_format_.get(),
                                Rect(s, x0 + 26, y, x1 - x0 - 26 - (size.empty() ? 0.0f : size_w + 12), kRowH),
@@ -1584,14 +1584,14 @@ private:
                               state(2, 1) });
         painter_.DrawButton({ ButtonRect(2), l10n::Get(l10n::StringId::PermanentDelete), {},
                               fluent::ButtonKind::Danger, state(3, 2) });
-        pulse::ui::EndSurface(compositor_);
+        keel::ui::EndSurface(compositor_);
     }
 
     LRESULT Handle(UINT message, WPARAM wparam, LPARAM lparam) {
         switch (message) {
         case WM_CREATE:
-            scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
-            backdrop_enabled_ = pulse::ui::ApplyBackdrop(hwnd_, dark_);
+            scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
+            backdrop_enabled_ = keel::ui::ApplyBackdrop(hwnd_, dark_);
             if (!compositor_.Init(hwnd_)) return -1;
             compositor_.RecreateTextFormats(scale_);
             painter_.SetCompositor(&compositor_);
@@ -1603,7 +1603,7 @@ private:
         case WM_NCCALCSIZE:
             return 0;
         case WM_NCHITTEST:
-            return pulse::ui::BorderlessHitTest(hwnd_, lparam, 40 * scale_, CloseRect());
+            return keel::ui::BorderlessHitTest(hwnd_, lparam, 40 * scale_, CloseRect());
         case WM_SIZE:
             if (compositor_.Dc()) compositor_.Resize(LOWORD(lparam), HIWORD(lparam));
             InvalidateRect(hwnd_, nullptr, FALSE);
@@ -1733,7 +1733,7 @@ public:
         info_ = info;
         dark_ = dark;
         accent_ = accent;
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(owner)) / 96.0f;
+        scale_ = static_cast<float>(keel::compat::WindowDpi(owner)) / 96.0f;
         gone_.assign(info_.owners.size(), false);
         windows_.assign(info_.owners.size(), nullptr);
         icons_.assign(info_.owners.size(), nullptr);
@@ -1756,7 +1756,7 @@ public:
             l10n::Get(l10n::StringId::LockedItemTitle).c_str(), WS_POPUP | WS_THICKFRAME | WS_SYSMENU,
             CW_USEDEFAULT, CW_USEDEFAULT, width, height, owner, nullptr, wc.hInstance, this);
         if (hwnd_) {
-            pulse::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
+            keel::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
             if (owner_) EnableWindow(owner_, FALSE);
             ShowWindow(hwnd_, SW_SHOW);
             SetForegroundWindow(hwnd_);
@@ -1861,13 +1861,13 @@ private:
     }
 
     int Hit(float x, float y) const {
-        if (pulse::ui::ContainsRect(CloseRect(), x, y)) return 4;
-        if (pulse::ui::ContainsRect(CancelRect(), x, y)) return 2;
-        if (info_.can_end && pulse::ui::ContainsRect(EndRect(), x, y)) return 3;
-        if (info_.can_skip && pulse::ui::ContainsRect(SkipRect(), x, y)) return 1;
-        if (!released_ && pulse::ui::ContainsRect(RetryRect(), x, y)) return 5;
+        if (keel::ui::ContainsRect(CloseRect(), x, y)) return 4;
+        if (keel::ui::ContainsRect(CancelRect(), x, y)) return 2;
+        if (info_.can_end && keel::ui::ContainsRect(EndRect(), x, y)) return 3;
+        if (info_.can_skip && keel::ui::ContainsRect(SkipRect(), x, y)) return 1;
+        if (!released_ && keel::ui::ContainsRect(RetryRect(), x, y)) return 5;
         for (size_t i = 0; i < Rows(); ++i)
-            if (windows_[i] && !gone_[i] && pulse::ui::ContainsRect(SwitchRect(i), x, y)) return 10 + static_cast<int>(i);
+            if (windows_[i] && !gone_[i] && keel::ui::ContainsRect(SwitchRect(i), x, y)) return 10 + static_cast<int>(i);
         return 0;
     }
 
@@ -2109,7 +2109,7 @@ private:
         const float s = scale_;
         const bool high_contrast = IsHighContrast();
         const Theme theme = high_contrast ? MakeHighContrastTheme() : MakeTheme(dark_, accent_);
-        pulse::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_, s);
+        keel::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_, s);
         auto mix = [](D2D1_COLOR_F a, D2D1_COLOR_F b, float t) {
             return D2D1::ColorF(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.a);
         };
@@ -2179,7 +2179,7 @@ private:
             const float y = kListTop + 1.0f + static_cast<float>(Rows()) * kRowH;
             divider(y);
             painter_.DrawText(l10n::Get(l10n::StringId::LockMoreLead) +
-                                  pulse::format::GroupedInt(info_.owners.size() - Rows()) +
+                                  keel::format::GroupedInt(info_.owners.size() - Rows()) +
                                   l10n::Get(l10n::StringId::LockMoreEnd),
                               Rect(s, x0, y, x1 - x0, kMoreH), meta_format_.get(), theme.text_secondary);
         }
@@ -2226,14 +2226,14 @@ private:
                                   fluent::ButtonKind::Standard, state(3, 2) });
         painter_.DrawButton({ CancelRect(), l10n::Get(l10n::StringId::Cancel), {}, fluent::ButtonKind::Standard,
                               state(2, 3) });
-        pulse::ui::EndSurface(compositor_);
+        keel::ui::EndSurface(compositor_);
     }
 
     LRESULT Handle(UINT message, WPARAM wparam, LPARAM lparam) {
         switch (message) {
         case WM_CREATE:
-            scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
-            backdrop_enabled_ = pulse::ui::ApplyBackdrop(hwnd_, dark_);
+            scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
+            backdrop_enabled_ = keel::ui::ApplyBackdrop(hwnd_, dark_);
             if (!compositor_.Init(hwnd_)) return -1;
             compositor_.RecreateTextFormats(scale_);
             painter_.SetCompositor(&compositor_);
@@ -2244,7 +2244,7 @@ private:
         case WM_NCCALCSIZE:
             return 0;
         case WM_NCHITTEST:
-            return pulse::ui::BorderlessHitTest(hwnd_, lparam, 40 * scale_, CloseRect());
+            return keel::ui::BorderlessHitTest(hwnd_, lparam, 40 * scale_, CloseRect());
         case WM_SIZE:
             if (compositor_.Dc()) compositor_.Resize(LOWORD(lparam), HIWORD(lparam));
             InvalidateRect(hwnd_, nullptr, FALSE);
@@ -2409,7 +2409,7 @@ bool FileOperationWindow::Create(HWND owner, FileOperationCallbacks callbacks) {
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     wc.hbrBackground = nullptr;
     if (!GetClassInfoExW(wc.hInstance, kTransferClass, &wc)) RegisterClassExW(&wc);
-    const UINT owner_dpi = pulse::compat::WindowDpi(owner_);
+    const UINT owner_dpi = keel::compat::WindowDpi(owner_);
     const int width = MulDiv(static_cast<int>(kDlgW), owner_dpi, 96);
     const int height = MulDiv(static_cast<int>(kCollapsedH), owner_dpi, 96);
     hwnd_ = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP, kTransferClass, l10n::Get(l10n::StringId::OpWindow).c_str(),
@@ -2484,8 +2484,8 @@ bool IsPartialFailure(const ops::OpStatus& status) {
 // "%s … %s" catalog text with grouped numbers.
 std::wstring FormatCounts(l10n::StringId id, uint64_t first, uint64_t second = 0) {
     const std::wstring format = l10n::Get(id);
-    const std::wstring a = pulse::format::GroupedInt(first);
-    const std::wstring b = pulse::format::GroupedInt(second);
+    const std::wstring a = keel::format::GroupedInt(first);
+    const std::wstring b = keel::format::GroupedInt(second);
     wchar_t text[256];
     if (swprintf_s(text, format.c_str(), a.c_str(), b.c_str()) < 0) return a;
     return text;
@@ -2726,7 +2726,7 @@ void FileOperationWindow::Show(bool activate, bool from_status) {
     if (!positioned_) {
         RECT rect{};
         GetWindowRect(hwnd_, &rect);
-        pulse::ui::CenterOwnedWindow(hwnd_, owner_, rect.right - rect.left, rect.bottom - rect.top);
+        keel::ui::CenterOwnedWindow(hwnd_, owner_, rect.right - rect.left, rect.bottom - rect.top);
         positioned_ = true;
     }
     if (!was_visible) SyncGraph();
@@ -2790,7 +2790,7 @@ void FileOperationWindow::DropBackdropForZoom(bool suppress_shadow) {
     DwmExtendFrameIntoClientArea(hwnd_, &flat);
     backdrop_enabled_ = false;
     // Windows 10's shadow window would stay full size; it comes back on hide.
-    if (suppress_shadow) pulse::ui::SuppressWindowShadow(hwnd_);
+    if (suppress_shadow) keel::ui::SuppressWindowShadow(hwnd_);
 }
 
 void FileOperationWindow::EndZoom() {
@@ -2808,7 +2808,7 @@ void FileOperationWindow::EndZoom() {
         SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE |
                      SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
     }
-    // ApplyBackdrop turns it off again where Pulse draws its own corners.
+    // ApplyBackdrop turns it off again where Keel draws its own corners.
     const DWMNCRENDERINGPOLICY frame = DWMNCRP_USEWINDOWSTYLE;
     DwmSetWindowAttribute(hwnd_, DWMWA_NCRENDERING_POLICY, &frame, sizeof(frame));
     ApplyWindowTheme();
@@ -2959,7 +2959,7 @@ bool FileOperationWindow::IsVisible() const {
 }
 
 void FileOperationWindow::ApplyWindowTheme() {
-    backdrop_enabled_ = pulse::ui::ApplyBackdrop(hwnd_, dark_);
+    backdrop_enabled_ = keel::ui::ApplyBackdrop(hwnd_, dark_);
 }
 
 void FileOperationWindow::ResizeForDetails(bool preserve_center) {
@@ -2989,21 +2989,21 @@ int FileOperationWindow::HitTestControl(float x, float y) const {
         static_cast<float>(compositor_.Width()), static_cast<float>(compositor_.Height()),
         painter_, labels);
     if (labels.show_item_skip && status_.current_item_token && status_.phase != ops::OpPhase::Cancelling &&
-        pulse::ui::ContainsRect(chrome.item_skip, x, y)) return kHitItemSkip;
-    if (labels.show_keep_open && pulse::ui::ContainsRect(chrome.keep_open, x, y)) return kHitKeepOpen;
-    if (pulse::ui::ContainsRect(chrome.close, x, y)) return 1;
-    if (pulse::ui::ContainsRect(chrome.minimize, x, y)) return 2;
+        keel::ui::ContainsRect(chrome.item_skip, x, y)) return kHitItemSkip;
+    if (labels.show_keep_open && keel::ui::ContainsRect(chrome.keep_open, x, y)) return kHitKeepOpen;
+    if (keel::ui::ContainsRect(chrome.close, x, y)) return 1;
+    if (keel::ui::ContainsRect(chrome.minimize, x, y)) return 2;
     if (board_ && !status_.active) {
         for (const auto& [row, bounds] : failure_buttons_)
-            if (pulse::ui::ContainsRect(bounds, x, y)) return kHitFailRow + static_cast<int>(row);
+            if (keel::ui::ContainsRect(bounds, x, y)) return kHitFailRow + static_cast<int>(row);
     }
-    if (labels.show_open && pulse::ui::ContainsRect(chrome.open, x, y)) return kHitOpen;
-    if (labels.show_retry && labels.actions_enabled && pulse::ui::ContainsRect(chrome.retry, x, y)) return 6;
-    if (labels.show_skip && labels.actions_enabled && pulse::ui::ContainsRect(chrome.skip, x, y)) return 7;
-    if (labels.show_pause && pulse::ui::ContainsRect(chrome.pause, x, y)) return 3;
-    if (pulse::ui::ContainsRect(chrome.cancel, x, y)) return 4;
-    if (labels.show_details && pulse::ui::ContainsRect(chrome.more, x, y)) return 11;
-    if (labels.show_details && pulse::ui::ContainsRect(chrome.details, x, y)) return 5;
+    if (labels.show_open && keel::ui::ContainsRect(chrome.open, x, y)) return kHitOpen;
+    if (labels.show_retry && labels.actions_enabled && keel::ui::ContainsRect(chrome.retry, x, y)) return 6;
+    if (labels.show_skip && labels.actions_enabled && keel::ui::ContainsRect(chrome.skip, x, y)) return 7;
+    if (labels.show_pause && keel::ui::ContainsRect(chrome.pause, x, y)) return 3;
+    if (keel::ui::ContainsRect(chrome.cancel, x, y)) return 4;
+    if (labels.show_details && keel::ui::ContainsRect(chrome.more, x, y)) return 11;
+    if (labels.show_details && keel::ui::ContainsRect(chrome.details, x, y)) return 5;
     return 0;
 }
 
@@ -3066,7 +3066,7 @@ void FileOperationWindow::Render() {
     if (!pct_format_.get()) CreateCardFormats();
     const bool high_contrast = IsHighContrast();
     const Theme theme = high_contrast ? MakeHighContrastTheme() : MakeTheme(dark_, accent_);
-    pulse::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_,
+    keel::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, backdrop_enabled_,
                  scale_);
     const float s = scale_;
     const float width = static_cast<float>(compositor_.Width());
@@ -3153,11 +3153,11 @@ void FileOperationWindow::Render() {
             : l10n::StringId::CannotCreateFile);
     } else if (completed && (creating || renaming)) {
         title = l10n::Get(creating ? l10n::StringId::OpCreatedPrefix : l10n::StringId::OpRenamedPrefix) +
-            pulse::format::GroupedInt((std::max)(status_.completed_items, static_cast<uint64_t>(1))) +
+            keel::format::GroupedInt((std::max)(status_.completed_items, static_cast<uint64_t>(1))) +
             items_suffix;
     } else if (!paused && !scanning && (creating || renaming)) {
         title = l10n::Get(creating ? l10n::StringId::OpCreatingPrefix : l10n::StringId::OpRenamingPrefix) +
-            pulse::format::GroupedInt(item_count) + items_suffix;
+            keel::format::GroupedInt(item_count) + items_suffix;
     } else if (partial) {
         title = FormatCounts(deleting ? l10n::StringId::OpDeletePartialTitle
                              : moving ? l10n::StringId::OpMovePartialTitle : l10n::StringId::OpCopyPartialTitle,
@@ -3168,7 +3168,7 @@ void FileOperationWindow::Render() {
     } else if (completed) {
         title = l10n::Get(deleting ? l10n::StringId::OpDeletedPrefix : restoring ? l10n::StringId::OpRestoredPrefix
             : moving ? l10n::StringId::OpMovedPrefix : l10n::StringId::OpCopiedPrefix)
-            + pulse::format::GroupedInt(status_.completed_items) + items_suffix;
+            + keel::format::GroupedInt(status_.completed_items) + items_suffix;
     } else if (authorization) {
         // The title says what needs it.
         title = l10n::Get(status_.type == ops::OpType::Copy ? l10n::StringId::OpAuthTitleCopy
@@ -3185,7 +3185,7 @@ void FileOperationWindow::Render() {
     } else {
         title = l10n::Get(deleting ? l10n::StringId::OpDeletingPrefix : restoring ? l10n::StringId::OpRestoringPrefix
             : moving ? l10n::StringId::OpMovingPrefix : l10n::StringId::OpCopyingPrefix)
-            + pulse::format::GroupedInt(item_count) + items_suffix;
+            + keel::format::GroupedInt(item_count) + items_suffix;
     }
     if (status_.external) title = ExternalOperationDisplayTitle(status_);
     if (preparation_only_)
@@ -3307,9 +3307,9 @@ void FileOperationWindow::Render() {
     std::wstring remain_text;
     if (status_.total_items > 0) {
         if (byte_basis && status_.total_bytes > 0)
-            remain_text = pulse::format::GroupedInt(remain_items) + l10n::Get(l10n::StringId::OpCountBytes)
-                + pulse::format::ByteSize(left_bytes) + L")";
-        else remain_text = pulse::format::GroupedInt(remain_items) + l10n::Get(l10n::StringId::OpCountSuffix);
+            remain_text = keel::format::GroupedInt(remain_items) + l10n::Get(l10n::StringId::OpCountBytes)
+                + keel::format::ByteSize(left_bytes) + L")";
+        else remain_text = keel::format::GroupedInt(remain_items) + l10n::Get(l10n::StringId::OpCountSuffix);
     }
     const std::wstring remain_line = remain_text.empty() || (failed && remain_items == 0) ? std::wstring()
         : l10n::Get(status_.enumeration_complete ? l10n::StringId::OpRemainingShort : l10n::StringId::OpDiscoveredPending) + L" " + remain_text;
@@ -3332,7 +3332,7 @@ void FileOperationWindow::Render() {
             l10n::Get(l10n::StringId::OpPreparingList), theme.text);
         DrawEllipsizedText(compositor_, label_format_.get(),
             Rect(s, kPadX, graph_top + 12.0f, content_w, row_h),
-            pulse::format::GroupedInt(status_.total_items) + items_suffix, theme.text_secondary);
+            keel::format::GroupedInt(status_.total_items) + items_suffix, theme.text_secondary);
     } else if (authorization) {
         // Permission view (HTML 1j): the shield beside a two-line message in
         // place of the numbers and the graph. The first line says what is
@@ -3366,9 +3366,9 @@ void FileOperationWindow::Render() {
                                    (scanning ? l10n::StringId::OpScanning : l10n::StringId::OpPreparing)),
                                theme.text_secondary);
             if (status_.total_items > 0) {
-                std::wstring found = pulse::format::GroupedInt(status_.total_items);
+                std::wstring found = keel::format::GroupedInt(status_.total_items);
                 found += byte_basis && status_.total_bytes > 0
-                    ? l10n::Get(l10n::StringId::OpCountBytes) + pulse::format::ByteSize(status_.total_bytes) + L")"
+                    ? l10n::Get(l10n::StringId::OpCountBytes) + keel::format::ByteSize(status_.total_bytes) + L")"
                     : l10n::Get(l10n::StringId::OpCountSuffix);
                 painter_.DrawText(found, right_box, value_format_.get(), theme.text_secondary,
                                   fluent::HorizontalAlignment::Right);
@@ -3463,7 +3463,7 @@ void FileOperationWindow::Render() {
 
         // --- Rows under the graph -------------------------------------------
         if (failed) {
-            // pulse_shell errors are Simplified; known messages are localized and
+            // keel_shell errors are Simplified; known messages are localized and
             // file names are kept as they are on disk.
             const std::wstring error = status_.last_error.empty() ? l10n::Get(status_.external_outcome == ops::ExternalOutcome::Cancelled ? l10n::StringId::Canceled : status_.external_outcome == ops::ExternalOutcome::Partial ? l10n::StringId::OpPartialBadge : l10n::StringId::OpFailed)
                                                                   : l10n::ServiceErrorText(status_.last_error);
@@ -3479,8 +3479,8 @@ void FileOperationWindow::Render() {
                 : l10n::Get(l10n::StringId::OpAllCompleted);
             DrawEllipsizedText(compositor_, label_format_.get(), Rect(s, kPadX, rows_top, content_w, row_h),
                                result, theme.text);
-            std::wstring line = pulse::format::GroupedInt(status_.completed_items) + items_suffix;
-            if (byte_basis && status_.total_bytes > 0) line += dot + pulse::format::ByteSize(status_.total_bytes);
+            std::wstring line = keel::format::GroupedInt(status_.completed_items) + items_suffix;
+            if (byte_basis && status_.total_bytes > 0) line += dot + keel::format::ByteSize(status_.total_bytes);
             DrawEllipsizedText(compositor_, label_format_.get(), Rect(s, kPadX, rows_top + row_h, content_w, row_h),
                                line, theme.text_secondary);
         } else {
@@ -3492,8 +3492,8 @@ void FileOperationWindow::Render() {
                 (status_.current_item.empty() ? src : status_.current_item);
             std::wstring counter;
             if (status_.total_items > 0 && !scanning)
-                counter = pulse::format::GroupedInt(status_.completed_items) + L" / " +
-                          pulse::format::GroupedInt(status_.total_items);
+                counter = keel::format::GroupedInt(status_.completed_items) + L" / " +
+                          keel::format::GroupedInt(status_.total_items);
             const float counter_w = counter.empty() ? 0.0f
                 : TextWidth(factory, label_format_.get(), counter) / s + 8.0f;
             DrawEllipsizedText(compositor_, label_format_.get(),
@@ -3505,8 +3505,8 @@ void FileOperationWindow::Render() {
             std::wstring second;
             if (!status_.enumeration_complete) {
                 second = l10n::Get(l10n::StringId::OpCopiedPrefix) +
-                    pulse::format::GroupedInt(status_.completed_items) + l10n::Get(l10n::StringId::OpCountSuffix);
-                if (byte_basis) second += dot + pulse::format::ByteSize(status_.transferred_bytes);
+                    keel::format::GroupedInt(status_.completed_items) + l10n::Get(l10n::StringId::OpCountSuffix);
+                if (byte_basis) second += dot + keel::format::ByteSize(status_.transferred_bytes);
             } else if (!scanning && !remain_line.empty()) {
                 second = remain_line;
             }
@@ -3615,10 +3615,10 @@ void FileOperationWindow::Render() {
             l10n::Get(l10n::StringId::OpElapsed), l10n::Get(l10n::StringId::OpRemainingTime) };
         const std::wstring detail_values[6] = {
             status_.total_items > 0
-                ? pulse::format::GroupedInt(status_.completed_items) + L" / " + pulse::format::GroupedInt(status_.total_items)
-                : pulse::format::GroupedInt(status_.completed_items),
+                ? keel::format::GroupedInt(status_.completed_items) + L" / " + keel::format::GroupedInt(status_.total_items)
+                : keel::format::GroupedInt(status_.completed_items),
             byte_basis && status_.total_bytes > 0
-                ? pulse::format::ByteSize(status_.transferred_bytes) + L" / " + pulse::format::ByteSize(status_.total_bytes)
+                ? keel::format::ByteSize(status_.transferred_bytes) + L" / " + keel::format::ByteSize(status_.total_bytes)
                 : std::wstring(L"\x2014"),
             average > 0.0 ? FormatSpeedText(shown_basis, average) : std::wstring(L"\x2014"),
             peak_speed > 0.0 ? FormatSpeedText(shown_basis, peak_speed) : std::wstring(L"\x2014"),
@@ -3712,7 +3712,7 @@ void FileOperationWindow::Render() {
     painter_.DrawButton({ chrome.cancel, labels.cancel, {},
                           labels.cancel_primary ? fluent::ButtonKind::Primary : fluent::ButtonKind::Standard,
                           cancel_state });
-    pulse::ui::EndSurface(compositor_);
+    keel::ui::EndSurface(compositor_);
 }
 
 LRESULT CALLBACK FileOperationWindow::WndProc(HWND hwnd, UINT message,
@@ -3731,7 +3731,7 @@ LRESULT CALLBACK FileOperationWindow::WndProc(HWND hwnd, UINT message,
 LRESULT FileOperationWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM lparam) {
     switch (message) {
     case WM_CREATE:
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
+        scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
         ApplyWindowTheme();
         if (!compositor_.Init(hwnd_)) return -1;
         compositor_.RecreateTextFormats(scale_);
@@ -3758,7 +3758,7 @@ LRESULT FileOperationWindow::HandleMessage(UINT message, WPARAM wparam, LPARAM l
         const auto chrome = MakeTransferChrome(scale_,
             static_cast<float>(compositor_.Width()), static_cast<float>(compositor_.Height()),
             painter_, labels);
-        return pulse::ui::BorderlessHitTest(hwnd_, lparam, ScaleDip(scale_, kTitleH),
+        return keel::ui::BorderlessHitTest(hwnd_, lparam, ScaleDip(scale_, kTitleH),
             D2D1::RectF(chrome.minimize.left, 0, chrome.close.right, chrome.close.bottom));
     }
     case WM_GETMINMAXINFO: {
@@ -3985,4 +3985,4 @@ LockedItemChoice ShowLockedItemDialog(HWND owner, const LockedItemInfo& info, bo
 }
 
 
-} // namespace pulse::ui
+} // namespace keel::ui

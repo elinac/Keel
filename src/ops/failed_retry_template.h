@@ -1,7 +1,7 @@
 #pragma once
 #include "ops_manager.h"
 
-namespace pulse::ops {
+namespace keel::ops {
 inline OpRequest MakeFailedRetryTemplate(const OpRequest& request) {
     OpRequest result = request;
     // RetryFailedItems reconstructs sources from the retained failures and
@@ -11,4 +11,4 @@ inline OpRequest MakeFailedRetryTemplate(const OpRequest& request) {
     std::vector<LockOwner>().swap(result.close_first);
     return result;
 }
-} // namespace pulse::ops
+} // namespace keel::ops

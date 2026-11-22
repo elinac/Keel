@@ -13,8 +13,8 @@
 #include "../app/shell_integration_registry.h"
 
 namespace {
-using pulse::app::entry_probe::Contract;
-using pulse::app::entry_probe::Kind;
+using keel::app::entry_probe::Contract;
+using keel::app::entry_probe::Kind;
 struct Handle {
     HANDLE value = nullptr;
     ~Handle() { if (value && value != INVALID_HANDLE_VALUE) CloseHandle(value); }
@@ -23,7 +23,7 @@ struct Key {
     HKEY value = nullptr;
     ~Key() { if (value) RegCloseKey(value); }
 };
-std::wstring JobName(const wchar_t* nonce) { return L"Local\\PulseEntryColdJob-" + std::wstring(nonce); }
+std::wstring JobName(const wchar_t* nonce) { return L"Local\\KeelEntryColdJob-" + std::wstring(nonce); }
 std::wstring Env(const wchar_t* name) {
     wchar_t text[32768]{};
     const DWORD count = GetEnvironmentVariableW(name, text, ARRAYSIZE(text));
@@ -72,11 +72,11 @@ std::vector<wchar_t> Environment(const std::wstring& fixture, const std::wstring
     std::vector<std::wstring> values;
     if (auto inherited = GetEnvironmentStringsW()) {
         for (const wchar_t* entry = inherited; *entry; entry += wcslen(entry) + 1)
-            if (_wcsnicmp(entry, L"PULSE_TEST_", 11) != 0) values.emplace_back(entry);
+            if (_wcsnicmp(entry, L"KEEL_TEST_", 11) != 0) values.emplace_back(entry);
         FreeEnvironmentStringsW(inherited);
     }
-    values.push_back(L"PULSE_TEST_DATA_DIR=" + fixture);
-    values.push_back(std::wstring(pulse::app::entry_probe::kEnvironment) + L"=" + nonce);
+    values.push_back(L"KEEL_TEST_DATA_DIR=" + fixture);
+    values.push_back(std::wstring(keel::app::entry_probe::kEnvironment) + L"=" + nonce);
     std::sort(values.begin(), values.end(), [](const auto& a, const auto& b) { return _wcsicmp(a.c_str(), b.c_str()) < 0; });
     std::vector<wchar_t> block;
     for (const auto& value : values) { block.insert(block.end(), value.begin(), value.end()); block.push_back(0); }
@@ -103,7 +103,7 @@ bool Spawn(const std::wstring& executable, std::wstring command, const std::file
     if (ResumeThread(thread.value) == static_cast<DWORD>(-1)) {
         TerminateProcess(process.value, 82); WaitForSingleObject(process.value, 5000); return false;
     }
-    // The driver owns the entire job, including the relay's Pulse child.
+    // The driver owns the entire job, including the relay's Keel child.
     if (WaitForSingleObject(process.value, 45000) != WAIT_OBJECT_0) {
         if (job) { TerminateJobObject(job, 83); WaitForSingleObject(process.value, 5000); }
         return false;
@@ -145,7 +145,7 @@ struct ScratchHive {
         diagnostics << stage << "\t" << status << '\n' << std::flush;
     }
     void ApplyResult(const char* stage, bool success) {
-        const auto failure = pulse::app::LastShellIntegrationFailure();
+        const auto failure = keel::app::LastShellIntegrationFailure();
         Record(stage, success ? ERROR_SUCCESS : failure.status);
         diagnostics << "success=" << success << " failure_kind=" << static_cast<int>(failure.kind)
             << '\n' << std::flush;
@@ -159,7 +159,7 @@ struct ScratchHive {
         std::wcerr << details << std::flush;
     }
     bool Open(const std::wstring& value) {
-        nonce = value; path = L"Software\\PulseTest\\EntryCommand-" + nonce;
+        nonce = value; path = L"Software\\KeelTest\\EntryCommand-" + nonce;
         DWORD disposition = 0;
         auto status = RegOpenCurrentUser(KEY_READ | KEY_WRITE | DELETE, &real);
         Record("open-real-hkcu", status);
@@ -221,44 +221,44 @@ struct ScratchHive {
 };
 int Relay(const std::filesystem::path& self, int argc, wchar_t** argv) {
     const auto fixture = self.parent_path();
-    const auto data = Canonical(Env(L"PULSE_TEST_DATA_DIR"));
+    const auto data = Canonical(Env(L"KEEL_TEST_DATA_DIR"));
     if (!Exact(Canonical(fixture), data) || fixture.filename().wstring().find(L"entry-command-") != 0) return 2;
     Contract contract;
-    Handle input{CreateFileW((fixture / pulse::app::entry_probe::kContractFile).c_str(), GENERIC_READ,
+    Handle input{CreateFileW((fixture / keel::app::entry_probe::kContractFile).c_str(), GENERIC_READ,
         FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
     LARGE_INTEGER size{}; DWORD read = 0;
     if (input.value == INVALID_HANDLE_VALUE || !GetFileSizeEx(input.value, &size) || size.QuadPart != static_cast<LONGLONG>(sizeof(Contract)) ||
         !ReadFile(input.value, &contract, sizeof(contract), &read, nullptr) || read != sizeof(contract)) return 2;
-    if (contract.magic != pulse::app::entry_probe::kMagic || contract.size != sizeof(contract) || contract.reserved ||
+    if (contract.magic != keel::app::entry_probe::kMagic || contract.size != sizeof(contract) || contract.reserved ||
         static_cast<uint32_t>(contract.kind) > static_cast<uint32_t>(Kind::WinE) ||
-        contract.nonce[39] || contract.pulse_path[4095] || contract.target_path[4095] ||
-        (Env(pulse::app::entry_probe::kEnvironment) != contract.nonce)) return 2;
+        contract.nonce[39] || contract.keel_path[4095] || contract.target_path[4095] ||
+        (Env(keel::app::entry_probe::kEnvironment) != contract.nonce)) return 2;
     GUID nonce_guid{};
     if (wcslen(contract.nonce) != 38 || FAILED(CLSIDFromString(contract.nonce, &nonce_guid)) ||
         fixture.filename() != L"entry-command-" + std::wstring(contract.nonce)) return 2;
     const std::wstring expected = contract.kind == Kind::Folder ? contract.target_path :
         contract.kind == Kind::ThisPc ? L"::{20D04FE0-3AEA-1069-A2D8-08002B30309D}" :
-        contract.kind == Kind::RecycleBin ? L"::{645FF040-5081-101B-9F08-00AA002F954E}" : L"pulse:win-e";
+        contract.kind == Kind::RecycleBin ? L"::{645FF040-5081-101B-9F08-00AA002F954E}" : L"keel:win-e";
     const bool arguments_match = argc == 3 && std::wstring_view(argv[1]) == L"--shell-open" && argv[2] == expected;
     std::wstring argv_text = L"\xFEFF" L"argc=" + std::to_wstring(argc) + L"\r\n";
     for (int index = 0; index < argc; ++index) argv_text += std::to_wstring(index) + L"\t" + argv[index] + L"\r\n";
     if (!WriteNew(fixture / L"relay-argv.utf16.txt", argv_text.data(), static_cast<DWORD>(argv_text.size() * sizeof(wchar_t)))) return 1;
     const std::string argument_report = (arguments_match ? "PASS\targv\t" : "FAIL\targv\t") + NarrowNonce(contract.nonce) + "\n";
     if (!WriteNew(fixture / L"relay-argv.tsv", argument_report.data(), static_cast<DWORD>(argument_report.size())) || !arguments_match) return 1;
-    const auto pulse = Canonical(contract.pulse_path);
-    if (!Exact(pulse, Canonical(std::filesystem::path(contract.pulse_path).parent_path() / L"pulse.exe"))) return 2;
-    const auto bench = Canonical(std::filesystem::path(contract.pulse_path).parent_path().parent_path() / L"bench_data");
-    if (pulse.empty() || bench.empty() || !Exact(Canonical(std::filesystem::path(data).parent_path()), bench) ||
+    const auto keel = Canonical(contract.keel_path);
+    if (!Exact(keel, Canonical(std::filesystem::path(contract.keel_path).parent_path() / L"keel.exe"))) return 2;
+    const auto bench = Canonical(std::filesystem::path(contract.keel_path).parent_path().parent_path() / L"bench_data");
+    if (keel.empty() || bench.empty() || !Exact(Canonical(std::filesystem::path(data).parent_path()), bench) ||
         !Exact(Canonical(contract.target_path), Canonical(fixture / L"folder space 中文 & parentheses()"))) return 2;
     Handle job{OpenJobObjectW(JOB_OBJECT_ASSIGN_PROCESS | JOB_OBJECT_QUERY | JOB_OBJECT_TERMINATE,
         FALSE, JobName(contract.nonce).c_str())};
     BOOL in_job = FALSE;
     if (!job.value || !IsProcessInJob(GetCurrentProcess(), job.value, &in_job) || !in_job) return 2;
-    std::wstring command = Quote(contract.pulse_path) + L" --test-instance";
+    std::wstring command = Quote(contract.keel_path) + L" --test-instance";
     for (int index = 1; index < argc; ++index) command += L" " + Quote(argv[index]);
     auto environment = Environment(fixture.wstring(), contract.nonce);
     DWORD code = 1;
-    return Spawn(contract.pulse_path, command, fixture, environment, job.value, code) && code == 0 ? 0 : 1;
+    return Spawn(contract.keel_path, command, fixture, environment, job.value, code) && code == 0 ? 0 : 1;
 }
 }
 
@@ -268,16 +268,16 @@ int wmain(int argc, wchar_t** argv) {
     if (!length || length >= ARRAYSIZE(executable)) return 2;
     const std::filesystem::path self(executable);
     if (self.filename() == L"entry relay.exe") return Relay(self, argc, argv);
-    const wchar_t* pulse_argument = argc == 2 ? argv[1] : L"";
-    if (argc != 2 || !std::filesystem::path(pulse_argument).is_absolute() ||
-        !Exact(Canonical(pulse_argument), Canonical(self.parent_path() / L"pulse.exe"))) {
-        std::cerr << "Usage: pulse_entry_command_app_test <absolute same-build pulse.exe>\n"; return 2;
+    const wchar_t* keel_argument = argc == 2 ? argv[1] : L"";
+    if (argc != 2 || !std::filesystem::path(keel_argument).is_absolute() ||
+        !Exact(Canonical(keel_argument), Canonical(self.parent_path() / L"keel.exe"))) {
+        std::cerr << "Usage: keel_entry_command_app_test <absolute same-build keel.exe>\n"; return 2;
     }
     const auto bench = self.parent_path().parent_path() / L"bench_data";
     if (!CreateDirectoryW(bench.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return 2;
     bool all = true;
-    const pulse::app::ShellIntegrationKind kinds[] = {pulse::app::ShellIntegrationKind::Directory,
-        pulse::app::ShellIntegrationKind::ThisPc, pulse::app::ShellIntegrationKind::RecycleBin, pulse::app::ShellIntegrationKind::WinE};
+    const keel::app::ShellIntegrationKind kinds[] = {keel::app::ShellIntegrationKind::Directory,
+        keel::app::ShellIntegrationKind::ThisPc, keel::app::ShellIntegrationKind::RecycleBin, keel::app::ShellIntegrationKind::WinE};
     const wchar_t* keys[] = {L"Software\\Classes\\Directory\\shell\\open\\command",
         L"Software\\Classes\\CLSID\\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\\shell\\open\\command",
         L"Software\\Classes\\CLSID\\{645FF040-5081-101B-9F08-00AA002F954E}\\shell\\open\\command",
@@ -297,22 +297,22 @@ int wmain(int argc, wchar_t** argv) {
             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
         if (relay_guard.value == INVALID_HANDLE_VALUE) return 2;
         Contract contract; contract.kind = static_cast<Kind>(index);
-        if (wcslen(pulse_argument) >= ARRAYSIZE(contract.pulse_path) || folder.wstring().size() >= ARRAYSIZE(contract.target_path)) return 2;
-        if (wcscpy_s(contract.nonce, nonce) || wcscpy_s(contract.pulse_path, pulse_argument) ||
+        if (wcslen(keel_argument) >= ARRAYSIZE(contract.keel_path) || folder.wstring().size() >= ARRAYSIZE(contract.target_path)) return 2;
+        if (wcscpy_s(contract.nonce, nonce) || wcscpy_s(contract.keel_path, keel_argument) ||
             wcscpy_s(contract.target_path, folder.c_str()) ||
-            !WriteNew(fixture / pulse::app::entry_probe::kContractFile, &contract, sizeof(contract))) return 2;
+            !WriteNew(fixture / keel::app::entry_probe::kContractFile, &contract, sizeof(contract))) return 2;
         std::wstring command;
         ScratchHive hive;
         hive.diagnostics.open(fixture / L"registry-stages.tsv", std::ios::binary);
         if (!hive.diagnostics) return 2;
         hive.diagnostics << "nonce=" << NarrowNonce(nonce) << "\nkind=" << index
-            << "\nscratch=Software\\PulseTest\\EntryCommand-" << NarrowNonce(nonce) << '\n' << std::flush;
+            << "\nscratch=Software\\KeelTest\\EntryCommand-" << NarrowNonce(nonce) << '\n' << std::flush;
         const bool opened = hive.Open(nonce);
         bool registered = false;
         if (opened) {
-            registered = pulse::app::ApplyShellIntegration(kinds[index], relay.wstring(), true);
+            registered = keel::app::ApplyShellIntegration(kinds[index], relay.wstring(), true);
             hive.ApplyResult("apply-enable", registered);
-            const bool readback = registered && pulse::app::ReadShellIntegration(kinds[index], relay.wstring());
+            const bool readback = registered && keel::app::ReadShellIntegration(kinds[index], relay.wstring());
             hive.Record("readback-ownership", readback ? ERROR_SUCCESS : ERROR_INVALID_DATA);
             registered = registered && readback;
             if (registered) {
@@ -323,7 +323,7 @@ int wmain(int argc, wchar_t** argv) {
             // Never call production restore against real HKCU after a failed
             // remapping. Owned scratch deletion can still proceed separately.
             const bool restored = hive.redirected && ReadValue(HKEY_CURRENT_USER, L"", L"FixtureNonce") == nonce &&
-                pulse::app::ApplyShellIntegration(kinds[index], relay.wstring(), false);
+                keel::app::ApplyShellIntegration(kinds[index], relay.wstring(), false);
             hive.ApplyResult("apply-disable", restored);
             registered = restored && registered;
         }
@@ -353,7 +353,7 @@ int wmain(int argc, wchar_t** argv) {
         DWORD code = 1;
         const bool ran = Spawn(relay.wstring(), command, fixture, environment, job.value, code);
         const auto expected = "PASS\tpresented\t" + NarrowNonce(nonce) + "\t" + std::to_string(index) + "\n";
-        const bool presented = Text(fixture / pulse::app::entry_probe::kPresentationReport).find(expected) != std::string::npos;
+        const bool presented = Text(fixture / keel::app::entry_probe::kPresentationReport).find(expected) != std::string::npos;
         const bool argv_ok = Text(fixture / L"relay-argv.tsv") == "PASS\targv\t" + NarrowNonce(nonce) + "\n";
         JOBOBJECT_BASIC_ACCOUNTING_INFORMATION accounting{};
         bool drained = false;

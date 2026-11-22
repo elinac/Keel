@@ -2,7 +2,7 @@
 #include "diagnostics_exporter.h"
 #include <functional>
 
-namespace pulse::diagnostics {
+namespace keel::diagnostics {
 struct PackageResult {
     std::wstring directory;
     bool user_complete = false;

@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-using namespace pulse::extensions;
+using namespace keel::extensions;
 int main() {
     int failures = 0;
     auto check = [&](bool ok, const char *label) {
@@ -23,7 +23,7 @@ int main() {
         plan.directory = root.wstring();
         plan.names = std::move(names);
         for (const auto *name : {L"a.txt", L"b.txt"}) {
-            pulse::app::rename::Source source;
+            keel::app::rename::Source source;
             source.name = name;
             source.path = (root / name).wstring();
             plan.sources.push_back(std::move(source));

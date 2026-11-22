@@ -1,24 +1,24 @@
-// ctx_parity_probe.cpp - Explorer parity check for Pulse's right-click menu.
+// ctx_parity_probe.cpp - Explorer parity check for Keel's right-click menu.
 //
-//   pulse_ctx_parity_probe [--extended] [--report <file>] <path> [<path> ...]
+//   keel_ctx_parity_probe [--extended] [--report <file>] <path> [<path> ...]
 //
 // For each path, the classic menu Explorer itself builds (DefCM, every flyout
-// initialised) is compared row by row with what Pulse's own pipeline yields:
-// the extensions pulse_shell would load (EnumerateCtxHandlers, then
+// initialised) is compared row by row with what Keel's own pipeline yields:
+// the extensions keel_shell would load (EnumerateCtxHandlers, then
 // QueryOneHandler + CollectHandlerItems on one STA worker each, as the host
 // does) plus the registry verbs (EnumerateStaticVerbs). Context-menu settings
-// are not applied: this checks what Pulse *can* show, not what a user turned
+// are not applied: this checks what Keel *can* show, not what a user turned
 // off.
 //
-// [FAIL] when a native row has no Pulse source (never loaded, or dropped while
-// collecting), or when Pulse yields a row Explorer does not show. It reads the
+// [FAIL] when a native row has no Keel source (never loaded, or dropped while
+// collecting), or when Keel yields a row Explorer does not show. It reads the
 // real machine's registry and runs the real extensions, so it is a regression
 // / diagnosis tool to run on a configured desktop, not a hermetic unit test.
 // --report writes the evidence: association, registry keys, both menus,
 // per-extension timings and the row-by-row diff.
 //
 // --display [--prefs <context_menu.json>] also runs the rows through the menu
-// Pulse would paint (ContextMenuController::BuildDisplay with the given or the
+// Keel would paint (ContextMenuController::BuildDisplay with the given or the
 // default settings) and sorts every sourced Explorer row into SHOWN,
 // SHOWN-LABEL (painted with another label or access key: info only),
 // HIDDEN-PREF (a settings switch: info only) or DISPLAY-DROPPED (lost while
@@ -48,14 +48,14 @@
 
 // The settings object never saves here (persist=false); it still links the
 // data-folder lookup.
-namespace pulse::app { std::wstring GetPulseDataDir() { return {}; } }
+namespace keel::app { std::wstring GetKeelDataDir() { return {}; } }
 
 namespace {
 
 int failures = 0;
 FILE* g_report = nullptr;
 bool g_display = false;
-pulse::app::ContextMenuPrefs g_prefs;
+keel::app::ContextMenuPrefs g_prefs;
 
 void Check(bool ok, const std::wstring& label) {
     wprintf(L"[%ls] %ls\n", ok ? L"PASS" : L"FAIL", label.c_str());
@@ -85,7 +85,7 @@ std::wstring Lower(std::wstring text) {
 
 // Cleaned text without ellipsis / spaces, lower case.
 std::wstring LabelKey(const std::wstring& text) {
-    const std::wstring clean = pulse::ipc::CleanMenuText(text);
+    const std::wstring clean = keel::ipc::CleanMenuText(text);
     std::wstring key;
     for (wchar_t ch : clean) {
         if (ch == L'.' || ch == 0x2026 || ch == L' ' || ch == L'\t') continue;
@@ -95,7 +95,7 @@ std::wstring LabelKey(const std::wstring& text) {
 }
 
 // Row identity across the two menus: the label without a trailing access-key
-// group, so Explorer's 以管理员身份运行(A) is the row Pulse paints from its own
+// group, so Explorer's 以管理员身份运行(A) is the row Keel paints from its own
 // string 以管理员身份运行. The difference itself is reported as LABEL.
 std::wstring MatchKey(const std::wstring& text) {
     std::wstring key = LabelKey(text);
@@ -229,7 +229,7 @@ void Walk(IContextMenu* menu, HMENU hmenu, UINT first, int depth, const std::wst
         if (info.fType & MFT_SEPARATOR) continue;
         Row row;
         row.depth = depth;
-        row.text = pulse::ipc::CleanMenuText(text);
+        row.text = keel::ipc::CleanMenuText(text);
         row.verb = VerbOf(menu, info.wID, first);
         row.disabled = (info.fState & (MFS_DISABLED | MFS_GRAYED)) != 0;
         row.submenu = info.hSubMenu != nullptr;
@@ -274,9 +274,9 @@ std::vector<Row> NativeMenu(const std::wstring& path, UINT flags, ULONGLONG& que
     return rows;
 }
 
-// One extension on its own STA thread, the way pulse_shell's workers run it.
+// One extension on its own STA thread, the way keel_shell's workers run it.
 struct Worker {
-    pulse::shell::CtxHandlerDesc desc;
+    keel::shell::CtxHandlerDesc desc;
     std::wstring path;
     UINT first = 0;
     UINT last = 0;
@@ -284,7 +284,7 @@ struct Worker {
     HANDLE done = nullptr;
     HRESULT hr = E_PENDING;
     ULONGLONG total_ms = 0;
-    std::vector<pulse::shell::CtxItemOut> kept; // CollectHandlerItems
+    std::vector<keel::shell::CtxItemOut> kept; // CollectHandlerItems
     std::vector<Row> full;                      // everything the extension built
 };
 
@@ -293,11 +293,11 @@ DWORD WINAPI WorkerThread(LPVOID param) {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     const ULONGLONG started = GetTickCount64();
     {
-        pulse::shell::CtxBind bind;
-        pulse::shell::CtxHandlerSlot slot;
+        keel::shell::CtxBind bind;
+        keel::shell::CtxHandlerSlot slot;
         if (_wcsicmp(worker->desc.clsid_text.c_str(),
                      L"{470c0ebd-5d73-4d58-9ced-e91e22e23282}") == 0) {
-            pulse::shell::IsolatedStartPinSession isolated;
+            keel::shell::IsolatedStartPinSession isolated;
             worker->hr = isolated.Query({worker->path}, nullptr, worker->first,
                 worker->last, worker->flags, nullptr, worker->kept);
             worker->total_ms = GetTickCount64() - started;
@@ -305,15 +305,15 @@ DWORD WINAPI WorkerThread(LPVOID param) {
                 worker->full.push_back({item.child ? 1 : 0, item.text, item.verb,
                     !item.enabled, item.has_children, worker->desc.name});
             }
-        } else if (pulse::shell::BindCtxSelection({ worker->path }, false, bind)) {
-            worker->hr = pulse::shell::QueryOneHandler(worker->desc, bind, nullptr, worker->first,
+        } else if (keel::shell::BindCtxSelection({ worker->path }, false, bind)) {
+            worker->hr = keel::shell::QueryOneHandler(worker->desc, bind, nullptr, worker->first,
                                                        worker->last, worker->flags, slot);
             if (SUCCEEDED(worker->hr) && slot.menu) {
-                pulse::shell::CollectHandlerItems(slot, false, worker->kept);
+                keel::shell::CollectHandlerItems(slot, false, worker->kept);
                 worker->total_ms = GetTickCount64() - started;
                 Walk(slot.menu, slot.hmenu, worker->first, 0, worker->desc.name, worker->full);
             }
-            pulse::shell::ReleaseHandlerSlot(slot);
+            keel::shell::ReleaseHandlerSlot(slot);
         } else {
             worker->hr = E_NOINTERFACE;
         }
@@ -356,8 +356,8 @@ const Row* FindRow(const std::vector<Row>& rows, const Row& wanted) {
 
 std::wstring StaticVerbKey(const std::wstring& path, DWORD attributes) {
     if (attributes & FILE_ATTRIBUTE_DIRECTORY)
-        return PathIsRootW(path.c_str()) ? std::wstring(pulse::ipc::kDriveVerbKey)
-                                         : std::wstring(pulse::ipc::kFolderVerbKey);
+        return PathIsRootW(path.c_str()) ? std::wstring(keel::ipc::kDriveVerbKey)
+                                         : std::wstring(keel::ipc::kFolderVerbKey);
     const wchar_t* dot = PathFindExtensionW(path.c_str());
     return Lower(dot ? dot : L"");
 }
@@ -383,25 +383,25 @@ void DumpAssociation(const std::wstring& ext) {
     for (const auto& cls : classes) DumpClassKey(cls);
 }
 
-// The menu Pulse paints for these rows. `all_on` turns every group and row
-// on (what Pulse could show at all).
+// The menu Keel paints for these rows. `all_on` turns every group and row
+// on (what Keel could show at all).
 std::vector<Row> DisplayRows(const std::wstring& path, const std::wstring& verb_key,
-                             bool extended, const std::vector<pulse::ops::ShellMenuItem>& items,
-                             const std::vector<pulse::app::StaticVerb>& verbs,
+                             bool extended, const std::vector<keel::ops::ShellMenuItem>& items,
+                             const std::vector<keel::app::StaticVerb>& verbs,
                              bool all_on, size_t* top_level = nullptr) {
-    pulse::app::ContextMenuPrefs prefs = g_prefs;
+    keel::app::ContextMenuPrefs prefs = g_prefs;
     prefs.persist = false;
     if (all_on) {
-        for (auto group : { pulse::ipc::CtxMenuGroup::Software, pulse::ipc::CtxMenuGroup::OpenWith,
-                            pulse::ipc::CtxMenuGroup::Share, pulse::ipc::CtxMenuGroup::System,
-                            pulse::ipc::CtxMenuGroup::Print })
+        for (auto group : { keel::ipc::CtxMenuGroup::Software, keel::ipc::CtxMenuGroup::OpenWith,
+                            keel::ipc::CtxMenuGroup::Share, keel::ipc::CtxMenuGroup::System,
+                            keel::ipc::CtxMenuGroup::Print })
             prefs.SetGroupEnabled(group, true);
         prefs.open_with_com = true;
         prefs.item_enabled.clear();
         prefs.slow_ext.clear();
     }
-    pulse::app::ContextMenuController controller;
-    pulse::app::ContextMenuController::ShellOperations operations;
+    keel::app::ContextMenuController controller;
+    keel::app::ContextMenuController::ShellOperations operations;
     operations.query = [](std::vector<std::wstring>, HWND, bool, bool, std::vector<std::wstring>) {
         return 1u;
     };
@@ -414,17 +414,17 @@ std::vector<Row> DisplayRows(const std::wstring& path, const std::wstring& verb_
     std::vector<Row> rows;
     size_t shell_top = 0;
     for (const auto& item : display) {
-        if (item.command == pulse::app::CmdSettingsContextMenu) continue;
+        if (item.command == keel::app::CmdSettingsContextMenu) continue;
         ++shell_top;
         Row row;
-        row.text = pulse::ipc::CleanMenuText(item.text);
+        row.text = keel::ipc::CleanMenuText(item.text);
         row.submenu = !item.children.empty();
         row.source = L"display";
         rows.push_back(row);
         for (const auto& child : item.children) {
             Row sub;
             sub.depth = 1;
-            sub.text = pulse::ipc::CleanMenuText(child.text);
+            sub.text = keel::ipc::CleanMenuText(child.text);
             sub.source = L"display";
             rows.push_back(sub);
         }
@@ -455,7 +455,7 @@ void ProbePath(const std::wstring& path, bool extended) {
     }
 
     // Every extension at once, like the host; hung ones are left behind.
-    const auto handlers = pulse::shell::EnumerateCtxHandlers(false, path, {});
+    const auto handlers = keel::shell::EnumerateCtxHandlers(false, path, {});
     std::vector<std::unique_ptr<Worker>> workers;
     UINT next_id = 0x1000;
     const ULONGLONG started = GetTickCount64();
@@ -482,23 +482,23 @@ void ProbePath(const std::wstring& path, bool extended) {
 
     // The host's native 发送到 (C5), shown right before the SendTo slot, which
     // then keeps only what the native list lacks.
-    std::vector<pulse::shell::CtxItemOut> native_send_to;
+    std::vector<keel::shell::CtxItemOut> native_send_to;
     {
-        auto targets = pulse::shell::EnumerateSendToTargets();
+        auto targets = keel::shell::EnumerateSendToTargets();
         wchar_t mnemonic = 0;
-        const std::wstring title = pulse::shell::NativeSendToTitle(&mnemonic);
-        pulse::shell::NativeSendToItems(targets, title, mnemonic, 0x0F00, 0x0FFF, native_send_to);
-        pulse::shell::FreeSendToTargets(targets);
+        const std::wstring title = keel::shell::NativeSendToTitle(&mnemonic);
+        keel::shell::NativeSendToItems(targets, title, mnemonic, 0x0F00, 0x0FFF, native_send_to);
+        keel::shell::FreeSendToTargets(targets);
     }
 
     std::vector<Row> kept;
-    std::vector<pulse::ops::ShellMenuItem> kept_items; // host-shaped, for --display
+    std::vector<keel::ops::ShellMenuItem> kept_items; // host-shaped, for --display
     std::vector<Row> exposed;
     int over_budget = 0;
     int hung = 0;
     ULONGLONG slowest = 0;
     std::wstring slowest_name;
-    Out(L"\n## Pulse extensions: %zu\n", workers.size());
+    Out(L"\n## Keel extensions: %zu\n", workers.size());
     for (auto& worker : workers) {
         const bool finished = WaitForSingleObject(worker->done, 0) == WAIT_OBJECT_0;
         if (!finished) {
@@ -515,12 +515,12 @@ void ProbePath(const std::wstring& path, bool extended) {
         Out(L"  %ls %ls%ls  hr=0x%08X  %llu ms  kept=%zu built=%zu\n", worker->desc.name.c_str(),
             worker->desc.clsid_text.c_str(), worker->desc.explorer_command ? L" (IExplorerCommand)" : L"",
             static_cast<unsigned>(worker->hr), worker->total_ms, worker->kept.size(), worker->full.size());
-        std::vector<pulse::shell::CtxItemOut> rows = worker->kept;
-        if (pulse::ipc::IsSendToHandlerClsid(worker->desc.clsid_text) &&
+        std::vector<keel::shell::CtxItemOut> rows = worker->kept;
+        if (keel::ipc::IsSendToHandlerClsid(worker->desc.clsid_text) &&
             !worker->desc.default_menu_only && !native_send_to.empty()) {
             std::vector<std::wstring> slot_only;
             std::vector<std::wstring> native_only;
-            const auto merged = pulse::shell::MergeNativeSendTo(native_send_to, worker->kept,
+            const auto merged = keel::shell::MergeNativeSendTo(native_send_to, worker->kept,
                                                                 &slot_only, &native_only);
             rows = native_send_to;
             rows.insert(rows.end(), merged.begin(), merged.end());
@@ -530,7 +530,7 @@ void ProbePath(const std::wstring& path, bool extended) {
             for (const auto& text : native_only) Out(L"    native only: %ls\n", text.c_str());
         }
         for (const auto& item : rows) {
-            pulse::ops::ShellMenuItem shell_item;
+            keel::ops::ShellMenuItem shell_item;
             shell_item.id = item.id;
             shell_item.enabled = item.enabled;
             shell_item.separator_after = item.separator_after;
@@ -548,7 +548,7 @@ void ProbePath(const std::wstring& path, bool extended) {
             row.verb = item.verb;
             row.disabled = !item.enabled;
             row.submenu = item.has_children;
-            row.source = pulse::ipc::IsNativeSendToClsid(item.clsid) ? std::wstring(L"native send-to")
+            row.source = keel::ipc::IsNativeSendToClsid(item.clsid) ? std::wstring(L"native send-to")
                                                                     : worker->desc.name;
             kept.push_back(row);
         }
@@ -563,7 +563,7 @@ void ProbePath(const std::wstring& path, bool extended) {
     }
 
     std::vector<Row> statics;
-    const auto static_verbs = pulse::app::EnumerateStaticVerbs(verb_key);
+    const auto static_verbs = keel::app::EnumerateStaticVerbs(verb_key);
     for (const auto& verb : static_verbs) {
         Row row;
         row.text = verb.display;
@@ -579,7 +579,7 @@ void ProbePath(const std::wstring& path, bool extended) {
             statics.push_back(sub);
         }
     }
-    Out(L"\n## Pulse registry verbs (%ls): %zu\n", verb_key.c_str(), statics.size());
+    Out(L"\n## Keel registry verbs (%ls): %zu\n", verb_key.c_str(), statics.size());
     PrintRows(statics);
 
     // The native 发送到 lists Explorer's destinations in Explorer's order.
@@ -604,10 +604,10 @@ void ProbePath(const std::wstring& path, bool extended) {
         }
     }
 
-    // Native -> Pulse.
-    Out(L"\n## Explorer rows -> Pulse source\n");
+    // Native -> Keel.
+    Out(L"\n## Explorer rows -> Keel source\n");
     std::vector<std::wstring> missing;
-    std::vector<Row> sourced; // native rows Pulse has a source for
+    std::vector<Row> sourced; // native rows Keel has a source for
     for (const auto& row : native) {
         if (row.text.empty()) continue;
         const wchar_t* status = nullptr;
@@ -620,7 +620,7 @@ void ProbePath(const std::wstring& path, bool extended) {
             status = L"OK-com";
             source = com->source;
             sourced.push_back(row);
-        } else if (pulse::ipc::IsBuiltinContextVerb(row.verb, false)) {
+        } else if (keel::ipc::IsBuiltinContextVerb(row.verb, false)) {
             status = L"BUILTIN";
         } else if (const Row* dropped = FindExposed(exposed, row)) {
             status = L"LOST-IN-COLLECT";
@@ -635,8 +635,8 @@ void ProbePath(const std::wstring& path, bool extended) {
             source.empty() ? L"" : L"  <- ", source.c_str());
     }
 
-    // Pulse -> native. "__openwith" rows are Pulse's own recent-apps option.
-    Out(L"\n## Pulse rows Explorer does not show\n");
+    // Keel -> native. "__openwith" rows are Keel's own recent-apps option.
+    Out(L"\n## Keel rows Explorer does not show\n");
     std::vector<std::wstring> extra;
     auto collect_extra = [&](const std::vector<Row>& rows) {
         for (const auto& row : rows) {
@@ -658,7 +658,7 @@ void ProbePath(const std::wstring& path, bool extended) {
                                        false, &shown_top);
         const auto possible = DisplayRows(path, verb_key, extended, kept_items, static_verbs,
                                           true);
-        Out(L"\n## Pulse display: %zu top-level shell rows\n", shown_top);
+        Out(L"\n## Keel display: %zu top-level shell rows\n", shown_top);
         PrintRows(shown);
         Out(L"\n## Sourced Explorer rows -> painted menu\n");
         for (const auto& row : sourced) {
@@ -689,8 +689,8 @@ void ProbePath(const std::wstring& path, bool extended) {
          path.c_str(), native.size(), native_ms, workers.size(), over_budget, slowest_name.c_str(), slowest, hung);
     for (const auto& text : missing) Info(L"  missing: %ls\n", text.c_str());
     for (const auto& text : extra) Info(L"  extra:   %ls\n", text.c_str());
-    Check(missing.empty(), path + L": every Explorer row has a Pulse source");
-    Check(extra.empty(), path + L": Pulse adds no row Explorer does not show");
+    Check(missing.empty(), path + L": every Explorer row has a Keel source");
+    Check(extra.empty(), path + L": Keel adds no row Explorer does not show");
     if (g_display) {
         for (const auto& text : display_dropped) Info(L"  dropped: %ls\n", text.c_str());
         for (const auto& text : label_differs) Info(L"  label:   %ls\n", text.c_str());
@@ -704,15 +704,15 @@ void ProbePath(const std::wstring& path, bool extended) {
 // Exit 1 means the previously working command disappeared after the default
 // menu query; this is diagnostic evidence, not a passing regression test.
 int ProbeStartPinConflict(const std::wstring& path) {
-    pulse::shell::CtxBind bind;
-    if (!pulse::shell::BindCtxSelection({path}, false, bind)) return 2;
-    auto query = [](const wchar_t* label, bool send_to, const pulse::shell::CtxBind& selection,
+    keel::shell::CtxBind bind;
+    if (!keel::shell::BindCtxSelection({path}, false, bind)) return 2;
+    auto query = [](const wchar_t* label, bool send_to, const keel::shell::CtxBind& selection,
                     bool full_menu = true) {
-        pulse::shell::CtxHandlerDesc desc;
+        keel::shell::CtxHandlerDesc desc;
         desc.clsid_text = send_to ? L"{7ba4c740-9e81-11cf-99d3-00aa004ae837}"
                                  : L"{470c0ebd-5d73-4d58-9ced-e91e22e23282}";
         CLSIDFromString(desc.clsid_text.c_str(), &desc.clsid);
-        pulse::shell::CtxHandlerSlot slot;
+        keel::shell::CtxHandlerSlot slot;
         HRESULT hr = E_FAIL;
         if (send_to && !full_menu) {
             IShellExtInit* init = nullptr;
@@ -727,12 +727,12 @@ int ProbeStartPinConflict(const std::wstring& path) {
                 hr = slot.menu->QueryContextMenu(slot.hmenu, 0, 1, 0x7FFF, CMF_NORMAL | CMF_ITEMMENU);
             }
         } else {
-            hr = pulse::shell::QueryOneHandler(desc, selection, nullptr,
+            hr = keel::shell::QueryOneHandler(desc, selection, nullptr,
                 1, 0x7FFF, CMF_NORMAL | CMF_ITEMMENU, slot);
         }
         const int rows = slot.hmenu ? GetMenuItemCount(slot.hmenu) : 0;
         wprintf(L"%ls: HRESULT=0x%08lx, rows=%d\n", label, hr, rows);
-        pulse::shell::ReleaseHandlerSlot(slot);
+        keel::shell::ReleaseHandlerSlot(slot);
         return SUCCEEDED(hr) && rows > 0;
     };
     const bool first = query(L"Pin before", false, bind);
@@ -741,8 +741,8 @@ int ProbeStartPinConflict(const std::wstring& path) {
     const bool standalone = query(L"Pin after standalone SendTo", false, bind);
     const bool native = query(L"SendTo/default menu", true, bind);
     const bool after = query(L"Pin after (same selection)", false, bind);
-    pulse::shell::CtxBind fresh;
-    if (!pulse::shell::BindCtxSelection({path}, false, fresh)) return 2;
+    keel::shell::CtxBind fresh;
+    if (!keel::shell::BindCtxSelection({path}, false, fresh)) return 2;
     const bool after_fresh = query(L"Pin after (fresh selection)", false, fresh);
     const bool reproduced = first && repeated && standalone && native && !after;
     wprintf(L"Interference reproduced=%d, fresh selection restores=%d\n", reproduced, after_fresh);
@@ -773,17 +773,17 @@ int wmain(int argc, wchar_t** argv) {
         else paths.push_back(arg);
     }
     if (paths.empty()) {
-        fwprintf(stderr, L"usage: pulse_ctx_parity_probe [--extended] [--report <file>] "
+        fwprintf(stderr, L"usage: keel_ctx_parity_probe [--extended] [--report <file>] "
                          L"[--display [--prefs <context_menu.json>]] <path>...\n");
         return 2;
     }
-    // The app's string table in the system language: labels Pulse supplies
+    // The app's string table in the system language: labels Keel supplies
     // itself (打印, 以管理员身份运行, 打开方式 for verbs without one).
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"system");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"system");
     g_prefs.persist = false;
     if (!prefs_path.empty()) {
         std::wstring json;
-        if (!pulse::ReadUtf8File(prefs_path, json) || !g_prefs.FromJson(json)) {
+        if (!keel::ReadUtf8File(prefs_path, json) || !g_prefs.FromJson(json)) {
             fwprintf(stderr, L"cannot read settings %ls\n", prefs_path.c_str());
             return 2;
         }

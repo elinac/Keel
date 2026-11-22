@@ -5,7 +5,7 @@
 #include <commdlg.h>
 #include <cderr.h>
 
-namespace pulse::ipc::picker::legacy {
+namespace keel::ipc::picker::legacy {
 // The future ABI layer must first copy/validate caller memory into these bounded
 // views. This model never dereferences OPENFILENAME pointers or installs hooks.
 struct Input {

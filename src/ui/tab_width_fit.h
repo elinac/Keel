@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <vector>
-namespace pulse::ui {
+namespace keel::ui {
 // Allocate the actual budget before hiding labels; short titles release room
 // to longer ones. A bounded search avoids per-frame iterative redistribution.
 inline bool FitTabWidths(std::vector<float>& widths, const std::vector<size_t>& visible,

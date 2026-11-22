@@ -1,11 +1,11 @@
-// ai_rich_text_test.cpp — Pulse 助手's rich answers (ui/ai_rich_text.h):
+// ai_rich_text_test.cpp — Keel 助手's rich answers (ui/ai_rich_text.h):
 // Markdown blocks, local path chips, and what a selection copies.
 #include "../ui/ai_rich_text.h"
 
 #include <cstdio>
 #include <string>
 
-using namespace pulse::ui::airich;
+using namespace keel::ui::airich;
 
 namespace {
 

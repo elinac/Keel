@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::diagnostics::runtime {
+namespace keel::diagnostics::runtime {
 // Event/field names must be fixed identifiers, never user data.
 struct Field { const char* name; uint64_t value; };
 struct TextField { const char* name; std::wstring_view value; };

@@ -1,7 +1,7 @@
 #include "address_path_open.h"
 #include "app_internal.h"
 
-namespace pulse {
+namespace keel {
 void OpenAddressPath(AppState& s, const std::wstring& path) {
     if (path.empty() || fs::IsVirtualPath(path)) { NavigateTo(s, path); return; }
     auto* tab = ActiveTab(s);

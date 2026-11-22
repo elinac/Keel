@@ -1,4 +1,4 @@
-// ftp_session_fake_test.cpp - Fake FTP session maps local trees to pulse:ftp: rows.
+// ftp_session_fake_test.cpp - Fake FTP session maps local trees to keel:ftp: rows.
 #include "../net/ftp_session.h"
 #include "../fs/ftp_path.h"
 
@@ -39,21 +39,21 @@ std::wstring TempRoot() {
     wchar_t base[MAX_PATH]{};
     GetTempPathW(ARRAYSIZE(base), base);
     std::wstring root = base;
-    root += L"pulse_fake_ftp_";
+    root += L"keel_fake_ftp_";
     root += std::to_wstring(GetTickCount64());
     MakeDir(root);
     return root;
 }
 
 struct Collected {
-    std::vector<pulse::fs::DirEntry> rows;
+    std::vector<keel::fs::DirEntry> rows;
 };
 
-pulse::net::FtpError Collect(pulse::net::FtpSession& session, const std::wstring& folder, Collected& out) {
+keel::net::FtpError Collect(keel::net::FtpSession& session, const std::wstring& folder, Collected& out) {
     std::atomic_bool cancel{false};
     return session.Enumerate(
         folder,
-        [&](std::vector<pulse::fs::DirEntry>&& batch) {
+        [&](std::vector<keel::fs::DirEntry>&& batch) {
             for (auto& row : batch) out.rows.push_back(std::move(row));
             return true;
         },
@@ -62,9 +62,9 @@ pulse::net::FtpError Collect(pulse::net::FtpSession& session, const std::wstring
 } // namespace
 
 int wmain() {
-    using pulse::fs::FormatFtpPath;
-    using pulse::net::FtpError;
-    using pulse::net::MakeFakeFtpSession;
+    using keel::fs::FormatFtpPath;
+    using keel::net::FtpError;
+    using keel::net::MakeFakeFtpSession;
 
     const std::wstring root = TempRoot();
     const std::wstring id = L"a1b2c3d4e5f6";
@@ -107,7 +107,7 @@ int wmain() {
     std::atomic_bool precancel{true};
     Check(session->Enumerate(
               ftp_root,
-              [&](std::vector<pulse::fs::DirEntry>&& batch) {
+              [&](std::vector<keel::fs::DirEntry>&& batch) {
                   for (auto& row : batch) cancelled.rows.push_back(std::move(row));
                   return true;
               },

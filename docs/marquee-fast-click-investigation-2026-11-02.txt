@@ -13,8 +13,8 @@
 证据目录：bench_data/marquee-fast-click-20261102
 日志：burst-before.log、cross-before.log、physical-r8.log、physical-r9.log。
 真实屏幕：physical-0-screen-fast.bmp、physical-1-screen-fast.bmp；对应screen-full.bmp供对照。
-本次定向探针：src/app/selection_input_probe.cpp，PULSE_TEST_MARQUEE_CLICK_ONLY及SCROLL_ONLY/PHYSICAL_ONLY。
+本次定向探针：src/app/selection_input_probe.cpp，KEEL_TEST_MARQUEE_CLICK_ONLY及SCROLL_ONLY/PHYSICAL_ONLY。
 
 未解决：
-不能确认旧安装版问题是否仍在当前构建出现。已安装版直接界面检查被computer-use工具拒绝：Computer Use was not approved to use Pulse。
-没有修改用户文件或设置。未制作宣称修复的安装包。CMake测试钩子配置已恢复OFF；build/pulse.exe为本次测试构建，不能直接作为发布载荷。已有dist安装包未变。
+不能确认旧安装版问题是否仍在当前构建出现。已安装版直接界面检查被computer-use工具拒绝：Computer Use was not approved to use Keel。
+没有修改用户文件或设置。未制作宣称修复的安装包。CMake测试钩子配置已恢复OFF；build/keel.exe为本次测试构建，不能直接作为发布载荷。已有dist安装包未变。

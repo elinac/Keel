@@ -6,7 +6,7 @@
 #include <aclapi.h>
 
 namespace {
-#ifdef PULSE_INTEGRATION_TEST
+#ifdef KEEL_INTEGRATION_TEST
 int writes = 0;
 bool FailEnableAndRollback(const std::wstring&, const std::wstring&) {
     ++writes;
@@ -101,12 +101,12 @@ void SetLegacyOrphans() {
 }
 
 int wmain() {
-    const std::wstring sandbox = L"Software\\PulseTest\\IntegrationRegistry-" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring sandbox = L"Software\\KeelTest\\IntegrationRegistry-" + std::to_wstring(GetCurrentProcessId());
     HKEY root = nullptr;
     if (RegCreateKeyExW(HKEY_CURRENT_USER, sandbox.c_str(), 0, nullptr, 0, KEY_ALL_ACCESS, nullptr, &root, nullptr) != ERROR_SUCCESS) return 2;
     if (RegOverridePredefKey(HKEY_CURRENT_USER, root) != ERROR_SUCCESS) { RegCloseKey(root); return 2; }
-    using namespace pulse::app;
-    const std::wstring exe = L"C:\\Pulse test\\pulse.exe", next = L"D:\\Pulse\\pulse.exe";
+    using namespace keel::app;
+    const std::wstring exe = L"C:\\Keel test\\keel.exe", next = L"D:\\Keel\\keel.exe";
     const std::wstring shell = L"Software\\Classes\\Directory\\shell", command = shell + L"\\open\\command";
     const std::wstring win = L"Software\\Classes\\CLSID\\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\\shell\\opennewwindow\\command";
     const std::wstring pc = L"Software\\Classes\\CLSID\\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\\shell";
@@ -129,7 +129,7 @@ int wmain() {
         old.erase(marker, std::wstring(L"--shell-open ").size());
         if (kind == ShellIntegrationKind::WinE) old = L"\"" + exe + L"\" --win-e";
         Set(key, L"", old);
-        Check(SetLegacySnapshotCommand(L"Software\\Pulse\\ShellIntegration\\Backups\\v1\\" + group, Read(key)),
+        Check(SetLegacySnapshotCommand(L"Software\\Keel\\ShellIntegration\\Backups\\v1\\" + group, Read(key)),
             "legacy shell command fixture updates only its owned snapshot");
         Check(ReadShellIntegration(kind, exe), "legacy exact shell command remains enabled");
         Check(ApplyShellIntegration(kind, exe, true) && Read(key) == current,
@@ -143,7 +143,7 @@ int wmain() {
         Check(ApplyShellIntegration(ShellIntegrationKind::WinE, exe, true),
               "WinE migration fixture stores original third-party command");
         Set(win, L"", L"\"" + exe + L"\"");
-        const auto backup_path = L"Software\\Pulse\\ShellIntegration\\Backups\\v1\\WinE";
+        const auto backup_path = L"Software\\Keel\\ShellIntegration\\Backups\\v1\\WinE";
         Check(SetLegacySnapshotCommand(backup_path, Read(win)),
               "WinE migration fixture matches real legacy command and written snapshot");
         Check(MigrateLegacyWinECommand(exe) && ReadShellIntegration(ShellIntegrationKind::WinE, exe),
@@ -156,7 +156,7 @@ int wmain() {
         Check(ApplyShellIntegration(ShellIntegrationKind::WinE, exe, false) && Read(win) == third_party,
               "WinE migrated registration restores original third-party command");
         Clear();
-        Set(win, L"", L"\"C:\\Other\\pulse.exe\"");
+        Set(win, L"", L"\"C:\\Other\\keel.exe\"");
         const Value other_command = Read(win);
         Check(MigrateLegacyWinECommand(exe) && Read(win) == other_command &&
               !Read(backup_path, L"Snapshot").exists,
@@ -168,7 +168,7 @@ int wmain() {
     Check(ApplyShellIntegration(ShellIntegrationKind::ThisPc, exe, false) && HasLegacyShellIntegrationResidue(),
         "ordinary disable does not infer ownership of a legacy orphan");
     Check(!ApplyShellIntegration(ShellIntegrationKind::ThisPc, exe, true) && HasLegacyShellIntegrationResidue() &&
-        !Read(L"Software\\Pulse\\ShellIntegration\\Backups\\v1\\ThisPc", L"Snapshot").exists,
+        !Read(L"Software\\Keel\\ShellIntegration\\Backups\\v1\\ThisPc", L"Snapshot").exists,
         "enable requires explicit repair instead of backing up damaged legacy overrides as originals");
     Check(LastShellIntegrationFailure().kind == ShellIntegrationFailureKind::LegacyResidue,
         "legacy residue is reported as its own failure reason");
@@ -176,7 +176,7 @@ int wmain() {
     Check(RepairLegacyShellIntegrationResidue() && !HasLegacyShellIntegrationResidue() &&
         !KeyExists(pc) && !KeyExists(win) && !Read(shell).exists &&
         Read(shell + L"\\ThirdParty\\command").exists &&
-        Read(L"Software\\Pulse\\ShellIntegration\\Backups\\v1\\LegacyOrphanRepair", L"Snapshot").exists,
+        Read(L"Software\\Keel\\ShellIntegration\\Backups\\v1\\LegacyOrphanRepair", L"Snapshot").exists,
         "explicit legacy repair backs up seven values and preserves third-party menus");
     Check(!RepairLegacyShellIntegrationResidue() && Read(shell + L"\\ThirdParty\\command").exists,
         "repeated repair makes no changes after residue is gone");
@@ -187,7 +187,7 @@ int wmain() {
     Check(!HasLegacyShellIntegrationResidue() && !RepairLegacyShellIntegrationResidue() && Read(shell).exists,
         "a changed delegate aborts the entire legacy repair before writes");
     Clear(); SetLegacyOrphans();
-    Set(L"Software\\Pulse\\ShellIntegration\\Backups\\v1\\LegacyOrphanRepair", L"Snapshot", L"different existing backup", REG_BINARY);
+    Set(L"Software\\Keel\\ShellIntegration\\Backups\\v1\\LegacyOrphanRepair", L"Snapshot", L"different existing backup", REG_BINARY);
     Check(!RepairLegacyShellIntegrationResidue() && HasLegacyShellIntegrationResidue(),
         "an incompatible backup prevents all repair writes");
     Clear();
@@ -218,7 +218,7 @@ int wmain() {
     Check(ApplyShellIntegration(ShellIntegrationKind::Folders,exe,false) && Read(shell)==open, "open default alone is not ownership");
     Set(command,L"",L"\""+exe+L"\" \"%1\""); Set(command,L"DelegateExecute",L"");
     // #81: an empty per-user DelegateExecute still overrides the system handler
-    // after Pulse's command has gone. A missing backup must not leave it behind.
+    // after Keel's command has gone. A missing backup must not leave it behind.
     Check(!ApplyShellIntegration(ShellIntegrationKind::Directory,exe,false) && !KeyExists(shell), "legacy restore removes owned overrides instead of leaving an unusable open verb");
     for (const bool migrate : {false, true}) {
         Clear();
@@ -248,7 +248,7 @@ int wmain() {
         Check(bin_command.exists && bin_command.bytes.size() == (expected.size() + 1) * sizeof(wchar_t) &&
             std::wstring(reinterpret_cast<const wchar_t*>(bin_command.bytes.data())) == expected &&
             Read(bin + L"\\open\\command", L"DelegateExecute").exists && Read(bin).exists,
-            "Recycle Bin open verb runs Pulse with the parsing name and is the default verb");
+            "Recycle Bin open verb runs Keel with the parsing name and is the default verb");
         Check(!ReadShellIntegration(ShellIntegrationKind::ThisPc, exe) && !KeyExists(pc),
             "Recycle Bin takeover leaves This PC alone");
         Check(ApplyShellIntegration(ShellIntegrationKind::RecycleBin, exe, false) && !KeyExists(bin.substr(0, bin.find(L"\\shell"))) &&
@@ -289,13 +289,13 @@ int wmain() {
     Check(ApplyShellIntegration(ShellIntegrationKind::WinE, exe, true), "capture legacy ownership for external handler test");
     DeleteValue(win, L""); Set(win, L"DelegateExecute", L"{11111111-2222-3333-4444-555555555555}");
     const auto later_delegate = Read(win, L"DelegateExecute");
-    Check(!HasShellIntegrationOwnership(ShellIntegrationKind::WinE, exe), "external COM handler is not reported as a Pulse residual");
+    Check(!HasShellIntegrationOwnership(ShellIntegrationKind::WinE, exe), "external COM handler is not reported as a Keel residual");
     ApplyShellIntegration(ShellIntegrationKind::WinE, exe, false);
     Check(Read(win, L"DelegateExecute") == later_delegate, "partial restore preserves a later external COM handler");
     Clear();
     Set(win,L"",L"\""+exe+L"\""); Set(win,L"DelegateExecute",L"");
-    Set(win,L"PulseBackup",L"legacy command"); Set(win,L"PulseBackupDelegateExecute",L"");
-    const auto legacy_command=Read(win,L"PulseBackup"), legacy_delegate=Read(win,L"PulseBackupDelegateExecute");
+    Set(win,L"KeelBackup",L"legacy command"); Set(win,L"KeelBackupDelegateExecute",L"");
+    const auto legacy_command=Read(win,L"KeelBackup"), legacy_delegate=Read(win,L"KeelBackupDelegateExecute");
     Check(!ApplyShellIntegration(ShellIntegrationKind::WinE,exe,false) && Read(win)==legacy_command && Read(win,L"DelegateExecute")==legacy_delegate, "legacy text backup is recovered but original type remains unknown");
     Set(win,L"",L"\""+exe+L"\"");
     Check(ApplyShellIntegration(ShellIntegrationKind::WinE,exe,true) && !ApplyShellIntegration(ShellIntegrationKind::WinE,exe,false) && Read(win)==legacy_command, "enable migrates available legacy backup without claiming exact restoration");
@@ -305,17 +305,17 @@ int wmain() {
     Check(ApplyShellIntegration(ShellIntegrationKind::Directory,exe,true) && UpgradeShellIntegration(ShellIntegrationKind::Directory,exe,next) && ReadShellIntegration(ShellIntegrationKind::Directory,next) && ApplyShellIntegration(ShellIntegrationKind::Directory,next,false) && Read(command)==upgrade_original, "upgrade executable path keeps original snapshot");
     ApplyShellIntegration(ShellIntegrationKind::Directory,exe,true); Set(command,L"",L"other"); const auto takeover=Read(command);
     Check(UpgradeShellIntegration(ShellIntegrationKind::Directory,exe,next) && Read(command)==takeover, "upgrade preserves later ownership takeover");
-    Clear(); Set(win,L"",L"\""+exe+L"\""); Set(win,L"DelegateExecute",L""); Set(win,L"PulseBackup",L"legacy before upgrade");
-    const auto upgrade_legacy=Read(win,L"PulseBackup");
+    Clear(); Set(win,L"",L"\""+exe+L"\""); Set(win,L"DelegateExecute",L""); Set(win,L"KeelBackup",L"legacy before upgrade");
+    const auto upgrade_legacy=Read(win,L"KeelBackup");
     Check(PrepareShellIntegrationUpgrade(ShellIntegrationKind::WinE,exe),"prepare captures legacy backup before old uninstaller consumes it");
     Set(win,L"",L"legacy before upgrade");
     HKEY legacy_key=nullptr; RegOpenKeyExW(HKEY_CURRENT_USER,win.c_str(),0,KEY_SET_VALUE,&legacy_key);
-    if(legacy_key) { RegDeleteValueW(legacy_key,L"PulseBackup"); RegCloseKey(legacy_key); }
+    if(legacy_key) { RegDeleteValueW(legacy_key,L"KeelBackup"); RegCloseKey(legacy_key); }
     Check(UpgradeShellIntegration(ShellIntegrationKind::WinE,exe,next) && ReadShellIntegration(ShellIntegrationKind::WinE,next) && !ApplyShellIntegration(ShellIntegrationKind::WinE,next,false) && Read(win)==upgrade_legacy,"old uninstaller restored value is reacquired with preserved legacy backup");
     Clear(); ApplyShellIntegration(ShellIntegrationKind::Directory,exe,true); PrepareShellIntegrationUpgrade(ShellIntegrationKind::Directory,exe);
     Set(command,L"",L"changed during upgrade"); const auto concurrent=Read(command);
     Check(UpgradeShellIntegration(ShellIntegrationKind::Directory,exe,next) && Read(command)==concurrent,"prepared upgrade still preserves unexpected third-party command");
-    Clear(); Set(L"Software\\Pulse\\ShellIntegration\\Backups\\v1\\Directory",L"Snapshot",L"corrupt",REG_BINARY);
+    Clear(); Set(L"Software\\Keel\\ShellIntegration\\Backups\\v1\\Directory",L"Snapshot",L"corrupt",REG_BINARY);
     Check(!ApplyShellIntegration(ShellIntegrationKind::Directory,exe,true) && !Read(command).exists, "corrupt snapshot fails without association changes");
     Clear(); Set(command,L"",L"protected original"); const auto protected_original=Read(command);
     HKEY protected_key=nullptr; PACL old_acl=nullptr, denied_acl=nullptr; PSECURITY_DESCRIPTOR descriptor=nullptr;
@@ -343,7 +343,7 @@ int wmain() {
         Check(restored_acl && ApplyShellIntegration(ShellIntegrationKind::Directory,exe,false) && Read(command)==protected_original,"partial restore can be retried without losing original values");
     }
     if (denied_acl) LocalFree(denied_acl); if (descriptor) LocalFree(descriptor); if (protected_key) RegCloseKey(protected_key);
-#ifdef PULSE_INTEGRATION_TEST
+#ifdef KEEL_INTEGRATION_TEST
     for (bool retry_upgrade : {false, true}) {
         Clear(); Set(command, L"", L"original manager.exe %1");
         const auto original_upgrade = Read(command);
@@ -387,33 +387,33 @@ int wmain() {
           Read(command) == rollback_command && Read(command, L"DelegateExecute") == rollback_delegate,
           "retry after failed enable compensation restores original command and delegate");
 #endif
-    // Another copy of Pulse (an older install folder, a portable or development
+    // Another copy of Keel (an older install folder, a portable or development
     // build) registered: this copy's switches and its uninstaller give back
-    // what was there before, instead of leaving folders opening in Pulse.
+    // what was there before, instead of leaving folders opening in Keel.
     Clear();
     Set(command, L"", L"%OTHER%\\manager.exe %1", REG_EXPAND_SZ);
     const auto before_copies = Read(command);
-    const std::wstring copy = L"E:\\Portable\\Pulse\\pulse.exe";
+    const std::wstring copy = L"E:\\Portable\\Keel\\keel.exe";
     const std::wstring drive_command = L"Software\\Classes\\Drive\\shell\\open\\command";
     ApplyShellIntegration(ShellIntegrationKind::Folders, copy, true);
     Check(HasShellIntegrationOwnership(ShellIntegrationKind::Folders, exe) &&
           !ReadShellIntegration(ShellIntegrationKind::Folders, exe),
-          "another Pulse copy's registration is left for this copy to restore");
+          "another Keel copy's registration is left for this copy to restore");
     Check(ApplyShellIntegration(ShellIntegrationKind::Folders, exe, false) && Read(command) == before_copies &&
           !Read(drive_command).exists && !HasShellIntegrationOwnership(ShellIntegrationKind::Folders, exe),
-          "turning off restores the values from before another Pulse copy registered");
+          "turning off restores the values from before another Keel copy registered");
     ApplyShellIntegration(ShellIntegrationKind::Folders, copy, true);
     Check(ApplyShellIntegration(ShellIntegrationKind::Folders, exe, true) &&
           ApplyShellIntegration(ShellIntegrationKind::Folders, exe, false) &&
           Read(command) == before_copies && !Read(drive_command).exists,
-          "turning on over another Pulse copy keeps the original values, not that copy's command");
+          "turning on over another Keel copy keeps the original values, not that copy's command");
     Set(command, L"", L"\"C:\\Other\\manager.exe\" %1");
     Check(ApplyShellIntegration(ShellIntegrationKind::Folders, exe, false) &&
           Read(command).bytes.size() > 0 && !HasShellIntegrationOwnership(ShellIntegrationKind::Folders, exe),
-          "a third-party command is still never taken for Pulse's");
-    // #228: a menu cleanup tool hid the open verb Pulse makes the default, so
+          "a third-party command is still never taken for Keel's");
+    // #228: a menu cleanup tool hid the open verb Keel makes the default, so
     // Explorer ran the next verb (Visual Studio). Taking over unhides it, and a
-    // hidden one reads as not in effect while Pulse still owns it.
+    // hidden one reads as not in effect while Keel still owns it.
     Clear();
     const std::wstring open_verb = shell + L"\\open", drive_open = L"Software\\Classes\\Drive\\shell\\open";
     Set(open_verb, L"LegacyDisable", L"");
@@ -423,7 +423,7 @@ int wmain() {
           ReadShellIntegration(ShellIntegrationKind::Folders, exe) &&
           !Read(open_verb, L"LegacyDisable").exists && !Read(open_verb, L"ProgrammaticAccessOnly").exists &&
           !Read(open_verb, L"HideBasedOnVelocityId").exists,
-          "taking over unhides the open verb Pulse makes the default (#228)");
+          "taking over unhides the open verb Keel makes the default (#228)");
     // A double-click still opened Explorer: menu tools also mark the verb
     // NeverDefault, Shift-only, browser-window-only or AppliesTo.
     const struct { const wchar_t* name; const wchar_t* value; const char* label; } markers[] = {
@@ -443,7 +443,7 @@ int wmain() {
     Set(drive_open, L"LegacyDisable", L"");
     Check(!ReadShellIntegration(ShellIntegrationKind::Folders, exe) &&
           HasShellIntegrationOwnership(ShellIntegrationKind::Folders, exe),
-          "a hidden open verb reads as not in effect, still owned by Pulse");
+          "a hidden open verb reads as not in effect, still owned by Keel");
     Check(ApplyShellIntegration(ShellIntegrationKind::Folders, exe, true) &&
           ReadShellIntegration(ShellIntegrationKind::Folders, exe) && !Read(drive_open, L"LegacyDisable").exists,
           "enabling again unhides it");

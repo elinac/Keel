@@ -15,7 +15,7 @@
 #include <memory>
 #include <mutex>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr DWORD kUiWaitMs = 5000;
@@ -30,7 +30,7 @@ struct UiTask {
     bool abandoned = false;
 };
 
-// Runs `work` on the UI thread. False when Pulse has no host window, or the
+// Runs `work` on the UI thread. False when Keel has no host window, or the
 // task was cancelled or not started in time (then it never runs).
 bool RunOnUiThread(HWND host, std::function<void(AppState*)> work, const std::atomic<bool>& cancelled) {
     if (!host || !IsWindow(host)) return false;
@@ -64,7 +64,7 @@ bool SameFolderPath(const std::wstring& a, const std::wstring& b) {
 }
 
 ToolOutcome NoWindow() {
-    return ToolOutcome::Fail("unsupported", "Pulse has no window open right now; ask the user to open Pulse.", true);
+    return ToolOutcome::Fail("unsupported", "Keel has no window open right now; ask the user to open Keel.", true);
 }
 
 // The same snapshot the assistant's get_state returns (action_state.h).
@@ -164,7 +164,7 @@ ToolOutcome GetContextTool(HWND host, const ToolCall& call) {
     auto result = std::make_shared<json::Value>();
     if (!RunOnUiThread(host, [result](AppState* s) { ReadContext(s, *result); }, call.cancelled))
         return call.cancelled ? ToolOutcome::Fail("cancelled", "The call was cancelled.")
-                              : ToolOutcome::Fail("busy", "Pulse is busy; try again.", true);
+                              : ToolOutcome::Fail("busy", "Keel is busy; try again.", true);
     ToolOutcome out;
     out.data = std::move(*result);
     return out;
@@ -207,7 +207,7 @@ ToolOutcome RevealTool(HWND host, const ToolCall& call) {
     if (!RunOnUiThread(host, [result, shared_job](AppState* s) { RevealOnUi(s, *shared_job, *result); },
                        call.cancelled))
         return call.cancelled ? ToolOutcome::Fail("cancelled", "The call was cancelled.")
-                              : ToolOutcome::Fail("busy", "Pulse is busy; try again.", true);
+                              : ToolOutcome::Fail("busy", "Keel is busy; try again.", true);
     if (!result->get_bool("shown")) return NoWindow();
     ToolOutcome out;
     out.data = std::move(*result);
@@ -218,4 +218,4 @@ ToolOutcome RevealTool(HWND host, const ToolCall& call) {
     return out;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

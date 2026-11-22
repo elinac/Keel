@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Pulse extension manifest v1",
+  "title": "Keel extension manifest v1",
   "description": "Native package metadata. The host additionally checks UTF-8 byte limits and the 64 KiB file limit. Unknown and removed declarative fields are rejected.",
   "type": "object",
   "additionalProperties": false,

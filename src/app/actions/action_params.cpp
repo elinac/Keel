@@ -12,7 +12,7 @@
 #include <iterator>
 #include <utility>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -239,11 +239,11 @@ json::Value ActionJson(const ActionView& v) {
     const Policy p = AiPolicy(v.id);
     row.set("risk", RiskName(p.risk));
     if (p.gate == Gate::Confirm) row.set("asks_user", true);
-    else if (p.gate == Gate::Plan && IsFileOp(v.id)) row.set("shows_plan", true);   // Pulse asks with a plan card
+    else if (p.gate == Gate::Plan && IsFileOp(v.id)) row.set("shows_plan", true);   // Keel asks with a plan card
     else if (p.gate == Gate::Plan) row.set("use_instead", "organize_files / rename_files / run_task / find_cleanup");
     else if (p.gate == Gate::Locked) row.set("locked", true);
     if (!v.shortcut.empty()) row.set("shortcut", Utf8Of(v.shortcut));
     return row;
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

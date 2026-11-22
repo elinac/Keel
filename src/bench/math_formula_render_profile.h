@@ -2,7 +2,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse_test {
+namespace keel_test {
 struct MathRenderProfile {
     std::wstring title;
     std::wstring file_prefix;

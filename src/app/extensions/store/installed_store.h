@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 struct InstalledEntry {
     std::string id, revision, previous_revision, publisher_id, name;
     std::vector<std::string> resources;
@@ -65,7 +65,7 @@ public:
     uint64_t Cancel();
     void Stop();
     InstalledStoreServiceSnapshot GetSnapshot() const;
-#ifdef PULSE_EXTENSION_INSTALLED_STORE_TESTING
+#ifdef KEEL_EXTENSION_INSTALLED_STORE_TESTING
     struct Operations {
         std::function<decltype(ReadInstalledStore)> read = ReadInstalledStore;
         std::function<decltype(ReviewStoreChange)> review = ReviewStoreChange;
@@ -79,11 +79,11 @@ private:
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-#ifdef PULSE_EXTENSION_INSTALLED_STORE_TESTING
+#ifdef KEEL_EXTENSION_INSTALLED_STORE_TESTING
 namespace testing {
 bool CommitStoreChangeWithHook(const std::filesystem::path&, const StoreChangeReview&,
     const StoreChangeConsent&, const std::atomic<bool>&, StoreChangeResult&, std::string&,
     const std::function<void()>& before_commit);
 }
 #endif
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

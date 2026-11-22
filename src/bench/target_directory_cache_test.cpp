@@ -30,7 +30,7 @@ int wmain() {
     const auto folder = (root / L"deep" / L"nested").wstring();
     const auto existing = folder + L"\\Existing.txt";
     if (!Touch(existing)) return 2;
-    pulse::ops::BoundedTargetListing cache;
+    keel::ops::BoundedTargetListing cache;
     for (int i = 0; i < 16; ++i) cache.SnapshotAbsent(folder, L"missing.txt", 100);
     Check(cache.SnapshotAbsent(folder, L"missing.txt", 100), "deep directory snapshot finds an absent name");
     Check(!cache.SnapshotAbsent(folder, L"existing.TXT", 100), "case variants still require a live probe");
@@ -52,22 +52,22 @@ int wmain() {
     Check(!cache.SnapshotAbsent(folder, L"other.txt", 600), "expired snapshot falls back to live lookup");
     for (size_t i = 0; i < 32; ++i)
         cache.SnapshotAbsent(folder + L"\\not-there-" + std::to_wstring(i), L"x", 1000);
-    Check(cache.Size() == pulse::ops::BoundedTargetListing::kCapacity, "directory cache has a fixed capacity");
+    Check(cache.Size() == keel::ops::BoundedTargetListing::kCapacity, "directory cache has a fixed capacity");
     for (int i = 0; i < 20; ++i)
         Check(!cache.SnapshotAbsent(folder + L"\\not-there-31", L"x", 1000), "failed enumeration never becomes absent");
 
     FILETIME now{};
     GetSystemTimeAsFileTime(&now);
     DWORD metadata_error = ERROR_SUCCESS;
-    Check(pulse::ops::ApplyDirectoryMetadata(folder, now, now, now, FILE_ATTRIBUTE_HIDDEN, metadata_error) &&
+    Check(keel::ops::ApplyDirectoryMetadata(folder, now, now, now, FILE_ATTRIBUTE_HIDDEN, metadata_error) &&
           metadata_error == ERROR_SUCCESS, "directory timestamps and attributes apply successfully");
     WIN32_FILE_ATTRIBUTE_DATA data{};
     Check(GetFileAttributesExW(folder.c_str(), GetFileExInfoStandard, &data) &&
           (data.dwFileAttributes & FILE_ATTRIBUTE_HIDDEN) && CompareFileTime(&data.ftLastWriteTime, &now) == 0,
           "successful metadata writes are visible on the destination");
-    Check(!pulse::ops::ApplyDirectoryMetadata(folder + L"\\missing-directory", now, now, now, 0, metadata_error) &&
+    Check(!keel::ops::ApplyDirectoryMetadata(folder + L"\\missing-directory", now, now, now, 0, metadata_error) &&
           metadata_error != ERROR_SUCCESS, "missing directory returns the actual metadata error");
-    Check(!pulse::ops::ApplyDirectoryMetadata(existing, now, now, now, 0, metadata_error) &&
+    Check(!keel::ops::ApplyDirectoryMetadata(existing, now, now, now, 0, metadata_error) &&
           metadata_error == ERROR_DIRECTORY, "file substituted for directory is rejected");
     Check(GetFileAttributesW(existing.c_str()) != INVALID_FILE_ATTRIBUTES,
           "metadata failures preserve copied content");

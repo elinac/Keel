@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-namespace pulse::ops {
+namespace keel::ops {
 // Worker wall time, not disk-write latency or CPU time. No per-item storage.
 struct TransferStageTiming {
     uint64_t started = 0, preparation_ended = 0, first_copy_callback = 0;

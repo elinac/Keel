@@ -7,28 +7,28 @@
 
 int wmain(int argc, wchar_t** argv) {
     if (argc < 4 || argc > 5) return 2;
-    SetEnvironmentVariableW(L"PULSE_PDF_ENGINE", argv[1]);
-    pulse::index::DocumentReadSession session;
+    SetEnvironmentVariableW(L"KEEL_PDF_ENGINE", argv[1]);
+    keel::index::DocumentReadSession session;
     // Optional parent-side runtime evidence for failure-fixture runs.
     wchar_t runtime_root[MAX_PATH]{};
-    const DWORD runtime_chars = GetEnvironmentVariableW(L"PULSE_BENCH_RUNTIME_DIR", runtime_root, MAX_PATH);
+    const DWORD runtime_chars = GetEnvironmentVariableW(L"KEEL_BENCH_RUNTIME_DIR", runtime_root, MAX_PATH);
     const bool runtime = runtime_chars && runtime_chars < MAX_PATH &&
-        pulse::diagnostics::runtime::Initialize(runtime_root, "test");
+        keel::diagnostics::runtime::Initialize(runtime_root, "test");
     std::wstring body; uint64_t bytes = 0; DWORD error = 0;
-    pulse::index::DocumentReadMetrics metrics;
-    const auto start = pulse::index::DocumentMicros();
+    keel::index::DocumentReadMetrics metrics;
+    const auto start = keel::index::DocumentMicros();
     const auto cancel_us = argc >= 5 ? _wcstoui64(argv[4], nullptr, 10) * 1000 : 0;
-    const bool ok = pulse::index::ReadSearchableDocument(argv[2], pulse::index::document::kMaximumFileBytes,
-        body, bytes, &error, pulse::text::Encoding::Auto,
-        [&] { return cancel_us && pulse::index::DocumentMicros() - start >= cancel_us; },
+    const bool ok = keel::index::ReadSearchableDocument(argv[2], keel::index::document::kMaximumFileBytes,
+        body, bytes, &error, keel::text::Encoding::Auto,
+        [&] { return cancel_us && keel::index::DocumentMicros() - start >= cancel_us; },
         argv[3], false, &metrics);
-    const auto elapsed = pulse::index::DocumentMicros() - start;
+    const auto elapsed = keel::index::DocumentMicros() - start;
     SIZE_T peak = 0, private_bytes = 0, peak_private_bytes = 0;
     HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
     PROCESSENTRY32W entry{sizeof(entry)};
     if (snapshot != INVALID_HANDLE_VALUE) {
         if (Process32FirstW(snapshot, &entry)) do {
-            if (entry.th32ParentProcessID != GetCurrentProcessId() || _wcsicmp(entry.szExeFile, L"Pulse.Document.exe")) continue;
+            if (entry.th32ParentProcessID != GetCurrentProcessId() || _wcsicmp(entry.szExeFile, L"Keel.Document.exe")) continue;
             HANDLE child = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, entry.th32ProcessID);
             PROCESS_MEMORY_COUNTERS_EX memory{}; memory.cb = sizeof(memory);
             if (child && GetProcessMemoryInfo(child, reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&memory), sizeof(memory))) {
@@ -67,8 +67,8 @@ int wmain(int argc, wchar_t** argv) {
     WideCharToMultiByte(CP_UTF8, 0, body.data(), static_cast<int>(body.size()), encoded.data(), count, nullptr, nullptr);
     std::cout.write(encoded.data(), encoded.size());
     if (runtime) {
-        pulse::diagnostics::runtime::Flush(5000);
-        pulse::diagnostics::runtime::Shutdown();
+        keel::diagnostics::runtime::Flush(5000);
+        keel::diagnostics::runtime::Shutdown();
     }
     return 0;
 }

@@ -39,8 +39,8 @@ def main():
                 raise ValueError(f'SDK hash mismatch: {name}')
             payload[name] = data
         payload['native-sdk-manifest.json'] = source.read('native-sdk-manifest.json')
-    payload['bin/Pulse.NativePreview.exe'] = pe64(args.host)
-    payload['bin/pulse_shell.exe'] = pe64(args.host.parent / 'pulse_shell.exe')
+    payload['bin/Keel.NativePreview.exe'] = pe64(args.host)
+    payload['bin/keel_shell.exe'] = pe64(args.host.parent / 'keel_shell.exe')
     payload['bin/lumatext.dll'] = pe64(args.host.parent / 'lumatext.dll')
     notices = args.host.parent / 'licenses/LumaText'
     for path in notices.iterdir():

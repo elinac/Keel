@@ -1,7 +1,7 @@
 #pragma once
 #include <string_view>
 
-namespace pulse::picker_filter {
+namespace keel::picker_filter {
 // Open supports basename-independent extension masks only. Question marks,
 // path syntax and filename-prefix globs remain outside this contract. Native
 // semicolon lists ignore empty segments, but an entirely empty list is rejected.
@@ -40,4 +40,4 @@ std::basic_string_view<Char> FirstLiteralExtension(std::basic_string_view<Char> 
     const auto first = part.substr(2);
     return first.find(Char('*')) == first.npos ? first : std::basic_string_view<Char>{};
 }
-} // namespace pulse::picker_filter
+} // namespace keel::picker_filter

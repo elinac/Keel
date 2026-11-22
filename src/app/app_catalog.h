@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 inline constexpr wchar_t kAppsFolderPrefix[] = L"shell:AppsFolder\\";
 
@@ -71,4 +71,4 @@ private:
     std::shared_ptr<State> state_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

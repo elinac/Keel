@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::ops {
+namespace keel::ops {
 
 struct ShortcutLaunch {
     std::wstring arguments;  // environment variables expanded
@@ -19,4 +19,4 @@ bool ReadShortcutLaunch(const std::wstring& lnk_path, ShortcutLaunch& out);
 // "<shortcut arguments> <dropped arguments>", either part may be empty.
 std::wstring CombineShortcutArguments(std::wstring_view own, std::wstring_view dropped);
 
-} // namespace pulse::ops
+} // namespace keel::ops

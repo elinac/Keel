@@ -3,8 +3,8 @@
 #include "../index/change_tracking_client.cpp"
 #include <cstdio>
 int main(int argc, char**) {
-    using namespace pulse;
-    using namespace pulse::index;
+    using namespace keel;
+    using namespace keel::index;
     if (argc > 1) {
         HANDLE pipe = INVALID_HANDLE_VALUE;
         bool leased = false;
@@ -79,7 +79,7 @@ int main(int argc, char**) {
           result.records.size() == 1 && result.records[0].kind == ChangeKind::MovedOut &&
           result.records[0].source == ChangeSource::InitialMtime, "detail cursor and source");
     wchar_t name[128]{};
-    swprintf_s(name, L"\\\\.\\pipe\\PulseTrackingTest-%lu", GetCurrentProcessId());
+    swprintf_s(name, L"\\\\.\\pipe\\KeelTrackingTest-%lu", GetCurrentProcessId());
     HANDLE server = CreateNamedPipeW(name, PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED,
         PIPE_TYPE_BYTE | PIPE_READMODE_BYTE, 1, 4096, 4096, 0, nullptr);
     HANDLE client = CreateFileW(name, GENERIC_READ | GENERIC_WRITE, 0, nullptr,

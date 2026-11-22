@@ -8,10 +8,10 @@
 - 保留已有约定：生效中的筛选/分组仍显示，避免隐藏正在影响列表的条件。
 
 验证结果
-- 受影响目标 pulse、pulse_toolbar_view_order_test、pulse_persistence_test 构建成功。
-- pulse_toolbar_view_order_test：864布局组合通过，含6种排列、3档DPI、3种宽度、显隐及筛选展开。
-- pulse_persistence_test --toolbar-view-order：3项通过，设置往返、旧格式和非法顺序归一化。
-- 实机 pulse --test-instance --shot，独立 PULSE_TEST_DATA_DIR：20项通过，退出码0。
+- 受影响目标 keel、keel_toolbar_view_order_test、keel_persistence_test 构建成功。
+- keel_toolbar_view_order_test：864布局组合通过，含6种排列、3档DPI、3种宽度、显隐及筛选展开。
+- keel_persistence_test --toolbar-view-order：3项通过，设置往返、旧格式和非法顺序归一化。
+- 实机 keel --test-instance --shot，独立 KEEL_TEST_DATA_DIR：20项通过，退出码0。
   实际鼠标拖动group到sort之前，浅深主题下偏好和renderer均为group/sort/filter。
   对三个按钮分别实际右键，点击“自定义”出现真实弹窗，点击“移除”关闭对应显隐设置。
 - 截图已查看，卡片布局无重叠；透明阴影外边距RGBA检查：y400，x20/30/40/41处

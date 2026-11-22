@@ -1,4 +1,4 @@
-// device_path.cpp - pulse:device: path parsing (device_path.h).
+// device_path.cpp - keel:device: path parsing (device_path.h).
 #include "device_path.h"
 #include "device_source.h"
 
@@ -6,7 +6,7 @@
 #include <cwchar>
 #include <cwctype>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 namespace {
 
@@ -93,4 +93,4 @@ std::wstring DeviceOpenTarget(const DeviceInfo& device) {
     return FormatDevicePath(root);
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

@@ -4,7 +4,7 @@
 #include <memory>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 // Owned by one layout worker. UI requests retain only immutable snapshot handles.
 class WallLayoutSource {
 public:

@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
         std::vector<uint8_t> src(count*4+32), old(src.size()), next;
         Fill(src,random,0); Fill(old,random,0); next=old;
         Reference(old.data()+offset,src.data()+offset,count);
-        pulse::preview::BlendPbgraSpan(next.data()+offset,src.data()+offset,count);
+        keel::preview::BlendPbgraSpan(next.data()+offset,src.data()+offset,count);
         equal=equal && old==next;
     }
     // Exhaust all alpha/target-byte pairs; lanes include valid and malformed
@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
         std::fill_n(old.data()+i,4,static_cast<uint8_t>(d));
     }
     next=old; Reference(old.data(),src.data(),src.size()/4);
-    pulse::preview::BlendPbgraSpan(next.data(),src.data(),src.size()/4);
+    keel::preview::BlendPbgraSpan(next.data(),src.data(),src.size()/4);
     equal=equal && old==next;
     printf("[%s] exhaustive alpha/target pairs, unaligned offsets 0..15, tails 0..259 and guard bytes\n",equal?"PASS":"FAIL");
     if(!equal) return 1;
@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
                 auto& dst=optimized?next:old;
                 const auto start=std::chrono::steady_clock::now();
                 for(int i=0;i<iterations;++i) {
-                    if(optimized) pulse::preview::BlendPbgraSpan(dst.data(),src.data(),pixels);
+                    if(optimized) keel::preview::BlendPbgraSpan(dst.data(),src.data(),pixels);
                     else Reference(dst.data(),src.data(),pixels);
                 }
                 const double ms=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/iterations;

@@ -10,7 +10,7 @@
 #include <functional>
 #include <string>
 
-namespace pulse::app::startup_perf_probe {
+namespace keel::app::startup_perf_probe {
 struct Listing {
     bool ready = false;
     size_t entries = 0;
@@ -160,10 +160,10 @@ inline void CALLBACK Tick(HWND, UINT, UINT_PTR, DWORD) {
 inline void Start(HWND hwnd, bool isolated, std::function<Listing()> read,
                   std::function<void(const std::wstring&)> go, std::function<void()> on_hidden = {}) {
     wchar_t output[32768]{}, destination[32768]{}, scope[32]{};
-    if (!isolated || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) return;
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_TEST_STARTUP_PERF", output, ARRAYSIZE(output));
-    const DWORD t = GetEnvironmentVariableW(L"PULSE_TEST_STARTUP_TARGET", destination, ARRAYSIZE(destination));
-    GetEnvironmentVariableW(L"PULSE_TEST_P1_SCOPE", scope, ARRAYSIZE(scope));
+    if (!isolated || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) return;
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_TEST_STARTUP_PERF", output, ARRAYSIZE(output));
+    const DWORD t = GetEnvironmentVariableW(L"KEEL_TEST_STARTUP_TARGET", destination, ARRAYSIZE(destination));
+    GetEnvironmentVariableW(L"KEEL_TEST_P1_SCOPE", scope, ARRAYSIZE(scope));
     if (!n || n >= ARRAYSIZE(output) || !t || t >= ARRAYSIZE(destination) || wcscmp(scope, L"selection") != 0) return;
     report = _wfsopen(output, L"wb", _SH_DENYNO);
     if (!report) return;
@@ -172,13 +172,13 @@ inline void Start(HWND hwnd, bool isolated, std::function<Listing()> read,
     GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u);
     created = stage_start = FileTimeValue(c);
     hidden_action = std::move(on_hidden);
-    hide_probe = GetEnvironmentVariableW(L"PULSE_TEST_IDLE_HIDE", nullptr, 0) > 0;
-    hidden_navigate_probe = GetEnvironmentVariableW(L"PULSE_TEST_HIDDEN_NAVIGATE", nullptr, 0) > 0;
-    hidden_repaint_probe = GetEnvironmentVariableW(L"PULSE_TEST_HIDDEN_REPAINT", nullptr, 0) > 0;
-    minimize_probe = GetEnvironmentVariableW(L"PULSE_TEST_IDLE_MINIMIZE", nullptr, 0) > 0;
-    startup_only = GetEnvironmentVariableW(L"PULSE_TEST_STARTUP_ONLY", nullptr, 0) > 0;
+    hide_probe = GetEnvironmentVariableW(L"KEEL_TEST_IDLE_HIDE", nullptr, 0) > 0;
+    hidden_navigate_probe = GetEnvironmentVariableW(L"KEEL_TEST_HIDDEN_NAVIGATE", nullptr, 0) > 0;
+    hidden_repaint_probe = GetEnvironmentVariableW(L"KEEL_TEST_HIDDEN_REPAINT", nullptr, 0) > 0;
+    minimize_probe = GetEnvironmentVariableW(L"KEEL_TEST_IDLE_MINIMIZE", nullptr, 0) > 0;
+    startup_only = GetEnvironmentVariableW(L"KEEL_TEST_STARTUP_ONLY", nullptr, 0) > 0;
     wchar_t rounds[16]{};
-    if (GetEnvironmentVariableW(L"PULSE_TEST_NAVIGATION_ROUNDS", rounds, ARRAYSIZE(rounds))) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_NAVIGATION_ROUNDS", rounds, ARRAYSIZE(rounds))) {
         navigation_rounds = (std::clamp)(wcstoul(rounds, nullptr, 10), 1ul, 100ul);
         navigation_settle_ms = 50;
     }
@@ -187,4 +187,4 @@ inline void Start(HWND hwnd, bool isolated, std::function<Listing()> read,
     Record("probe_started");
     if (!SetTimer(hwnd, kTimer, 100, Tick)) Finish("timer_failed");
 }
-} // namespace pulse::app::startup_perf_probe
+} // namespace keel::app::startup_perf_probe

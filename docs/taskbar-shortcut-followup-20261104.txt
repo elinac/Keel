@@ -1,10 +1,10 @@
-Follow-up diagnosis: Pulse-diagnostics-20261104-193401-23520-0
+Follow-up diagnosis: Keel-diagnostics-20261104-193401-23520-0
 
 Exported evidence, local time UTC+8:
 - 19:31:22..25: external_launch_result entry=3, mode=0, action=2;
   windows_before/after 1->2->3->4->5->6. This is the shared Win+E / Explorer
   taskbar launch entry honoring the configured New window mode.
-- 19:32:02: entry=2, mode=0, windows 1->2. The Pulse launch arrived without
+- 19:32:02: entry=2, mode=0, windows 1->2. The Keel launch arrived without
   --activate. No entry=1 activation event was found in the exported logs.
 - taskbar_identity HRESULT=0; registration did not report a property-store error.
 - takeover=1 and compat=1. ExplorerTakeoverEnabled uses OR for these toggles;

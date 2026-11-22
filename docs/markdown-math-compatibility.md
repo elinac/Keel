@@ -1,12 +1,12 @@
 # Markdown 数学兼容范围与独立参考
 
-Pulse 的目标是可预测、有界、可回退的原生数学预览，不是完整 LaTeX 实现。下文的“完整支持”仅指明确列出的有限语法合同；不表示与 TeX、KaTeX 的所有布局规则或像素完全一致。一个命令能解析、完整公式能排版、字形正确、视觉接近参考，是四件需要分别验证的事。
+Keel 的目标是可预测、有界、可回退的原生数学预览，不是完整 LaTeX 实现。下文的“完整支持”仅指明确列出的有限语法合同；不表示与 TeX、KaTeX 的所有布局规则或像素完全一致。一个命令能解析、完整公式能排版、字形正确、视觉接近参考，是四件需要分别验证的事。
 
 ## 固定的独立基准
 
 开发参考固定为 **KaTeX 0.16.22**，来自[官方 npm 版本元数据](https://registry.npmjs.org/katex/0.16.22)和[对应上游发布](https://github.com/KaTeX/KaTeX/releases/tag/v0.16.22)。版本、归档地址、SHA-512 完整性、[MIT 许可证来源](https://github.com/KaTeX/KaTeX/blob/v0.16.22/LICENSE)及选项均记录在 `tools/math_reference/manifest.json`。固定旧版本是为了复现比较，不是宣称该版本最新。
 
-KaTeX 仅在开发工具中执行。下载的源码、CSS、字体及许可证留在已忽略的 `build/math_reference_cache/`，不进入 Pulse 运行时、安装包或原生构建依赖。没有 npm 生命周期脚本或全局安装。参考调用使用 `renderToString`，分别生成 MathML 和 HTML+MathML；`throwOnError=true`、`strict=error`、`trust=false`，每次调用使用独立宏状态。选项意义见[KaTeX 官方选项文档](https://katex.org/docs/options.html)。
+KaTeX 仅在开发工具中执行。下载的源码、CSS、字体及许可证留在已忽略的 `build/math_reference_cache/`，不进入 Keel 运行时、安装包或原生构建依赖。没有 npm 生命周期脚本或全局安装。参考调用使用 `renderToString`，分别生成 MathML 和 HTML+MathML；`throwOnError=true`、`strict=error`、`trust=false`，每次调用使用独立宏状态。选项意义见[KaTeX 官方选项文档](https://katex.org/docs/options.html)。
 
 实际运行环境：Windows，Node.js v24.19.0。当前原创语料扩展为 **132 条**：保留原有 83 条 ID 与源码，追加 49 条宏／字体组合公式、作用域错误及预算边界；92 条原生接受合同、19 条明确原生回退、21 条非法输入。KaTeX 已实际离线接受 109 条、拒绝 23 条，后者包括 21 条非法输入和 2 条明确的参考实现局限。逐条结果及精确语料哈希以 `reference-results.tsv`、`reference-summary.json` 为准，完整 MathML、HTML 和错误文本位于缓存。两个可选首参默认值正例仍是原生接受合同，不伪造参考成功。
 
@@ -86,9 +86,9 @@ KaTeX 仅在开发工具中执行。下载的源码、CSS、字体及许可证�
 node tools/math_reference/run.mjs
 node tools/math_reference/run.mjs --offline
 # 以下构建在 x64 Visual Studio 开发者终端中执行
-cmake --build build --target pulse_math_syntax_test pulse_math_test
-.\build\pulse_math_syntax_test.exe
-.\build\pulse_math_test.exe --architecture --render
+cmake --build build --target keel_math_syntax_test keel_math_test
+.\build\keel_math_syntax_test.exe
+.\build\keel_math_test.exe --architecture --render
 # 原生测试输出 build/math-native-compat.tsv，再做独立比较
 node tools/math_reference/compare.mjs
 ```
@@ -107,7 +107,7 @@ node tools/math_reference/compare.mjs
 
 ## 本轮局部宏与字体里程碑验证（132 条语料）
 
-- 最终矩阵单元和 `substack` 行作用域修复后，`pulse_math_syntax_test`、`pulse_math_test`、`pulse` 三目标构建成功，无编译警告；独立语法、`--reliable` 逻辑、第一至第五轮功能、`--structures` 逻辑及 `--compat` 共九组检查均零失败，132 条合同全部通过。旧轮次仅第二轮重跑 `--render`；其深色 200% 图已目视，无缺字、裁剪或非预期重叠，负间距案例的刻意重叠保留。未把其余轮次未重跑的截图算成本轮验证。
+- 最终矩阵单元和 `substack` 行作用域修复后，`keel_math_syntax_test`、`keel_math_test`、`keel` 三目标构建成功，无编译警告；独立语法、`--reliable` 逻辑、第一至第五轮功能、`--structures` 逻辑及 `--compat` 共九组检查均零失败，132 条合同全部通过。旧轮次仅第二轮重跑 `--render`；其深色 200% 图已目视，无缺字、裁剪或非预期重叠，负间距案例的刻意重叠保留。未把其余轮次未重跑的截图算成本轮验证。
 - 独立 KaTeX 语义探针暴露了宏更新在单元之间泄漏的问题；原生已修复矩阵单元和 `substack` 行作用域，并增加宏值／几何等价及下一行未定义宏拒绝的专项断言。UTF-16 补充字符作为未分组单参数的边界也已修复并覆盖。这些语义验证独立于结构计数。
 - 最终 `compare.mjs --update-snapshot` 实际读取最新原生报告，结果为 90 条双方接受、2 条原生接受但参考受限、19 条预期回退、21 条双方拒绝；无额外 ID、分类、尺寸或五类可比结构问题。原生输入 SHA-256 为 `69f4f149dd0fb2239628f2011c734daadde47f461d50b6c1542e6f35e9e172dc`。两条可选首参默认值仍明确缺少独立参考结构验收。
 - 本轮较早已运行 `--architecture` 的 132 条合同并通过；后续宏边界和作用域修复以最终独立语法、专项功能及 `--compat` 覆盖，没有声称再次运行架构截图。
@@ -116,7 +116,7 @@ node tools/math_reference/compare.mjs
 
 ## 上一结构里程碑历史验证（83 条语料）
 
-- 最终 `pulse` 和 `pulse_math_test` 构建成功，无编译警告；日志为 `build/math-structures-final-build.log`。
+- 最终 `keel` 和 `keel_math_test` 构建成功，无编译警告；日志为 `build/math-structures-final-build.log`。
 - 独立语法测试通过；`--structures --render` 全部通过，包括数组右外边界与横线交接的新增断言。首次目视发现右外竖线内缩后已修正，再构建并重跑受影响检查，未以原先通过的尺寸或结构计数掩盖视觉缺陷。
 - `--architecture` 的 83 条合同全部通过；最终边界修正后再次运行 `--compat`，83 条通过并刷新原生报告。比较器已再次读取这个最终报告并更新 JSON：57 条双方接受、12 条预期原生回退、14 条双方拒绝，五类可比结构和分类均无差异。
 - 17 个新完整场景的浅／深色、100%／150%／200% 缩放离屏渲染和边界检查通过。最终目视检查公式浅色 100%／深色 200% 以及实际 MarkdownView 深色 100%，17 个场景均完整，无裁剪或重叠；末尾三个纯 phantom 场景按设计无墨迹，保留尺寸，不误报为丢失公式。
@@ -125,7 +125,7 @@ node tools/math_reference/compare.mjs
 
 ## 上一架构里程碑历史验证（44 条语料）
 
-- `pulse`、`pulse_math_test`、`pulse_math_syntax_test` 构建成功，最终构建日志未出现编译警告。
+- `keel`、`keel_math_test`、`keel_math_syntax_test` 构建成功，最终构建日志未出现编译警告。
 - 独立语法测试及 `--architecture` 通过，覆盖错误位置、预算、数学原子间距、真实 Cambria Math 常量读取及常量对绘图几何的影响。
 - 原有第一至第五轮功能回归通过。首次回归发现内部结构节点挤占源码预算；修正后第一轮的 100 个分数组合重新通过，未缩减输入或弱化断言。
 - 架构及五轮离屏渲染已运行，检查浅深主题、100%／150%／200% 缩放、宽窄布局、源码复制及绘制边界；预算修正仅改变接受限额，随后重跑语法、第一轮功能与架构测试。

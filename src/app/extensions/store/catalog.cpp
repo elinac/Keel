@@ -9,7 +9,7 @@
 #include <set>
 #include <utility>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 namespace {
 using json::Value;
 constexpr std::string_view kOfficialKey =
@@ -206,9 +206,14 @@ bool AssetValue(const Value& v, int64_t limit, std::string_view suffix, Asset& o
 }
 bool ReleaseValue(const Value& v, Release& out, std::array<int, 3>& version) {
     int64_t sdk = 0;
-    if (!Fields(v, {"version", "released", "minPulse", "sdkPreview", "manifestSha256", "resources", "package", "signature", "notes"}) ||
+    // Published catalogs still say minPulse. minKeel is the same field after the rename.
+    const bool named_keel = v.find("minKeel") != nullptr;
+    const bool named_pulse = v.find("minPulse") != nullptr;
+    if (named_keel == named_pulse) return false;
+    const char* min_key = named_keel ? "minKeel" : "minPulse";
+    if (!Fields(v, {"version", "released", min_key, "sdkPreview", "manifestSha256", "resources", "package", "signature", "notes"}) ||
         !Version(v.get_string("version"), version) || !Date(v.get_string("released")) ||
-        !Match(v.get_string("minPulse"), R"([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,4})") ||
+        !Match(v.get_string(min_key), R"([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,4})") ||
         !Integer(Member(v, "sdkPreview"), 1, 99, &sdk) || !Hash(v.get_string("manifestSha256")) ||
         !Member(v, "resources").is_array() || Member(v, "resources").size() > 1 ||
         !AssetValue(Member(v, "package"), 256 * 1024 * 1024 + 256 * 1024, ".pulse-ext", out.package) ||
@@ -219,7 +224,7 @@ bool ReleaseValue(const Value& v, Release& out, std::array<int, 3>& version) {
         out.resources.push_back(resource.as_string());
     }
     out.version = v.get_string("version"); out.released = v.get_string("released");
-    out.min_pulse = v.get_string("minPulse"); out.manifest_sha256 = v.get_string("manifestSha256");
+    out.min_keel = v.get_string(min_key); out.manifest_sha256 = v.get_string("manifestSha256");
     out.sdk_preview = static_cast<int>(sdk);
     return true;
 }
@@ -273,6 +278,7 @@ bool Load(std::string_view index, std::string_view signature, std::string_view t
     std::string pin;
     if (!PublicKey(trusted_key, public_key, pin) || pin != trusted_pin) return fail("invalid_catalog_trust_key");
     if (!Hex(sig.get_string("signature"), signed_bytes) || signed_bytes.size() < 256 || signed_bytes.size() > 512) return fail("invalid_catalog_signature_format");
+    // Domain string is covered by existing catalog signatures. It stays Pulse.
     constexpr char prefix[] = "Pulse.Extension.Catalog.Signature\0v1\0";
     std::string payload(prefix, sizeof(prefix) - 1);
     payload.append(index);
@@ -316,7 +322,8 @@ bool Load(std::string_view index, std::string_view signature, std::string_view t
         if (!ExtensionValue(value, extension, releases) || !ids.insert(extension.id).second) return fail("invalid_catalog_extension");
         const auto publisher = std::find_if(result.publishers.begin(), result.publishers.end(), [&](const Publisher& p) { return p.id == extension.publisher; });
         if (publisher == result.publishers.end()) return fail("unknown_extension_publisher");
-        if (extension.id.starts_with("pulse.") && !publisher->official) return fail("reserved_extension_namespace");
+        if ((extension.id.starts_with("keel.") || extension.id.starts_with("pulse.")) && !publisher->official)
+            return fail("reserved_extension_namespace");
         result.extensions.push_back(std::move(extension));
     }
     out = std::move(result);
@@ -326,7 +333,7 @@ bool Load(std::string_view index, std::string_view signature, std::string_view t
 bool LoadVerifiedCatalog(std::string_view index, std::string_view signature, Catalog& out, std::string& error) {
     return Load(index, signature, kOfficialCatalogPublisher, kOfficialKey, out, error);
 }
-#ifdef PULSE_EXTENSION_CATALOG_TESTING
+#ifdef KEEL_EXTENSION_CATALOG_TESTING
 namespace testing {
 bool LoadVerifiedCatalogWithKey(std::string_view index, std::string_view signature,
     std::string_view trusted_pin, std::string_view trusted_public_key, Catalog& out, std::string& error) {
@@ -334,4 +341,4 @@ bool LoadVerifiedCatalogWithKey(std::string_view index, std::string_view signatu
 }
 }
 #endif
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

@@ -9,7 +9,7 @@
 // Also for the tests that compile this file directly.
 #pragma comment(lib, "cfgmgr32.lib")
 
-namespace pulse::fs {
+namespace keel::fs {
 
 namespace {
 
@@ -130,7 +130,7 @@ struct DirWatch::State {
     DWORD buffer_[64 * 1024 / sizeof(DWORD)]{};
     // Handle lease (an RH oplock) on hDir_. Without it the open handle made
     // renaming or moving this folder's parents fail with ERROR_ACCESS_DENIED,
-    // for Pulse's own operations and for every other program. Whoever needs
+    // for Keel's own operations and for every other program. Whoever needs
     // the handle gone breaks the lease and waits; the watch closes it, steps
     // aside and looks again. Volumes that grant no lease are watched as before.
     HANDLE lease_event_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -677,4 +677,4 @@ bool DirWatchSet::Armed(const std::wstring& path) const {
     return it != watches_.end() && it->second && it->second->Armed();
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

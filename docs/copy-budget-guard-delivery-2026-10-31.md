@@ -1,6 +1,6 @@
 # 复制调度分配与备份保护（2026-10-31）
 
-本轮接续 copy-followup，工作基线为 pulse58-integrated-fixes；不替代上一轮性能数据，也不代表整个原方案已全部验收。
+本轮接续 copy-followup，工作基线为 keel58-integrated-fixes；不替代上一轮性能数据，也不代表整个原方案已全部验收。
 
 ## 实现
 
@@ -50,10 +50,10 @@
 
 最终主程序和提权进程构建通过，相关日志无 MSVC 警告/错误。定向预算、复制池、准入释放及备份三场景复验通过；撤回实验的零分配断言已连同实验源归档，不作为交付版本通过项。未执行完整历史测试或安装/升级/卸载验收。
 
-交付包：[PulseSetup-1.0.58-copy-recovery.exe](../dist/PulseSetup-1.0.58-copy-recovery.exe)，10,184,384 字节（9.71 MiB）。33 个包内文件与当前 build 逐字节和 SHA256 核验通过；stub、压缩块、manifest、尾部校验通过。旧包保留，未替用户安装。
+交付包：[KeelSetup-1.0.58-copy-recovery.exe](../dist/KeelSetup-1.0.58-copy-recovery.exe)，10,184,384 字节（9.71 MiB）。33 个包内文件与当前 build 逐字节和 SHA256 核验通过；stub、压缩块、manifest、尾部校验通过。旧包保留，未替用户安装。
 
 - 安装包 SHA256：`d5371d8240f0bbfb159387929f09f571fee81b6f6573074192ceab27706e28e9`。
-- pulse.exe SHA256：`9a247af3ba9af5a10dc37cd55d89d81a6579687b214ed394ff6ae485e175827c`。
+- keel.exe SHA256：`9a247af3ba9af5a10dc37cd55d89d81a6579687b214ed394ff6ae485e175827c`。
 - 验证记录：build/copy_recovery_package_verified.json；源码/基准程序哈希：build/copy_recovery_source_hashes.json。
 - 构建与功能日志：copy_backup_isolated_build.log、copy_backup_isolated_unit.log、copy_backup_isolated_backup-file.log、copy_backup_isolated_backup-nonempty.log、copy_backup_isolated_backup-restore.log（均在 build/）。
 

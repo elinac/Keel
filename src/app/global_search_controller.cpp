@@ -20,19 +20,19 @@
 #include <algorithm>
 #include <thread>
 
-namespace pulse {
+namespace keel {
 namespace {
-// Test instances leave the hotkey to the installed Pulse. Selftest builds can
-// opt in (PULSE_TEST_GLOBAL_HOTKEY) to drive the popup with the hotkey stored
+// Test instances leave the hotkey to the installed Keel. Selftest builds can
+// opt in (KEEL_TEST_GLOBAL_HOTKEY) to drive the popup with the hotkey stored
 // in their own isolated data dir.
 bool HotkeyAllowed(const AppState& s) {
     if (!s.isolatedTest) return true;
-#ifdef PULSE_WITH_TEST_HOOKS
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DOUBLE_CTRL_SETTINGS", nullptr, 0) &&
-        GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) return true;
+#ifdef KEEL_WITH_TEST_HOOKS
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DOUBLE_CTRL_SETTINGS", nullptr, 0) &&
+        GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) return true;
 #endif
-#ifdef PULSE_WITH_SELFTEST
-    return GetEnvironmentVariableW(L"PULSE_TEST_GLOBAL_HOTKEY", nullptr, 0) > 0;
+#ifdef KEEL_WITH_SELFTEST
+    return GetEnvironmentVariableW(L"KEEL_TEST_GLOBAL_HOTKEY", nullptr, 0) > 0;
 #else
     return false;
 #endif
@@ -148,7 +148,7 @@ GlobalSearchEvents MakeGlobalSearchEvents(AppState& s) {
         AppState* window = core->windows.MostRecent();
         if (!window || (!directory && !location)) return false;
         const auto& prefs = window->appPrefs;
-        if (!prefs.open_folders_in_pulse && !(prefs.integration_enabled && prefs.integration_folders)) return false;
+        if (!prefs.open_folders_in_keel && !(prefs.integration_enabled && prefs.integration_folders)) return false;
         // Use the normal external-open queue so busy windows defer the request
         // and files are selected in their containing folder without Explorer.
         using Coordinator = app::SingleInstanceCoordinator;
@@ -222,7 +222,7 @@ void ApplyGlobalSearchSettings(AppState& s) {
     ApplyKeymapPrefs(s);  // the shortcut conflict checks see the hotkey
     // Kept in memory only when prefs are not saved.
     if (!s.core.jumpHistory->IsOpen())
-        s.core.jumpHistory->Open(s.appPrefs.persist ? app::GetPulseDataDir() + L"\\jump_history.tsv" : std::wstring{});
+        s.core.jumpHistory->Open(s.appPrefs.persist ? app::GetKeelDataDir() + L"\\jump_history.tsv" : std::wstring{});
     s.core.jumpHistory->SetEnabled(s.appPrefs.jump_history);
     s.core.dialogJump.SetHistory(s.core.jumpHistory);
     if (!HotkeyAllowed(s)) return;

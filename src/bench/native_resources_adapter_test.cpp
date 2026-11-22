@@ -5,20 +5,20 @@
 #include <type_traits>
 #include <vector>
 #include <windows.h>
-using namespace pulse;
-using namespace pulse::extensions;
-using namespace pulse::extensions::native;
-static_assert(std::is_standard_layout_v<PulseResourcesV1> && std::is_trivially_copyable_v<PulseResourcesReply>);
-static_assert(sizeof(void *) != 8 || sizeof(PulseResourcesV1) == 56);
-static_assert(sizeof(void *) != 8 || offsetof(PulseResourceFileStat, size_bytes) == 16);
+using namespace keel;
+using namespace keel::extensions;
+using namespace keel::extensions::native;
+static_assert(std::is_standard_layout_v<KeelResourcesV1> && std::is_trivially_copyable_v<KeelResourcesReply>);
+static_assert(sizeof(void *) != 8 || sizeof(KeelResourcesV1) == 56);
+static_assert(sizeof(void *) != 8 || offsetof(KeelResourceFileStat, size_bytes) == 16);
 namespace {
 int failures = 0;
 void Check(bool ok, const char *label) {
     std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);
     failures += !ok;
 }
-PulseStringView View(const std::string &text) { return {text.data(), static_cast<uint32_t>(text.size())}; }
-std::string Copy(PulseStringView text) { return text.length ? std::string(text.data, text.length) : std::string(); }
+KeelStringView View(const std::string &text) { return {text.data(), static_cast<uint32_t>(text.size())}; }
+std::string Copy(KeelStringView text) { return text.length ? std::string(text.data, text.length) : std::string(); }
 json::Value Success(json::Value data) {
     auto result = json::Value::Object();
     result.set("ok", true);
@@ -48,22 +48,22 @@ bool Pump(const std::function<bool()> &done) {
 }
 struct Capture {
     unsigned calls = 0;
-    PulseStatus status = -1;
+    KeelStatus status = -1;
     uint64_t request = 0, number = 0;
     uint32_t count = 0, flags = 0;
     std::string error, name, value;
     std::function<void()> hook;
-    static void PULSE_CALL Done(void *context, const PulseResourcesReply *reply) {
+    static void KEEL_CALL Done(void *context, const KeelResourcesReply *reply) {
         auto &self = *static_cast<Capture *>(context);
         ++self.calls;
         self.status = reply->status;
         self.request = reply->request_id;
         self.error = Copy(reply->error);
-        if (reply->operation == PULSE_RESOURCES_STAT) {
+        if (reply->operation == KEEL_RESOURCES_STAT) {
             self.number = reply->file_stat.size_bytes;
             self.name = Copy(reply->file_stat.name);
             self.flags = reply->file_stat.flags;
-        } else if (reply->operation == PULSE_RESOURCES_AUDIT_LIST) {
+        } else if (reply->operation == KEEL_RESOURCES_AUDIT_LIST) {
             self.count = reply->audit.count;
             if (self.count) {
                 self.number = reply->audit.entries[0].sequence;
@@ -166,20 +166,20 @@ int main() {
     if (!binding || !other_binding)
         return 2;
     ResourcesAdapter adapter(*binding, backend.Functions()), other(*other_binding, backend.Functions());
-    PulseResourcesV1 api{};
+    KeelResourcesV1 api{};
     Capture capture;
     uint64_t request = 0;
-    Check(adapter.Query(1, &api, sizeof(api)) == PULSE_OK && api.version == 1,
+    Check(adapter.Query(1, &api, sizeof(api)) == KEEL_OK && api.version == 1,
           "typed resources table is available by version");
-    Check(adapter.Query(2, &api, sizeof(api)) == PULSE_ERROR_ABI &&
-              adapter.Query(1, &api, sizeof(api) - 1) == PULSE_ERROR_ARGUMENT,
+    Check(adapter.Query(2, &api, sizeof(api)) == KEEL_ERROR_ABI &&
+              adapter.Query(1, &api, sizeof(api) - 1) == KEEL_ERROR_ARGUMENT,
           "unsupported version and short storage rejected");
     std::string entry = "opaque-entry";
-    Check(api.stat(api.context, View(entry), Capture::Done, &capture, &request) == PULSE_OK && !capture.calls,
+    Check(api.stat(api.context, View(entry), Capture::Done, &capture, &request) == KEEL_OK && !capture.calls,
           "stat callback is deferred after initiating ABI call");
     entry.assign("changed");
-    Check(Pump([&] { return capture.calls == 1; }) && capture.status == PULSE_OK && capture.number == UINT64_MAX &&
-              capture.flags == PULSE_RESOURCE_FILE_REPARSE_POINT && backend.last.get_string("entry") == "opaque-entry",
+    Check(Pump([&] { return capture.calls == 1; }) && capture.status == KEEL_OK && capture.number == UINT64_MAX &&
+              capture.flags == KEEL_RESOURCE_FILE_REPARSE_POINT && backend.last.get_string("entry") == "opaque-entry",
           "stat copies opaque input and preserves exact uint64 metadata");
     const auto copied_name = capture.name;
     capture = {};
@@ -190,7 +190,7 @@ int main() {
     Check(copied_name == "alpha \xCE\xB2.txt", "DLL-owned copy outlives borrowed callback data");
     capture = {};
     api.settings_get(api.context, Capture::Done, &capture, &request);
-    Check(Pump([&] { return capture.calls == 1; }) && capture.status == PULSE_OK && capture.number == 0 &&
+    Check(Pump([&] { return capture.calls == 1; }) && capture.status == KEEL_OK && capture.number == 0 &&
               !capture.count,
           "empty version-zero settings are represented without JSON");
     capture = {};
@@ -198,7 +198,7 @@ int main() {
     api.settings_set(api.context, View(key), View(value), 0, 0, Capture::Done, &capture, &request);
     key.assign("changed");
     value.assign("changed");
-    Check(Pump([&] { return capture.calls == 1; }) && capture.status == PULSE_OK && capture.number == 1 &&
+    Check(Pump([&] { return capture.calls == 1; }) && capture.status == KEEL_OK && capture.number == 1 &&
               capture.name == "prefix" && capture.value == "\xE6\x96\xB0-",
           "settings copies UTF8 values and returns new version");
     capture = {};
@@ -244,31 +244,31 @@ int main() {
     Check(Pump([&] { return capture.calls == 1; }) && capture.error == "invalid_host_response" && !capture.count,
           "invalid settings version cannot escape typed boundary");
     backend.malformed = false;
-    Check(api.audit_list(api.context, 129, Capture::Done, &capture, &request) == PULSE_ERROR_ARGUMENT && !request,
+    Check(api.audit_list(api.context, 129, Capture::Done, &capture, &request) == KEEL_ERROR_ARGUMENT && !request,
           "audit limit enforced before dispatch");
     Check(api.settings_set(api.context, View(key), View(value), 0, UINT64_MAX, Capture::Done, &capture, &request) ==
-              PULSE_ERROR_ARGUMENT,
+              KEEL_ERROR_ARGUMENT,
           "settings version preserves service exact integer range");
     value = "not-empty";
     Check(api.settings_set(api.context, View(key), View(value), 1, 3, Capture::Done, &capture, &request) ==
-              PULSE_ERROR_ARGUMENT,
+              KEEL_ERROR_ARGUMENT,
           "ambiguous delete with nonempty value is rejected");
     key = "bad/key";
     Check(api.settings_set(api.context, View(key), View(value), 0, 3, Capture::Done, &capture, &request) ==
-              PULSE_ERROR_ARGUMENT,
+              KEEL_ERROR_ARGUMENT,
           "settings key cannot name a path");
     key = "prefix";
     value = std::string(1, static_cast<char>(0xff));
     Check(api.settings_set(api.context, View(key), View(value), 0, 3, Capture::Done, &capture, &request) ==
-              PULSE_ERROR_ARGUMENT,
+              KEEL_ERROR_ARGUMENT,
           "invalid UTF8 never reaches host settings service");
-    PulseStatus wrong_thread = PULSE_OK;
+    KeelStatus wrong_thread = KEEL_OK;
     std::thread worker([&] {
         uint64_t id = 0;
         wrong_thread = api.settings_get(api.context, Capture::Done, &capture, &id);
     });
     worker.join();
-    Check(wrong_thread == PULSE_ERROR_STATE, "ABI rejects calls from non-owner UI thread");
+    Check(wrong_thread == KEEL_ERROR_STATE, "ABI rejects calls from non-owner UI thread");
     backend.hold = true;
     capture = {};
     const auto before = backend.completions.size();
@@ -276,7 +276,7 @@ int main() {
     Check(Pump([&] { return backend.completions.size() == before + 1; }),
           "host async request begins through real message window");
     const auto cancel_before = backend.cancels;
-    Check(api.cancel_request(api.context, request) == PULSE_OK && backend.cancels == cancel_before + 1,
+    Check(api.cancel_request(api.context, request) == KEEL_OK && backend.cancels == cancel_before + 1,
           "cancel request invokes pending host cancellation");
     backend.completions.back()(backend.Reply(backend.last));
     Pump([] { return true; });
@@ -298,7 +298,7 @@ int main() {
     const auto count = backend.completions.size();
     other_api.settings_get(other_api.context, Capture::Done, &capture, &request);
     Check(Pump([&] { return backend.completions.size() == count + 1; }) && backend.owners.back() == *second &&
-              api.cancel_request(api.context, request) == PULSE_ERROR_STATE,
+              api.cancel_request(api.context, request) == KEEL_ERROR_STATE,
           "another attachment keeps binding and cannot be cancelled by this adapter");
     other_api.cancel_request(other_api.context, request);
     backend.hold = false;
@@ -320,7 +320,7 @@ int main() {
         closing_api.settings_get(closing_api.context, Capture::Done, &late, &request);
         Check(Pump([&] { return backend.completions.size() == held + 1; }), "close test holds actual dispatched work");
         const auto cancellations = backend.cancels;
-        Check(closing.Close() == PULSE_OK && backend.cancels == cancellations + 1,
+        Check(closing.Close() == KEEL_OK && backend.cancels == cancellations + 1,
               "Close cancels an outstanding host request");
         backend.completions.back()(backend.Reply(backend.last));
         Pump([] { return true; });
@@ -330,25 +330,25 @@ int main() {
     std::vector<uint64_t> pending;
     for (unsigned index = 0; index < 64; ++index) {
         uint64_t id = 0;
-        if (api.settings_get(api.context, Capture::Done, &capture, &id) == PULSE_OK)
+        if (api.settings_get(api.context, Capture::Done, &capture, &id) == KEEL_OK)
             pending.push_back(id);
     }
     Check(pending.size() == 64 &&
-              api.settings_get(api.context, Capture::Done, &capture, &request) == PULSE_ERROR_STATE && !request,
+              api.settings_get(api.context, Capture::Done, &capture, &request) == KEEL_ERROR_STATE && !request,
           "bounded pending queue rejects request 65 before dispatch");
     for (auto id : pending)
         api.cancel_request(api.context, id);
     capture = {};
     bool active = false;
-    PulseStatus close = PULSE_OK;
+    KeelStatus close = KEEL_OK;
     capture.hook = [&] {
         active = adapter.CallbackActive();
         close = adapter.Close();
     };
     api.settings_get(api.context, Capture::Done, &capture, &request);
-    Check(Pump([&] { return capture.calls == 1; }) && active && close == PULSE_ERROR_STATE && !adapter.CallbackActive(),
+    Check(Pump([&] { return capture.calls == 1; }) && active && close == KEEL_ERROR_STATE && !adapter.CallbackActive(),
           "reentrant Close suppresses future delivery and requires delayed DLL unloading");
-    Check(api.settings_get(api.context, Capture::Done, &capture, &request) == PULSE_ERROR_STATE && !request,
+    Check(api.settings_get(api.context, Capture::Done, &capture, &request) == KEEL_ERROR_STATE && !request,
           "closed attachment cannot issue requests");
     other.Close();
     return failures ? 1 : 0;

@@ -8,7 +8,7 @@
 #include <thread>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 struct Queue {
     std::mutex mutex;

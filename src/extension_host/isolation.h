@@ -2,7 +2,7 @@
 #include <string>
 #include <windows.h>
 
-namespace pulse::extension_host {
+namespace keel::extension_host {
 // PoC only: a process token is the security boundary; a Job supplies resource containment.
 class Isolation {
   public:
@@ -30,4 +30,4 @@ class Isolation {
     std::wstring stage_;
     DWORD error_ = 0;
 };
-} // namespace pulse::extension_host
+} // namespace keel::extension_host

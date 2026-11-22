@@ -1,7 +1,7 @@
 #pragma once
 #include <d2d1.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct TabPagerLayout {
     D2D1_RECT_F up{}, label{}, down{};
 };

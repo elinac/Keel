@@ -1,7 +1,7 @@
 #include "../ui/ui_motion.h"
 #include <cstdio>
 #include <cmath>
-using namespace pulse::ui::motion;
+using namespace keel::ui::motion;
 int main() {
     int failures = 0;
     auto check = [&](bool ok, const char* label) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); failures += !ok; };

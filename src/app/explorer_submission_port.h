@@ -2,7 +2,7 @@
 #include "explorer_open_context.h"
 #include <windows.h>
 #include <mutex>
-namespace pulse::app {
+namespace keel::app {
 class SingleInstanceCoordinator;
 class ExplorerSubmissionPort {
 public:

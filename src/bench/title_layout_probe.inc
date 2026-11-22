@@ -1,5 +1,5 @@
 #include "../ui/fluent_menu.h"
-namespace pulse::ui {
+namespace keel::ui {
 struct FluentMenuTestPeer {
     static HWND Window(FluentMenu& menu) { return menu.hwnd_; }
 };
@@ -12,12 +12,12 @@ struct TitleLayoutTestAccess {
     static auto Geometry(MainRenderer& renderer,const WindowViewModel& vm,float width) { return renderer.ComputeTabStrip(vm,width); }
 };
 }
-namespace pulse::ui {
+namespace keel::ui {
 bool SidebarSelectionMovingForTest(const MainRenderer*);
 D2D1_RECT_F SidebarHoverPositionForTest(const MainRenderer*);
 }
-int RunConcurrentMotionProbe(pulse::AppState& s) {
-    using namespace pulse;
+int RunConcurrentMotionProbe(keel::AppState& s) {
+    using namespace keel;
     s.scale=1;s.renderer.SetScale(1);s.compositor.RecreateTextFormats(1);s.compositor.Resize(1440,900);
     auto* tab=ActiveTab(s);tab->current_path=L"C:\\concurrent-motion";tab->loading=false;tab->view_mode=ui::ViewMode::Details;
     auto rows=std::make_shared<std::vector<fs::DirEntry>>();
@@ -60,8 +60,8 @@ int RunConcurrentMotionProbe(pulse::AppState& s) {
     ok=s.compositor.SaveSnapshot(L"../bench_data/concurrent_motion/concurrent.png")&&ok;
     std::cout<<"CONCURRENT_RESULT failures="<<!ok<<std::endl;return ok?0:1;
 }
-int RunSidebarSwitchProbe(pulse::AppState& s) {
-    using namespace pulse;
+int RunSidebarSwitchProbe(keel::AppState& s) {
+    using namespace keel;
     s.scale=1;s.renderer.SetScale(1);s.compositor.RecreateTextFormats(1);s.compositor.Resize(1100,720);
     auto vm=BuildVm(s,false);vm.pane_slots.clear();vm.tabs.clear();vm.sidebar.clear();
     ui::SidebarGroup group;group.header=L"Sidebar motion";
@@ -96,10 +96,10 @@ int RunSidebarSwitchProbe(pulse::AppState& s) {
     std::sort(times.begin(),times.end());std::cout<<"SIDEBAR_RENDER_MS median="<<times[times.size()/2]<<" p95="<<times[times.size()*95/100]<<std::endl;
     std::cout<<"SIDEBAR_SWITCH_RESULT failures="<<!ok<<std::endl;return ok?0:1;
 }
-int RunTitleLayoutProbe(pulse::AppState& s) {
-    if(GetEnvironmentVariableW(L"PULSE_TEST_CONCURRENT_MOTION",nullptr,0))return RunConcurrentMotionProbe(s);
-    if(GetEnvironmentVariableW(L"PULSE_TEST_SIDEBAR_SWITCH",nullptr,0))return RunSidebarSwitchProbe(s);
-    using namespace pulse;
+int RunTitleLayoutProbe(keel::AppState& s) {
+    if(GetEnvironmentVariableW(L"KEEL_TEST_CONCURRENT_MOTION",nullptr,0))return RunConcurrentMotionProbe(s);
+    if(GetEnvironmentVariableW(L"KEEL_TEST_SIDEBAR_SWITCH",nullptr,0))return RunSidebarSwitchProbe(s);
+    using namespace keel;
     const auto output=std::filesystem::absolute(L"../bench_data/title_layout_exact").lexically_normal();
     std::filesystem::create_directories(output);
     int failed=0;auto check=[&](bool ok,const char* label){std::cout<<(ok?"[PASS] ":"[FAIL] ")<<label<<std::endl;failed+=!ok;};

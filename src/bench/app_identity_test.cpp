@@ -15,16 +15,16 @@ int wmain(int argc, wchar_t** argv) {
     };
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(com)) return 1;
-    check(SUCCEEDED(pulse::app_identity::SetProcess()), "process accepts stable application identity");
+    check(SUCCEEDED(keel::app_identity::SetProcess()), "process accepts stable application identity");
     PWSTR id = nullptr;
     check(SUCCEEDED(GetCurrentProcessExplicitAppUserModelID(&id)) && id &&
-        std::wstring(id) == pulse::app_identity::kId, "process identity matches the launcher and shortcut constant");
+        std::wstring(id) == keel::app_identity::kId, "process identity matches the launcher and shortcut constant");
     CoTaskMemFree(id);
-    const std::wstring stable = L"C:\\Program Files\\Pulse\\pulse.exe";
+    const std::wstring stable = L"C:\\Program Files\\Keel\\keel.exe";
     for (int i = 0; i < 2; ++i) {
-        HWND window = CreateWindowExW(0, L"STATIC", L"Pulse identity fixture", WS_OVERLAPPEDWINDOW,
+        HWND window = CreateWindowExW(0, L"STATIC", L"Keel identity fixture", WS_OVERLAPPEDWINDOW,
             0, 0, 100, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-        check(window && SUCCEEDED(pulse::app_identity::SetWindow(window, stable)),
+        check(window && SUCCEEDED(keel::app_identity::SetWindow(window, stable)),
             "main and additional hidden windows accept the same taskbar identity");
         IPropertyStore* properties = nullptr;
         if (!window || FAILED(SHGetPropertyStoreForWindow(window, IID_PPV_ARGS(&properties)))) {
@@ -38,13 +38,13 @@ int wmain(int argc, wchar_t** argv) {
             PropVariantClear(&value);
             return same;
         };
-        check(equals(PKEY_AppUserModel_ID, pulse::app_identity::kId), "window uses version-independent app identity");
+        check(equals(PKEY_AppUserModel_ID, keel::app_identity::kId), "window uses version-independent app identity");
         check(equals(PKEY_AppUserModel_RelaunchCommand, L"\"" + stable + L"\" --activate"),
             "pin relaunches the quoted stable launcher without creating an explicit new window");
         check(equals(PKEY_AppUserModel_RelaunchIconResource, stable + L",0"), "pinned icon uses stable launcher resource");
         check(equals(PKEY_AppUserModel_RelaunchDisplayNameResource,
-            L"@" + stable + L",-" + std::to_wstring(IDS_INTEGRATION_HANDLER_PULSE)), "pin name uses catalog resource");
-        pulse::app_identity::ClearWindow(window);
+            L"@" + stable + L",-" + std::to_wstring(IDS_INTEGRATION_HANDLER_KEEL)), "pin name uses catalog resource");
+        keel::app_identity::ClearWindow(window);
         PROPVARIANT cleared{};
         check(SUCCEEDED(properties->GetValue(PKEY_AppUserModel_ID, &cleared)) && cleared.vt == VT_EMPTY,
             "window properties are released before destruction");
@@ -53,10 +53,10 @@ int wmain(int argc, wchar_t** argv) {
         DestroyWindow(window);
     }
     if (argc == 2) {
-        const std::wstring resource = std::wstring(L"@") + argv[1] + L",-" + std::to_wstring(IDS_INTEGRATION_HANDLER_PULSE);
+        const std::wstring resource = std::wstring(L"@") + argv[1] + L",-" + std::to_wstring(IDS_INTEGRATION_HANDLER_KEEL);
         wchar_t title[128]{};
         check(SUCCEEDED(SHLoadIndirectString(resource.c_str(), title, ARRAYSIZE(title), nullptr)) &&
-            std::wstring(title) == L"Pulse", "built launcher supplies the relaunch display-name resource");
+            std::wstring(title) == L"Keel", "built launcher supplies the relaunch display-name resource");
     }
     CoUninitialize();
     return failed ? 1 : 0;

@@ -4,9 +4,9 @@
 #include <bcrypt.h>
 #include <algorithm>
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 namespace {
-constexpr wchar_t kPrefix[] = L"\\\\.\\pipe\\Pulse.Picker.";
+constexpr wchar_t kPrefix[] = L"\\\\.\\pipe\\Keel.Picker.";
 struct Deadline {
     WaitOptions options;
     ULONGLONG start = GetTickCount64();
@@ -207,13 +207,13 @@ std::wstring StandbyPipeName(const std::wstring& caller_desktop) {
         DWORD needed = 0;
         if (GetUserObjectInformationW(GetThreadDesktop(GetCurrentThreadId()), UOI_NAME, name, sizeof(name), &needed)) desktop = name;
     }
-    return L"\\\\.\\pipe\\Pulse.PickerStandby." + std::to_wstring(session) + L"." + Hash64(CurrentUserSidString()) +
+    return L"\\\\.\\pipe\\Keel.PickerStandby." + std::to_wstring(session) + L"." + Hash64(CurrentUserSidString()) +
         L"." + Hash64(Lower(desktop));
 }
 
 std::wstring StandbyIdleMutexName(const std::wstring& executable) {
     // Same scope as the pipe (Local\ is already per session) plus the bundle.
-    return L"Local\\Pulse.PickerStandby.Idle." + StandbyPipeName().substr(StandbyPipeName().rfind(L'.') + 1) + L"." +
+    return L"Local\\Keel.PickerStandby.Idle." + StandbyPipeName().substr(StandbyPipeName().rfind(L'.') + 1) + L"." +
         Hash64(CurrentUserSidString()) + L"." + Hash64(Lower(executable));
 }
 
@@ -341,7 +341,7 @@ TransportResult ConnectStandby(const std::wstring& expected_executable, const st
     }
     // Nothing from the rendezvous is trusted: it only names the private pipe,
     // whose creator pid (in the name, then checked on the pipe by Connect)
-    // must be this user's and session's expected pulse.exe.
+    // must be this user's and session's expected keel.exe.
     uint32_t units = 0;
     if (const DWORD read = RawTransfer(rendezvous.Get(), &units, sizeof(units), false, 2000)) return {read};
     if (!units || units > 256) return {ERROR_INVALID_DATA};
@@ -408,4 +408,4 @@ TransportResult Channel::Receive(Message& message, WaitOptions wait) {
     const auto codec = Decode(wire, message);
     return codec == CodecError::None ? TransportResult{} : TransportResult{ERROR_INVALID_DATA, codec};
 }
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

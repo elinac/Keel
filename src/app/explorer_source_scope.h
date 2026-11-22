@@ -5,8 +5,8 @@
 #include <mutex>
 #include <string_view>
 
-namespace pulse::app {
-inline constexpr wchar_t kExplorerScopeOwner[] = L"Pulse.ExplorerScope.TestOwner";
+namespace keel::app {
+inline constexpr wchar_t kExplorerScopeOwner[] = L"Keel.ExplorerScope.TestOwner";
 inline constexpr uint32_t kExplorerScopeExternalEmptySelection = 1;
 struct ExplorerScopeEvidence {
     HANDLE close_authorized_event = nullptr; // Opened only by the fully gated test probe.
@@ -35,7 +35,7 @@ struct ExplorerSourceScope {
     std::shared_ptr<ExplorerScopeEvidence> evidence = std::make_shared<ExplorerScopeEvidence>();
 };
 inline std::wstring ExplorerScopeCloseEventName(const ExplorerScopeToken& token) {
-    return L"Local\\Pulse.ExplorerClose." + std::to_wstring(token.owner) + L"." +
+    return L"Local\\Keel.ExplorerClose." + std::to_wstring(token.owner) + L"." +
         std::to_wstring(token.hwnd) + L"." + std::to_wstring(token.pid) + L"." + std::to_wstring(token.created);
 }
 // Stage names are static literals. Bounded diagnostics never retain UI or COM.

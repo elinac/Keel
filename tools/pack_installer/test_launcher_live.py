@@ -28,11 +28,11 @@ def main():
     for item in manifest['files']:
         target = private_build / item['path']; target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(sources[item['path']], target)
-    shutil.copyfile(build / 'pulse_app_launcher_probe.exe', private_build / 'pulse.exe')
-    shutil.copyfile(build / 'pulse_launcher.exe', private_build / 'pulse_launcher.exe')
+    shutil.copyfile(build / 'keel_app_launcher_probe.exe', private_build / 'keel.exe')
+    shutil.copyfile(build / 'keel_launcher.exe', private_build / 'keel_launcher.exe')
     installed = output / 'installed'
     pointer_a = pack.package_installed(private_build, installed, 'launcher-test-a', 'x64', repo, collect(repo, private_build))
-    launcher = installed / 'pulse.exe'
+    launcher = installed / 'keel.exe'
     record = output / 'args.txt'
     arguments = ['space argument', '中文参数', 'quote"inside', 'trailing\\']
     start = time.monotonic()
@@ -45,7 +45,7 @@ def main():
     assert f'root={installed}' in text and f'stable={launcher}' in text and f'cwd={output}' in text, text
     print(f'[PASS] real launcher args/stdin/stdout/stderr/exit/cwd/path mapping ({time.monotonic()-start:.3f}s)', flush=True)
     shell_record = output / 'shell-entry.txt'
-    shell_env = dict(os.environ, PULSE_LAUNCHER_PROBE_RECORD=str(shell_record))
+    shell_env = dict(os.environ, KEEL_LAUNCHER_PROBE_RECORD=str(shell_record))
     shell_target = str(output / 'folder space 中文')
     completed = subprocess.run([launcher, '--launcher-wait', '--shell-open', shell_target],
         env=shell_env, cwd=output, timeout=30)
@@ -76,11 +76,11 @@ def main():
     saved_pointer = current.read_bytes()
     current.unlink()
     missing_record = output / 'missing-pointer.txt'
-    subprocess.run([installed / pointer_a['directory'] / 'pulse.exe', '--record', missing_record], check=True, timeout=30)
+    subprocess.run([installed / pointer_a['directory'] / 'keel.exe', '--record', missing_record], check=True, timeout=30)
     assert f'root={installed}' in missing_record.read_text(encoding='utf-8')
     current.write_bytes(b'not a valid pointer')
     damaged_record = output / 'damaged-pointer.txt'
-    subprocess.run([installed / pointer_a['directory'] / 'pulse.exe', '--record', damaged_record], check=True, timeout=30)
+    subprocess.run([installed / pointer_a['directory'] / 'keel.exe', '--record', damaged_record], check=True, timeout=30)
     assert f'root={installed}' in damaged_record.read_text(encoding='utf-8')
     rejected = subprocess.run([launcher, '--launcher-wait'], timeout=10)
     assert rejected.returncode != 0, 'launcher must reject damaged pointer'
@@ -96,16 +96,16 @@ def main():
     assert f"runtime={installed / pointer_b['directory']}" in new_record.read_text(encoding='utf-8')
     assert pointer_a != pointer_b
     old_version_record = output / 'old-version-new-pointer.txt'
-    subprocess.run([installed / pointer_a['directory'] / 'pulse.exe', '--record', old_version_record], check=True, timeout=30)
+    subprocess.run([installed / pointer_a['directory'] / 'keel.exe', '--record', old_version_record], check=True, timeout=30)
     assert f'root={installed}' in old_version_record.read_text(encoding='utf-8')
     pack.verify(installed / pointer_a['directory'])
     print('[PASS] pointer switches new launch to B while A remains intact', flush=True)
     forged = output / 'forged' / 'DialogBridge' / ('0'*64)
     forged.mkdir(parents=True)
-    shutil.copyfile(build / 'pulse_app_launcher_probe.exe', forged / 'pulse.exe')
-    shutil.copyfile(launcher, forged.parent.parent / 'pulse.exe')
+    shutil.copyfile(build / 'keel_app_launcher_probe.exe', forged / 'keel.exe')
+    shutil.copyfile(launcher, forged.parent.parent / 'keel.exe')
     forged_record = output / 'forged.txt'
-    subprocess.run([forged / 'pulse.exe', '--record', forged_record], check=True, timeout=10)
+    subprocess.run([forged / 'keel.exe', '--record', forged_record], check=True, timeout=10)
     assert f'root={forged}' in forged_record.read_text(encoding='utf-8')
     print('[PASS] unverified hash-shaped path cannot redirect stable identity', flush=True)
     return 0

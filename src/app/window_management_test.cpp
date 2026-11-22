@@ -25,7 +25,7 @@
 #include <filesystem>
 #include <objbase.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct ItemGripTest {
     static void Paint(MainRenderer& renderer, const PaneViewModel& view, const D2D1_RECT_F& bounds, const Theme& theme) {
         const auto list=renderer.PaneListRect(view,bounds);
@@ -40,7 +40,7 @@ struct ItemGripTest {
 };
 }
 
-namespace pulse {
+namespace keel {
 namespace {
 struct Report {
     FILE *file = nullptr;
@@ -73,7 +73,7 @@ void Undo(AppState &s) {
 }
 void CheckExplorerRollback(AppState& s, Report& log) {
     wchar_t directory[32768]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", directory, ARRAYSIZE(directory));
+    GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", directory, ARRAYSIZE(directory));
     const auto folder = std::filesystem::path(directory) / L"explorer-rollback";
     std::filesystem::create_directories(folder);
     FILE* fixture = nullptr;
@@ -148,11 +148,11 @@ void CheckGlobalSearchRouting(AppState& s, Report& log) {
     const auto prefs = s.appPrefs;
     s.appPrefs.persist = false;
     s.appPrefs.external_open = 1;
-    s.appPrefs.open_folders_in_pulse = false;
+    s.appPrefs.open_folders_in_keel = false;
     s.appPrefs.integration_enabled = true;
     s.appPrefs.integration_folders = true;
     wchar_t data[32768]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data));
+    GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data));
     const auto root = std::filesystem::path(data) / L"global-search-routing";
     const auto folder = root / L"folder 中文";
     std::filesystem::create_directories(folder);
@@ -243,7 +243,7 @@ void CheckGlobalSearchRouting(AppState& s, Report& log) {
         return false;
     };
     open_result(folder, true, false);
-    log.Check(wait_for(folder.wstring(), false), "real popup directory Open reaches its full Pulse path");
+    log.Check(wait_for(folder.wstring(), false), "real popup directory Open reaches its full Keel path");
     const auto windows_before_reuse = Windows(s).size();
     const HWND original_target_window = GetForegroundWindow();
     const void* original_target_tab = nullptr;
@@ -258,13 +258,13 @@ void CheckGlobalSearchRouting(AppState& s, Report& log) {
     });
     log.Check(reused_path && Windows(s).size() == windows_before_reuse &&
         GetForegroundWindow() == original_target_window && reused_tab && reused_tab == original_target_tab,
-        "opening an existing target reuses its exact Pulse window and tab");
+        "opening an existing target reuses its exact Keel window and tab");
     open_result(folder, true, true);
     log.Check(wait_for(folder.wstring(), true), "real popup folder location selects only the exact folder in its parent");
     open_result(std::filesystem::path(fs::NormalizePath(folder.wstring()) + L"\\"), true, true);
     log.Check(wait_for(folder.wstring(), true), "extended folder path with trailing separator reveals and selects its leaf");
     open_result(file, false, true);
-    log.Check(wait_for(file.wstring(), true), "real popup location Open selects the exact file in Pulse");
+    log.Check(wait_for(file.wstring(), true), "real popup location Open selects the exact file in Keel");
     const auto other_file = folder / file.filename();
     FILE* other_fixture = nullptr;
     _wfopen_s(&other_fixture, other_file.c_str(), L"wb");
@@ -281,9 +281,9 @@ void CheckGlobalSearchRouting(AppState& s, Report& log) {
     log.Check(!events.open_path(file.wstring(), false, false), "regular files retain their application association");
     s.appPrefs.integration_enabled = false;
     log.Check(!events.open_path(folder.wstring(), true, false), "disabled integration preserves system folder routing");
-    s.appPrefs.open_folders_in_pulse = true;
+    s.appPrefs.open_folders_in_keel = true;
     open_result(folder, true, false);
-    log.Check(wait_for(folder.wstring(), false), "legacy folder takeover routes a real popup result into Pulse");
+    log.Check(wait_for(folder.wstring(), false), "legacy folder takeover routes a real popup result into Keel");
     const auto observation_end = GetTickCount64() + 2000;
     while (GetTickCount64() < observation_end) {
         MSG message{};
@@ -312,7 +312,7 @@ void CheckGlobalSearchRouting(AppState& s, Report& log) {
     log.Check(s.darkMode == before_dark, "second search theme command restores the main window appearance");
     const auto saved_history = s.searchHistory;
     s.searchHistory.persist = false;
-    log.Check(s.searchHistory.Record(L"routing fixture", L"pulse:search:routing-fixture") &&
+    log.Check(s.searchHistory.Record(L"routing fixture", L"keel:search:routing-fixture") &&
         !s.searchHistory.entries.empty(), "seed a valid shared search history entry before clearing");
     events.clear_search_history();
     log.Check(s.searchHistory.entries.empty() && s.core.searchHistory.entries.empty(),
@@ -548,7 +548,7 @@ void CheckWorkspaceRecovery(AppState& s, Report& log) {
     s.places.persist=false;
     s.shot.active=true;
     wchar_t fixture[32768]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR",fixture,ARRAYSIZE(fixture));
+    GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR",fixture,ARRAYSIZE(fixture));
     const auto root=std::filesystem::path(fixture)/L"workspace-root";
     const auto other=std::filesystem::path(fixture)/L"workspace-other";
     std::filesystem::create_directories(root);
@@ -601,26 +601,26 @@ void CheckWorkspaceRecovery(AppState& s, Report& log) {
     workspace.root=app::MakeWorkspacePath(0);
     log.Check(app::ResolveWorkspaceFolderPath(app::MakeWorkspacePath(0),{workspace}).empty(),
         "cyclic workspace root resolves without recursion");
-    log.Check(!app::WorkspacePathIndex(L"pulse:workspace:99999999999999999999999999",1) &&
-        !app::WorkspacePathIndex(L"pulse:workspace:-1",1) && !app::WorkspacePathIndex(L"pulse:workspace:x",1),
+    log.Check(!app::WorkspacePathIndex(L"keel:workspace:99999999999999999999999999",1) &&
+        !app::WorkspacePathIndex(L"keel:workspace:-1",1) && !app::WorkspacePathIndex(L"keel:workspace:x",1),
         "malformed workspace links cannot select an unintended workspace");
 }
 __declspec(noinline) void CheckWinEActivate(AppState& original, Report& log) {
         const auto prefs = original.appPrefs;
         std::wstring data(32768, L'\0');
-        data.resize(GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data.data(), static_cast<DWORD>(data.size())));
+        data.resize(GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data.data(), static_cast<DWORD>(data.size())));
         const auto folder = std::filesystem::path(data) / L"win-e-activate";
         std::filesystem::create_directories(folder);
         const auto settings = folder / L"roundtrip.json";
         for (int mode : {0, 1, 2, -1, 3}) {
             app::AppPrefs saved, loaded;
             saved.open_win_e = mode;
-            saved.open_pulse_icon = mode;
+            saved.open_keel_icon = mode;
             std::wstring json;
             log.Check(WriteUtf8FileAtomic(settings.wstring(), saved.ToJson()) &&
                 ReadUtf8File(settings.wstring(), json) && loaded.FromJson(json) &&
                 loaded.open_win_e == (mode >= 0 && mode <= 2 ? mode : 0) &&
-                loaded.open_pulse_icon == (mode >= 0 && mode <= 2 ? mode : 0),
+                loaded.open_keel_icon == (mode >= 0 && mode <= 2 ? mode : 0),
                 "WinEActivate preferences disk roundtrip and invalid value normalization");
         }
         app::AppPrefs invalid;
@@ -628,25 +628,25 @@ __declspec(noinline) void CheckWinEActivate(AppState& original, Report& log) {
             "WinEActivate rejects unsupported persisted mode");
         WindowInit init;
         init.path = folder.wstring();
-        const HWND peer = OpenPulseWindow(original, init);
+        const HWND peer = OpenKeelWindow(original, init);
         auto* target = original.core.windows.Lookup(peer);
         log.Check(target != nullptr, "WinEActivate creates second isolated window");
         if (target) {
             target->isolatedTest = true;
             original.appPrefs.open_win_e = 2;
-            original.appPrefs.open_pulse_icon = 2;
+            original.appPrefs.open_keel_icon = 2;
             original.appPrefs.new_window_shows = 1;
             const auto count = original.core.windows.Count();
             for (AppState* chosen : {target, &original}) {
                 for (const int show : {SW_SHOWNOACTIVATE, SW_MINIMIZE, SW_HIDE}) {
-                    for (const wchar_t* request : {L"pulse:win-e", L"", L"pulse:activate"}) {
-                        original.appPrefs.open_pulse_icon = std::wstring_view(request) == L"pulse:activate" ? 0 : 2;
+                    for (const wchar_t* request : {L"keel:win-e", L"", L"keel:activate"}) {
+                        original.appPrefs.open_keel_icon = std::wstring_view(request) == L"keel:activate" ? 0 : 2;
                         auto* tab = ActiveTab(*chosen);
                         const auto path = tab ? tab->current_path : std::wstring();
                         const auto tabs = chosen->window_tabs.items.size();
                         const auto other_tabs = (chosen == target ? original : *target).window_tabs.items.size();
                         ShowWindow(chosen->hwnd, show);
-                        if (std::wstring_view(request) == L"pulse:activate" && show == SW_HIDE)
+                        if (std::wstring_view(request) == L"keel:activate" && show == SW_HIDE)
                             chosen->hidden_to_tray = true;
                         original.core.windows.Touch(chosen->hwnd);
                         const auto result = OpenExternalFolder(chosen == target ? original : *target, request);
@@ -661,7 +661,7 @@ __declspec(noinline) void CheckWinEActivate(AppState& original, Report& log) {
             }
             original.core.windows.Touch(peer);
             EnableWindow(peer, FALSE);
-            const auto deferred = OpenExternalFolder(original, L"pulse:activate");
+            const auto deferred = OpenExternalFolder(original, L"keel:activate");
             log.Check(deferred.status == ExternalOpenStatus::Deferred && original.core.windows.Count() == count,
                 "taskbar activation defers busy MRU without creating a fallback window");
             EnableWindow(peer, TRUE);
@@ -673,7 +673,7 @@ __declspec(noinline) void CheckWinEActivate(AppState& original, Report& log) {
 int RunTrayForegroundTestHost(const wchar_t *title) {
     WNDCLASSW wc{};
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"PulseTrayForegroundTestHost";
+    wc.lpszClassName = L"KeelTrayForegroundTestHost";
     wc.lpfnWndProc = [](HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) -> LRESULT {
         if (msg == WM_APP + 1) { SetForegroundWindow(hwnd); return 0; }
         if (msg == WM_TIMER) { DestroyWindow(hwnd); return 0; }
@@ -707,21 +707,21 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
     Report log;
     if (_wfopen_s(&log.file, report_path.c_str(), L"wb") != 0 || !log.file)
         return 2;
-    if (!original.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) {
-        log.Check(false, "requires isolated test instance and PULSE_TEST_DATA_DIR");
+    if (!original.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) {
+        log.Check(false, "requires isolated test instance and KEEL_TEST_DATA_DIR");
         std::fclose(log.file);
         return 2;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_FEEDBACK_REOPEN_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_FEEDBACK_REOPEN_ONLY", nullptr, 0)) {
         auto& s = original;
         const auto prefs = s.appPrefs;
         s.appPrefs.persist = false;
         s.appPrefs.keep_running_on_close = true;
         s.appPrefs.notify_icon_mode = 2;
-        s.appPrefs.open_pulse_icon = 2;
+        s.appPrefs.open_keel_icon = 2;
         s.appPrefs.close_window_with_last_tab = false;
         wchar_t data[32768]{};
-        GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data));
+        GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data));
         const auto a = std::filesystem::path(data) / L"reopen-A";
         const auto b = std::filesystem::path(data) / L"reopen-B";
         std::filesystem::create_directories(a);
@@ -751,11 +751,11 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
         std::fclose(log.file);
         return log.failed ? 1 : 0;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_TRAY_MENU_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_TRAY_MENU_ONLY", nullptr, 0)) {
         auto &s = original;
         s.appPrefs.persist = false;
         ShowWindow(s.hwnd, SW_SHOWNORMAL);
-        if (GetEnvironmentVariableW(L"PULSE_TEST_TRAY_MENU_INSPECT", nullptr, 0)) {
+        if (GetEnvironmentVariableW(L"KEEL_TEST_TRAY_MENU_INSPECT", nullptr, 0)) {
             log.Check(s.tray_controller.SetVisible(true), "isolated notification icon installed for shell inspection");
             const ULONGLONG deadline = GetTickCount64() + 60000;
             while (IsWindow(s.hwnd) && GetTickCount64() < deadline) {
@@ -772,7 +772,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
         }
         SetWindowArrangeAnimations(false);
         WindowInit init; init.path = L""; init.rect = Bounds(s.hwnd);
-        const HWND other = OpenPulseWindow(s, init);
+        const HWND other = OpenKeelWindow(s, init);
         log.Check(other != nullptr, "tray count fixture creates second window");
         if (other) {
             ShowWindow(other, SW_HIDE);
@@ -844,7 +844,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
                 EnumThreadWindows(GetCurrentThreadId(), [](HWND hwnd, LPARAM) -> BOOL {
                     wchar_t name[64]{};
                     GetClassNameW(hwnd, name, ARRAYSIZE(name));
-                    if (wcscmp(name, L"PulseFluentMenu") == 0 && IsWindowVisible(hwnd)) {
+                    if (wcscmp(name, L"KeelFluentMenu") == 0 && IsWindowVisible(hwnd)) {
                         tray_popup_seen = true;
                         GetWindowRect(hwnd, &tray_popup_bounds);
                         PostMessageW(hwnd, WM_KEYDOWN, VK_ESCAPE, 0);
@@ -872,7 +872,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
             }
             wchar_t executable[32768]{};
             GetModuleFileNameW(nullptr, executable, ARRAYSIZE(executable));
-            const auto title = L"PulseTrayForeground-" + std::to_wstring(GetCurrentProcessId());
+            const auto title = L"KeelTrayForeground-" + std::to_wstring(GetCurrentProcessId());
             std::wstring command_line = L"\"" + std::wstring(executable) + L"\" --test-instance --tray-foreground-test-host " + title;
             STARTUPINFOW startup{sizeof(startup)};
             startup.dwFlags = STARTF_USESHOWWINDOW;
@@ -893,7 +893,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
                 static bool watchdog_fired = false;
                 static bool handoff_allowed = false;
                 static DWORD foreign_process = 0;
-                foreign_window = FindWindowW(L"PulseTrayForegroundTestHost", title.c_str());
+                foreign_window = FindWindowW(L"KeelTrayForegroundTestHost", title.c_str());
                 DWORD window_pid = 0, child_exit = 0;
                 if (foreign_window) GetWindowThreadProcessId(foreign_window, &window_pid);
                 GetExitCodeProcess(process.hProcess, &child_exit);
@@ -914,7 +914,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
                     const HWND active = GetForegroundWindow();
                     wchar_t name[64]{};
                     GetClassNameW(active, name, ARRAYSIZE(name));
-                    foreground_popup_seen = wcscmp(name, L"PulseFluentMenu") == 0;
+                    foreground_popup_seen = wcscmp(name, L"KeelFluentMenu") == 0;
                     topmost_popup_seen = (GetWindowLongPtrW(active, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
                     handoff_allowed = foreground_popup_seen && AllowSetForegroundWindow(foreign_process) != FALSE;
                     PostMessageW(foreign_window, WM_APP + 1, 0, 0);
@@ -925,7 +925,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
                     watchdog_fired = true;
                     EnumThreadWindows(GetCurrentThreadId(), [](HWND hwnd, LPARAM) -> BOOL {
                         wchar_t name[64]{}; GetClassNameW(hwnd, name, ARRAYSIZE(name));
-                        if (wcscmp(name, L"PulseFluentMenu") == 0) PostMessageW(hwnd, WM_KEYDOWN, VK_ESCAPE, 0);
+                        if (wcscmp(name, L"KeelFluentMenu") == 0) PostMessageW(hwnd, WM_KEYDOWN, VK_ESCAPE, 0);
                         return TRUE;
                     }, 0);
                 });
@@ -961,7 +961,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
         std::fclose(log.file);
         return log.failed ? 1 : 0;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_OVERVIEW_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_OVERVIEW_ONLY", nullptr, 0)) {
         auto& s = original;
         s.appPrefs.persist = false;
         ShowWindow(s.hwnd, SW_SHOWNORMAL);
@@ -1041,7 +1041,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
         if (s.overview.open) ToggleWindowOverview(s);
         const RECT before = Bounds(s.hwnd);
         WindowInit init; init.path = L""; init.rect = before;
-        const HWND other = OpenPulseWindow(s, init);
+        const HWND other = OpenKeelWindow(s, init);
         log.Check(other != nullptr, "second isolated window created");
         if (other) {
             const RECT other_before = Bounds(other);
@@ -1100,33 +1100,33 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
         std::fclose(log.file);
         return log.failed ? 1 : 0;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_WORKSPACE_RECOVERY_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_WORKSPACE_RECOVERY_ONLY", nullptr, 0)) {
         CheckWorkspaceRecovery(original, log);
         std::fprintf(log.file,"Failures: %d\n",log.failed);
         std::fclose(log.file);
         return log.failed ? 1 : 0;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_ITEM_GRIP_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_ITEM_GRIP_ONLY", nullptr, 0)) {
         CheckItemGrip(original, log);
         const int result = log.failed ? 1 : 0;
         std::fclose(log.file);
         return result;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_PANE_HOVER_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_PANE_HOVER_ONLY", nullptr, 0)) {
         CheckPaneHover(original, log);
         std::fprintf(log.file,"Failures: %d\n",log.failed);
         std::fclose(log.file);
         return log.failed ? 1 : 0;
     }
     wchar_t selected[2]{};
-    const bool external_only = GetEnvironmentVariableW(L"PULSE_TEST_EXTERNAL_OPEN_ONLY", selected, ARRAYSIZE(selected)) == 1 && selected[0] == L'1';
+    const bool external_only = GetEnvironmentVariableW(L"KEEL_TEST_EXTERNAL_OPEN_ONLY", selected, ARRAYSIZE(selected)) == 1 && selected[0] == L'1';
     wchar_t inspect_value[2]{};
-    const bool notice_inspect = GetEnvironmentVariableW(L"PULSE_TEST_EXTERNAL_OPEN_NOTICE_INSPECT", inspect_value,
+    const bool notice_inspect = GetEnvironmentVariableW(L"KEEL_TEST_EXTERNAL_OPEN_NOTICE_INSPECT", inspect_value,
         ARRAYSIZE(inspect_value)) == 1 && inspect_value[0] == L'1';
     std::filesystem::path inspect_directory;
     if (notice_inspect) {
         wchar_t directory[32768]{};
-        const DWORD length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", directory, ARRAYSIZE(directory));
+        const DWORD length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", directory, ARRAYSIZE(directory));
         const DWORD attributes = length && length < ARRAYSIZE(directory) ? GetFileAttributesW(directory) : INVALID_FILE_ATTRIBUTES;
         inspect_directory = directory;
         if (!external_only || !length || length >= ARRAYSIZE(directory) || !inspect_directory.is_absolute() ||
@@ -1181,7 +1181,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
         init.monitor = target_monitor;
         init.rect = RECT{monitor.rcWork.left + 20, monitor.rcWork.top + 20, monitor.rcWork.left + 720,
                          monitor.rcWork.top + 560};
-        HWND hwnd = OpenPulseWindow(original, init);
+        HWND hwnd = OpenKeelWindow(original, init);
         if (auto *state = original.core.windows.Lookup(hwnd)) {
             state->isolatedTest = true;
             // WM_CREATE establishes the target monitor DPI. A 540px fixture is
@@ -1206,14 +1206,14 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
             const auto base_count = original.core.windows.Count();
             const auto base_tabs = fixture->window_tabs.items.size();
             original.core.windows.Touch(first);
-            original.appPrefs.open_pulse_icon = 2;
+            original.appPrefs.open_keel_icon = 2;
             const auto activated = OpenExternalFolder(original, L"");
             log.Check(activated.status == ExternalOpenStatus::Dispatched && (activated.target ? activated.target->hwnd : nullptr) == first && original.core.windows.Count() == base_count &&
                           fixture->window_tabs.items.size() == base_tabs,
                       "icon activate selects MRU without adding window or tab");
             const HWND peer = make_window();
             if (auto *target = original.core.windows.Lookup(peer)) {
-                original.appPrefs.open_pulse_icon = 1;
+                original.appPrefs.open_keel_icon = 1;
                 original.appPrefs.new_window_shows = 1;
                 for (const int show : {SW_HIDE, SW_MINIMIZE}) {
                     ShowWindow(peer, show);
@@ -1239,11 +1239,11 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
             } else
                 log.Check(false, "create launch routing MRU peer");
             wchar_t test_directory[32768]{};
-            GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", test_directory, ARRAYSIZE(test_directory));
+            GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", test_directory, ARRAYSIZE(test_directory));
             OpenTabAt(*fixture, test_directory);
             const auto *current = ActiveTab(*fixture);
             const std::wstring current_path = current ? current->current_path : std::wstring();
-            original.appPrefs.open_pulse_icon = 0;
+            original.appPrefs.open_keel_icon = 0;
             original.appPrefs.new_window_shows = 2;
             original.core.windows.Touch(first);
             const auto current_window = OpenExternalFolder(*fixture, L"");
@@ -1263,24 +1263,24 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
                       "icon new window uses This PC preference");
             if (pc_hwnd != first && pc_hwnd != original.hwnd)
                 DestroyWindow(pc_hwnd);
-            original.appPrefs.open_pulse_icon = 2;
+            original.appPrefs.open_keel_icon = 2;
             original.appPrefs.new_window_shows = 2;
             original.core.windows.Touch(first);
-            const auto explicit_pc = OpenExternalFolder(*fixture, L"pulse:this-pc");
+            const auto explicit_pc = OpenExternalFolder(*fixture, L"keel:this-pc");
             const HWND explicit_hwnd = (explicit_pc.target ? explicit_pc.target->hwnd : nullptr);
             const auto *explicit_folder = explicit_pc.target ? ActiveTab(*explicit_pc.target) : nullptr;
             log.Check(explicit_pc.status == ExternalOpenStatus::Dispatched && explicit_hwnd && explicit_hwnd != first && explicit_folder && explicit_folder->current_path.empty(),
                       "explicit This PC overrides icon activation and current folder preference");
             if (explicit_hwnd != first && explicit_hwnd != original.hwnd)
                 DestroyWindow(explicit_hwnd);
-            original.appPrefs.open_pulse_icon = 1;
+            original.appPrefs.open_keel_icon = 1;
             original.core.windows.Touch(first);
             const auto busy_count = original.core.windows.Count();
             const auto busy_tabs = fixture->window_tabs.items.size();
             const auto original_tabs = original.window_tabs.items.size();
             const bool first_enabled = IsWindowEnabled(first) != FALSE;
             const bool original_enabled = IsWindowEnabled(original.hwnd) != FALSE;
-            HWND modal = CreateWindowW(L"STATIC", L"Pulse external-open test modal", WS_POPUP | WS_CAPTION | WS_VISIBLE,
+            HWND modal = CreateWindowW(L"STATIC", L"Keel external-open test modal", WS_POPUP | WS_CAPTION | WS_VISIBLE,
                 monitor.rcWork.left + 60, monitor.rcWork.top + 60, 300, 100, first, nullptr, GetModuleHandleW(nullptr), nullptr);
             log.Check(modal != nullptr, "create owned modal fixture");
             if (modal) {
@@ -1326,8 +1326,8 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
                 }
             }
             const auto explicit_before = original.core.windows.Count();
-            const auto explicit_one = OpenExternalFolder(*fixture, L"pulse:new-window");
-            const auto explicit_two = OpenExternalFolder(*fixture, L"pulse:new-window");
+            const auto explicit_one = OpenExternalFolder(*fixture, L"keel:new-window");
+            const auto explicit_two = OpenExternalFolder(*fixture, L"keel:new-window");
             const HWND explicit_one_hwnd = explicit_one.target ? explicit_one.target->hwnd : nullptr;
             const HWND explicit_two_hwnd = explicit_two.target ? explicit_two.target->hwnd : nullptr;
             log.Check(explicit_one.status == ExternalOpenStatus::Dispatched && explicit_two.status == ExternalOpenStatus::Dispatched &&
@@ -1353,7 +1353,7 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
             uint64_t visible_since = 0;
             const auto screenshot = inspect_directory / (L"external-open-notice-" + std::to_wstring(GetCurrentProcessId()) +
                 L"-" + std::to_wstring(GetTickCount64()) + L".png");
-            SetWindowTextW(first, L"Pulse external-open notice visual inspection");
+            SetWindowTextW(first, L"Keel external-open notice visual inspection");
             ShowWindow(first, SW_SHOW);
             original.core.windows.Touch(first);
             std::fprintf(log.file, "[INSPECT] up to 60 seconds; close only this fixture to finish early; fixture counts timeout=2 failure=1\n");
@@ -1544,32 +1544,32 @@ __declspec(noinline) static int RunWindowManagementFullTest(AppState &original, 
     return log.failed ? 1 : 0;
 }
 int RunWindowManagementTest(AppState& original, const std::wstring& report_path) {
-    if (GetEnvironmentVariableW(L"PULSE_TEST_EXPLORER_ROLLBACK_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_EXPLORER_ROLLBACK_ONLY", nullptr, 0)) {
         Report log;
         if (_wfopen_s(&log.file, report_path.c_str(), L"wb") != 0 || !log.file) return 2;
-        if (!original.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0))
+        if (!original.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0))
             log.Check(false, "rollback probe requires isolated instance and data directory");
         else CheckExplorerRollback(original, log);
         std::fprintf(log.file, "Failures: %d\n", log.failed);
         std::fclose(log.file);
         return log.failed ? 1 : 0;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_GLOBAL_SEARCH_ROUTING_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_GLOBAL_SEARCH_ROUTING_ONLY", nullptr, 0)) {
         Report log;
         if (_wfopen_s(&log.file, report_path.c_str(), L"wb") != 0 || !log.file) return 2;
-        if (!original.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0))
-            log.Check(false, "requires isolated test instance and PULSE_TEST_DATA_DIR");
+        if (!original.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0))
+            log.Check(false, "requires isolated test instance and KEEL_TEST_DATA_DIR");
         else CheckGlobalSearchRouting(original, log);
         std::fprintf(log.file, "Failures: %d\n", log.failed);
         std::fclose(log.file);
         return log.failed ? 1 : 0;
     }
-    if (!GetEnvironmentVariableW(L"PULSE_TEST_WIN_E_ACTIVATE_ONLY", nullptr, 0))
+    if (!GetEnvironmentVariableW(L"KEEL_TEST_WIN_E_ACTIVATE_ONLY", nullptr, 0))
         return RunWindowManagementFullTest(original, report_path);
     Report log;
     if (_wfopen_s(&log.file, report_path.c_str(), L"wb") != 0 || !log.file) return 2;
-    if (!original.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0)) {
-        log.Check(false, "requires isolated test instance and PULSE_TEST_DATA_DIR");
+    if (!original.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0)) {
+        log.Check(false, "requires isolated test instance and KEEL_TEST_DATA_DIR");
     } else {
         CheckWinEActivate(original, log);
     }
@@ -1577,4 +1577,4 @@ int RunWindowManagementTest(AppState& original, const std::wstring& report_path)
     std::fclose(log.file);
     return log.failed ? 1 : 0;
 }
-} // namespace pulse
+} // namespace keel

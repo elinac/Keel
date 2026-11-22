@@ -10,17 +10,17 @@ void Check(bool value, const char* name) {
     std::printf("[%s] %s\n", value ? "PASS" : "FAIL", name);
     if (!value) ++failures;
 }
-pulse::extensions::StartupResult Start(std::initializer_list<std::wstring> arguments) {
-    std::vector<std::wstring> storage{L"pulse.exe"};
+keel::extensions::StartupResult Start(std::initializer_list<std::wstring> arguments) {
+    std::vector<std::wstring> storage{L"keel.exe"};
     storage.insert(storage.end(), arguments);
     std::vector<wchar_t*> pointers;
     for (auto& value : storage) pointers.push_back(value.data());
-    return pulse::extensions::PrepareStartup(static_cast<int>(pointers.size()), pointers.data());
+    return keel::extensions::PrepareStartup(static_cast<int>(pointers.size()), pointers.data());
 }
 }
 int main() {
     namespace fs = std::filesystem;
-    using namespace pulse::extensions;
+    using namespace keel::extensions;
     const auto root = fs::absolute(fs::path("bench_data") /
         ("extension-runtime-native-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount64())));
     fs::create_directories(root);

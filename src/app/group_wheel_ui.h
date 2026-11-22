@@ -4,7 +4,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse {
+namespace keel {
 
 struct AppState;
 
@@ -16,4 +16,4 @@ bool ApplySortToAllFolders(AppState& s, int column, bool desc, int folder, bool 
 // WndProc hook: true when the message was consumed by the open picker.
 bool GroupWheelMessage(AppState& s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-} // namespace pulse
+} // namespace keel

@@ -6,7 +6,7 @@
 #include <vector>
 #include <functional>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 struct RecycleBinInfo {
     uint64_t bytes = 0;
@@ -37,7 +37,7 @@ void EnumerateRecycleBin(std::vector<DirEntry>& out, RecycleBinInfo* info,
     const std::function<bool()>& cancelled);
 
 inline bool IsRecycleViewPath(const std::wstring& path) {
-    return path == L"pulse:recycle";
+    return path == L"keel:recycle";
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

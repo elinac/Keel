@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 constexpr uint64_t kAfterTaskMs = 10000;     // allow the final listing to arrive

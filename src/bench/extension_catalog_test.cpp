@@ -8,8 +8,8 @@
 #include <vector>
 
 namespace {
-using pulse::json::Value;
-using namespace pulse::extensions::store;
+using keel::json::Value;
+using namespace keel::extensions::store;
 void Require(bool condition) { if (!condition) throw std::runtime_error("fixture CNG operation failed"); }
 std::string Hex(const std::vector<UCHAR>& bytes) {
     constexpr char digits[] = "0123456789abcdef";
@@ -30,17 +30,17 @@ struct FixtureKey {
         std::vector<UCHAR> blob(size);
         Require(BCryptExportKey(key, nullptr, BCRYPT_RSAPUBLIC_BLOB, blob.data(), size, &size, 0) >= 0);
         public_key = Hex(blob);
-        pin = pulse::extensions::PackageRevision(std::string_view(reinterpret_cast<const char*>(blob.data()), blob.size()));
+        pin = keel::extensions::PackageRevision(std::string_view(reinterpret_cast<const char*>(blob.data()), blob.size()));
     }
     ~FixtureKey() { if (key) BCryptDestroyKey(key); if (algorithm) BCryptCloseAlgorithmProvider(algorithm, 0); }
     FixtureKey(const FixtureKey&) = delete;
     FixtureKey& operator=(const FixtureKey&) = delete;
     std::string Sign(std::string_view bytes, bool manifest_prefix = false) const {
         constexpr char catalog[] = "Pulse.Extension.Catalog.Signature\0v1\0";
-        constexpr char manifest[] = "Pulse.Extension.Manifest.Signature\0v1\0";
+        constexpr char manifest[] = "Keel.Extension.Manifest.Signature\0v1\0";
         std::string payload = manifest_prefix ? std::string(manifest, sizeof(manifest) - 1) : std::string(catalog, sizeof(catalog) - 1);
         payload.append(bytes);
-        const auto hash = pulse::extensions::PackageRevision(payload);
+        const auto hash = keel::extensions::PackageRevision(payload);
         std::vector<UCHAR> digest;
         for (size_t i = 0; i < hash.size(); i += 2) digest.push_back(static_cast<UCHAR>(std::stoul(hash.substr(i, 2), nullptr, 16)));
         BCRYPT_PKCS1_PADDING_INFO padding{BCRYPT_SHA256_ALGORITHM};
@@ -51,7 +51,7 @@ struct FixtureKey {
         Value result = Value::Object();
         result.set("formatVersion", 1); result.set("algorithm", "RSA-PKCS1-SHA256");
         result.set("publisher", pin); result.set("signature", Hex(signature));
-        return pulse::json::Serialize(result);
+        return keel::json::Serialize(result);
     }
 };
 Value Localized() {
@@ -63,21 +63,21 @@ Value Fixture(const FixtureKey& key) {
     Value root = Value::Object(), publisher = Value::Object(), extension = Value::Object();
     root.set("formatVersion", 1); root.set("generated", "2026-11-09T04:15:38Z");
     publisher.set("id", key.pin); publisher.set("name", "Fixture Publisher"); publisher.set("publicKey", key.public_key);
-    publisher.set("official", true); publisher.set("url", "https://github.com/example/pulse");
+    publisher.set("official", true); publisher.set("url", "https://github.com/example/keel");
     Value publishers = Value::Array(); publishers.push(publisher); root.set("publishers", publishers);
-    extension.set("formatVersion", 1); extension.set("id", "pulse.7zip"); extension.set("publisher", key.pin);
+    extension.set("formatVersion", 1); extension.set("id", "keel.7zip"); extension.set("publisher", key.pin);
     extension.set("name", Localized()); extension.set("summary", Localized()); extension.set("description", Localized());
     extension.set("category", "fileops"); extension.set("license", "LGPL-2.1-or-later (7-Zip) with unRAR restriction");
-    extension.set("homepage", "https://www.7-zip.org/"); extension.set("source", "https://github.com/example/pulse/tree/main/extensions/7zip");
+    extension.set("homepage", "https://www.7-zip.org/"); extension.set("source", "https://github.com/example/keel/tree/main/extensions/7zip");
     Value icon = Value::Object(); icon.set("glyph", "archive"); icon.set("color", "#A16207"); extension.set("icon", icon);
     Value tags = Value::Array(); tags.push("7z"); tags.push("压缩"); extension.set("tags", tags);
     Value release = Value::Object();
-    release.set("version", "1.0.0"); release.set("released", "2026-11-09"); release.set("minPulse", "1.0.60");
+    release.set("version", "1.0.0"); release.set("released", "2026-11-09"); release.set("minKeel", "1.0.60");
     release.set("sdkPreview", 3); release.set("manifestSha256", std::string(64, 'a')); release.set("notes", Localized());
     Value resources = Value::Array(); resources.push("settings.own"); release.set("resources", resources);
     for (const auto* name : {"package", "signature"}) {
         Value asset = Value::Object();
-        asset.set("url", std::string("https://github.com/example/pulse-extensions/releases/download/pulse.7zip-1.0.0/pulse.7zip-1.0.0") +
+        asset.set("url", std::string("https://github.com/example/pulse-extensions/releases/download/keel.7zip-1.0.0/keel.7zip-1.0.0") +
             (std::string_view(name) == "package" ? ".pulse-ext" : ".sig.json"));
         asset.set("size", std::string_view(name) == "package" ? 1058405 : 934); asset.set("sha256", std::string(64, 'b'));
         release.set(name, asset);
@@ -117,12 +117,12 @@ int main() {
         auto load = [&](std::string_view bytes, std::string_view sig, Catalog& result, std::string& error) {
             return testing::LoadVerifiedCatalogWithKey(bytes, sig, key.pin, key.public_key, result, error);
         };
-        const auto bytes = pulse::json::Serialize(fixture), sig = key.Sign(bytes);
+        const auto bytes = keel::json::Serialize(fixture), sig = key.Sign(bytes);
         Catalog result;
         std::string error;
-        Check("signed catalog with pulse.7zip and all metadata", load(bytes, sig, result, error) &&
+        Check("signed catalog with keel.7zip and all metadata", load(bytes, sig, result, error) &&
             result.publishers.size() == 1 && result.publishers[0].official && result.extensions.size() == 1 &&
-            result.extensions[0].id == "pulse.7zip" && result.extensions[0].name.tw == "壓縮與解壓" &&
+            result.extensions[0].id == "keel.7zip" && result.extensions[0].name.tw == "壓縮與解壓" &&
             result.extensions[0].versions[0].package.size == 1058405 && result.extensions[0].versions[0].sdk_preview == 3 &&
             result.extensions[0].versions[0].resources == std::vector<std::string>{"settings.own"});
         Check("production refuses injected test signer", !LoadVerifiedCatalog(bytes, sig, result, error) && error == "unknown_catalog_signer");
@@ -138,7 +138,7 @@ int main() {
             Check(name, !load(text, key.Sign(text), unchanged, diagnostic) && !diagnostic.empty() && unchanged.generated == "sentinel");
         };
         auto reject = [&](const char* name, const Edit& edit) {
-            auto root = fixture; edit(root); reject_raw(name, pulse::json::Serialize(root));
+            auto root = fixture; edit(root); reject_raw(name, keel::json::Serialize(root));
         };
         reject_raw("duplicate root key", "{\"formatVersion\":1," + bytes.substr(1));
         reject_raw("escaped duplicate key", "{\"format\\u0056ersion\":1," + bytes.substr(1));
@@ -163,8 +163,8 @@ int main() {
         reject("official flag wrong type", [](Value& v) { EditPublisher(v, [](Value& p) { p.set("official", 1); }); });
         reject("unknown official publisher", [&](Value& v) { EditPublisher(v, [&](Value& p) { p.set("id", other.pin); p.set("publicKey", other.public_key); }); });
         reject("unknown extension publisher", [](Value& v) { EditExtension(v, [](Value& e) { e.set("publisher", std::string(64, 'c')); }); });
-        reject("reserved pulse namespace", [](Value& v) { EditPublisher(v, [](Value& p) { p.set("official", false); }); });
-        reject("invalid extension id", [](Value& v) { EditExtension(v, [](Value& e) { e.set("id", "Pulse.7zip"); }); });
+        reject("reserved keel namespace", [](Value& v) { EditPublisher(v, [](Value& p) { p.set("official", false); }); });
+        reject("invalid extension id", [](Value& v) { EditExtension(v, [](Value& e) { e.set("id", "Keel.7zip"); }); });
         reject("localized text wrong type", [](Value& v) { EditExtension(v, [](Value& e) { e.set("name", "7-Zip"); }); });
         reject("localized text too long", [](Value& v) { EditExtension(v, [](Value& e) { auto n = Localized(); n.set("zh", std::string(41, 'x')); e.set("name", n); }); });
         reject("localized unknown locale", [](Value& v) { EditExtension(v, [](Value& e) { auto n = Localized(); n.set("fr", "test"); e.set("name", n); }); });
@@ -190,36 +190,36 @@ int main() {
         for (const auto* url : {"http://github.com/a/b/releases/download/v/a.pulse-ext", "https://evil.com/a.pulse-ext",
             "https://github.com@evil.com/a/b/releases/download/v/a.pulse-ext", "https://github.com/a/b/releases/download/../a.pulse-ext",
             "https://github.com/a/b/releases/download/v/a.pulse-ext?x=1", "https://github.com/a/b/releases/download/v/a.zip",
-            "https://github.com/a/b/releases/download/v/a%2fpulse-ext"}) {
+            "https://github.com/a/b/releases/download/v/a%2fkeel-ext"}) {
             reject(url, [&](Value& v) { EditAsset(v, [&](Value& a) { a.set("url", url); }); });
         }
         for (const auto* url : {"file:///tmp/x", "https://localhost/x", "https://127.0.0.1/x", "https://a..com/x", "https://example.com/%0a", "https://example.com/%2e%2e/x", "https://example.com/%xx", "https://example.com\\evil"}) {
             reject(url, [&](Value& v) { EditExtension(v, [&](Value& e) { e.set("homepage", url); }); });
         }
-        auto valid = [&](const char* name, const Edit& edit) { auto root = fixture; edit(root); const auto text = pulse::json::Serialize(root); Check(name, load(text, key.Sign(text), result, error)); };
+        auto valid = [&](const char* name, const Edit& edit) { auto root = fixture; edit(root); const auto text = keel::json::Serialize(root); Check(name, load(text, key.Sign(text), result, error)); };
         valid("empty signed catalog", [](Value& v) { v.set("publishers", Value::Array()); v.set("extensions", Value::Array()); });
         valid("nonofficial community publisher", [](Value& v) { EditPublisher(v, [](Value& p) { p.set("official", false); }); EditExtension(v, [](Value& e) { e.set("id", "example.7zip"); }); });
         valid("numeric version sorting 10 before 2", [](Value& v) { EditExtension(v, [](Value& e) { auto r = e.find("versions")->at(0); Value a = Value::Array(); r.set("version", "10.0.0"); a.push(r); r.set("version", "2.0.0"); a.push(r); e.set("versions", a); }); });
         valid("leap date", [](Value& v) { EditRelease(v, [](Value& r) { r.set("released", "2024-02-29"); }); });
         valid("Unicode scalar length not byte length", [](Value& v) { EditExtension(v, [](Value& e) { auto n = Localized(); std::string zh; for (int i = 0; i < 40; ++i) zh += "压"; n.set("zh", zh); e.set("name", n); }); });
-        Value bad_sig; Require(pulse::json::Parse(sig, bad_sig));
+        Value bad_sig; Require(keel::json::Parse(sig, bad_sig));
         bad_sig.set("algorithm", "RSA-PSS-SHA256");
-        Check("unsupported signature algorithm", !load(bytes, pulse::json::Serialize(bad_sig), result, error));
+        Check("unsupported signature algorithm", !load(bytes, keel::json::Serialize(bad_sig), result, error));
         Check("signature duplicate field", !load(bytes, "{\"formatVersion\":1," + sig.substr(1), result, error));
-        Require(pulse::json::Parse(sig, bad_sig)); bad_sig.set("signature", std::string(512, '0'));
-        Check("corrupted signature", !load(bytes, pulse::json::Serialize(bad_sig), result, error));
+        Require(keel::json::Parse(sig, bad_sig)); bad_sig.set("signature", std::string(512, '0'));
+        Check("corrupted signature", !load(bytes, keel::json::Serialize(bad_sig), result, error));
         bad_sig.set("publisher", kOfficialCatalogPublisher);
-        Check("built-in official key imports and fingerprint matches", !LoadVerifiedCatalog(bytes, pulse::json::Serialize(bad_sig), result, error) && error == "catalog_signature_invalid");
-        Require(pulse::json::Parse(sig, bad_sig)); bad_sig.set("signature", std::string(511, 'a'));
-        Check("odd-length signature hex", !load(bytes, pulse::json::Serialize(bad_sig), result, error));
-        Require(pulse::json::Parse(sig, bad_sig)); bad_sig.set("signature", std::string(512, 'A'));
-        Check("noncanonical signature hex", !load(bytes, pulse::json::Serialize(bad_sig), result, error));
+        Check("built-in official key imports and fingerprint matches", !LoadVerifiedCatalog(bytes, keel::json::Serialize(bad_sig), result, error) && error == "catalog_signature_invalid");
+        Require(keel::json::Parse(sig, bad_sig)); bad_sig.set("signature", std::string(511, 'a'));
+        Check("odd-length signature hex", !load(bytes, keel::json::Serialize(bad_sig), result, error));
+        Require(keel::json::Parse(sig, bad_sig)); bad_sig.set("signature", std::string(512, 'A'));
+        Check("noncanonical signature hex", !load(bytes, keel::json::Serialize(bad_sig), result, error));
         auto duplicate_nested = bytes;
         duplicate_nested.insert(duplicate_nested.find("\"name\":{") + 8, "\"en\":\"duplicate\",");
         reject_raw("duplicate nested localized key", duplicate_nested);
         reject("Unicode whitespace-only text", [](Value& v) { EditExtension(v, [](Value& e) { auto n = Localized(); n.set("en", "　 "); e.set("name", n); }); });
         reject("unknown nested asset field", [](Value& v) { EditAsset(v, [](Value& a) { a.set("extra", false); }); });
-        reject("invalid minPulse", [](Value& v) { EditRelease(v, [](Value& r) { r.set("minPulse", "1.0.60-beta"); }); });
+        reject("invalid minKeel", [](Value& v) { EditRelease(v, [](Value& r) { r.set("minKeel", "1.0.60-beta"); }); });
         reject("tags wrong type", [](Value& v) { EditExtension(v, [](Value& e) { e.set("tags", "7z"); }); });
         reject("too many tags", [](Value& v) { EditExtension(v, [](Value& e) { Value tags = Value::Array(); for (int i = 0; i < 9; ++i) tags.push("tag"); e.set("tags", tags); }); });
         valid("optional traditional language absent", [](Value& v) { EditExtension(v, [](Value& e) { Value n = Value::Object(); n.set("zh", "测试"); n.set("en", "test"); e.set("description", n); }); });

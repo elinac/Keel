@@ -24,14 +24,14 @@ HWND WINAPI SearchTestGetForegroundWindow() {
 #include <fstream>
 #include "../common/current_user_security.h"
 
-namespace pulse {
+namespace keel {
 struct GlobalSearchWindowTestPeer {
     using State = GlobalSearchWindow::Impl;
     static State& Get(GlobalSearchWindow& window) { return *window.impl_; }
 };
 }
 
-namespace pulse::index {
+namespace keel::index {
 struct ContentRefreshTestPeer {
     static void Queue(ContentSearchClient& client, ContentSearchUpdate update) {
         std::lock_guard lock(client.updates_mu_);
@@ -46,11 +46,11 @@ void RecordOpen(std::wstring path, bool location) { recorded_opens.emplace_back(
 
 int RunActivationDeniedTests() {
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     const auto root = std::filesystem::absolute(L"bench_data/search-activation-denied");
     std::filesystem::create_directories(root / L"profile");
     SetEnvironmentVariableW(L"LOCALAPPDATA", (root / L"profile").c_str());
-    pulse::diagnostics::runtime::Initialize((root / L"profile").wstring(), "search-activation-test");
+    keel::diagnostics::runtime::Initialize((root / L"profile").wstring(), "search-activation-test");
     int failures = 0;
     const auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << '\n';
@@ -60,13 +60,13 @@ int RunActivationDeniedTests() {
         0, 0, 100, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     check(search_activation_other != nullptr, "create independent foreground fixture");
     {
-        pulse::GlobalSearchWindow window;
+        keel::GlobalSearchWindow window;
         reject_search_activation = true;
         const bool shown = window.Show(nullptr, true, 1, root.wstring());
         check(shown, "activation refusal is not a search-window open failure");
         check(window.Visible(), "activation refusal keeps the search window available to click");
         reject_search_activation = false;
-        auto& state = pulse::GlobalSearchWindowTestPeer::Get(window);
+        auto& state = keel::GlobalSearchWindowTestPeer::Get(window);
         check(window.Show(nullptr, true, 1, root.wstring()) && window.Visible() &&
             GetForegroundWindow() == state.hwnd && GetFocus() == state.edit,
             "subsequent permitted activation focuses the existing search edit");
@@ -74,15 +74,15 @@ int RunActivationDeniedTests() {
         check(!window.Visible(), "explicit dismissal still hides search");
     }
     DestroyWindow(search_activation_other); search_activation_other = nullptr;
-    pulse::diagnostics::runtime::Shutdown();
+    keel::diagnostics::runtime::Shutdown();
     CoUninitialize();
     std::cout << "RESULT " << (failures ? "FAIL" : "PASS") << " activation-denied\n";
     return failures ? 1 : 0;
 }
 
 int RunOpenRoutingTests() {
-    using State = pulse::GlobalSearchWindowTestPeer::State;
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    using State = keel::GlobalSearchWindowTestPeer::State;
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     int failures = 0;
     auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << '\n';
@@ -108,7 +108,7 @@ int RunOpenRoutingTests() {
     state.rows.front().directory = true;
     state.Open(false, RecordOpen);
     check(routed == 2 && saw_directory && !saw_location && recorded_opens.empty(),
-        "folder opens can be handled by Pulse directly");
+        "folder opens can be handled by Keel directly");
     route = false;
     state.Open(true, RecordOpen);
     check(recorded_opens.size() == 1 && recorded_opens.back().second,
@@ -131,8 +131,8 @@ int RunOpenRoutingTests() {
 }
 
 int RunReopenStateTests() {
-    using State = pulse::GlobalSearchWindowTestPeer::State;
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    using State = keel::GlobalSearchWindowTestPeer::State;
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     int failures = 0;
     auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << '\n';
@@ -156,7 +156,7 @@ int RunReopenStateTests() {
           state.rows.front().directory && state.total == 1 && state.selected == 0 && !state.busy,
           "reopen replaces prewarm rows with current recent context before presentation");
     check(state.appear_start == 0, "empty-query reopen does not replay list entrance");
-    state.appear_start = pulse::ui::motion::NowMs();
+    state.appear_start = keel::ui::motion::NowMs();
     state.Changed(true);
     check(state.appear_start == 0, "rapid empty-query reopen also completes prior entrance");
     state.context.recent_files.clear();
@@ -182,9 +182,9 @@ int RunReopenStateTests() {
 }
 
 int RunSelectionIdentityTests() {
-    using State = pulse::GlobalSearchWindowTestPeer::State;
-    using pulse::index::SearchResult;
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    using State = keel::GlobalSearchWindowTestPeer::State;
+    using keel::index::SearchResult;
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     int failures = 0;
     auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << '\n';
@@ -194,7 +194,7 @@ int RunSelectionIdentityTests() {
         SearchResult result;
         result.error = error;
         for (const auto* name : names) {
-            pulse::index::Hit hit;
+            keel::index::Hit hit;
             hit.name = name;
             hit.path = L"C:\\synthetic-global-search\\" + hit.name;
             result.hits.push_back(std::move(hit));
@@ -226,7 +226,7 @@ int RunSelectionIdentityTests() {
         first.hits[1].path = L"D:\\synthetic-global-search\\same.txt";
         state.AcceptFilenames(true, state.generation, first);
         // The production mouse handler computes this displayed row from y.
-        state.Message(WM_LBUTTONDOWN, 0, MAKELPARAM(30, 136 + static_cast<int>(pulse::kRow) + 10));
+        state.Message(WM_LBUTTONDOWN, 0, MAKELPARAM(30, 136 + static_cast<int>(keel::kRow) + 10));
         const auto selected = selected_path(state);
         state.AcceptFilenames(false, state.generation, results({L"inserted.txt", L"same.txt"}));
         check(selected.starts_with(L"D:") && selected_path(state) == selected && state.rows.size() == 3,
@@ -261,7 +261,7 @@ int RunSelectionIdentityTests() {
         State state;
         state.AcceptFilenames(true, state.generation, results({L"evicted.txt"}));
         SearchResult full;
-        for (size_t i = 0; i < pulse::kMaximumResults; ++i) {
+        for (size_t i = 0; i < keel::kMaximumResults; ++i) {
             auto row = results({L"local.txt"}).hits.front();
             row.path += std::to_wstring(i);
             full.hits.push_back(std::move(row));
@@ -319,8 +319,8 @@ int RunSelectionIdentityTests() {
                 state.AcceptFilenames(false, state.generation, local);
                 state.AcceptFilenames(true, state.generation, failure);
             }
-            const auto expected = pulse::Text(local_has_hit ? pulse::l10n::StringId::SearchIncomplete
-                                                          : pulse::l10n::StringId::GlobalSearchFailed);
+            const auto expected = keel::Text(local_has_hit ? keel::l10n::StringId::SearchIncomplete
+                                                          : keel::l10n::StringId::GlobalSearchFailed);
             check(!state.busy && !state.error.empty() && state.error == expected &&
                   state.network_result.error == error && state.rows.size() == (local_has_hit ? 1u : 0u),
                   "provider failure preserves usable rows and distinguishes partial from empty error");
@@ -332,12 +332,12 @@ int RunSelectionIdentityTests() {
     {
         State state;
         state.busy = true;
-        state.Message(WM_TIMER, pulse::kConnectTimeout, 0);
+        state.Message(WM_TIMER, keel::kConnectTimeout, 0);
         check(!state.busy && state.local_result.error == ERROR_TIMEOUT && state.network_result.error == ERROR_TIMEOUT &&
               !state.error.empty(), "timeout marks every pending provider failed");
         state.AcceptFilenames(false, state.generation, results({L"late.txt"}));
         check(state.rows.size() == 1 && state.network_result.error == ERROR_TIMEOUT &&
-              state.error == pulse::Text(pulse::l10n::StringId::SearchIncomplete),
+              state.error == keel::Text(keel::l10n::StringId::SearchIncomplete),
               "one late success retains the other provider timeout and partial status");
         state.AcceptFilenames(true, state.generation, results({}));
         check(!state.busy && state.error.empty(), "both late successes recover timeout state");
@@ -347,7 +347,7 @@ int RunSelectionIdentityTests() {
         state.AcceptFilenames(false, state.generation, results({}, ERROR_INVALID_DATA));
         state.AcceptFilenames(true, state.generation, results({L"network.txt"}));
         check(state.local_result.error == ERROR_INVALID_DATA && state.rows.size() == 1 &&
-              state.error == pulse::Text(pulse::l10n::StringId::SearchIncomplete),
+              state.error == keel::Text(keel::l10n::StringId::SearchIncomplete),
               "network success preserves independent local provider failure");
     }
     {
@@ -368,7 +368,7 @@ void Pump(DWORD milliseconds) {
         Sleep(10);
     } while (GetTickCount64() < end);
 }
-bool CapturePresentedFrame(pulse::ui::Compositor& compositor, const std::wstring& path) {
+bool CapturePresentedFrame(keel::ui::Compositor& compositor, const std::wstring& path) {
     auto* source = compositor.HeldFrame();
     if (!source) return false;
     const auto size = source->GetPixelSize();
@@ -399,10 +399,10 @@ bool CapturePresentedFrame(pulse::ui::Compositor& compositor, const std::wstring
     readback->Unmap();
     return SUCCEEDED(result);
 }
-bool CapturePresentedFrame(pulse::GlobalSearchWindowTestPeer::State& state, const std::wstring& path) {
+bool CapturePresentedFrame(keel::GlobalSearchWindowTestPeer::State& state, const std::wstring& path) {
     return CapturePresentedFrame(state.compositor, path);
 }
-bool Capture(pulse::GlobalSearchWindowTestPeer::State& state, const std::wstring& path) {
+bool Capture(keel::GlobalSearchWindowTestPeer::State& state, const std::wstring& path) {
     Pump(30);
     const UINT width = static_cast<UINT>(state.Px(state.width)), height = static_cast<UINT>(state.Px(state.height));
     Microsoft::WRL::ComPtr<IWICImagingFactory> factory;
@@ -468,13 +468,13 @@ bool Capture(pulse::GlobalSearchWindowTestPeer::State& state, const std::wstring
 }
 
 int RunProviderStatusRender(const std::filesystem::path& parent) {
-    using State = pulse::GlobalSearchWindowTestPeer::State;
+    using State = keel::GlobalSearchWindowTestPeer::State;
     using SetAwareness = BOOL(WINAPI*)(DPI_AWARENESS_CONTEXT);
     const auto set_awareness = reinterpret_cast<SetAwareness>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
     if (set_awareness) set_awareness(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const HRESULT initialized = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(initialized)) return 2;
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     const auto output = parent / (L"provider-status-" + std::to_wstring(GetCurrentProcessId()) +
                                   L"-" + std::to_wstring(GetTickCount64()));
     std::error_code directory_error;
@@ -496,9 +496,9 @@ int RunProviderStatusRender(const std::filesystem::path& parent) {
         // A private hidden HWND supplies the real compositor target. Never call
         // GlobalSearchWindow::Show, which would start the provider clients.
         state.hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP, L"STATIC",
-            L"Pulse provider-status render fixture", WS_POPUP | WS_CLIPCHILDREN, 0, 0,
+            L"Keel provider-status render fixture", WS_POPUP | WS_CLIPCHILDREN, 0, 0,
             state.Px(780), state.Px(488), nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
-        if (state.hwnd) state.edit = pulse::ui::CreateChildEdit(state.hwnd);
+        if (state.hwnd) state.edit = keel::ui::CreateChildEdit(state.hwnd);
         const bool ready = state.hwnd && state.edit && state.EnsureTarget();
         check(ready, "private hidden window initializes real compositor without providers");
         if (!ready) continue;
@@ -514,7 +514,7 @@ int RunProviderStatusRender(const std::filesystem::path& parent) {
             Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
             HRESULT result = state.write_factory->CreateTextFormat(L"Segoe UI", nullptr,
                 DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
-                size * pulse::ui::typography::UiFontScale(), pulse::l10n::LocaleName(), &format);
+                size * keel::ui::typography::UiFontScale(), keel::l10n::LocaleName(), &format);
             if (SUCCEEDED(result)) {
                 format->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
                 result = state.write_factory->CreateTextLayout(state.error.c_str(),
@@ -525,9 +525,9 @@ int RunProviderStatusRender(const std::filesystem::path& parent) {
             return SUCCEEDED(result) && metrics.widthIncludingTrailingWhitespace <= width && metrics.height <= height;
         };
         for (bool partial : {true, false}) {
-            pulse::index::SearchResult local, network;
+            keel::index::SearchResult local, network;
             if (partial) {
-                pulse::index::Hit hit;
+                keel::index::Hit hit;
                 hit.name = L"report.txt";
                 hit.path = (output / L"synthetic-report.txt").wstring();
                 local.hits.push_back(std::move(hit));
@@ -540,10 +540,10 @@ int RunProviderStatusRender(const std::filesystem::path& parent) {
                 (dark ? L"dark-" : L"light-") + (scale == 1.0f ? L"100.png" : L"150.png");
             check(!state.busy && !state.error.empty() && state.rows.size() == (partial ? 1u : 0u),
                   "real merge supplies requested provider error rendering state");
-            check(partial ? state.FooterStatus() == pulse::Text(pulse::l10n::StringId::SearchIncomplete)
+            check(partial ? state.FooterStatus() == keel::Text(keel::l10n::StringId::SearchIncomplete)
                           : state.FooterStatus().empty(),
                   "production footer shows partial status and leaves empty error to the center");
-            check(partial ? text_fits(130, 32, 12) : text_fits(state.width - 32, state.height - pulse::kFooter - 144, 16),
+            check(partial ? text_fits(130, 32, 12) : text_fits(state.width - 32, state.height - keel::kFooter - 144, 16),
                   "partial footer or empty-state error text fits its production bounds");
             check(Capture(state, (output / name).wstring()), "capture provider error with production Paint");
         }
@@ -560,8 +560,8 @@ int RunLiveRecycleSearch(const std::wstring& name) {
         return text;
     };
     wchar_t original[32768]{}, report[32768]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_PATH", original, 32768);
-    GetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_REPORT", report, 32768);
+    GetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_PATH", original, 32768);
+    GetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_REPORT", report, 32768);
     if (!*original || !*report) return 2;
     std::ofstream log{std::filesystem::path(report)};
     if (!log) return 2;
@@ -571,14 +571,14 @@ int RunLiveRecycleSearch(const std::wstring& name) {
         if (!ok) ++failures;
     };
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
     {
-        pulse::GlobalSearchWindow window;
-        pulse::GlobalSearchHandoff handed;
+        keel::GlobalSearchWindow window;
+        keel::GlobalSearchHandoff handed;
         bool handoff = false;
         window.SetHandoffHandler([&](const auto& request) { handed = request; handoff = true; });
         check(window.Show(nullptr, true, 1, L""), "show real global search popup");
-        auto& state = pulse::GlobalSearchWindowTestPeer::Get(window);
+        auto& state = keel::GlobalSearchWindowTestPeer::Get(window);
         // The parent intentionally starts helpers hidden. A second explicit
         // show overrides STARTUPINFO's first-ShowWindow visibility setting.
         ShowWindow(state.hwnd, SW_SHOWNORMAL);
@@ -593,23 +593,23 @@ int RunLiveRecycleSearch(const std::wstring& name) {
         while (GetTickCount64() < deadline && matched < 0) {
             MSG message;
             while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE)) {
-                if (message.hwnd == state.hwnd && message.message == pulse::kRecycleResult) ++recycle_messages;
-                if (message.hwnd == state.hwnd && message.message == WM_TIMER && message.wParam == pulse::kDebounce) ++debounce_messages;
+                if (message.hwnd == state.hwnd && message.message == keel::kRecycleResult) ++recycle_messages;
+                if (message.hwnd == state.hwnd && message.message == WM_TIMER && message.wParam == keel::kDebounce) ++debounce_messages;
                 if (message.hwnd == state.hwnd && message.message == WM_ACTIVATEAPP && !message.wParam) ++deactivated_messages;
                 TranslateMessage(&message); DispatchMessageW(&message);
             }
             for (size_t i = 0; i < state.rows.size(); ++i) {
                 const auto& row = state.rows[i];
                 if (row.name == name && !row.recycle_path.empty() &&
-                    pulse::path::EqualInsensitive(pulse::path::StripExtendedPathPrefix(row.path),
-                        pulse::path::StripExtendedPathPrefix(original))) matched = static_cast<int>(i);
+                    keel::path::EqualInsensitive(keel::path::StripExtendedPathPrefix(row.path),
+                        keel::path::StripExtendedPathPrefix(original))) matched = static_cast<int>(i);
             }
             if (matched < 0) Sleep(20);
         }
         check(matched >= 0, "real current-user recycled filename appears in global results");
         wchar_t edit_text[32768]{};
         GetWindowTextW(state.edit, edit_text, 32768);
-        log << "[DIAG] sid=" << utf8(pulse::CurrentUserSidString()) << " query=" << utf8(state.query)
+        log << "[DIAG] sid=" << utf8(keel::CurrentUserSidString()) << " query=" << utf8(state.query)
             << " edit=" << utf8(edit_text) << " scope=" << utf8(state.ScopePath())
             << " generation=" << state.generation << " visible=" << window.Visible()
             << " composing=" << state.composing << " content=" << state.content_mode
@@ -619,9 +619,9 @@ int RunLiveRecycleSearch(const std::wstring& name) {
             << " provider_error=" << state.providers.Error() << " recycle_messages=" << recycle_messages
             << " debounce_messages=" << debounce_messages << " deactivate_messages=" << deactivated_messages << std::endl;
         if (matched < 0) {
-            pulse::index::Query direct_query;
+            keel::index::Query direct_query;
             direct_query.needle = name;
-            const auto direct = pulse::app::SearchRecycleBin(direct_query);
+            const auto direct = keel::app::SearchRecycleBin(direct_query);
             size_t named = 0;
             for (const auto& hit : direct.hits) if (hit.name == name) ++named;
             log << "[DIAG] direct_error=" << direct.error << " direct_hits=" << direct.hits.size()
@@ -636,7 +636,7 @@ int RunLiveRecycleSearch(const std::wstring& name) {
             check(Capture(state, screenshot.wstring()), "capture visible recycle search result");
             recorded_opens.clear();
             state.Open(false, RecordOpen);
-            check(handoff && handed.folder == L"pulse:recycle" && !handed.content &&
+            check(handoff && handed.folder == L"keel:recycle" && !handed.content &&
                 handed.query == L"\"" + name + L"\"", "opening hands off exact filename into recycle scope");
             check(recorded_opens.empty(), "opening never invokes original-path shell action");
         }
@@ -652,7 +652,7 @@ int RunLiveRecycleSearch(const std::wstring& name) {
 #include "global_search_header_test.inc"
 
 int RunPlacementTests() {
-    using State = pulse::GlobalSearchWindowTestPeer::State;
+    using State = keel::GlobalSearchWindowTestPeer::State;
     int failures = 0;
     const auto check = [&](bool ok, const char* name) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << '\n';
@@ -682,11 +682,11 @@ int RunPlacementTests() {
     const RECT work{0, 0, 1920, 1080};
     const RECT saved = state.Placement(work);
     check(saved.left == 110 && saved.top == 120, "reopen placement retains moved position");
-    pulse::app::AppPrefs prefs;
+    keel::app::AppPrefs prefs;
     prefs.global_search_positioned = true;
     prefs.global_search_x = -1800; prefs.global_search_y = 80;
     prefs.global_search_width = 960; prefs.global_search_height = 620;
-    pulse::app::AppPrefs loaded;
+    keel::app::AppPrefs loaded;
     check(loaded.FromJson(prefs.ToJson()) && loaded.global_search_positioned && loaded.global_search_x == -1800 &&
         loaded.global_search_y == 80, "preferences round trip preserves negative monitor position");
     State restarted;
@@ -701,7 +701,7 @@ int RunPlacementTests() {
     const RECT disconnected = restarted.Placement(work);
     check(disconnected.left >= work.left && disconnected.top >= work.top && disconnected.right <= work.right &&
         disconnected.bottom <= work.bottom, "disconnected monitor position is clamped into the remaining work area");
-    pulse::app::AppPrefs legacy;
+    keel::app::AppPrefs legacy;
     check(legacy.FromJson(L"{}") && !legacy.global_search_positioned, "legacy preferences keep first-show automatic placement");
     std::cout << "RESULT " << (failures ? "FAIL" : "PASS") << " placement\n";
     return failures ? 1 : 0;
@@ -713,24 +713,24 @@ int RunPlacementLiveTests() {
     const auto set_awareness = reinterpret_cast<SetAwareness>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
     if (set_awareness) set_awareness(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     const auto root = std::filesystem::absolute(L"bench_data/search_position_fix/live");
     std::filesystem::create_directories(root / L"profile");
     SetEnvironmentVariableW(L"LOCALAPPDATA", (root / L"profile").c_str());
-    SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", (root / L"profile").c_str());
+    SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", (root / L"profile").c_str());
     int failures = 0;
     const auto check = [&](bool ok, const char* name) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << std::endl;
         if (!ok) ++failures;
     };
-    pulse::GlobalSearchContext context;
+    keel::GlobalSearchContext context;
     context.show_apps = false;
     RECT moved{};
     {
-        pulse::GlobalSearchWindow window;
+        keel::GlobalSearchWindow window;
         window.SetContext(context);
         check(window.Show(nullptr, true, 1, root.wstring()), "show real quick-search window");
-        auto& state = pulse::GlobalSearchWindowTestPeer::Get(window);
+        auto& state = keel::GlobalSearchWindowTestPeer::Get(window);
         MONITORINFO info{sizeof(info)};
         GetMonitorInfoW(MonitorFromWindow(state.hwnd, MONITOR_DEFAULTTONEAREST), &info);
         const int x = info.rcWork.left + 24, y = info.rcWork.top + 24;
@@ -761,7 +761,7 @@ int RunPlacementLiveTests() {
         state.compositor.ReleaseHeldFrame();
         window.Hide();
     }
-    pulse::app::AppPrefs prefs;
+    keel::app::AppPrefs prefs;
     prefs.global_search_positioned = context.positioned;
     prefs.global_search_x = context.x; prefs.global_search_y = context.y;
     prefs.global_search_width = context.width; prefs.global_search_height = context.height;
@@ -781,16 +781,16 @@ int RunPlacementLiveTests() {
         file.read(reinterpret_cast<char*>(disk_json.data()), static_cast<std::streamsize>(disk_json.size() * sizeof(wchar_t)));
         check(file.good(), "reopen isolated preference JSON snapshot from disk");
     }
-    pulse::app::AppPrefs loaded;
+    keel::app::AppPrefs loaded;
     check(loaded.FromJson(disk_json), "parse persisted preference JSON in fresh settings object");
     context.positioned = loaded.global_search_positioned;
     context.x = loaded.global_search_x; context.y = loaded.global_search_y;
     context.width = loaded.global_search_width; context.height = loaded.global_search_height;
     {
-        pulse::GlobalSearchWindow restarted;
+        keel::GlobalSearchWindow restarted;
         restarted.SetContext(context);
         check(restarted.Show(nullptr, true, 1, root.wstring()), "create fresh quick-search window with persisted context");
-        auto& state = pulse::GlobalSearchWindowTestPeer::Get(restarted);
+        auto& state = keel::GlobalSearchWindowTestPeer::Get(restarted);
         RECT restored{}; GetWindowRect(state.hwnd, &restored);
         check(EqualRect(&moved, &restored), "fresh search window restores persisted screen rectangle");
         restarted.Hide();
@@ -812,7 +812,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc > 1 && std::wstring_view(argv[1]) == L"--mockup-flow")
         return RunMockupFlow(argc > 2 ? argv[2] : L"bench_data/search-mockup-flow", argc > 3);
     wchar_t live_name[1024]{};
-    if (GetEnvironmentVariableW(L"PULSE_TEST_LIVE_RECYCLE_NAME", live_name, 1024))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_LIVE_RECYCLE_NAME", live_name, 1024))
         return RunLiveRecycleSearch(live_name);
     if (argc > 1 && std::wstring_view(argv[1]) == L"--activation-denied") return RunActivationDeniedTests();
     if (argc > 1 && std::wstring_view(argv[1]) == L"--open-routing") return RunOpenRoutingTests();
@@ -824,7 +824,7 @@ int wmain(int argc, wchar_t** argv) {
     const auto set_awareness = reinterpret_cast<SetAwareness>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
     if (set_awareness) set_awareness(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
     const bool cancel_only = argc > 1 && std::wstring_view(argv[1]) == L"--cancel-only";
     std::filesystem::path output = cancel_only ? L"bench_data/global-search-cancel" :
         (argc > 1 ? argv[1] : L"bench_data/global-search-window");
@@ -834,9 +834,9 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"LOCALAPPDATA", profile.c_str());
     int failed = 0;
     const auto check = [&](bool ok, const char* label) { std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << '\n'; if (!ok) ++failed; };
-    pulse::GlobalSearchWindow window;
+    keel::GlobalSearchWindow window;
     check(window.Show(nullptr, true, 1, output.wstring()), "Show creates independent visible window");
-    auto& state = pulse::GlobalSearchWindowTestPeer::Get(window);
+    auto& state = keel::GlobalSearchWindowTestPeer::Get(window);
     if (cancel_only) {
         SetActiveWindow(nullptr);
         std::cout << "[INFO] null foreground fixture=" << (GetForegroundWindow() == nullptr) << '\n';
@@ -852,7 +852,7 @@ int wmain(int argc, wchar_t** argv) {
                 GetFocus() == state.edit, "Repeated summon retains keyboard ownership");
         }
         window.Hide();
-        pulse::GlobalSearchContext refreshed;
+        keel::GlobalSearchContext refreshed;
         refreshed.show_apps = false;
         refreshed.recent_files.push_back({std::filesystem::absolute(output).wstring(), true});
         window.SetContext(std::move(refreshed));
@@ -865,17 +865,17 @@ int wmain(int argc, wchar_t** argv) {
         state.Cancel();
         const auto files = output / L"files";
         std::filesystem::create_directories(files);
-        std::ofstream(files / L"needle.txt") << "pulse-global-search-cancellation-fixture";
+        std::ofstream(files / L"needle.txt") << "keel-global-search-cancellation-fixture";
         state.content_mode = true;
         state.current_only = true;
         state.current_folder = files.wstring();
-        pulse::index::ContentIndexConfig config;
+        keel::index::ContentIndexConfig config;
         config.roots = {{files.wstring()}};
         state.contents.Resume();
         state.contents.Configure(config);
         const auto deadline = GetTickCount64() + 5000;
         while (state.contents.GetConfig().roots.empty() && GetTickCount64() < deadline) Pump(30);
-        SetWindowTextW(state.edit, L"pulse-global-search-cancellation-fixture");
+        SetWindowTextW(state.edit, L"keel-global-search-cancellation-fixture");
         state.Search();
         check(state.contents.CurrentGeneration() == state.generation, "Content query dispatched");
         const auto generation = state.generation;
@@ -931,16 +931,16 @@ int wmain(int argc, wchar_t** argv) {
     const int scrolled_first = state.first;
     check(scrolled_first > 0, "Mouse wheel scrolls away from selected first result");
     for (int phase = 0; phase < 3; ++phase) {
-        pulse::index::ContentSearchUpdate update;
+        keel::index::ContentSearchUpdate update;
         update.progress.generation = state.generation;
         update.progress.done = phase == 2;
         if (phase == 1) {
-            pulse::index::ContentHit hit;
+            keel::index::ContentHit hit;
             hit.name = L"appended.txt"; hit.path = L"D:\\appended.txt";
             update.hits.push_back(std::move(hit));
         }
-        pulse::index::ContentRefreshTestPeer::Queue(state.contents, std::move(update));
-        SendMessageW(state.hwnd, pulse::kContentResult, 0, 0);
+        keel::index::ContentRefreshTestPeer::Queue(state.contents, std::move(update));
+        SendMessageW(state.hwnd, keel::kContentResult, 0, 0);
         check(state.first == scrolled_first && state.selected == 0,
             "Content progress, appended hits and completion preserve mouse scroll");
     }
@@ -951,20 +951,20 @@ int wmain(int argc, wchar_t** argv) {
     check(Capture(state, (output / L"loading-light-150.png").wstring()), "Capture loading");
     state.busy = false;
     check(Capture(state, (output / L"no-results-light-150.png").wstring()), "Capture no results");
-    state.error = pulse::l10n::Get(pulse::l10n::StringId::GlobalSearchFailed);
+    state.error = keel::l10n::Get(keel::l10n::StringId::GlobalSearchFailed);
     check(Capture(state, (output / L"error-light-150.png").wstring()), "Capture error");
     state.error.clear();
     const auto test_accent = D2D1::ColorF(0xc08040);
-    for (const auto effect : {pulse::ui::WindowEffect::None, pulse::ui::WindowEffect::Mica,
-        pulse::ui::WindowEffect::MicaAlt, pulse::ui::WindowEffect::Acrylic}) {
+    for (const auto effect : {keel::ui::WindowEffect::None, keel::ui::WindowEffect::Mica,
+        keel::ui::WindowEffect::MicaAlt, keel::ui::WindowEffect::Acrylic}) {
         window.SetAppearance(true, effect, L"", test_accent);
         for (int frame = 0; frame < 3; ++frame) { state.Paint(); Pump(30); }
         check(state.target.Get() == state.compositor.Dc() && !state.compositor.NeedsRecovery() &&
             state.effect == effect && state.Theme().accent.r == test_accent.r,
             "Shared compositor renders selected material and accent");
         DWORD actual_backdrop = 0;
-        const DWORD expected_backdrop = effect == pulse::ui::WindowEffect::None ? 1 :
-            effect == pulse::ui::WindowEffect::Mica ? 2 : effect == pulse::ui::WindowEffect::Acrylic ? 3 : 4;
+        const DWORD expected_backdrop = effect == keel::ui::WindowEffect::None ? 1 :
+            effect == keel::ui::WindowEffect::Mica ? 2 : effect == keel::ui::WindowEffect::Acrylic ? 3 : 4;
         check(SUCCEEDED(DwmGetWindowAttribute(state.hwnd, DWMWA_SYSTEMBACKDROP_TYPE,
             &actual_backdrop, sizeof(actual_backdrop))) && actual_backdrop == expected_backdrop,
             "DWM window has the requested system backdrop type");
@@ -983,21 +983,21 @@ int wmain(int argc, wchar_t** argv) {
         if (SUCCEEDED(sampled)) sampled = sample->Map(D2D1_MAP_OPTIONS_READ, &pixel);
         int alpha = -1;
         if (SUCCEEDED(sampled)) { alpha = pixel.bits[3]; sample->Unmap(); }
-        check(effect == pulse::ui::WindowEffect::None ? alpha == 255 : alpha > 0 && alpha < 255,
+        check(effect == keel::ui::WindowEffect::None ? alpha == 255 : alpha > 0 && alpha < 255,
             "Body stays translucent for DWM material and opaque for None");
     }
     const auto wallpaper = (output / L"empty-dark.png").wstring();
-    window.SetAppearance(false, pulse::ui::WindowEffect::MicaAlt, wallpaper, test_accent);
+    window.SetAppearance(false, keel::ui::WindowEffect::MicaAlt, wallpaper, test_accent);
     const auto image_deadline = GetTickCount64() + 5000;
     while (!state.material.SourceBitmap(wallpaper) && GetTickCount64() < image_deadline) Pump(30);
     for (int frame = 0; frame < 3; ++frame) { state.Paint(); Pump(30); }
     check(state.material.SourceBitmap(wallpaper) != nullptr && !state.backdrop,
         "Custom background uses shared async material instead of DWM");
     check(state.compositor.SaveSnapshot((output / L"material-custom.png").c_str()), "Capture shared custom background material");
-    window.SetAppearance(false, pulse::ui::WindowEffect::None, wallpaper, test_accent);
+    window.SetAppearance(false, keel::ui::WindowEffect::None, wallpaper, test_accent);
     for (int frame = 0; frame < 3; ++frame) { state.Paint(); Pump(30); }
     check(state.compositor.SaveSnapshot((output / L"material-image.png").c_str()), "Capture image background without effect");
-    window.SetAppearance(false, pulse::ui::WindowEffect::None, L"", pulse::ui::GetAccentColor());
+    window.SetAppearance(false, keel::ui::WindowEffect::None, L"", keel::ui::GetAccentColor());
     state.local_result.hits = {{L"C:\\fixture\\same.txt", L"same.txt", false}};
     state.local_result.total = 1;
     state.network_result.hits = {{L"c:\\FIXTURE\\SAME.txt", L"SAME.txt", false}, {L"\\\\server\\share\\network.txt", L"network.txt", false}};
@@ -1009,7 +1009,7 @@ int wmain(int argc, wchar_t** argv) {
     std::filesystem::create_directories(files);
     std::ofstream(files / L"needle.txt") << "A real global-search-fixture-needle text document.";
     state.current_folder = files.wstring();
-    pulse::index::ContentIndexConfig config; config.roots = {{files.wstring()}};
+    keel::index::ContentIndexConfig config; config.roots = {{files.wstring()}};
     state.contents.Resume(); state.contents.Configure(config);
     const auto config_deadline = GetTickCount64() + 5000;
     while (state.contents.GetConfig().roots.empty() && GetTickCount64() < config_deadline) Pump(30);
@@ -1020,7 +1020,7 @@ int wmain(int argc, wchar_t** argv) {
     check(!state.busy && state.rows.size() == 1 && state.rows[0].name == L"needle.txt" &&
         state.rows[0].snippet.find(L"global-search-fixture-needle") != std::wstring::npos, "Real Instant content query delivers hit and snippet without result store");
     check(Capture(state, (output / L"real-content.png").wstring()), "Capture real content result");
-    SetWindowTextW(state.edit, L"pulse-global-search-cancellation-fixture");
+    SetWindowTextW(state.edit, L"keel-global-search-cancellation-fixture");
     state.Search();
     check(state.contents.CurrentGeneration() == state.generation, "Content query dispatched to independent async client");
     const auto generation = state.generation;

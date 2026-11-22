@@ -2,10 +2,10 @@
 #include <cstdio>
 #include <initializer_list>
 int main() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     int failures = 0;
     auto check = [&](bool okay, const char* name) { printf("[%s] %s\n", okay ? "PASS" : "FAIL", name); failures += !okay; };
-    pulse::app::BlankPaneClickRelease release;
+    keel::app::BlankPaneClickRelease release;
     release.owns_capture = release.blank_list_hit = true;
     release.drag_width = release.drag_height = 4;
     {

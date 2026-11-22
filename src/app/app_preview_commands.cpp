@@ -8,9 +8,9 @@
 #include "app_hover_preview.h"
 #include "app_input.h"
 
-namespace pulse {
+namespace keel {
 namespace {
-// One mouse, so one hold at a time across Pulse's windows.
+// One mouse, so one hold at a time across Keel's windows.
 struct HoldPeek {
     HWND hwnd = nullptr;
     bool armed = false;     // the timer runs
@@ -64,7 +64,7 @@ void HoldPreviewTimer(AppState& s) {
     if (!g_hold.armed || g_hold.hwnd != s.hwnd) return;
     g_hold.armed = false;
     // Still held? The queue's view of the left button (in step with the
-    // WM_LBUTTONUP that would have cancelled this), and Pulse still has the
+    // WM_LBUTTONUP that would have cancelled this), and Keel still has the
     // capture the press took: a release it never saw ends that.
     const bool held = (GetKeyState(VK_LBUTTON) & 0x8000) != 0 && GetCapture() == s.hwnd;
     if (!held || s.quickPreview.visible()) {
@@ -279,4 +279,4 @@ void HandleQuickPreviewCommand(AppState& s, ui::QuickPreviewWindow& preview,
     }
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
-} // namespace pulse
+} // namespace keel

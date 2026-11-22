@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulse Quick Look · 音频波形样式效果图</title>
+<title>Keel Quick Look · 音频波形样式效果图</title>
 <style>
   :root {
     --bg: #161616; --panel: #1d1d1d; --card: #202020; --line: rgba(255,255,255,.07);
@@ -137,7 +137,7 @@
     const s = sections.find(x => t >= x[0] && t < x[1]) || sections[sections.length - 1];
     const f = (t - s[0]) / (s[1] - s[0]);
     const db = s[2] + (s[3] - s[2]) * f;
-    const beat = 1.6 * Math.pow(Math.abs(Math.sin(Math.PI * t * 2)), 6);   // 120 bpm pulse, dB
+    const beat = 1.6 * Math.pow(Math.abs(Math.sin(Math.PI * t * 2)), 6);   // 120 bpm keel, dB
     const wobble = (rnd() - 0.5) * 2.4;
     const fill = (Math.abs(t - 51.5) < 0.6 || Math.abs(t - 123.5) < 0.6 || Math.abs(t - 175.5) < 0.6) ? 2.5 : 0;
     const r = Math.min(-3, db + beat + wobble + fill);

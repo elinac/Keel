@@ -2,7 +2,7 @@
 //
 //   <root>\<id>\<remote path segments...>
 //
-// Tests only: built when PULSE_TEST_FAKE_FTP=<root> is set.
+// Tests only: built when KEEL_TEST_FAKE_FTP=<root> is set.
 #include "ftp_session.h"
 
 #include "../fs/ftp_path.h"
@@ -13,7 +13,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::net {
+namespace keel::net {
 namespace {
 
 constexpr size_t kFtpBatchSize = 200;
@@ -60,8 +60,8 @@ class FakeFtpSession final : public FtpSession {
 public:
     explicit FakeFtpSession(std::wstring root) : root_(std::move(root)) {}
 
-    void SetQuoteContext(const std::wstring& pulse_anchor) override {
-        const auto parsed = fs::ParseFtpPath(pulse_anchor);
+    void SetQuoteContext(const std::wstring& keel_anchor) override {
+        const auto parsed = fs::ParseFtpPath(keel_anchor);
         quote_id_ = parsed ? parsed->id : std::wstring();
     }
 
@@ -201,4 +201,4 @@ std::unique_ptr<FtpSession> MakeFakeFtpSession(const std::wstring& root) {
     return std::make_unique<FakeFtpSession>(root);
 }
 
-} // namespace pulse::net
+} // namespace keel::net

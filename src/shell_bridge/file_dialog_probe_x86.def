@@ -1,4 +1,4 @@
-LIBRARY PulsePickerBridgeProbe
+LIBRARY KeelPickerBridgeProbe
 EXPORTS
-    PulseBridgeProbeGetApi=_PulseBridgeProbeGetApi@12
-    PulseBridgeProbeGetFixtureApi=_PulseBridgeProbeGetFixtureApi@12
+    KeelBridgeProbeGetApi=_KeelBridgeProbeGetApi@12
+    KeelBridgeProbeGetFixtureApi=_KeelBridgeProbeGetFixtureApi@12

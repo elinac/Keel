@@ -1,8 +1,8 @@
 # 怎么加一个新动作
 
-Pulse 的菜单、快捷键、命令面板（`>`）、Pulse 助手和外部 AI 应用（MCP）用的是同一张动作表。新功能在表里登记一次，这五个地方就都能用。漏了哪一步，`tools/actions/check_actions.py --strict` 会报出来；CI（`.github/workflows/l10n.yml`）用它把关，不通过就失败。
+Keel 的菜单、快捷键、命令面板（`>`）、Keel 助手和外部 AI 应用（MCP）用的是同一张动作表。新功能在表里登记一次，这五个地方就都能用。漏了哪一步，`tools/actions/check_actions.py --strict` 会报出来；CI（`.github/workflows/l10n.yml`）用它把关，不通过就失败。
 
-本文写给给 Pulse 加功能的人。外部 AI 应用怎么调用这些动作，见 [mcp.md](mcp.md)；用户怎么安装和打开 MCP，见 [../ai-pack.md](../ai-pack.md)。
+本文写给给 Keel 加功能的人。外部 AI 应用怎么调用这些动作，见 [mcp.md](mcp.md)；用户怎么安装和打开 MCP，见 [../ai-pack.md](../ai-pack.md)。
 
 ## 一个动作要写在哪里
 
@@ -33,18 +33,18 @@ Pulse 的菜单、快捷键、命令面板（`>`）、Pulse 助手和外部 AI �
 {"tab.pin", ActionRisk::View},
 ```
 
-- **id** 写成 `领域.动作`，只用小写字母和下划线（`tab.pin`、`file.new_folder`）。id 一旦发布就不要改：MCP 客户端靠它调用，「始终允许」的规则按 `pulse.<id>` 保存，改了就失效。
+- **id** 写成 `领域.动作`，只用小写字母和下划线（`tab.pin`、`file.new_folder`）。id 一旦发布就不要改：MCP 客户端靠它调用，「始终允许」的规则按 `keel.<id>` 保存，改了就失效。
 - **风险类**按这个动作最多会做什么来选，不按通常做什么。拿不准就选高一级。
 
 | 风险类 | 含义 |
 | --- | --- |
 | `Read` | 只读状态 |
-| `View` | 改变 Pulse 显示什么（栏、标签页、视图、选择），可以撤销 |
-| `Organize` | Pulse 自己的数据（标签、收藏、托盘、别名），可以撤销 |
+| `View` | 改变 Keel 显示什么（栏、标签页、视图、选择），可以撤销 |
+| `Organize` | Keel 自己的数据（标签、收藏、托盘、别名），可以撤销 |
 | `Create` | 只新建，不覆盖任何东西，可以撤销 |
 | `Move` | 移动或重命名文件：用户确认一次计划 |
 | `System` | 改动 Windows（开机启动、默认文件管理器、驱动器） |
-| `External` | Pulse 无法预知结果（第三方菜单项、Git、其他程序）：每次确认，不能「始终允许」 |
+| `External` | Keel 无法预知结果（第三方菜单项、Git、其他程序）：每次确认，不能「始终允许」 |
 | `Delete` | 移到回收站：每次确认 |
 | `PermanentDelete` | 红色二次确认；系统文件夹一律不碰 |
 | `UserOnly` | 需要用户本人（例如输入密码）：助手只告诉用户去哪里做 |
@@ -65,7 +65,7 @@ Pulse 的菜单、快捷键、命令面板（`>`）、Pulse 助手和外部 AI �
 
 ### 2. 注册表行
 
-在 `action_registry.cpp` 的 `kDefs` 里加一行。命令面板列出的、Pulse 助手的 `find_actions` 搜索的、MCP 的 `find_actions` 返回的，都是这一行。
+在 `action_registry.cpp` 的 `kDefs` 里加一行。命令面板列出的、Keel 助手的 `find_actions` 搜索的、MCP 的 `find_actions` 返回的，都是这一行。
 
 ```cpp
 struct Def {
@@ -139,16 +139,16 @@ constexpr std::pair<std::string_view, Runner> kRunners[] = {
 
 同一个动作，不同的入口按同一套规则处理。助手的规则在 `action_policy.cpp` 的 `AiPolicy`，MCP 的分组在 `McpGroupOf`：
 
-| 风险类 | 菜单 / 快捷键 / 命令面板 | Pulse 助手 | MCP（外部 AI 应用） |
+| 风险类 | 菜单 / 快捷键 / 命令面板 | Keel 助手 | MCP（外部 AI 应用） |
 | --- | --- | --- | --- |
 | Read、View | 直接执行（是用户自己点的） | 直接执行；结果卡显示旧 → 新，整次调用一次撤销 | 「查看与界面」，默认开：直接执行 |
-| Organize | 同上 | 同上 | 「整理 Pulse」，默认关；打开后直接执行，可以撤销 |
+| Organize | 同上 | 同上 | 「整理 Keel」，默认关；打开后直接执行，可以撤销 |
 | Create | 同上 | 同上 | 「新建」，默认开：每次询问，可以选「始终允许这个文件夹」（含子文件夹） |
 | Move、Delete、PermanentDelete | 同上（删除仍有原来的确认） | 先显示计划卡，用户确认后执行；永久删除要点两次红色按钮 | 「移动、重命名和删除」，默认关；打开后每次显示计划卡并询问 |
-| System、External | 同上 | 每次先显示确认卡，不能「始终允许」 | 「Pulse 之外的效果」，默认关；打开后每次询问 |
+| System、External | 同上 | 每次先显示确认卡，不能「始终允许」 | 「Keel 之外的效果」，默认关；打开后每次询问 |
 | UserOnly | 同上 | 不执行，告诉用户为什么、去哪里做 | 「只能你自己做」：始终拒绝（`locked`） |
 
-`settings.set` 是例外：助手直接执行，MCP 归入「整理 Pulse」；不能交给 AI 的设置（关闭删除确认、助手权限、始终允许、连接、API 密钥）由设置代码自己拒绝。
+`settings.set` 是例外：助手直接执行，MCP 归入「整理 Keel」；不能交给 AI 的设置（关闭删除确认、助手权限、始终允许、连接、API 密钥）由设置代码自己拒绝。
 
 ### 5. 确认文字、锁定说明、计划卡
 
@@ -187,7 +187,7 @@ tab.pin: no registry row (add it to kDefs, or to kNoRow with a reason)
 - `fill` 的状态：`TestActionState`
 - MCP 的放行和预检：`TestMcpRunActions`
 
-运行 `pulse.exe --selftest --test-instance`，结果要全部是 `[PASS]`。
+运行 `keel.exe --selftest --test-instance`，结果要全部是 `[PASS]`。
 
 ## 完整例子：`tab.pin`（固定标签页）
 
@@ -244,8 +244,8 @@ ArgRun TabPin(AppState& s, const json::Value& args) {
 | 入口 | 表现 |
 | --- | --- |
 | 菜单、命令面板 | 标签页右键「固定」和 `>` 固定，跟以前一样 |
-| Pulse 助手 | 用户说「把前三个标签页固定」，助手调用 `run_actions [{"action":"tab.pin","args":{"tab":[1,2,3]}}]`，结果卡显示「固定了 3 个标签页」并带「撤销」 |
+| Keel 助手 | 用户说「把前三个标签页固定」，助手调用 `run_actions [{"action":"tab.pin","args":{"tab":[1,2,3]}}]`，结果卡显示「固定了 3 个标签页」并带「撤销」 |
 | MCP | 在「查看与界面」组里，默认开，直接执行；`undo_last` 可以撤销 |
 | 检查 | `check_actions.py --strict` 通过 |
 
-假如它是 External（比如「推送到远端」），还要把 id 加进 `kAskIds` 并写 `AskFor`。这样助手和 MCP 都会先弹确认卡，而 MCP 默认根本不允许它（「Pulse 之外的效果」组默认关）。
+假如它是 External（比如「推送到远端」），还要把 id 加进 `kAskIds` 并写 `AskFor`。这样助手和 MCP 都会先弹确认卡，而 MCP 默认根本不允许它（「Keel 之外的效果」组默认关）。

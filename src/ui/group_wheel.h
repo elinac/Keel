@@ -14,7 +14,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct Theme;
 
@@ -157,4 +157,4 @@ public:
     ~GroupWheel() { ReleaseFormats(); }
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

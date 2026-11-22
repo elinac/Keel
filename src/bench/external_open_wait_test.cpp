@@ -2,11 +2,11 @@
 #include "../app/external_open_notice.h"
 #include "../app/single_instance_coordinator.h"
 #include <cstdio>
-using Coordinator = pulse::app::SingleInstanceCoordinator;
+using Coordinator = keel::app::SingleInstanceCoordinator;
 int wmain() {
     int checks = 0, failures = 0;
     auto check = [&](bool ok, const char* name) { ++checks; failures += !ok; printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); };
-    using namespace pulse::app;
+    using namespace keel::app;
     uint64_t deadline = 0;
     check(AdvanceOpenWait(deadline, 100, true) == OpenWaitAction::Defer && deadline == 30100, "first busy sets independent thirty-second budget");
     check(AdvanceOpenWait(deadline, 200, true) == OpenWaitAction::Defer && deadline == 30100, "repeated busy does not renew budget");
@@ -45,7 +45,7 @@ int wmain() {
         }
     }
     auto make = [&](unsigned id) { Coordinator::OpenRequest r; r.id[0] = static_cast<unsigned char>(id); r.deadline = now + 1000;
-        r.path = L"pulse:new-window"; r.delivery = std::make_shared<std::atomic<Coordinator::OpenDeliveryState>>(Coordinator::OpenDeliveryState::Pending); return r; };
+        r.path = L"keel:new-window"; r.delivery = std::make_shared<std::atomic<Coordinator::OpenDeliveryState>>(Coordinator::OpenDeliveryState::Pending); return r; };
     Coordinator coordinator;
     auto first = make(1);
     check(coordinator.SubmitOpenRequest(first, now, host, WM_APP + 125) == Coordinator::OpenSubmission::Accepted, "first request accepted");

@@ -1,4 +1,4 @@
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 #include "scroll_hover_taskbar_test.h"
 #include "../ui/ui_renderer.h"
 #include "app_hover.h"
@@ -14,7 +14,7 @@
 #include <share.h>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 POINT pointer_screen{};
 HWND pointer_window = nullptr;
@@ -59,29 +59,29 @@ bool RunScrollHoverTaskbarTest() {
         if (value) ++passed; else ++failed;
         ok &= value;
     };
-    check(TaskbarWindowTitle(nullptr) == L"Pulse", "no active folder keeps the Pulse fallback");
+    check(TaskbarWindowTitle(nullptr) == L"Keel", "no active folder keeps the Keel fallback");
     Tab title_tab;
     title_tab.current_path = L"C:\\fixture\\中文 项目\\";
-    check(TaskbarWindowTitle(&title_tab) == L"中文 项目 — Pulse",
+    check(TaskbarWindowTitle(&title_tab) == L"中文 项目 — Keel",
         "taskbar title uses the Unicode folder leaf, including spaces and trailing slash");
     title_tab.current_path = L"C:\\";
-    check(TaskbarWindowTitle(&title_tab) == L"C: — Pulse", "drive roots retain their display name");
+    check(TaskbarWindowTitle(&title_tab) == L"C: — Keel", "drive roots retain their display name");
     title_tab.current_path = L"\\\\server\\share\\";
-    check(TaskbarWindowTitle(&title_tab) == L"share — Pulse", "UNC share naming requires no network access");
+    check(TaskbarWindowTitle(&title_tab) == L"share — Keel", "UNC share naming requires no network access");
     title_tab.current_path.clear();
-    check(TaskbarWindowTitle(&title_tab) == l10n::Get(l10n::StringId::ThisPc) + L" — Pulse",
+    check(TaskbarWindowTitle(&title_tab) == l10n::Get(l10n::StringId::ThisPc) + L" — Keel",
         "This PC uses the existing localized name");
     title_tab.virtual_title = L"搜索：示例";
-    check(TaskbarWindowTitle(&title_tab) == L"搜索：示例 — Pulse",
+    check(TaskbarWindowTitle(&title_tab) == L"搜索：示例 — Keel",
         "virtual folders and search results use their display title");
 
     WNDCLASSW wc{};
     wc.lpfnWndProc = TestWindow;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"PulseScrollHoverTaskbarTest";
+    wc.lpszClassName = L"KeelScrollHoverTaskbarTest";
     RegisterClassW(&wc);
     HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP,
-        wc.lpszClassName, L"Pulse", WS_POPUP, -30000, -30000, 1100, 800,
+        wc.lpszClassName, L"Keel", WS_POPUP, -30000, -30000, 1100, 800,
         nullptr, nullptr, wc.hInstance, nullptr);
     auto state = std::make_unique<AppState>();
     state->hwnd = hwnd;
@@ -203,7 +203,7 @@ bool RunScrollHoverTaskbarTest() {
     check(state->hoverRow == -1, "pointer outside the client cannot retain stale file hover");
 
     SyncTaskbarWindowTitle(*state);
-    check(Caption(hwnd) == L"Alpha 目录 — Pulse", "native HWND caption contains the active folder name");
+    check(Caption(hwnd) == L"Alpha 目录 — Keel", "native HWND caption contains the active folder name");
     const int stable_title_count = title_messages;
     SyncTaskbarWindowTitle(*state);
     BuildVm(*state, false);
@@ -211,23 +211,23 @@ bool RunScrollHoverTaskbarTest() {
     const size_t alpha_index = state->window_tabs.active;
     state->window_tabs.NewTab(beta.wstring());
     BindCurrentLayout(*state);
-    check(Caption(hwnd) == L"Beta 项目 — Pulse", "binding another active tab updates the native taskbar caption");
+    check(Caption(hwnd) == L"Beta 项目 — Keel", "binding another active tab updates the native taskbar caption");
     SwitchTab(*state, alpha_index);
-    check(Caption(hwnd) == L"Alpha 目录 — Pulse", "switching back restores the previous folder caption");
+    check(Caption(hwnd) == L"Alpha 目录 — Keel", "switching back restores the previous folder caption");
     auto* layout = state->window_tabs.Active();
     auto second = std::make_unique<Pane>();
     second->NewTab(beta.wstring());
     auto* second_pane = second.get();
     layout->panes.push_back(std::move(second));
     FocusPane(*state, second_pane);
-    check(Caption(hwnd) == L"Beta 项目 — Pulse", "changing the focused pane updates caption without selecting a file");
+    check(Caption(hwnd) == L"Beta 项目 — Keel", "changing the focused pane updates caption without selecting a file");
     auto* active = ActiveTab(*state);
     active->virtual_title = L"搜索结果：测试";
     BuildVm(*state, false);
-    check(Caption(hwnd) == L"搜索结果：测试 — Pulse", "asynchronous display-title changes are synchronized on model rebuild");
+    check(Caption(hwnd) == L"搜索结果：测试 — Keel", "asynchronous display-title changes are synchronized on model rebuild");
     state->pane = nullptr;
     SyncTaskbarWindowTitle(*state);
-    check(Caption(hwnd) == L"Pulse", "no active pane resets a stale folder caption safely");
+    check(Caption(hwnd) == L"Keel", "no active pane resets a stale folder caption safely");
 
     state->hwnd = nullptr;
     DestroyWindow(hwnd);
@@ -239,5 +239,5 @@ bool RunScrollHoverTaskbarTest() {
     std::wprintf(L"Scroll hover/taskbar results: %s\n", (output / L"results.log").c_str());
     return ok;
 }
-} // namespace pulse::app
+} // namespace keel::app
 #endif

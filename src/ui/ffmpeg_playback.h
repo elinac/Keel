@@ -22,7 +22,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct FfmpegTrack {
     int id = -1; // index within audio/subtitle streams, for -map / subtitles si
@@ -151,4 +151,4 @@ private:
     std::atomic<float> gain_{1.0f};
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

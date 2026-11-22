@@ -4,7 +4,7 @@
 #include <cwctype>
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 std::wstring Fold(std::wstring_view text) {
     std::wstring out(text);

@@ -3,12 +3,12 @@
 //
 // A DeviceSource answers on one thread only: the device STA thread
 // (device_worker.h). Nothing here touches the UI; the app side keeps the
-// device list (app/device_registry.h) and maps pulse:device: paths
+// device list (app/device_registry.h) and maps keel:device: paths
 // (device_path.h) onto Enumerate.
 //
 // ShellDeviceSource is the real implementation. FakeDeviceSource stands in
 // for a phone in tests: a local folder per device, only built in isolated
-// test instances (PULSE_TEST_DATA_DIR + PULSE_TEST_FAKE_DEVICE).
+// test instances (KEEL_TEST_DATA_DIR + KEEL_TEST_FAKE_DEVICE).
 #pragma once
 #include <windows.h>
 #include <shobjidl.h>
@@ -22,7 +22,7 @@
 #include "device_path.h"
 #include "fs_enum.h"
 
-namespace pulse::fs {
+namespace keel::fs {
 
 enum class DeviceKind : uint8_t { Android, IPhone, Other };
 
@@ -39,7 +39,7 @@ struct StorageInfo {
 
 struct DeviceInfo {
     std::wstring id;    // shell parsing name of the device (fake: "fake:<folder>")
-    std::wstring key;   // DeviceKeyFor(id): the pulse:device: path segment
+    std::wstring key;   // DeviceKeyFor(id): the keel:device: path segment
     std::wstring name;  // what Explorer shows (Xiaomi 14, Apple iPhone)
     DeviceKind kind = DeviceKind::Android;
     // Connected but no storage visible: the phone waits for 允许 / 信任.
@@ -67,7 +67,7 @@ enum class DeviceError : uint8_t {
 };
 
 // Rows of one folder, at most kDeviceBatchSize per call; full_path is the
-// pulse:device: path of the row. Return false to stop the enumeration.
+// keel:device: path of the row. Return false to stop the enumeration.
 constexpr size_t kDeviceBatchSize = 200;
 using DeviceBatchSink = std::function<bool(std::vector<DirEntry>&& batch)>;
 
@@ -112,4 +112,4 @@ inline uint8_t PcDeviceFlags(const DeviceInfo& device) {
 std::wstring DeviceOpenTarget(const DeviceInfo& device);
 inline bool SkipsStorageLevel(const DeviceInfo& device) { return device.storages.size() == 1; }
 
-} // namespace pulse::fs
+} // namespace keel::fs

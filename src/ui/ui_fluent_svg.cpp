@@ -1,10 +1,10 @@
 // Unified command geometry, with the existing SVG loader retained for artwork.
 #include "ui_renderer.h"
-#ifdef PULSE_STARTUP_TRACE_DIAGNOSTICS
+#ifdef KEEL_STARTUP_TRACE_DIAGNOSTICS
 #include "../app/startup_trace.h"
-#define PULSE_SVG_MARK(label) app::startup_trace::Mark(label)
+#define KEEL_SVG_MARK(label) app::startup_trace::Mark(label)
 #else
-#define PULSE_SVG_MARK(label) ((void)0)
+#define KEEL_SVG_MARK(label) ((void)0)
 #endif
 #include "command_icons.h"
 #include "fluent_color_svg.h"
@@ -19,7 +19,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 command_icons::Icon CommandIconForResource(int resource_id) noexcept {
@@ -228,9 +228,9 @@ bool MainRenderer::EnsureFluentSvg(int resource_id, bool colorful) {
     }
 
     ComPtr<ID2D1SvgDocument> document;
-    PULSE_SVG_MARK("svg_parse_begin");
+    KEEL_SVG_MARK("svg_parse_begin");
     const bool loaded = LoadFluentSvg(empty_state_svg_dc_.get(), resource_id, document, ResourceModule());
-    PULSE_SVG_MARK("svg_parse_end");
+    KEEL_SVG_MARK("svg_parse_end");
     if (!loaded) {
         fluent_svg_failed_.insert(resource_id);
         return false;
@@ -359,12 +359,12 @@ ID2D1Bitmap1* MainRenderer::FluentSvgBitmap(int resource_id, ID2D1SvgDocument* s
     auto& slot = fluent_bitmaps_[key]; // A null slot preserves the vector fallback on failure.
     auto* raster = FluentRasterContext();
     if (!raster || !svg) return nullptr;
-    PULSE_SVG_MARK("svg_raster_begin");
+    KEEL_SVG_MARK("svg_raster_begin");
     raster->BeginDraw();
     auto bitmap = RasterFluentSvg(raster, svg, size_q, fx, fy);
     const HRESULT hr = raster->EndDraw();
     raster->SetTarget(nullptr);
-    PULSE_SVG_MARK("svg_raster_end");
+    KEEL_SVG_MARK("svg_raster_end");
     if (FAILED(hr)) return nullptr;
     slot = std::move(bitmap);
     return slot.get();
@@ -389,13 +389,13 @@ void MainRenderer::PrepareFluentSvgBitmaps(const std::vector<std::pair<int, D2D1
         for (const auto& item : pending) fluent_bitmaps_[item.key] = {};
         return;
     }
-    PULSE_SVG_MARK("svg_batch_begin");
+    KEEL_SVG_MARK("svg_batch_begin");
     raster->BeginDraw();
     for (auto& item : pending)
         item.bitmap = RasterFluentSvg(raster, item.svg, item.placement.size_q, item.placement.fx, item.placement.fy);
     const HRESULT hr = raster->EndDraw();
     raster->SetTarget(nullptr);
-    PULSE_SVG_MARK("svg_batch_end");
+    KEEL_SVG_MARK("svg_batch_end");
     // Failed batches publish only negative cache entries, never unfinished bitmaps.
     // This keeps the original vector fallback without retrying every icon this frame.
     // Device-loss recovery clears these with the other device-dependent resources.
@@ -477,4 +477,4 @@ int FluentSvgIdForGlyph(std::wstring_view glyph) {
     return 0;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

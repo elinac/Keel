@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 class Compositor;
 
@@ -82,4 +82,4 @@ public:
                                   const TagManagerView& view);
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -17,7 +17,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 constexpr size_t kMaxCsvBytes = 8u * 1024u * 1024u;
@@ -815,7 +815,7 @@ bool MakeCsvTable(const std::wstring& path, std::wstring_view extension, std::ws
     if (!ParseCsv(text, delimiter, rows, columns, more)) return false;
     const wchar_t* detail = delimiter == L'\t' ? L"tab" : delimiter == L';' ? L"semicolon"
                           : delimiter == L'|' ? L"pipe" : L"comma";
-    payload = L"PULSETBL\t1\n";
+    payload = L"KEELTBL\t1\n";
     const size_t slash = path.find_last_of(L"\\/");
     std::wstring source;
     AppendEscaped(source, std::wstring_view(text).substr(0, SafePrefix(text, kMaxSourceChars)));
@@ -918,7 +918,7 @@ bool MakeXlsxTable(const std::wstring& path, std::wstring& payload, uint32_t& by
             styles = ReadStyles(styles_xml, theme_xml);
         }
     }
-    payload = L"PULSETBL\t1\n";
+    payload = L"KEELTBL\t1\n";
     size_t loaded = 0;
     for (size_t index = 0; index < sheets.size(); ++index) {
         const SheetRef& sheet = sheets[index];
@@ -949,4 +949,4 @@ bool MakeXlsxTable(const std::wstring& path, std::wstring& payload, uint32_t& by
     return true;
 }
 
-}  // namespace pulse::preview
+}  // namespace keel::preview

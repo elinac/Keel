@@ -15,8 +15,8 @@
 #include <wrl/client.h>
 
 namespace {
-namespace shell = pulse::shell_bridge;
-namespace log = pulse::diagnostics::runtime;
+namespace shell = keel::shell_bridge;
+namespace log = keel::diagnostics::runtime;
 using Microsoft::WRL::ComPtr;
 HMODULE module;
 std::wstring OwnPath() {
@@ -43,7 +43,7 @@ void LogModule(const char* event, HMODULE handle) noexcept {
         {{"error", error}, {"pe_timestamp", timestamp}, {"image_size", image_size}});
 }
 void LogRegistration(uint64_t dialog) {
-    const auto status = pulse::dialog_auto::Inspect();
+    const auto status = keel::dialog_auto::Inspect();
     const auto own = OwnPath();
     log::TextEvent("registration_snapshot", {{"registered_dll", status.dll_path}, {"loaded_dll", own}},
         {{"dialog", dialog}, {"enabled", status.enabled}, {"conflict", status.conflict},
@@ -82,12 +82,12 @@ bool TokenSafe() noexcept {
             const auto own = OwnPath();
             const auto separator = own.find_last_of(L"\\/");
             trust_error = separator == std::wstring::npos ? ERROR_BAD_PATHNAME :
-                pulse::dialog_admin::VerifyProtectedTree(own.substr(0, separator));
+                keel::dialog_admin::VerifyProtectedTree(own.substr(0, separator));
         } catch (...) {}
         log::Event("elevated_bundle_trust", {{"error", trust_error}});
         if (trust_error) return reject(5, trust_error);
     }
-    const DWORD restricted = pulse::security::CheckUnrestrictedToken(token);
+    const DWORD restricted = keel::security::CheckUnrestrictedToken(token);
     if (restricted != ERROR_SUCCESS) return reject(6, restricted);
     if (!GetTokenInformation(token, TokenIsAppContainer, &container, sizeof(container), &size)) return reject(7, GetLastError());
     if (container) return reject(8);
@@ -107,7 +107,7 @@ void Initialize() {
             reinterpret_cast<LPCWSTR>(&module), &pinned)) throw HRESULT_FROM_WIN32(GetLastError());
         PWSTR root = nullptr;
         if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &root))) {
-            log::Initialize(std::wstring(root) + L"\\Pulse", "dialog_auto");
+            log::Initialize(std::wstring(root) + L"\\Keel", "dialog_auto");
             wchar_t executable[32768]{};
             GetModuleFileNameW(nullptr, executable, 32768);
             const wchar_t* base = wcsrchr(executable, L'\\');
@@ -137,12 +137,12 @@ HRESULT WINAPI Native(REFCLSID clsid, DWORD, LPVOID, REFIID iid, void** output) 
     return entry ? entry(clsid, iid, output) : CLASS_E_CLASSNOTAVAILABLE;
 }
 std::shared_ptr<const shell::FileDialogInprocessProvider> original_provider;
-HRESULT WINAPI LoggedShow(PulsePickerUiV2Session session, const PulsePickerUiV2Config* config,
-    const PulsePickerUiV2Callbacks* callbacks, PulsePickerUiV2Result* result) {
+HRESULT WINAPI LoggedShow(KeelPickerUiV2Session session, const KeelPickerUiV2Config* config,
+    const KeelPickerUiV2Callbacks* callbacks, KeelPickerUiV2Result* result) {
     const auto request = log::NextId();
-    log::Event("pulse_show", {{"request", request}});
+    log::Event("keel_show", {{"request", request}});
     const auto hr = original_provider->api.Show(session, config, callbacks, result);
-    log::Event("pulse_result", {{"request", request}, {"status", result ? result->status : 0}, {"hr", static_cast<unsigned>(hr)}, {"flags", result ? result->flags : 0},
+    log::Event("keel_result", {{"request", request}, {"status", result ? result->status : 0}, {"hr", static_cast<unsigned>(hr)}, {"flags", result ? result->flags : 0},
         {"error", result ? result->win32_error : 0}});
     return hr;
 }
@@ -150,11 +150,11 @@ HRESULT Provider(const std::wstring& host, std::shared_ptr<const shell::FileDial
     static std::mutex mutex;
     static std::shared_ptr<const shell::FileDialogInprocessProvider> cached;
     std::lock_guard<std::mutex> guard(mutex);
-    if (cached) { log::Event("provider_cache", {{"reused", 1}}); LogModule("loaded_picker", GetModuleHandleW(L"PulsePickerUiProof.dll")); output = cached; return S_OK; }
+    if (cached) { log::Event("provider_cache", {{"reused", 1}}); LogModule("loaded_picker", GetModuleHandleW(L"KeelPickerUiProof.dll")); output = cached; return S_OK; }
     std::shared_ptr<const shell::FileDialogInprocessProvider> loaded;
     log::TextEvent("provider_load", {{"host", host}});
     const auto hr = shell::LoadFileDialogUiProvider(host, loaded, true);
-    LogModule("loaded_picker", GetModuleHandleW(L"PulsePickerUiProof.dll"));
+    LogModule("loaded_picker", GetModuleHandleW(L"KeelPickerUiProof.dll"));
     if (FAILED(hr) || !loaded) return FAILED(hr) ? hr : E_FAIL;
     auto decorated = std::make_shared<shell::FileDialogInprocessProvider>(*loaded);
     original_provider = loaded;
@@ -163,7 +163,7 @@ HRESULT Provider(const std::wstring& host, std::shared_ptr<const shell::FileDial
     output = cached;
     return S_OK;
 }
-// The complete V2 provider backed by pulse.exe --picker-remote-host: events,
+// The complete V2 provider backed by keel.exe --picker-remote-host: events,
 // veto, custom controls and properties without loading the UI into this
 // process. Per STA thread (the remote session is thread-affine), reused while
 // any dialog of this thread still holds it, so its authenticated host is too.
@@ -233,20 +233,20 @@ shell::FileDialogBridgeServices Services() {
     services.resolve_on_show = [dialog](shell::FileDialogBridgeServices& resolved) {
         LogRegistration(dialog);
         const auto own = OwnPath();
-        if (!TokenSafe() || !pulse::dialog_auto::IsEnabledFor(own)) {
+        if (!TokenSafe() || !keel::dialog_auto::IsEnabledFor(own)) {
             log::Event("native", {{"reason", 1}}); return false;
         }
-        resolved.executable = own.substr(0, own.find_last_of(L"\\/")) + L"\\pulse.exe";
-        resolved.prefer_bridge = pulse::dialog_auto::PreferOutOfProcess();
+        resolved.executable = own.substr(0, own.find_last_of(L"\\/")) + L"\\keel.exe";
+        resolved.prefer_bridge = keel::dialog_auto::PreferOutOfProcess();
         log::Event("route", {{"prefer_bridge", resolved.prefer_bridge}});
         if (resolved.prefer_bridge) {
-            // pulse.exe shows basic dialogs; the in-process UI is loaded into
+            // keel.exe shows basic dialogs; the in-process UI is loaded into
             // this process only by a Show that needs it.
-            // With RemoteHost on, a Show that leaves the basic pulse.exe route
+            // With RemoteHost on, a Show that leaves the basic keel.exe route
             // still stays out of this process: the remote V2 provider first.
             // Only when its host cannot start (nothing is shown yet) does the
             // in-process UI load.
-            const bool remote = pulse::dialog_auto::PreferRemoteHost();
+            const bool remote = keel::dialog_auto::PreferRemoteHost();
             log::Event("route", {{"remote_host", remote}});
             resolved.load_inprocess_provider = [executable = resolved.executable, remote]() -> std::shared_ptr<const shell::FileDialogInprocessProvider> {
                 std::shared_ptr<const shell::FileDialogInprocessProvider> provider;
@@ -273,7 +273,7 @@ shell::FileDialogBridgeServices Services() {
         resolved.access_policy = shell::AccessPolicy::LocalOpenV1;
         resolved.save_access_policy = shell::AccessPolicy::LocalSaveV1;
         resolved.validation_verified = [own](const shell::ContractDecision& decision) {
-            const bool accepted = TokenSafe() && pulse::dialog_auto::IsEnabledFor(own) &&
+            const bool accepted = TokenSafe() && keel::dialog_auto::IsEnabledFor(own) &&
                 (shell::RuntimeContractCertified(decision) || shell::RuntimeLocalSaveContractCertified(decision));
             log::Event("contract", {{"accepted", accepted}, {"category", static_cast<unsigned>(decision.validation_category)}});
             return accepted;
@@ -305,7 +305,7 @@ public:
             shell::FileDialogClassActivation activation;
             activation.original = Native;
             const bool token_safe = TokenSafe();
-            const auto status = pulse::dialog_auto::Inspect();
+            const auto status = keel::dialog_auto::Inspect();
             const auto own = OwnPath();
             LogModule("loaded_bridge", module);
             LogModule("caller_process", GetModuleHandleW(nullptr));

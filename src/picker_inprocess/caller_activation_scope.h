@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse::picker_inprocess {
+namespace keel::picker_inprocess {
 // Keep the captured context alive independently of the current activation stack.
 class CallerActivation {
 public:

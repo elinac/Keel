@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <filesystem>
 
-using namespace pulse;
+using namespace keel;
 namespace {
 bool Ready(const std::vector<app::Tab*>& tabs) {
     const auto deadline = GetTickCount64() + 15000;
@@ -53,7 +53,7 @@ bool Sorted(const app::Tab& tab) {
 
 int RunApplyAllSortProbe(AppState& state, const wchar_t* output) {
     wchar_t data[32768]{};
-    if (!state.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data))) return 2;
+    if (!state.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data))) return 2;
     const auto base = std::filesystem::path(data).lexically_normal();
     if (!base.is_absolute() || std::filesystem::path(output).lexically_normal().parent_path() != base) return 2;
     FILE* log = nullptr;
@@ -77,14 +77,14 @@ int RunApplyAllSortProbe(AppState& state, const wchar_t* output) {
     other.hwnd = CreateWindowExW(0, L"STATIC", L"Apply-all regression", 0, 0, 0, 1, 1, HWND_MESSAGE, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!other.hwnd) return 4;
     state.core.windows.Add(other.hwnd, &other);
-    // The service host must forward queued messages to the real Pulse WndProc.
+    // The service host must forward queued messages to the real Keel WndProc.
     state.core.windows.Touch(state.hwnd);
     struct OtherCloser { AppState& state; ~OtherCloser() { state.core.windows.Remove(state.hwnd); DestroyWindow(state.hwnd); } } other_closer{other};
     other.window_tabs.items.push_back(app::MakeSingleLayoutTab((base / L"other-window").wstring()));
     other.pane = other.window_tabs.Active()->FocusedPane();
     auto* remote = ActiveTab(other);
     StartLoadingPath(other, *remote, remote->current_path);
-    auto virtual_layout = app::MakeSingleLayoutTab(L"pulse:recent");
+    auto virtual_layout = app::MakeSingleLayoutTab(L"keel:recent");
     auto* virtual_tab = virtual_layout->ActiveFolder();
     virtual_tab->sort_column = ui::SortColumn::Name;
     virtual_tab->sort_direction = ui::SortDirection::Asc;

@@ -3,7 +3,7 @@
 #include "elevated_transfer.h"
 #include "../common/virtual_disk_eject.h"
 
-namespace pulse::ops {
+namespace keel::ops {
 struct ElevatedConflictAnswer {
     ConflictChoice choice = ConflictChoice::Cancel;
     bool apply_to_all = false;
@@ -29,7 +29,7 @@ ShellTransferResult EjectWithElevatedHelper(const storage::VirtualDiskIdentity& 
 void ShutdownElevatedTransferHelper();
 ShellTransferResult CreateFolderWithElevatedHelper(const std::wstring& path, HWND owner,
     std::atomic<bool>& cancel, ElevatedTransferCallbacks callbacks = {});
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
 DWORD ElevatedHelperProcessIdForTesting();
 #endif
 }

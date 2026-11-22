@@ -21,7 +21,7 @@
 #include "keymap.h"
 #include "../ui/shortcuts_view.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 class ShortcutSettings {
 public:
@@ -43,7 +43,7 @@ public:
     void Click(int index);
     // Keyboard messages while the page is shown; true when used.
     bool HandleKey(UINT msg, WPARAM wparam, LPARAM lparam);
-    // A chord that arrived as WM_HOTKEY (Pulse's own global hotkey) while
+    // A chord that arrived as WM_HOTKEY (Keel's own global hotkey) while
     // recording; true when used.
     bool HandleHotkeyChord(KeyChord chord);
     bool WantsKeys() const noexcept;
@@ -135,4 +135,4 @@ private:
     bool view_probing_ = false;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

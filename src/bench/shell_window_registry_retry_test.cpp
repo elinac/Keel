@@ -16,7 +16,7 @@ struct State {
     std::mutex mutex;
     std::set<long> cookies;
     std::multiset<long> register_windows;  // Register's HWND argument
-    std::vector<pulse::app::ShellWindowEntry> acknowledged;
+    std::vector<keel::app::ShellWindowEntry> acknowledged;
     std::wstring last_navigate;
     std::multiset<std::wstring> navigated;   // every location OnNavigate received
     long next_cookie = 1;
@@ -31,7 +31,7 @@ int failures = 0;
 void Check(bool ok, const char* label) {
     std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); failures += !ok;
 }
-bool Wait(const std::function<bool()>& ready, pulse::app::ShellWindowRegistry* registry = nullptr) {
+bool Wait(const std::function<bool()>& ready, keel::app::ShellWindowRegistry* registry = nullptr) {
     const auto deadline = GetTickCount64() + 18000;
     while (GetTickCount64() < deadline) {
         if (registry) registry->EnsureRunning();
@@ -107,7 +107,7 @@ public:
     HRESULT STDMETHODCALLTYPE ProcessAttachDetach(VARIANT_BOOL) override { return S_OK; }
 };
 }
-namespace pulse::app {
+namespace keel::app {
 HRESULT ShellRegistryTestCreate(IShellWindows** out) {
     state.Thread(); ++state.creates; *out = nullptr;
     if (Fail(state.create_fail)) return E_FAIL;
@@ -145,7 +145,7 @@ void ShellRegistryTestApplied(const std::vector<ShellWindowEntry>& acknowledged)
 }
 }
 int main() {
-    using namespace pulse::app;
+    using namespace keel::app;
     setvbuf(stdout, nullptr, _IONBF, 0);
     ShellWindowRegistry registry(nullptr, WM_APP + 17);
     registry.Publish({{1, L"C:\\fake-A"}});

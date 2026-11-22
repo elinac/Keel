@@ -1,7 +1,7 @@
 int RunSharedSearchHeaderTests(const std::filesystem::path& output) {
-    using State = pulse::GlobalSearchWindowTestPeer::State;
+    using State = keel::GlobalSearchWindowTestPeer::State;
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
     std::filesystem::create_directories(output);
     const auto profile = std::filesystem::absolute(output / L"profile");
     std::filesystem::create_directories(profile);
@@ -38,7 +38,7 @@ int RunSharedSearchHeaderTests(const std::filesystem::path& output) {
                 state.Click((close.left + close.right) / 2, (close.top + close.bottom) / 2);
                 check(GetWindowTextLengthW(state.edit) == 0 && state.raw_query.empty() && state.parsed_query.tokens.empty() && state.showing_recent,
                     "shared trailing clear refreshes query and parsed filters");
-                SetWindowTextW(state.edit, L"Pulse 搜索文件");
+                SetWindowTextW(state.edit, L"Keel 搜索文件");
                 state.compositor.CaptureNextFrame(); state.Render();
                 const auto file = output / (L"header-" + std::to_wstring(static_cast<int>(scale * 100)) + L"-" + std::to_wstring(width) + L".png");
                 check(CapturePresentedFrame(state, file.wstring()), "capture hidden shared search header");

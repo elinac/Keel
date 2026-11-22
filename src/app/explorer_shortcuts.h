@@ -26,7 +26,7 @@
 #include <optional>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum class ExplorerKeyAction {
     None, Delete, MarkTarget, NewFolder, Search, TabNumber, Layout, ViewMode, Tag, ClearTags,
@@ -77,4 +77,4 @@ inline std::optional<size_t> NthVisibleTab(const std::vector<size_t>& visible, i
     return visible[static_cast<size_t>(index)];
 }
 
-} // namespace pulse::app
+} // namespace keel::app

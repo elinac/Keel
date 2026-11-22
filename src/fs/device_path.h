@@ -1,6 +1,6 @@
-// device_path.h - pulse:device: locations (phones, see device_source.h).
+// device_path.h - keel:device: locations (phones, see device_source.h).
 //
-//   pulse:device:<key>\<storage>\DCIM\Camera
+//   keel:device:<key>\<storage>\DCIM\Camera
 //
 // <key> is DeviceKeyFor(device id): 12 lowercase hex digits, stable for a
 // device, so the path can go into the session and the history. Segments
@@ -10,9 +10,9 @@
 #include <string>
 #include <vector>
 
-namespace pulse::fs {
+namespace keel::fs {
 
-inline constexpr wchar_t kDevicePathPrefix[] = L"pulse:device:";
+inline constexpr wchar_t kDevicePathPrefix[] = L"keel:device:";
 
 struct DevicePath {
     std::wstring device;              // the key
@@ -32,4 +32,4 @@ DevicePath DeviceChild(const DevicePath& folder, const std::wstring& name);
 std::wstring DeviceKeyFor(const std::wstring& device_id);
 bool IsValidDeviceKey(const std::wstring& key);
 
-} // namespace pulse::fs
+} // namespace keel::fs

@@ -18,11 +18,11 @@
 
 部署细节见 docs/mcp-index-memory4-installer.md；实现和隔离验证见 docs/mcp-index-name-pool-compaction.md。
 
-- 安装包：dist/PulseSetup-1.0.32-memory4.exe。
+- 安装包：dist/KeelSetup-1.0.32-memory4.exe。
 - 主程序 SHA-256：4B90B5B254A6495BACEA1BF959172A3B4745619EC1D1282F2C7B37FD5150D46B。
 - 索引程序 SHA-256：027ED55E5ABDF381934153D460D33FFA46C7E1261CD467D5DE684F48348762E9。
 - 20:58:04 +08:00 再次只读核验，七个安装文件仍全部匹配 memory4 清单。
-- PulseIndex 服务 PID 12900，启动时间 20:26:06.390 +08:00；所有外部样本中均为 Running，没有观察到重启。
+- KeelIndex 服务 PID 12900，启动时间 20:26:06.390 +08:00；所有外部样本中均为 Running，没有观察到重启。
 - 主程序 PID 28080、网络代理 PID 26304、Shell PID 36760 在观察内保持相同身份。
 - 安装及索引目录保持原值，没有清空索引或历史，没有裁剪工作集。
 

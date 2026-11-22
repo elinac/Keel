@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 enum class ContentDrop { None, Center, Left, Top, Right, Bottom };
 
 // Where in `content` (client px) a drop at `pt` goes: within `band` (a share
@@ -111,4 +111,4 @@ bool CanPutPaneBack(const LayoutTab& tab, const LayoutTab& incoming, const PaneO
 // Puts the only pane of `incoming` back where `origin` says, with the old
 // split tree and ratios, focused.
 bool PutPaneBack(LayoutTab& tab, std::unique_ptr<LayoutTab> incoming, const PaneOrigin& origin);
-}  // namespace pulse::app
+}  // namespace keel::app

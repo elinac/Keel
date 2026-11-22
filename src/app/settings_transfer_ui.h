@@ -4,12 +4,12 @@
 
 #include <string>
 
-namespace pulse { struct AppState; }
-namespace pulse::app { struct SettingsTask; struct SettingsTaskResult; }
+namespace keel { struct AppState; }
+namespace keel::app { struct SettingsTask; struct SettingsTaskResult; }
 
-namespace pulse {
+namespace keel {
 
-// `pulse.exe --restart-after <pid>`: wait for that Pulse to end first, so a
+// `keel.exe --restart-after <pid>`: wait for that Keel to end first, so a
 // staged import is applied after it wrote its last files.
 inline constexpr wchar_t kRestartAfterArgument[] = L"--restart-after";
 
@@ -28,13 +28,13 @@ void SettingsTransferAction(AppState& s, int action);
 bool RunSettingsTransferTask(const app::SettingsTask& task, std::wstring& error);
 // UI side once such a task finished: toast, or the restart.
 void FinishSettingsTransfer(AppState& s, const app::SettingsTaskResult& result);
-// Starts a new Pulse that waits for this one, then exits this one.
-bool RestartPulse(AppState& s);
+// Starts a new Keel that waits for this one, then exits this one.
+bool RestartKeel(AppState& s);
 
-// Startup, before anything reads the data dir: wait for the Pulse being
+// Startup, before anything reads the data dir: wait for the Keel being
 // replaced, then apply a staged import. The toast follows once a window exists.
-void WaitForRestartingPulse(unsigned long process_id);
+void WaitForRestartingKeel(unsigned long process_id);
 void ApplyStagedSettingsAtStartup();
 void ShowSettingsTransferStartupToast(AppState& s);
 
-} // namespace pulse
+} // namespace keel

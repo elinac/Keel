@@ -1,13 +1,13 @@
 // wsl_path.h — recognise paths into a WSL distribution (\\wsl$\..., \\wsl.localhost\...).
 //
 // Touching such a path starts the distribution's VM, and an open handle on it
-// keeps `wsl --shutdown` waiting (#360), so Pulse never reaches them in the
+// keeps `wsl --shutdown` waiting (#360), so Keel never reaches them in the
 // background: no reachability probes, warm-up listings or network index.
 #pragma once
 
 #include <string_view>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 inline bool IsWslPath(std::wstring_view path) {
     if (path.size() > 8 && (path.substr(0, 8) == L"\\\\?\\UNC\\" || path.substr(0, 8) == L"\\\\?\\unc\\"))
@@ -30,4 +30,4 @@ inline bool IsWslPath(std::wstring_view path) {
     return equals(L"wsl$") || equals(L"wsl.localhost");
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

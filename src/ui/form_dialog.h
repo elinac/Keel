@@ -1,5 +1,5 @@
 // form_dialog.h - a host-drawn modal with an optional UI-tree form and 1-3
-// footer buttons; the window behind pulse.dialogs. Show returns at once; the
+// footer buttons; the window behind keel.dialogs. Show returns at once; the
 // dialog then runs its own modal loop from the owner's queue, so callers see
 // the answer asynchronously through on_closed.
 #pragma once
@@ -12,7 +12,7 @@
 #include <vector>
 #include "../app/extensions/ui_tree.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 enum class FormDialogButtonKind { Standard, Primary, Danger };
 
@@ -53,4 +53,4 @@ private:
     std::shared_ptr<Impl> impl_;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

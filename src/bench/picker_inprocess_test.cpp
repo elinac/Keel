@@ -32,7 +32,7 @@ LRESULT CALLBACK ExternalProc(HWND window, UINT message, WPARAM wp, LPARAM lp) {
         if (wp == 1) EnableWindow(window, TRUE);
         if (wp == 2) {
             DestroyWindow(window);
-            HWND replacement_window = CreateWindowW(L"PulsePickerExternalOwner", L"disabled replacement", WS_OVERLAPPED | WS_DISABLED,
+            HWND replacement_window = CreateWindowW(L"KeelPickerExternalOwner", L"disabled replacement", WS_OVERLAPPED | WS_DISABLED,
                 0, 0, 100, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
             if (external_shared) external_shared->replacement = reinterpret_cast<UINT_PTR>(replacement_window);
         }
@@ -47,7 +47,7 @@ int ExternalOwnerChild(const wchar_t* mapping_name, const wchar_t* ready_name) {
     auto* data = static_cast<ExternalShared*>(MapViewOfFile(mapping.Get(), FILE_MAP_ALL_ACCESS, 0, 0, sizeof(ExternalShared)));
     if (!data) return 12;
     external_shared = data;
-    WNDCLASSW wc{}; wc.lpfnWndProc = ExternalProc; wc.lpszClassName = L"PulsePickerExternalOwner"; wc.hInstance = GetModuleHandleW(nullptr);
+    WNDCLASSW wc{}; wc.lpfnWndProc = ExternalProc; wc.lpszClassName = L"KeelPickerExternalOwner"; wc.hInstance = GetModuleHandleW(nullptr);
     RegisterClassW(&wc);
     HWND window = CreateWindowW(wc.lpszClassName, L"owned child disabled window", WS_OVERLAPPED | WS_DISABLED,
         0, 0, 100, 100, nullptr, nullptr, wc.hInstance, nullptr);
@@ -69,9 +69,9 @@ struct ExternalFixture {
     bool started = false;
     explicit ExternalFixture(const wchar_t* executable) {
         static LONG serial = 0;
-        const auto prefix = L"Local\\PulseInprocExternal." + std::to_wstring(GetCurrentProcessId()) + L"." +
+        const auto prefix = L"Local\\KeelInprocExternal." + std::to_wstring(GetCurrentProcessId()) + L"." +
             std::to_wstring(InterlockedIncrement(&serial));
-        pulse::CurrentUserSecurityAttributes security;
+        keel::CurrentUserSecurityAttributes security;
         if (!security) return;
         mapping.Reset(CreateFileMappingW(INVALID_HANDLE_VALUE, security.get(), PAGE_READWRITE, 0, sizeof(ExternalShared), prefix.c_str()));
         const auto ready_name = prefix + L".ready";
@@ -108,18 +108,18 @@ struct ExternalFixture {
         if (data) UnmapViewOfFile(data);
     }
 };
-void OwnerCases(PulsePickerUiApi& api, PulsePickerUiConfig config, PulsePickerUiResult& result, const std::wstring& path, int selected) {
+void OwnerCases(KeelPickerUiApi& api, KeelPickerUiConfig config, KeelPickerUiResult& result, const std::wstring& path, int selected) {
     struct State {
-        PulsePickerUiApi* api; HWND owner; int action; bool ready = false, posted = false, identity = true;
+        KeelPickerUiApi* api; HWND owner; int action; bool ready = false, posted = false, identity = true;
         DWORD thread = GetCurrentThreadId();
     };
-    const auto event = [](void* opaque, const PulsePickerUiEvent* event) -> HRESULT {
+    const auto event = [](void* opaque, const KeelPickerUiEvent* event) -> HRESULT {
         auto& state = *static_cast<State*>(opaque);
         HWND actual = nullptr;
         state.identity = state.identity && GetCurrentThreadId() == state.thread &&
             state.api->GetWindow(&actual) == S_OK && actual == event->window;
         std::cout << "[OWNER-EVENT] action=" << state.action << " kind=" << event->kind << " tick=" << GetTickCount64() << '\n';
-        if (event->kind == PULSE_PICKER_UI_READY) {
+        if (event->kind == KEEL_PICKER_UI_READY) {
             state.ready = true;
             if (state.action == 0 || state.action == 4) {
                 const HWND edit = GetDlgItem(event->window, 102);
@@ -127,7 +127,7 @@ void OwnerCases(PulsePickerUiApi& api, PulsePickerUiConfig config, PulsePickerUi
             } else if (state.action == 1) return state.api->Close();
             else state.posted = PostMessageW(state.owner, kExternalCommand, state.action == 2 ? 2 : 1, 0) != FALSE;
         }
-        if (event->kind == PULSE_PICKER_UI_FILE_OK && state.action == 4) {
+        if (event->kind == KEEL_PICKER_UI_FILE_OK && state.action == 4) {
             DWORD_PTR returned = 0;
             state.posted = SendMessageTimeoutW(state.owner, kExternalCommand, 1, 0,
                 SMTO_ABORTIFHUNG | SMTO_BLOCK, 500, &returned) != 0 && IsWindowEnabled(state.owner);
@@ -143,16 +143,16 @@ void OwnerCases(PulsePickerUiApi& api, PulsePickerUiConfig config, PulsePickerUi
         if (!remote.started) continue;
         config.owner = remote.Window();
         State state{&api, config.owner, action};
-        PulsePickerUiCallbacks callbacks{sizeof(callbacks), 0, event, &state};
+        KeelPickerUiCallbacks callbacks{sizeof(callbacks), 0, event, &state};
         const HRESULT hr = api.Show(&config, &callbacks, &result);
         std::cout << "[OWNER-CASE] show-return action=" << action << " hr=" << static_cast<long>(hr) << " tick=" << GetTickCount64() << '\n';
         Check(state.ready && state.identity, "external owner Show uses actual calling-STA picker callbacks");
         if (action == 0) {
-            Check(state.posted && hr == S_OK && result.status == PULSE_PICKER_UI_ACCEPTED &&
+            Check(state.posted && hr == S_OK && result.status == KEEL_PICKER_UI_ACCEPTED &&
                 std::wstring(result.path, result.path_units) == path, "external disabled owner accepts exact fixture");
             Check(!IsWindowEnabled(remote.Window()), "accept leaves external owner disabled");
         } else {
-            Check(hr == HRESULT_FROM_WIN32(ERROR_CANCELLED) && result.status == PULSE_PICKER_UI_CANCELLED &&
+            Check(hr == HRESULT_FROM_WIN32(ERROR_CANCELLED) && result.status == KEEL_PICKER_UI_CANCELLED &&
                 result.path_units == 0 && result.path[0] == 0, "external Close or identity loss cancels without result");
             if (action == 1) Check(!IsWindowEnabled(remote.Window()), "cancel leaves external owner disabled");
             if (action == 2) Check(state.posted && !IsWindow(remote.Window()) && remote.data->replacement &&
@@ -172,7 +172,7 @@ void OwnerCases(PulsePickerUiApi& api, PulsePickerUiConfig config, PulsePickerUi
     Check(local != nullptr, "same-thread initially disabled owner created");
     if (local) {
         config.owner = local; State state{&api, local, 1};
-        PulsePickerUiCallbacks callbacks{sizeof(callbacks), 0, event, &state};
+        KeelPickerUiCallbacks callbacks{sizeof(callbacks), 0, event, &state};
         Check(api.Show(&config, &callbacks, &result) == HRESULT_FROM_WIN32(ERROR_CANCELLED) &&
             state.ready && !IsWindowEnabled(local), "initially disabled same-thread owner is not enabled by Close");
         DestroyWindow(local);
@@ -196,7 +196,7 @@ struct DpiApi {
 };
 
 struct Context {
-    PulsePickerUiApi* api = nullptr;
+    KeelPickerUiApi* api = nullptr;
     DWORD thread = 0;
     std::wstring path;
     HANDLE ready = nullptr, veto = nullptr;
@@ -221,13 +221,13 @@ LRESULT CALLBACK ObserveMessage(int code, WPARAM wparam, LPARAM lparam) {
     }
     return CallNextHookEx(nullptr, code, wparam, lparam);
 }
-HRESULT WINAPI Event(void* opaque, const PulsePickerUiEvent* event) {
+HRESULT WINAPI Event(void* opaque, const KeelPickerUiEvent* event) {
     auto& context = *static_cast<Context*>(opaque);
     HWND window = nullptr; DWORD pid = 0;
     if (GetCurrentThreadId() != context.thread || context.api->GetWindow(&window) != S_OK ||
         window != event->window || GetWindowThreadProcessId(window, &pid) != context.thread || pid != GetCurrentProcessId())
         context.identity = false;
-    if (event->kind == PULSE_PICKER_UI_READY) {
+    if (event->kind == KEEL_PICKER_UI_READY) {
         context.dpi_seen = true;
         if (context.dpi.Available()) {
             const auto thread = context.dpi.thread();
@@ -290,12 +290,12 @@ HRESULT WINAPI Event(void* opaque, const PulsePickerUiEvent* event) {
         if (context.cancel) return context.api->Close();
         return S_OK;
     }
-    if (event->kind != PULSE_PICKER_UI_FILE_OK || !event->path ||
+    if (event->kind != KEEL_PICKER_UI_FILE_OK || !event->path ||
         std::wstring(event->path, event->path_units) != context.path) context.candidate = false;
     if (++context.accepts == 1) { SetEvent(context.veto); return S_FALSE; }
     context.keyups_before_accept = context.keyups.load();
     if (context.render_failure) {
-        context.failure_armed = SetEnvironmentVariableW(L"PULSE_PICKER_UI_PROOF_FAIL_PRESENT", L"1") != FALSE;
+        context.failure_armed = SetEnvironmentVariableW(L"KEEL_PICKER_UI_PROOF_FAIL_PRESENT", L"1") != FALSE;
         std::cout << "[RENDER-FAILURE] second_file_ok_armed=" << context.failure_armed << '\n';
     }
     return S_OK;
@@ -397,9 +397,9 @@ int wmain(int argc, wchar_t** argv) {
     std::cout << "mode=" << (owners_only ? "owner-lifecycle (not keyboard acceptance)" : inspect ? "visual-inspection (not automated input acceptance)" : dpi_only ? "dpi-only (not keyboard acceptance)" : render_failure ? "render-failure (post-FileOk submission rejection)" : "full-input") << '\n';
     struct FailureEnvironment {
         bool active;
-        ~FailureEnvironment() { if (active) SetEnvironmentVariableW(L"PULSE_PICKER_UI_PROOF_FAIL_PRESENT", nullptr); }
+        ~FailureEnvironment() { if (active) SetEnvironmentVariableW(L"KEEL_PICKER_UI_PROOF_FAIL_PRESENT", nullptr); }
     } failure_environment{render_failure};
-    if (render_failure) Check(SetEnvironmentVariableW(L"PULSE_PICKER_UI_PROOF_FAIL_PRESENT", nullptr) != FALSE,
+    if (render_failure) Check(SetEnvironmentVariableW(L"KEEL_PICKER_UI_PROOF_FAIL_PRESENT", nullptr) != FALSE,
         "render failure starts disarmed in this test process");
     HANDLE complete = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     std::thread watchdog([&] {
@@ -424,17 +424,17 @@ int wmain(int argc, wchar_t** argv) {
     DWORD symbol_error = ERROR_SUCCESS;
     if (dll) {
         SetLastError(ERROR_SUCCESS);
-        symbol = GetProcAddress(dll, "PulsePickerUiGetApi");
+        symbol = GetProcAddress(dll, "KeelPickerUiGetApi");
         if (!symbol) symbol_error = GetLastError();
     }
-    auto get_api = reinterpret_cast<decltype(&PulsePickerUiGetApi)>(symbol);
-    PulsePickerUiApi api{};
-    const HRESULT api_hr = get_api ? get_api(PULSE_PICKER_UI_ABI, sizeof(api), &api) : E_UNEXPECTED;
+    auto get_api = reinterpret_cast<decltype(&KeelPickerUiGetApi)>(symbol);
+    KeelPickerUiApi api{};
+    const HRESULT api_hr = get_api ? get_api(KEEL_PICKER_UI_ABI, sizeof(api), &api) : E_UNEXPECTED;
     std::cout << "[FACT] dll=" << static_cast<const void*>(dll) << " load_error=" << load_error
         << " export_found=" << (symbol != nullptr) << " export_error=" << symbol_error
         << " get_api_called=" << (get_api != nullptr) << " get_api_hr=" << static_cast<long>(api_hr)
         << " requested_size=" << sizeof(api) << " returned_size=" << api.size
-        << " requested_version=" << PULSE_PICKER_UI_ABI << " returned_version=" << api.version
+        << " requested_version=" << KEEL_PICKER_UI_ABI << " returned_version=" << api.version
         << " ole_hr=" << static_cast<long>(ole) << '\n';
     Check(get_api && api_hr == S_OK, "load explicit proof ABI");
     if (get_api && api_hr == S_OK && api.Initialize && SUCCEEDED(ole) && file != INVALID_HANDLE_VALUE) {
@@ -442,13 +442,13 @@ int wmain(int argc, wchar_t** argv) {
         const HRESULT initialized = api.Initialize(0);
         Check(initialized == S_OK, "explicit calling STA initialization");
         if (initialized == S_OK) {
-            HWND owner = CreateWindowExW(0, L"STATIC", L"Pulse owned in-process proof", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
+            HWND owner = CreateWindowExW(0, L"STATIC", L"Keel owned in-process proof", WS_OVERLAPPEDWINDOW | WS_VISIBLE,
                 150, 100, 640, 480, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
             Check(owner != nullptr, "same-thread visible owned owner");
             std::wstring folder = directory.native(), leaf = L"selection.txt";
-            PulsePickerUiConfig config{sizeof(config), 1, 0, 0, owner, folder.c_str(), static_cast<uint32_t>(folder.size()), leaf.c_str(), static_cast<uint32_t>(leaf.size())};
-            std::vector<wchar_t> buffer(PULSE_PICKER_UI_MAX_UNITS + 1);
-            PulsePickerUiResult result{sizeof(result), 0, 0, 0, buffer.data(), static_cast<uint32_t>(buffer.size())};
+            KeelPickerUiConfig config{sizeof(config), 1, 0, 0, owner, folder.c_str(), static_cast<uint32_t>(folder.size()), leaf.c_str(), static_cast<uint32_t>(leaf.size())};
+            std::vector<wchar_t> buffer(KEEL_PICKER_UI_MAX_UNITS + 1);
+            KeelPickerUiResult result{sizeof(result), 0, 0, 0, buffer.data(), static_cast<uint32_t>(buffer.size())};
             Context context; context.api = &api; context.thread = GetCurrentThreadId(); context.path = path.native();
             context.render_failure = render_failure;
             context.owner = owner;
@@ -467,10 +467,10 @@ int wmain(int argc, wchar_t** argv) {
                 Check(context.dpi_seen && context.dpi_valid, "actual picker and callback thread use PMv2 without owner context mutation");
             };
             context.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr); context.veto = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-            PulsePickerUiCallbacks callbacks{sizeof(callbacks), 0, Event, &context};
+            KeelPickerUiCallbacks callbacks{sizeof(callbacks), 0, Event, &context};
             if (inspect) {
-                PulsePickerUiCallbacks visual_callbacks{sizeof(visual_callbacks), 0,
-                    [](void*, const PulsePickerUiEvent* event) -> HRESULT {
+                KeelPickerUiCallbacks visual_callbacks{sizeof(visual_callbacks), 0,
+                    [](void*, const KeelPickerUiEvent* event) -> HRESULT {
                         std::cout << "[VISUAL] event=" << event->kind << " hwnd=" << static_cast<void*>(event->window) << '\n';
                         return S_OK;
                     }, nullptr};
@@ -511,18 +511,18 @@ int wmain(int argc, wchar_t** argv) {
             Check(context.live_veto && context.accepts == 2, "first FileOk veto retains same actual window before second acceptance");
             if (render_failure) {
                 Check(context.failure_armed && context.accepts == 2, "second real FileOk returns S_OK after arming Present failure");
-                Check(hr == HRESULT_FROM_WIN32(ERROR_FUNCTION_FAILED) && result.status == PULSE_PICKER_UI_FAILED &&
+                Check(hr == HRESULT_FROM_WIN32(ERROR_FUNCTION_FAILED) && result.status == KEEL_PICKER_UI_FAILED &&
                     result.win32_error == ERROR_FUNCTION_FAILED && result.path_units == 0 && buffer[0] == L'\0',
                     "post-FileOk Present failure returns Failed Win32 error and no committed path");
                 Check(IsWindowEnabled(owner), "owner restored after post-FileOk rendering failure");
-                const BOOL cleared = SetEnvironmentVariableW(L"PULSE_PICKER_UI_PROOF_FAIL_PRESENT", nullptr);
+                const BOOL cleared = SetEnvironmentVariableW(L"KEEL_PICKER_UI_PROOF_FAIL_PRESENT", nullptr);
                 wchar_t value[2]{}; SetLastError(ERROR_SUCCESS);
-                const DWORD remaining = GetEnvironmentVariableW(L"PULSE_PICKER_UI_PROOF_FAIL_PRESENT", value, 2);
+                const DWORD remaining = GetEnvironmentVariableW(L"KEEL_PICKER_UI_PROOF_FAIL_PRESENT", value, 2);
                 Check(cleared && !remaining && GetLastError() == ERROR_ENVVAR_NOT_FOUND,
                     "render fault cleared before the next Show");
                 context.render_failure = false;
             } else {
-            Check(hr == S_OK && result.status == PULSE_PICKER_UI_ACCEPTED && std::wstring(buffer.data()) == context.path, "second FileOk commits exact fixture path");
+            Check(hr == S_OK && result.status == KEEL_PICKER_UI_ACCEPTED && std::wstring(buffer.data()) == context.path, "second FileOk commits exact fixture path");
             Check(IsWindowEnabled(owner), "owner restored after acceptance");
             }
             check_dpi_restored();
@@ -535,7 +535,7 @@ int wmain(int argc, wchar_t** argv) {
             context.dpi_seen = false; context.dpi_valid = true;
             const HRESULT cancelled = api.Show(&config, &callbacks, &result);
             check_dpi_restored();
-            Check(cancelled == HRESULT_FROM_WIN32(ERROR_CANCELLED) && result.status == PULSE_PICKER_UI_CANCELLED && !result.path_units && !buffer[0], "callback Close cancels actual picker with no result");
+            Check(cancelled == HRESULT_FROM_WIN32(ERROR_CANCELLED) && result.status == KEEL_PICKER_UI_CANCELLED && !result.path_units && !buffer[0], "callback Close cancels actual picker with no result");
             Check(context.identity && IsWindowEnabled(owner), "cancel callback identity and owner restoration");
             }
             CloseHandle(context.ready); CloseHandle(context.veto);

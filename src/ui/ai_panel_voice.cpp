@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 using namespace ai_draw;
 namespace {
 
@@ -359,4 +359,4 @@ void AiPanelView::DrawVoiceMenu(Compositor* compositor, const AiPanelViewModel& 
     c.dc->SetTransform(saved);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

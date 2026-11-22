@@ -11,7 +11,7 @@
 
 #pragma comment(lib, "advapi32.lib")
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr HRESULT kCancelled = HRESULT_FROM_WIN32(ERROR_CANCELLED);

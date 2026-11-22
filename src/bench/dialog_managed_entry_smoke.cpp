@@ -21,7 +21,7 @@ BOOL CALLBACK Observe(HWND window, LPARAM) {
     if (GetWindowThreadProcessId(window, &process) != thread_id || process != GetCurrentProcessId()) return TRUE;
     wchar_t name[128]{};
     GetClassNameW(window, name, 128);
-    if (IsWindowVisible(window) && wcscmp(name, L"PulseFolderPickerWindow") == 0) {
+    if (IsWindowVisible(window) && wcscmp(name, L"KeelFolderPickerWindow") == 0) {
         observed = true;
         if (!dialog) PostMessageW(window, WM_CLOSE, 0, 0);
     }
@@ -42,13 +42,13 @@ DWORD WINAPI Watchdog(void*) {
 }
 bool Ready(bool diagnostic = false) {
 #ifdef _WIN64
-    HMODULE module = GetModuleHandleW(L"PulseFileDialogRuntimeUiProof64R8.dll");
+    HMODULE module = GetModuleHandleW(L"KeelFileDialogRuntimeUiProof64R8.dll");
 #else
-    HMODULE module = GetModuleHandleW(L"PulseFileDialogRuntimeUiProof32R8.dll");
+    HMODULE module = GetModuleHandleW(L"KeelFileDialogRuntimeUiProof32R8.dll");
 #endif
-    using Query = HRESULT (WINAPI*)(PulseFileDialogRuntimeStatus*, uint32_t);
-    auto query = module ? reinterpret_cast<Query>(GetProcAddress(module, "PulseFileDialogRuntimeQuery")) : nullptr;
-    PulseFileDialogRuntimeStatus status{};
+    using Query = HRESULT (WINAPI*)(KeelFileDialogRuntimeStatus*, uint32_t);
+    auto query = module ? reinterpret_cast<Query>(GetProcAddress(module, "KeelFileDialogRuntimeQuery")) : nullptr;
+    KeelFileDialogRuntimeStatus status{};
     const HRESULT result = query ? query(&status, sizeof(status)) : E_NOINTERFACE;
     if (diagnostic) {
         char line[256]{};
@@ -126,7 +126,7 @@ int wmain(int argc, wchar_t** argv) {
         Microsoft::WRL::ComPtr<IShellItem> selected;
         ok = observed && result == HRESULT_FROM_WIN32(ERROR_CANCELLED) && FAILED(open->GetResult(&selected));
     }
-    Log(ok ? "PASS COM Pulse window and cancellation\n" : "FAIL COM Pulse window or cancellation\n");
+    Log(ok ? "PASS COM Keel window and cancellation\n" : "FAIL COM Keel window or cancellation\n");
     if (xmind || minimal_save) {
         open.Reset(); item.Reset(); CoUninitialize(); CloseHandle(report); report=INVALID_HANDLE_VALUE;
         return ok?0:1;
@@ -147,7 +147,7 @@ int wmain(int argc, wchar_t** argv) {
     const DWORD error = CommDlgExtendedError();
     KillTimer(nullptr, timer);
     const bool legacy_ok = observed && !result && !error && (save ? wcscmp(buffer, L"export.html") == 0 : !buffer[0]);
-    Log(legacy_ok ? "PASS legacy Pulse window and cancellation\n" : "FAIL legacy Pulse window or cancellation\n");
+    Log(legacy_ok ? "PASS legacy Keel window and cancellation\n" : "FAIL legacy Keel window or cancellation\n");
     open.Reset(); item.Reset(); CoUninitialize();
     CloseHandle(report); report = INVALID_HANDLE_VALUE;
     return ok && legacy_ok ? 0 : 1;

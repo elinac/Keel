@@ -10,7 +10,7 @@
 #include <cwctype>
 #include <unordered_map>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 struct MissingAnswer {
@@ -177,4 +177,4 @@ void RelocateMissingTagged(AppState& s, const std::wstring& tag_id) {
     Toast(s, found > 0 ? Formatted(l10n::StringId::TagMissingRelocated, found)
                        : l10n::Get(l10n::StringId::TagMissingNotFound));
 }
-} // namespace pulse
+} // namespace keel

@@ -3,9 +3,9 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
-using pulse::app::TrayCompareMetadata;
-using pulse::app::TrayMetadataKey;
-using Status = pulse::app::TrayMetadataSnapshot::Status;
+using keel::app::TrayCompareMetadata;
+using keel::app::TrayMetadataKey;
+using Status = keel::app::TrayMetadataSnapshot::Status;
 static int failures;
 static void Check(bool value, const char* message) {
     printf("[%s] %s\n", value ? "PASS" : "FAIL", message); failures += !value;

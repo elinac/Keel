@@ -25,7 +25,7 @@
 #include <set>
 #include <type_traits>
 
-namespace pulse::app {
+namespace keel::app {
 
 using Microsoft::WRL::ComPtr;
 
@@ -67,7 +67,7 @@ bool IsExplorerProcess(DWORD pid) {
 
 // The kernel's build, not the (compatibility-layer shimmed) RtlGetVersion one.
 bool IsWindows11() {
-    return pulse::os::TrueWindowsBuild() >= 22000;
+    return keel::os::TrueWindowsBuild() >= 22000;
 }
 
 bool HasClass(HWND hwnd, const wchar_t* name) {
@@ -142,7 +142,7 @@ private:
 // the same Explorer process/thread. Never overwrite another watcher's marker.
 struct WindowIdentity {
     HWND window = nullptr;
-    std::wstring property = L"Pulse.ExplorerTakeover." + std::to_wstring(GetCurrentProcessId());
+    std::wstring property = L"Keel.ExplorerTakeover." + std::to_wstring(GetCurrentProcessId());
     bool Matches() const { return window && GetPropW(window, property.c_str()) == this; }
     ~WindowIdentity() { if (Matches()) RemovePropW(window, property.c_str()); }
 };
@@ -500,7 +500,7 @@ private:
             if (item_result == ShellWindowItemResult::Invalid) {
                 TraceExplorerScope(shared_.scope, "shell-item-failed", item_hr); complete = false; continue;
             }
-            // Pulse's own panes (shell_window_registry) are IWebBrowserApp only.
+            // Keel's own panes (shell_window_registry) are IWebBrowserApp only.
             ComPtr<IWebBrowser2> browser;
             const HRESULT browser_hr = item.As(&browser);
             if (FAILED(browser_hr)) { TraceExplorerScope(shared_.scope, "shell-non-browser", browser_hr); continue; }
@@ -804,4 +804,4 @@ void ExplorerWindowTakeover::Stop(DWORD timeout_ms) {
     thread_ = nullptr;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -10,7 +10,7 @@ void Check(bool ok, const char* label) {
 }
 
 int main() {
-    using namespace pulse;
+    using namespace keel;
     namespace wire = ipc::picker;
     wire::Message request;
     request.request_id[0] = 7;
@@ -197,7 +197,7 @@ int main() {
     local_save_message.body = local_save;
     prepared = app::PreparePickerBridge(local_save_message);
     spec = std::get_if<ui::FolderPickerSpec>(&prepared);
-    Check(spec && spec->validate_local_save_access_v1 && spec->skip_access_validation && !spec->native_save_defaults, "caller-validated save skips Pulse access validation");
+    Check(spec && spec->validate_local_save_access_v1 && spec->skip_access_validation && !spec->native_save_defaults, "caller-validated save skips Keel access validation");
     local_save.options = wire::OverwritePrompt | wire::ValidateLocalSaveAccessV1 | wire::SaveSkipAccessValidation | wire::SaveNativeDefaults;
     local_save_message.body = local_save;
     Check(rejected(local_save_message, wire::Status::Failed), "contradictory save options are a protocol failure");

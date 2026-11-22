@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse {
+namespace keel {
 
 // Why a name cannot be used, so a failed rename can say so.
 enum class RenameFilenameIssue { None, Empty, InvalidCharacter, TrailingDotOrSpace, Reserved };
@@ -30,4 +30,4 @@ inline bool IsRenameFilename(const std::wstring& name) {
     return RenameFilenameProblem(name) == RenameFilenameIssue::None;
 }
 
-} // namespace pulse
+} // namespace keel

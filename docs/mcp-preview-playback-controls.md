@@ -47,7 +47,7 @@
 
 | 检查 | 结果 |
 | --- | --- |
-| `cmake --build build --target pulse --parallel 4` | 成功，生成 `build/pulse.exe` |
+| `cmake --build build --target keel --parallel 4` | 成功，生成 `build/keel.exe` |
 | `bench_data/playback-regression/run.cmd` | 26 项断言通过；包含真实 H.264 / AAC MP4 播放后端测试 |
 | `bench_data/playback-regression/run-ui.cmd` | 33 项断言通过；链接当前生产对象，运行真实快速预览窗口与组件绘制 |
 | 相关 UI 与测试文件编辑器诊断 | 未报告 error / warning |
@@ -66,7 +66,7 @@
 - 视频真实播放、时间与逐帧通过独立播放器及生产窗口交互验证；没有完成所有编解码器、VFR/HDR、Windows N、Windows 8.1 实机或所有高对比度状态的验收。
 - 视频目前只提供真实向前逐帧，不提供反向逐帧，也不把时间跳转或估算帧号伪装成反向逐帧。视频信息中的“逐帧 +N”是最近一次定位 / 播放以来成功完成的单帧次数，不是绝对帧序号。
 - 视频格式支持取决于系统 Media Foundation 解码器；打不开的媒体显示错误，可沿用 Enter / 打开命令交给默认应用。没有安装额外解码器。
-- 没有运行完整历史回归、全量发布脚本或完整 `pulse --selftest`。
+- 没有运行完整历史回归、全量发布脚本或完整 `keel --selftest`。
 
 ## 复现与材料
 
@@ -91,4 +91,4 @@ bench_data\playback-regression\run-ui.cmd
 - 日志：`build/playback-check/tests.log`、`build/playback-check/ui-tests.log`。
 - 组件渲染：`build/playback-check/gif-light-480.bmp`、`build/playback-check/gif-english.bmp`、`build/playback-check/gif-dark-200.bmp`、`build/playback-check/video-dark.bmp`；同目录保存了用于查看的 PNG 转换副本。
 
-交付主程序为 `build/pulse.exe`，从现有 build 目录连同配套运行库运行。本轮未打包安装器、未安装、未替换或重启用户正在运行的 Pulse，也未提交 Git 改动。
+交付主程序为 `build/keel.exe`，从现有 build 目录连同配套运行库运行。本轮未打包安装器、未安装、未替换或重启用户正在运行的 Keel，也未提交 Git 改动。

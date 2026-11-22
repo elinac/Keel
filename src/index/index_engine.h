@@ -37,7 +37,7 @@
 #include <windows.h>
 #include <winioctl.h>
 
-namespace pulse::index {
+namespace keel::index {
 
 #pragma pack(push, 1)
 struct Node {
@@ -472,4 +472,4 @@ private:
     mutable MatchSet cache_set_;
 };
 
-} // namespace pulse::index
+} // namespace keel::index

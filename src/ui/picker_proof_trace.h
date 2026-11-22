@@ -1,10 +1,10 @@
 #pragma once
 
-#if defined(PULSE_PICKER_INPROCESS_PROOF)
+#if defined(KEEL_PICKER_INPROCESS_PROOF)
 #include <windows.h>
 #include <cstdio>
 
-namespace pulse::ui::picker_proof_trace {
+namespace keel::ui::picker_proof_trace {
 struct TraceState {
     unsigned frames = 0;
     bool active = false;
@@ -38,7 +38,7 @@ public:
         if (!enabled || state.active || state.frames >= 3) return;
         const DWORD error = GetLastError();
         wchar_t value[2]{};
-        const bool requested = GetEnvironmentVariableW(L"PULSE_PICKER_UI_DIAGNOSTICS", value, 2) == 1 && value[0] == L'1';
+        const bool requested = GetEnvironmentVariableW(L"KEEL_PICKER_UI_DIAGNOSTICS", value, 2) == 1 && value[0] == L'1';
         if (requested) {
             ++state.frames; state.active = true; owns_ = true;
             state.wall = GetTickCount64(); bool valid = false; state.cpu = ThreadCpu(valid);
@@ -52,10 +52,10 @@ public:
 private:
     bool owns_ = false;
 };
-} // namespace pulse::ui::picker_proof_trace
-#define PULSE_PICKER_TRACE_FRAME(enabled) ::pulse::ui::picker_proof_trace::Frame picker_trace_frame(enabled)
-#define PULSE_PICKER_TRACE_POINT(phase) ::pulse::ui::picker_proof_trace::Point(phase)
+} // namespace keel::ui::picker_proof_trace
+#define KEEL_PICKER_TRACE_FRAME(enabled) ::keel::ui::picker_proof_trace::Frame picker_trace_frame(enabled)
+#define KEEL_PICKER_TRACE_POINT(phase) ::keel::ui::picker_proof_trace::Point(phase)
 #else
-#define PULSE_PICKER_TRACE_FRAME(enabled) ((void)0)
-#define PULSE_PICKER_TRACE_POINT(phase) ((void)0)
+#define KEEL_PICKER_TRACE_FRAME(enabled) ((void)0)
+#define KEEL_PICKER_TRACE_POINT(phase) ((void)0)
 #endif

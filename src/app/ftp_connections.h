@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct FtpConnection {
     std::wstring id;          // 12 位小写 hex
@@ -49,4 +49,4 @@ private:
     std::vector<FtpConnection> items_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

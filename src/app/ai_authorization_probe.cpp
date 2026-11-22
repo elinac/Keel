@@ -5,7 +5,7 @@
 #include "app_runtime.h"
 #include <filesystem>
 #include <fstream>
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 struct Probe {
     std::shared_ptr<McpActionsRun> run;
@@ -77,8 +77,8 @@ bool WaitRun(const std::shared_ptr<McpActionsRun> &run) {
 }
 } // namespace
 bool RunAiAuthorizationProbe(AppState &state, const std::wstring &directory) {
-    if (!state.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) ||
-        !GetEnvironmentVariableW(L"PULSE_TEST_EXTENSION_CAPTURE", nullptr, 0))
+    if (!state.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) ||
+        !GetEnvironmentVariableW(L"KEEL_TEST_EXTENSION_CAPTURE", nullptr, 0))
         return false;
     const std::filesystem::path output(directory);
     if (!output.is_absolute())
@@ -144,7 +144,7 @@ bool RunAiAuthorizationProbe(AppState &state, const std::wstring &directory) {
               "denying native confirmation prevents actual sensitive action execution");
     }
     wchar_t profile[32768]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", profile, 32768);
+    GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", profile, 32768);
     const auto guarded = std::filesystem::path(profile) / L"fixture" / L"guard.txt";
     if (!std::filesystem::is_regular_file(guarded)) {
         check(false, "isolated file-plan fixture exists");
@@ -183,4 +183,4 @@ bool RunAiAuthorizationProbe(AppState &state, const std::wstring &directory) {
     report << "Result: " << (failures ? "FAIL" : "PASS") << " (" << failures << " failures)\n";
     return failures == 0;
 }
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

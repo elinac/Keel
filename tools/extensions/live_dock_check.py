@@ -11,14 +11,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pulse", type=Path, default=ROOT / "build/pulse.exe")
+    parser.add_argument("--keel", type=Path, default=ROOT / "build/keel.exe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.absolute()
     output.mkdir(exist_ok=False)
     profile = output / "isolated-data"
     profile.mkdir()
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PULSE_")}
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KEEL_")}
     env["LOCALAPPDATA"] = str(profile)
     checks = []
 
@@ -30,8 +30,8 @@ def main():
 
     def call(*arguments, expected=0):
         result = subprocess.run(
-            [sys.executable, str(ROOT / "tools/extensions/pulse_ext.py"), "--pulse",
-             str(args.pulse.absolute()), "--json", *map(str, arguments)],
+            [sys.executable, str(ROOT / "tools/extensions/keel_ext.py"), "--keel",
+             str(args.keel.absolute()), "--json", *map(str, arguments)],
             env=env, capture_output=True, timeout=70,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         value = json.loads(result.stdout.decode("utf-8"))

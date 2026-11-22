@@ -18,7 +18,7 @@ void Check(bool ok, const char* what) {
     }
 }
 
-// Self-signed RSA-2048 test certificate (CN=pulse-ftp-test). The expected pin was computed
+// Self-signed RSA-2048 test certificate (CN=keel-ftp-test). The expected pin was computed
 // independently: sha256 of the SubjectPublicKeyInfo DER, base64, parsed by a separate script.
 const char kPem[] =
     "-----BEGIN CERTIFICATE-----\n"
@@ -41,13 +41,13 @@ const char kExpectedPin[] = "Ttq+mHstV37DHdsBJOna1Eh+qCCWeIdDthcPBc/N+88=";
 } // namespace
 
 int main() {
-    Check(pulse::net::PublicKeyPinFromPem(kPem) == kExpectedPin, "pin matches an independent SPKI SHA-256");
-    Check(pulse::net::PublicKeyPinFromPem(kPem).size() == 44, "pin is 44 base64 characters");
-    Check(pulse::net::PublicKeyPinFromPem("").empty(), "empty text has no pin");
-    Check(pulse::net::PublicKeyPinFromPem("not a certificate").empty(), "garbage has no pin");
-    Check(pulse::net::PublicKeyPinFromPem(
+    Check(keel::net::PublicKeyPinFromPem(kPem) == kExpectedPin, "pin matches an independent SPKI SHA-256");
+    Check(keel::net::PublicKeyPinFromPem(kPem).size() == 44, "pin is 44 base64 characters");
+    Check(keel::net::PublicKeyPinFromPem("").empty(), "empty text has no pin");
+    Check(keel::net::PublicKeyPinFromPem("not a certificate").empty(), "garbage has no pin");
+    Check(keel::net::PublicKeyPinFromPem(
               "-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n").empty(),
           "a block that is not an X.509 certificate has no pin");
-    std::printf("pulse_ftp_cert_test: %d passed, %d failed\n", g_passes, g_failures);
+    std::printf("keel_ftp_cert_test: %d passed, %d failed\n", g_passes, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

@@ -2,7 +2,7 @@
 #include <cstdio>
 
 int main() {
-    using pulse::app::ListSelectionGesture;
+    using keel::app::ListSelectionGesture;
     int failures = 0;
     const auto check = [&](bool okay, const char* label) {
         std::printf("[%s] %s\n", okay ? "PASS" : "FAIL", label);
@@ -46,7 +46,7 @@ int main() {
     gesture.Cancel();
     check(!gesture.PendingBand() && !gesture.BandActive() && !gesture.PendingFile() &&
         gesture.base.empty() && gesture.before.empty() && gesture.hits.empty() &&
-        gesture.context == pulse::app::MarqueeContext{} && gesture.revision == 0 &&
+        gesture.context == keel::app::MarqueeContext{} && gesture.revision == 0 &&
         !gesture.revision_tracked && !gesture.auto_scroll && !gesture.dirty &&
         gesture.before_anchor == -1 && gesture.DeferredIndex() == -1 && !gesture.ToggleOnRelease(),
         "cancel clears ownership, scratch, revision, deferred state and is idempotent");
@@ -62,9 +62,9 @@ int main() {
     gesture.base.reserve(8192);
     gesture.before.reserve(8192);
     gesture.ResetBand();
-    check(gesture.hits.capacity() <= pulse::app::kMarqueeRetainedHitCapacity &&
-        gesture.base.bucket_count() <= pulse::app::kMarqueeRetainedBucketCount &&
-        gesture.before.bucket_count() <= pulse::app::kMarqueeRetainedBucketCount,
+    check(gesture.hits.capacity() <= keel::app::kMarqueeRetainedHitCapacity &&
+        gesture.base.bucket_count() <= keel::app::kMarqueeRetainedBucketCount &&
+        gesture.before.bucket_count() <= keel::app::kMarqueeRetainedBucketCount,
         "reset releases oversized scratch allocations");
     gesture.Cancel();
     gesture.ArmFile();

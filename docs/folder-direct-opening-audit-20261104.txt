@@ -49,7 +49,7 @@ bench_data/folder-direct-installer-verification.json. No installed-app desktop
 double-click result is claimed: the user requested the installer to test it.
 
 Validation
-The focused pulse_app_controllers_test --integration-compat uses real AppPrefs
+The focused keel_app_controllers_test --integration-compat uses real AppPrefs
 Load, SettingsController actions and registry implementation under an isolated
 HKCU override and isolated preferences. It covers old-config migration, both
 compatibility switch directions, unrelated scope changes and repair, explicit

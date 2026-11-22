@@ -17,10 +17,10 @@
 #pragma comment(lib, "ole32.lib")
 
 using Microsoft::WRL::ComPtr;
-using pulse::preview::ReduceTiffFile;
-using pulse::preview::ReduceTiffMemory;
-using pulse::preview::TiffReduced;
-using pulse::preview::TiffReduceStatus;
+using keel::preview::ReduceTiffFile;
+using keel::preview::ReduceTiffMemory;
+using keel::preview::TiffReduced;
+using keel::preview::TiffReduceStatus;
 
 namespace {
 
@@ -172,7 +172,7 @@ void TestRejections() {
     }
     std::vector<uint8_t> decoded(kRun);
     size_t written = 0;
-    const bool ok = pulse::preview::DecodeTiffLzw(lzw.data(), lzw.size(), decoded.data(), decoded.size(), written);
+    const bool ok = keel::preview::DecodeTiffLzw(lzw.data(), lzw.size(), decoded.data(), decoded.size(), written);
     Check(ok && written == kRun && std::all_of(decoded.begin(), decoded.end(), [](uint8_t v) { return v == 'a'; }),
           "LZW: repeated strings (KwKwK) across the code width switch");
 }

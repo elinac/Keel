@@ -18,7 +18,7 @@
 #include <cmath>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 // Commands of the editor menu (its own popup; no other verbs share it).
@@ -26,7 +26,7 @@ constexpr int kCmdAutoName = 1;
 constexpr int kCmdOverview = 2;
 constexpr int kCmdColorBase = 10;
 
-// The taskbar follows the Windows mode (SystemUsesLightTheme), not Pulse's
+// The taskbar follows the Windows mode (SystemUsesLightTheme), not Keel's
 // theme; its surface color rings the dot so it separates from the icon.
 uint32_t TaskbarSurfaceRgb() {
     DWORD light = 0, size = sizeof(light);
@@ -102,7 +102,7 @@ std::wstring WindowDisplayName(const AppState& s) {
     const std::wstring folder = app::AutoNameFolder(paths);
     if (!folder.empty()) return app::TabTitle(folder);
     if (const app::LayoutTab* active = s.window_tabs.Active()) return app::LayoutTabTitle(*active);
-    return L"Pulse";
+    return L"Keel";
 }
 
 // Names and dots tell open windows apart, so a window closed to the tray
@@ -124,7 +124,7 @@ void SyncWindowOverlay(AppState& s) {
     HICON next = nullptr;
     std::wstring label;
     if (show) {
-        const int size = pulse::compat::SystemMetricsForDpi(SM_CXSMICON, pulse::compat::WindowDpi(s.hwnd));
+        const int size = keel::compat::SystemMetricsForDpi(SM_CXSMICON, keel::compat::WindowDpi(s.hwnd));
         next = MakeDotIcon(app::kWindowColors[s.identity.color], TaskbarSurfaceRgb(), size);
         label = WindowDisplayName(s);
     }
@@ -241,4 +241,4 @@ void ShowWindowIdentityMenu(AppState& s, POINT screen) {
     SyncWindowIdentities(s);
 }
 
-}  // namespace pulse
+}  // namespace keel

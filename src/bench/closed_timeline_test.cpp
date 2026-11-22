@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-using namespace pulse::app;
+using namespace keel::app;
 
 namespace {
 

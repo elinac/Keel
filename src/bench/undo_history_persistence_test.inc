@@ -12,20 +12,20 @@ static std::wstring BaselineUndoToJson(const std::vector<ops::UndoEntry>& entrie
         swprintf_s(head, L"  {\"type\":%d,\"sup\":%s,", (int)e.type, e.supported ? L"true" : L"false");
         out += head;
         out += L"\"dest\":\"";
-        pulse::json::Escape(e.dest_dir, out);
+        keel::json::Escape(e.dest_dir, out);
         out += L"\",\"name\":\"";
-        pulse::json::Escape(e.new_name, out);
+        keel::json::Escape(e.new_name, out);
         out += L"\",\"src\":[";
         for (size_t j = 0; j < e.sources.size(); ++j) {
             out += L"\"";
-            pulse::json::Escape(e.sources[j], out);
+            keel::json::Escape(e.sources[j], out);
             out += L"\"";
             if (j + 1 < e.sources.size()) out += L",";
         }
         out += L"],\"dst\":[";
         for (size_t j = 0; j < e.destinations.size(); ++j) {
             out += L"\"";
-            pulse::json::Escape(e.destinations[j], out);
+            keel::json::Escape(e.destinations[j], out);
             out += L"\"";
             if (j + 1 < e.destinations.size()) out += L",";
         }

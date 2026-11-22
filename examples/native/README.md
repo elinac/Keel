@@ -12,6 +12,6 @@
 这些开发预览示例可按原生包契约生成清单、打包和安装，并从正常命令面板挂载。显式 DLL 参数仅用于开发调试。示例不意味着 UI 挂载点或全部内部服务已经开放。参见 [SDK 契约](../../sdk/native/README.md)。
 
 - [directory-browser](directory-browser/README.md)：只组合公开目录/context/UI 服务的 C++ 浏览参考包，含 256 条分页、watch 失效合并、snapshot entry 打开和异步生命周期测试。
-- [file-operations](file-operations/README.md)：组合公开 UI 与 `pulse.fileops` 的当前选择复制/移动/回收站示例，展示原生确认、精确请求状态与取消。
+- [file-operations](file-operations/README.md)：组合公开 UI 与 `keel.fileops` 的当前选择复制/移动/回收站示例，展示原生确认、精确请求状态与取消。
 - [directory-transfer](directory-transfer/README.md)：组合公开 UI、目录 V1 和文件操作 V2，将当前普通文件选择复制/移动到手工输入并打开的显式目标目录，展示目标关闭与请求寿命分离。
-- [directory-workbench](directory-workbench/README.md)：独立 DLL 组合真实分组卡片、DataTable、目录 watch、CAS 设置与 `pulse.ui.mount`，可直接挂入窗口、侧栏或工作区；完整实际宿主验收入口见 [预览指南](../../sdk/native/README.md)。
+- [directory-workbench](directory-workbench/README.md)：独立 DLL 组合真实分组卡片、DataTable、目录 watch、CAS 设置与 `keel.ui.mount`，可直接挂入窗口、侧栏或工作区；完整实际宿主验收入口见 [预览指南](../../sdk/native/README.md)。

@@ -1,7 +1,7 @@
 #pragma once
 // window_switcher_view.h - The Ctrl+` window switcher (multi-window M7d)
 // drawn over the window it was opened in: a dimmed backdrop and one card per
-// Pulse window, most recent first, with the window's color dot and name, its
+// Keel window, most recent first, with the window's color dot and name, its
 // active folder, tab count and first tabs. The selected card is highlighted.
 // The app (app/window_switcher_ui.h) owns the selection and forwards input
 // while it is open; this class only lays out, draws and hit-tests.
@@ -19,7 +19,7 @@
 
 #include "ui_motion.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct Theme;
 
@@ -40,7 +40,7 @@ struct WindowSwitcherData {
 
 // Shared with the window overview (window_overview_view.h).
 float MeasureTextWidth(IDWriteFactory* dwrite, IDWriteTextFormat* f, const std::wstring& s);
-// `path` cut to `width` from the front (".../Pulse/src" with Windows
+// `path` cut to `width` from the front (".../Keel/src" with Windows
 // separators), keeping whole folder names while it can.
 std::wstring FitPathTail(IDWriteFactory* dwrite, IDWriteTextFormat* f, const std::wstring& path, float width);
 
@@ -93,4 +93,4 @@ private:
     motion::SpringRectMotion plate_;
 };
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

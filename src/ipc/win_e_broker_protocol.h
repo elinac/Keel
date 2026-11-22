@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::win_e_broker {
+namespace keel::win_e_broker {
 inline constexpr uint32_t kMagic = 0x45425750;
 inline constexpr uint32_t kVersion = 1;
 using Nonce = std::array<unsigned char, 16>;
@@ -74,7 +74,7 @@ inline std::wstring NonceText(const Nonce& nonce) {
     return result;
 }
 inline std::wstring MappingName(DWORD pid, const Nonce& nonce) {
-    return L"Local\\Pulse.WinE.Broker." + std::to_wstring(pid) + L"." + NonceText(nonce);
+    return L"Local\\Keel.WinE.Broker." + std::to_wstring(pid) + L"." + NonceText(nonce);
 }
 inline std::wstring StopEventName(DWORD pid, const Nonce& nonce) { return MappingName(pid, nonce) + L".Stop"; }
 inline uint64_t CreationTime(HANDLE process) {

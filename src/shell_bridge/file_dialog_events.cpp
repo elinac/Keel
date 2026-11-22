@@ -4,7 +4,7 @@
 #include <new>
 #include <wrl/client.h>
 
-namespace pulse::shell_bridge::detail {
+namespace keel::shell_bridge::detail {
 namespace {
 using Microsoft::WRL::ComPtr;
 class EventProxy final : public IFileDialogEvents, public IFileDialogControlEvents {

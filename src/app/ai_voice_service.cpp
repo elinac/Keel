@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 struct Handle {
@@ -80,10 +80,10 @@ VoiceAnswer Call(VoiceEndpoint& endpoint, const std::wstring& suffix, const wcha
         answer.error_type = "bad_url";
         return answer;
     }
-    Handle session(WinHttpOpen(L"Pulse", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+    Handle session(WinHttpOpen(L"Keel", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
                                WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session.value)   // Windows before 8.1: no automatic proxy
-        session.value = WinHttpOpen(L"Pulse", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
+        session.value = WinHttpOpen(L"Keel", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
                                     WINHTTP_NO_PROXY_BYPASS, 0);
     if (!session.value) {
         answer.win32_error = GetLastError();
@@ -200,7 +200,7 @@ VoiceAnswer TranscribeVoice(VoiceEndpoint endpoint, const std::string& wav) {
     char hex[17]{};
     uint64_t x = static_cast<uint64_t>(seed.QuadPart) * 0x9E3779B97F4A7C15ull ^ GetTickCount64();
     for (int i = 0; i < 16; ++i, x >>= 4) hex[i] = "0123456789abcdef"[x & 15u];
-    const std::string boundary = std::string("----PulseVoice") + hex;
+    const std::string boundary = std::string("----KeelVoice") + hex;
     std::string body;
     body.reserve(wav.size() + 512);
     body += "--" + boundary + "\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n" + endpoint.model + "\r\n";
@@ -243,4 +243,4 @@ std::wstring ShortVoiceModel(const std::string& model) {
     return json::Wide(slash == std::string::npos ? model : model.substr(slash + 1));
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

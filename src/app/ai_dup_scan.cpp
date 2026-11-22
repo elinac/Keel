@@ -13,7 +13,7 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 constexpr uint64_t kHead = 64 * 1024;
@@ -47,7 +47,7 @@ std::wstring Known(REFKNOWNFOLDERID id) {
 
 std::wstring Override() {
     wchar_t over[MAX_PATH]{};
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_AI_SPACE_ROOT", over, MAX_PATH);
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_AI_SPACE_ROOT", over, MAX_PATH);
     return n && n < MAX_PATH ? Trim(over) : std::wstring();
 }
 
@@ -487,4 +487,4 @@ std::wstring DupDirLabel(const DupScan& scan, const DupFile& f, const std::wstri
     return out;
 }
 
-}  // namespace pulse::app::ai
+}  // namespace keel::app::ai

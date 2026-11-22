@@ -38,7 +38,7 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 // Attribute wall time and Luma fallback deltas to the current row phase.
@@ -68,7 +68,7 @@ bool IsSizePlaceholder(const std::wstring& text) {
         text == l10n::Get(l10n::StringId::SizeEmpty);
 }
 
-// Pulse 助手's list overlay of the pane DrawSinglePane is drawing (it owns
+// Keel 助手's list overlay of the pane DrawSinglePane is drawing (it owns
 // the painter: the spark and the title pill are drawn outside the list's clip).
 AiListPainter* g_ai_list_painter = nullptr;
 int g_ai_list_pane = -1;
@@ -580,15 +580,15 @@ MainRenderer::DetailsColumnLayout MainRenderer::ThisPcColumns(
         return std::max(luma, MeasureTextWidth(compositor_->DwriteFactory(), format, text));
     };
     // Header text, both cell insets and room for a sort mark.
-    auto header = [&](pulse::l10n::StringId id) {
-        return measure(pulse::l10n::Get(id), compositor_->HeaderFormat()) + 35.0f * scale_;
+    auto header = [&](keel::l10n::StringId id) {
+        return measure(keel::l10n::Get(id), compositor_->HeaderFormat()) + 35.0f * scale_;
     };
     std::wstring natural_key = std::to_wstring(typography::Generation()) + L":" + std::to_wstring(scale_);
     natural_key += L":" + std::to_wstring(reinterpret_cast<uintptr_t>(compositor_->FileNameFormat())) +
         L":" + std::to_wstring(reinterpret_cast<uintptr_t>(compositor_->HeaderFormat()));
-    for (auto id : {pulse::l10n::StringId::ColumnFree, pulse::l10n::StringId::ColumnTotalSize,
-                    pulse::l10n::StringId::ColumnType, pulse::l10n::StringId::ColumnUsage}) {
-        natural_key += L'\x1f'; natural_key += pulse::l10n::Get(id);
+    for (auto id : {keel::l10n::StringId::ColumnFree, keel::l10n::StringId::ColumnTotalSize,
+                    keel::l10n::StringId::ColumnType, keel::l10n::StringId::ColumnUsage}) {
+        natural_key += L'\x1f'; natural_key += keel::l10n::Get(id);
     }
     for (size_t row = 0; row < std::min<size_t>(vm.EntryCount(), 128); ++row) {
         const int source = vm.SourceIndex(static_cast<int>(row));
@@ -605,11 +605,11 @@ MainRenderer::DetailsColumnLayout MainRenderer::ThisPcColumns(
     if (cached != this_pc_widths_.end()) {
         free_w = cached->free; total_w = cached->total; type_w = cached->type; usage_w = cached->usage;
     } else {
-        free_w = header(pulse::l10n::StringId::ColumnFree);
-        total_w = header(pulse::l10n::StringId::ColumnTotalSize);
-        type_w = header(pulse::l10n::StringId::ColumnType);
+        free_w = header(keel::l10n::StringId::ColumnFree);
+        total_w = header(keel::l10n::StringId::ColumnTotalSize);
+        type_w = header(keel::l10n::StringId::ColumnType);
         // The bar plus "100%" beside it.
-        usage_w = std::max(header(pulse::l10n::StringId::ColumnUsage), 200.0f * scale_);
+        usage_w = std::max(header(keel::l10n::StringId::ColumnUsage), 200.0f * scale_);
         const size_t rows = std::min<size_t>(vm.EntryCount(), 128);
         for (size_t row = 0; row < rows; ++row) {
             const int source = vm.SourceIndex(static_cast<int>(row));
@@ -617,9 +617,9 @@ MainRenderer::DetailsColumnLayout MainRenderer::ThisPcColumns(
             const ListEntryView& e = MakeVisibleEntry(vm, static_cast<size_t>(source));
             if (e.drive_total > 0) {
                 // The free size is semibold: a little wider than it measures here.
-                free_w = std::max(free_w, measure(pulse::format::ByteSize(e.drive_free),
+                free_w = std::max(free_w, measure(keel::format::ByteSize(e.drive_free),
                                                   compositor_->FileNameFormat()) * 1.08f + 20.0f * scale_);
-                total_w = std::max(total_w, measure(pulse::format::ByteSize(e.drive_total),
+                total_w = std::max(total_w, measure(keel::format::ByteSize(e.drive_total),
                                                     compositor_->FileNameFormat()) + 20.0f * scale_);
             }
             // A phone's hint runs across the columns; it does not size 类型.
@@ -675,17 +675,17 @@ SortColumn MainRenderer::MediaSortColumn(ColumnKind kind) noexcept {
 }
 
 std::wstring MainRenderer::MediaColumnLabel(ColumnKind kind, uint8_t media_columns) {
-    using pulse::l10n::StringId;
+    using keel::l10n::StringId;
     switch (kind) {
-    case ColumnKind::MediaTaken: return pulse::l10n::Get(StringId::ColumnMediaTaken);
+    case ColumnKind::MediaTaken: return keel::l10n::Get(StringId::ColumnMediaTaken);
     case ColumnKind::MediaDims:  // a video's size is its resolution
-        return pulse::l10n::Get(media_columns == 3 ? StringId::ColumnMediaResolution : StringId::ColumnMediaDims);
-    case ColumnKind::MediaCamera: return pulse::l10n::Get(StringId::ColumnMediaCamera);
-    case ColumnKind::MediaTitle: return pulse::l10n::Get(StringId::ColumnMediaTitle);
-    case ColumnKind::MediaArtist: return pulse::l10n::Get(StringId::ColumnMediaArtist);
-    case ColumnKind::MediaAlbum: return pulse::l10n::Get(StringId::ColumnMediaAlbum);
-    case ColumnKind::MediaDuration: return pulse::l10n::Get(StringId::ColumnMediaDuration);
-    case ColumnKind::MediaFps: return pulse::l10n::Get(StringId::ColumnMediaFps);
+        return keel::l10n::Get(media_columns == 3 ? StringId::ColumnMediaResolution : StringId::ColumnMediaDims);
+    case ColumnKind::MediaCamera: return keel::l10n::Get(StringId::ColumnMediaCamera);
+    case ColumnKind::MediaTitle: return keel::l10n::Get(StringId::ColumnMediaTitle);
+    case ColumnKind::MediaArtist: return keel::l10n::Get(StringId::ColumnMediaArtist);
+    case ColumnKind::MediaAlbum: return keel::l10n::Get(StringId::ColumnMediaAlbum);
+    case ColumnKind::MediaDuration: return keel::l10n::Get(StringId::ColumnMediaDuration);
+    case ColumnKind::MediaFps: return keel::l10n::Get(StringId::ColumnMediaFps);
     default: return std::wstring();
     }
 }
@@ -710,7 +710,7 @@ MainRenderer::DetailsColumnLayout MainRenderer::MediaColumns(
     widths.reserve(cols.size());
     for (const Col& c : cols) {
         // Header text, both cell insets and room for a sort mark.
-        const std::wstring label = c.kind == K::Size ? pulse::l10n::Get(pulse::l10n::StringId::ColumnSize)
+        const std::wstring label = c.kind == K::Size ? keel::l10n::Get(keel::l10n::StringId::ColumnSize)
                                                      : MediaColumnLabel(c.kind, vm.media_columns);
         const float header = MeasureTextWidth(compositor_->DwriteFactory(), compositor_->HeaderFormat(), label) +
                              35.0f * scale_;
@@ -835,9 +835,9 @@ MainRenderer::DetailsColumnLayout MainRenderer::DetailsColumns(
 }
 
 MainRenderer::ColumnAutoWidths MainRenderer::AutoColumnWidths() const {
-    using pulse::l10n::StringId;
-    const std::wstring language = pulse::l10n::Get(StringId::TypeFolder) +
-        pulse::l10n::Get(StringId::DateToday);
+    using keel::l10n::StringId;
+    const std::wstring language = keel::l10n::Get(StringId::TypeFolder) +
+        keel::l10n::Get(StringId::DateToday);
     if (auto_widths_scale_ == scale_ && auto_widths_language_ == language)
         return auto_widths_;
     ColumnAutoWidths out;
@@ -853,7 +853,7 @@ MainRenderer::ColumnAutoWidths MainRenderer::AutoColumnWidths() const {
         };
         const float pad = 16.0f + 4.0f;   // 8 DIP inset per side + rounding slack
         const float sort_icon = 15.0f;    // header chevron when the column is sorted
-        auto header_w = [&](StringId id) { return measure(header, pulse::l10n::Get(id)) + sort_icon; };
+        auto header_w = [&](StringId id) { return measure(header, keel::l10n::Get(id)) + sort_icon; };
         std::vector<std::wstring> dates;
         if (list_smart_date_) {
             dates = SmartDateSamples();
@@ -871,13 +871,13 @@ MainRenderer::ColumnAutoWidths MainRenderer::AutoColumnWidths() const {
             StringId::TypeImage, StringId::TypeVideo, StringId::TypeAudio, StringId::TypeArchive,
             StringId::TypeApplication, StringId::Unavailable};
         const float chip = TypeChipWidthDip(L"XLSX");
-        for (StringId id : kinds) type = std::max(type, measure(fmt, pulse::l10n::Get(id)) + chip);
-        type = std::max(type, measure(fmt, L"AutoCAD " + pulse::l10n::Get(StringId::TypeFile)) + chip);
+        for (StringId id : kinds) type = std::max(type, measure(fmt, keel::l10n::Get(id)) + chip);
+        type = std::max(type, measure(fmt, L"AutoCAD " + keel::l10n::Get(StringId::TypeFile)) + chip);
         float size = std::max(header_w(StringId::ColumnSize), measure(fmt, L"1023.9") + kSizeUnitDip);
         // Status: a 16 DIP glyph, a gap, then the longest state label.
         float status = header_w(StringId::ColumnStatus);
         for (StringId id : {StringId::CloudStateOnline, StringId::CloudStateLocal, StringId::CloudStatePinned})
-            status = std::max(status, measure(fmt, pulse::l10n::Get(id)) + 22.0f);
+            status = std::max(status, measure(fmt, keel::l10n::Get(id)) + 22.0f);
         out.date = std::clamp(date + pad + MtimeDateExtraDip(), 72.0f, 176.0f + MtimeDateExtraDip());
         out.created = std::clamp(created + pad, 72.0f, 176.0f);
         out.accessed = std::clamp(accessed + pad, 72.0f, 176.0f);
@@ -961,15 +961,15 @@ void MainRenderer::DrawDriveOverview(const PaneViewModel& pane, const D2D1_RECT_
     const float left = card.left + 16.0f * scale_;
     const float right = card.right - 16.0f * scale_;
     const float width = right - left;
-    using pulse::l10n::StringId;
+    using keel::l10n::StringId;
 
     // Title row.
     const float row_top = card.top + 12.0f * scale_, row_h = 22.0f * scale_;
-    const std::wstring title = pulse::l10n::Get(StringId::ThisPcOverviewTitle);
+    const std::wstring title = keel::l10n::Get(StringId::ThisPcOverviewTitle);
     const float title_w = std::min(width, MeasureTextWidth(factory, title_fmt, title) + 2.0f * scale_);
     MakeBrush(dc, theme.text, brText_);
     DrawTextEndEllipsis(compositor_, title_fmt, brText_.get(), title, left, row_top, title_w, row_h);
-    std::wstring count = pulse::l10n::Get(StringId::ThisPcOverviewDrives);
+    std::wstring count = keel::l10n::Get(StringId::ThisPcOverviewDrives);
     capacity_detail::ReplaceToken(count, L"{count}", std::to_wstring(ov.drives.size()));
     const float count_left = left + title_w + 10.0f * scale_;
     const float count_w = MeasureTextWidth(factory, small_fmt, count) + 2.0f * scale_;
@@ -978,10 +978,10 @@ void MainRenderer::DrawDriveOverview(const PaneViewModel& pane, const D2D1_RECT_
         DrawTextEndEllipsis(compositor_, small_fmt, brTextSecondary_.get(), count, count_left, row_top + scale_,
                             count_w, row_h);
     // "75.0 GB 可用 · 已用 401.6 GB · 共 1.4 TB", the free size semibold.
-    std::wstring space = pulse::l10n::Get(StringId::ThisPcOverviewSpace);
-    capacity_detail::ReplaceToken(space, L"{used}", pulse::format::ByteSize(ov.total - std::min(ov.free, ov.total)));
-    capacity_detail::ReplaceToken(space, L"{total}", pulse::format::ByteSize(ov.total));
-    const std::wstring free_text = pulse::format::ByteSize(ov.free);
+    std::wstring space = keel::l10n::Get(StringId::ThisPcOverviewSpace);
+    capacity_detail::ReplaceToken(space, L"{used}", keel::format::ByteSize(ov.total - std::min(ov.free, ov.total)));
+    capacity_detail::ReplaceToken(space, L"{total}", keel::format::ByteSize(ov.total));
+    const std::wstring free_text = keel::format::ByteSize(ov.free);
     size_t free_at = std::wstring::npos;
     capacity_detail::ReplaceToken(space, L"{free}", free_text, &free_at);
     const float space_left = count_left + count_w + 12.0f * scale_;
@@ -1617,8 +1617,8 @@ TreeMoreLayout LayoutTreeMore(const DetailsTreeRow& row, const D2D1_RECT_F& cell
     TreeMoreLayout out;
     wchar_t text[192]{};
     swprintf_s(text, l10n::Get(l10n::StringId::TreeShownOfFormat).c_str(),
-               pulse::format::GroupedInt(row.shown).c_str(),
-               pulse::format::GroupedInt(row.total).c_str());
+               keel::format::GroupedInt(row.shown).c_str(),
+               keel::format::GroupedInt(row.total).c_str());
     out.label = text;
     out.label_x = x0;
     out.label_w = MeasureTextWidth(factory, fmt, out.label);
@@ -1629,7 +1629,7 @@ TreeMoreLayout LayoutTreeMore(const DetailsTreeRow& row, const D2D1_RECT_F& cell
     int n = 0;
     if (step > 0) {
         swprintf_s(text, l10n::Get(l10n::StringId::TreeShowMoreFormat).c_str(),
-                   pulse::format::GroupedInt(step).c_str());
+                   keel::format::GroupedInt(step).c_str());
         texts[n] = text;
         actions[n++] = 0;
     }
@@ -3050,7 +3050,7 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
     if (pane.dup_funnel.on) return;   // 重复文件 tab: the pass cards above say how far it is
     if (pane.is_changes) {
         const std::wstring& message = !pane.change_empty_text.empty() ? pane.change_empty_text :
-            pulse::l10n::Get(pulse::l10n::StringId::NoMatches);
+            keel::l10n::Get(keel::l10n::StringId::NoMatches);
         ComPtr<IDWriteTextLayout> explanation;
         const float width = std::max(1.0f, bounds.right - bounds.left - 32 * scale_);
         if (SUCCEEDED(compositor_->DwriteFactory()->CreateTextLayout(message.c_str(),
@@ -3073,8 +3073,8 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
         const int count = 2 - first;
         const SearchEmptyLayout layout = MakeSearchEmptyLayout(bounds, scale_, count);
         if (layout.show_art) DrawNoSelectionSvg(layout.art, 1.0f);
-        painter_.DrawText(pulse::l10n::Get(pane.is_file_system ? pulse::l10n::StringId::EmptyFilterTry
-                                                               : pulse::l10n::StringId::NoMatches),
+        painter_.DrawText(keel::l10n::Get(pane.is_file_system ? keel::l10n::StringId::EmptyFilterTry
+                                                               : keel::l10n::StringId::NoMatches),
                           layout.title, compositor_->HeaderFormat(), theme.text,
                           fluent::HorizontalAlignment::Center);
         for (int i = 0; i < count; ++i) {
@@ -3086,8 +3086,8 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
             painter_.FillRoundedRect(rc, 6.0f * scale_,
                                      hovered ? theme.fill_input_hover : theme.fill_input);
             painter_.StrokeRoundedRect(rc, 6.0f * scale_, theme.stroke_card);
-            painter_.DrawText(pulse::l10n::Get(action == 0 ? pulse::l10n::StringId::HintActSearchSub
-                                                           : pulse::l10n::StringId::EmptyActClearFilter),
+            painter_.DrawText(keel::l10n::Get(action == 0 ? keel::l10n::StringId::HintActSearchSub
+                                                           : keel::l10n::StringId::EmptyActClearFilter),
                               rc, compositor_->SmallFormat(), theme.accent,   // accent_text is for accent fills
                               fluent::HorizontalAlignment::Center);
         }
@@ -3098,8 +3098,8 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
         const int count = app::SearchEmptyActions(pane.search_query, actions);
         const SearchEmptyLayout layout = MakeSearchEmptyLayout(bounds, scale_, count);
         if (layout.show_art) DrawNoSelectionSvg(layout.art, 1.0f);
-        painter_.DrawText(pulse::l10n::Get(count > 0 ? pulse::l10n::StringId::EmptySearchTry
-                                                     : pulse::l10n::StringId::NoMatches),
+        painter_.DrawText(keel::l10n::Get(count > 0 ? keel::l10n::StringId::EmptySearchTry
+                                                     : keel::l10n::StringId::NoMatches),
                           layout.title, compositor_->HeaderFormat(), theme.text,
                           fluent::HorizontalAlignment::Center);
         for (int i = 0; i < count; ++i) {
@@ -3110,11 +3110,11 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
             painter_.FillRoundedRect(rc, 6.0f * scale_,
                                      hovered ? theme.fill_input_hover : theme.fill_input);
             painter_.StrokeRoundedRect(rc, 6.0f * scale_, theme.stroke_card);
-            const pulse::l10n::StringId label =
-                actions[i] == app::SearchEmptyAction::ClearFilters ? pulse::l10n::StringId::EmptyActClearFilters :
-                actions[i] == app::SearchEmptyAction::SearchContent ? pulse::l10n::StringId::EmptyActContent :
-                pulse::l10n::StringId::EmptyActEverywhere;
-            painter_.DrawText(pulse::l10n::Get(label), rc, compositor_->SmallFormat(), theme.accent,
+            const keel::l10n::StringId label =
+                actions[i] == app::SearchEmptyAction::ClearFilters ? keel::l10n::StringId::EmptyActClearFilters :
+                actions[i] == app::SearchEmptyAction::SearchContent ? keel::l10n::StringId::EmptyActContent :
+                keel::l10n::StringId::EmptyActEverywhere;
+            painter_.DrawText(keel::l10n::Get(label), rc, compositor_->SmallFormat(), theme.accent,
                               fluent::HorizontalAlignment::Center);
         }
         return;
@@ -3124,8 +3124,8 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
             fluent::EmptyStateSpec empty;
             empty.bounds = bounds;
             empty.glyph = L"\xE75C";
-            empty.title = pulse::l10n::Get(pulse::l10n::StringId::RecycleEmpty);
-            empty.message = pulse::l10n::Get(pulse::l10n::StringId::RecycleEmptyMessage);
+            empty.title = keel::l10n::Get(keel::l10n::StringId::RecycleEmpty);
+            empty.message = keel::l10n::Get(keel::l10n::StringId::RecycleEmptyMessage);
             painter_.DrawEmptyState(empty);
             return;
         }
@@ -3136,19 +3136,19 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
                 fluent::EmptyStateSpec fallback;
                 fallback.bounds = bounds;
                 fallback.glyph = pane.is_starred ? L"\xE735" : L"\xE823";
-                fallback.title = pulse::l10n::Get(pane.is_starred
-                    ? pulse::l10n::StringId::NoStarred : pulse::l10n::StringId::NoRecent);
+                fallback.title = keel::l10n::Get(pane.is_starred
+                    ? keel::l10n::StringId::NoStarred : keel::l10n::StringId::NoRecent);
                 painter_.DrawEmptyState(fallback);
                 return;
             }
-            const std::wstring title = pulse::l10n::Get(pane.is_starred
-                ? pulse::l10n::StringId::NoStarred
-                : pane.recent_filter != 0 ? pulse::l10n::StringId::NoFilteredResults
-                                          : pulse::l10n::StringId::NoRecent);
-            const std::wstring message = pulse::l10n::Get(pane.is_starred
-                ? pulse::l10n::StringId::NoStarredMessage
-                : pane.recent_filter != 0 ? pulse::l10n::StringId::TryOtherType
-                                          : pulse::l10n::StringId::NoRecentMessage);
+            const std::wstring title = keel::l10n::Get(pane.is_starred
+                ? keel::l10n::StringId::NoStarred
+                : pane.recent_filter != 0 ? keel::l10n::StringId::NoFilteredResults
+                                          : keel::l10n::StringId::NoRecent);
+            const std::wstring message = keel::l10n::Get(pane.is_starred
+                ? keel::l10n::StringId::NoStarredMessage
+                : pane.recent_filter != 0 ? keel::l10n::StringId::TryOtherType
+                                          : keel::l10n::StringId::NoRecentMessage);
             painter_.DrawText(title, layout.title, compositor_->HeaderFormat(), theme.text,
                               fluent::HorizontalAlignment::Center);
             if (layout.show_message) {
@@ -3167,11 +3167,11 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
             fluent::EmptyStateSpec fallback;
             fallback.bounds = bounds;
             fallback.glyph = kIconFile;
-            fallback.title = pulse::l10n::Get(pulse::l10n::StringId::NoContent);
+            fallback.title = keel::l10n::Get(keel::l10n::StringId::NoContent);
             painter_.DrawEmptyState(fallback);
             return;
         }
-        painter_.DrawText(pane.dup_empty_title.empty() ? pulse::l10n::Get(pulse::l10n::StringId::NoContent)
+        painter_.DrawText(pane.dup_empty_title.empty() ? keel::l10n::Get(keel::l10n::StringId::NoContent)
                                                        : pane.dup_empty_title,
                           layout.title, compositor_->HeaderFormat(), theme.text,
                           fluent::HorizontalAlignment::Center);
@@ -3188,11 +3188,11 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
         DrawFolderIcon((layout.art.left + layout.art.right - icon) * 0.5f,
                        (layout.art.top + layout.art.bottom - icon) * 0.5f, icon, theme);
     }
-    painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::FolderEmpty), layout.title,
+    painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::FolderEmpty), layout.title,
                       compositor_->HeaderFormat(), theme.text,
                       fluent::HorizontalAlignment::Center);
     if (layout.show_message) {
-        painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::FolderEmptyMessage), layout.message,
+        painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::FolderEmptyMessage), layout.message,
                           compositor_->SmallFormat(), theme.text_secondary,
                           fluent::HorizontalAlignment::Center);
     }
@@ -3203,7 +3203,7 @@ void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewM
                                  hovered ? theme.fill_input_hover : theme.fill_input);
         painter_.StrokeRoundedRect(layout.action, 6.0f * scale_, theme.stroke_card);
         const float iconW = 32.0f * scale_;
-        painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::NewFolder),
+        painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::NewFolder),
             D2D1::RectF(layout.action.left + 8.0f * scale_, layout.action.top,
                         layout.action.right - iconW, layout.action.bottom),
             compositor_->SmallFormat(), theme.text, fluent::HorizontalAlignment::Center);
@@ -3245,7 +3245,6 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
     if (pane_cut) dc->SetPrimitiveBlend(D2D1_PRIMITIVE_BLEND_SOURCE_OVER);
 
     float y = y0;
-    const std::wstring& title = pane.header_text;
     pane_close_visible_ = vm.pane_slots.size() > 1;
     pane_expand_visible_ = vm.layout_controls.pane_names.size() > 1 && vm.layout_controls.zoom_index < 0;
     const D2D1_RECT_F mediumRc = PaneMediumIconsRect(bounds, pane.filter_expand, pane.size_control);
@@ -3269,12 +3268,12 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
     const bool zoomed = vm.layout_controls.zoom_index >= 0;
     const auto zoomChip = PaneZoomChipRect(pane,bounds);
     const float textRight = std::max(textLeft, zoomed ? zoomChip.left-8*scale_ : PaneHeaderTitleRight(pane, bounds));
-    const auto titleBadge = ChangeTitleRect(bounds, textRight, pane_header_height_, pane.title_change_badge, scale_, compositor_, pane.header_text);
-    const float textWidth = (titleBadge.right > titleBadge.left ? titleBadge.left - 4 * scale_ : textRight) - textLeft;
-    MakeBrush(dc, split && !focused ? theme.text_secondary : theme.text, brText_);
+    const float badgeWidth = ChangeBadgeWidth(pane.title_change_badge, scale_, compositor_);
+    D2D1_RECT_F titleBadge{};
+    if (badgeWidth > 0.0f && textRight - textLeft > badgeWidth + 64.0f * scale_)
+        titleBadge = D2D1::RectF(textRight - badgeWidth, y, textRight, y + pane_header_height_);
     if (!sizePopup) {
-        DrawTextEndEllipsis(compositor_, compositor_->HeaderFormat(), brText_.get(), title,
-            textLeft, y, textWidth, pane_header_height_);
+        DrawPaneAddress(vm, pane, pane_rect, pane_index, focused, theme);
         DrawChangeBadge(compositor_, painter_, pane.title_change_badge, titleBadge, theme, scale_);
     }
 
@@ -3488,18 +3487,19 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
         y += bannerH;
     }
     if (pane.is_recent) {
-        D2D1_RECT_F track = RecentFilterRect(bounds, pane_header_height_ + bannerH, scale_, 0);
-        track.right = RecentFilterRect(bounds, pane_header_height_ + bannerH, scale_, 2).right;
+        const float filters_top = pane_header_height_ + PaneAddressHeight(scale_) + bannerH;
+        D2D1_RECT_F track = RecentFilterRect(bounds, filters_top, scale_, 0);
+        track.right = RecentFilterRect(bounds, filters_top, scale_, 2).right;
         painter_.DrawSegmentedTrack(track);
-        static constexpr pulse::l10n::StringId labels[] = {
-            pulse::l10n::StringId::FilterAll, pulse::l10n::StringId::FilterFolders,
-            pulse::l10n::StringId::FilterFiles,
+        static constexpr keel::l10n::StringId labels[] = {
+            keel::l10n::StringId::FilterAll, keel::l10n::StringId::FilterFolders,
+            keel::l10n::StringId::FilterFiles,
         };
         for (int i = 0; i < 3; ++i) {
             fluent::SegmentedItemSpec segment;
-            segment.bounds = RecentFilterRect(bounds, pane_header_height_ + bannerH, scale_, i);
+            segment.bounds = RecentFilterRect(bounds, filters_top, scale_, i);
             segment.shared_track = true;
-            segment.text = pulse::l10n::Get(labels[i]);
+            segment.text = keel::l10n::Get(labels[i]);
             segment.position = i == 0 ? fluent::SegmentPosition::First
                              : i == 2 ? fluent::SegmentPosition::Last
                                       : fluent::SegmentPosition::Middle;
@@ -3508,7 +3508,7 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
                                     vm.hover_pane_index == pane_index;
             painter_.DrawSegmentedItem(segment);
         }
-        const D2D1_RECT_F clear = RecentClearRect(bounds, pane_header_height_ + bannerH, scale_);
+        const D2D1_RECT_F clear = RecentClearRect(bounds, filters_top, scale_);
         fluent::ControlState clear_state;
         clear_state.enabled = pane.recent_total > 0;
         clear_state.hovered = IsHovered(vm, HitTestResult::RecentClear, pane_index);
@@ -3525,14 +3525,14 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
         SearchFilterChipWidthsPx(painter_, scale_, labels, widths);
         for (int i = 0; i < 5; ++i) {
             fluent::ButtonSpec chip;
-            chip.bounds = SearchFilterRect(bounds, pane_header_height_ + bannerH, scale_, i, widths);
+            chip.bounds = SearchFilterRect(bounds, pane_header_height_ + PaneAddressHeight(scale_) + bannerH, scale_, i, widths);
             chip.text = labels[i];
             if (i == 4) chip.glyph = kSearchAdvancedGlyph;
             chip.kind = fluent::ButtonKind::Toggle;
             chip.drop_down = i < 3;
             chip.state.hovered = IsHovered(vm, HitTestResult::SearchFilter, i) &&
                                  vm.hover_pane_index == pane_index;
-            const bool active = (i == 0 && spec.kind != pulse::index::SearchKind::Any) ||
+            const bool active = (i == 0 && spec.kind != keel::index::SearchKind::Any) ||
                                 (i == 1 && spec.date != app::DatePreset::Any) ||
                                 (i == 2 && spec.size != app::SizePreset::Any) ||
                                 (i == 3 && !spec.content.empty());
@@ -3612,12 +3612,12 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
         for (const auto& mark : bar.or_marks) {
             const float cy = (mark.top + mark.bottom) * 0.5f;
             fmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-            text(pulse::l10n::Get(pulse::l10n::StringId::TagOr), mark.left, mark.right, cy, theme.text_secondary);
+            text(keel::l10n::Get(keel::l10n::StringId::TagOr), mark.left, mark.right, cy, theme.text_secondary);
             fmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
         }
         if (!pane.tag_query_refine.empty()) {
             const float cy = (bar.refine_label.top + bar.refine_label.bottom) * 0.5f;
-            text(pulse::l10n::Get(pulse::l10n::StringId::TagRefineLabel), bar.refine_label.left,
+            text(keel::l10n::Get(keel::l10n::StringId::TagRefineLabel), bar.refine_label.left,
                  bar.refine_label.right, cy, theme.text_secondary);
             for (size_t i = 0; i < pane.tag_query_refine.size(); ++i) {
                 const D2D1_RECT_F rc = bar.refine[i];
@@ -3646,7 +3646,7 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
     }
 
     if (pane.is_changes) {
-        const std::wstring labels[] = { pane.change_time_label, pane.change_type_label, pulse::l10n::Get(pulse::l10n::StringId::ChangeMore) };
+        const std::wstring labels[] = { pane.change_time_label, pane.change_type_label, keel::l10n::Get(keel::l10n::StringId::ChangeMore) };
         for (int i = 0; i < 3; ++i) {
             if (i == 2 && !pane.change_has_more) continue;
             fluent::ButtonSpec button;
@@ -3799,30 +3799,30 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
             const float cw = columns.widths[static_cast<size_t>(col)];
             switch (columns.kinds[static_cast<size_t>(col)]) {
             case ColumnKind::Name:
-                drawCol(pulse::l10n::Get(pulse::l10n::StringId::ColumnName), SortColumn::Name, cw, false);
+                drawCol(keel::l10n::Get(keel::l10n::StringId::ColumnName), SortColumn::Name, cw, false);
                 break;
             case ColumnKind::Path:
-                drawCol(pulse::l10n::Get(pulse::l10n::StringId::ColumnPath), SortColumn::Path, cw, false);
+                drawCol(keel::l10n::Get(keel::l10n::StringId::ColumnPath), SortColumn::Path, cw, false);
                 break;
             case ColumnKind::Date:
-                drawCol(pane.this_pc_columns ? pulse::l10n::Get(pulse::l10n::StringId::ColumnUsage)
+                drawCol(pane.this_pc_columns ? keel::l10n::Get(keel::l10n::StringId::ColumnUsage)
                         : pane.date_column_label.empty()
-                            ? pulse::l10n::Get(pulse::l10n::StringId::ColumnModified)
+                            ? keel::l10n::Get(keel::l10n::StringId::ColumnModified)
                             : pane.date_column_label,
                         SortColumn::Mtime, cw, false);
                 break;
             case ColumnKind::Type:
-                drawCol(pane.type_column_label.empty() ? pulse::l10n::Get(pulse::l10n::StringId::ColumnType)
+                drawCol(pane.type_column_label.empty() ? keel::l10n::Get(keel::l10n::StringId::ColumnType)
                                                        : pane.type_column_label,
                         SortColumn::Type, cw, false);
                 break;
             case ColumnKind::Size:
-                drawCol(pulse::l10n::Get(pane.this_pc_columns ? pulse::l10n::StringId::ColumnFree
-                                                              : pulse::l10n::StringId::ColumnSize),
+                drawCol(keel::l10n::Get(pane.this_pc_columns ? keel::l10n::StringId::ColumnFree
+                                                              : keel::l10n::StringId::ColumnSize),
                         SortColumn::Size, cw, true);
                 break;
             case ColumnKind::Total:   // This PC: display-only
-                drawCol(pulse::l10n::Get(pulse::l10n::StringId::ColumnTotalSize), SortColumn::Name, cw, true, false);
+                drawCol(keel::l10n::Get(keel::l10n::StringId::ColumnTotalSize), SortColumn::Name, cw, true, false);
                 break;
             case ColumnKind::MediaTaken: case ColumnKind::MediaDims: case ColumnKind::MediaCamera:
             case ColumnKind::MediaTitle: case ColumnKind::MediaArtist: case ColumnKind::MediaAlbum:
@@ -3833,13 +3833,13 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
                 break;
             }
             case ColumnKind::Created:
-                drawCol(pulse::l10n::Get(pulse::l10n::StringId::ColumnCreated), SortColumn::Created, cw, false);
+                drawCol(keel::l10n::Get(keel::l10n::StringId::ColumnCreated), SortColumn::Created, cw, false);
                 break;
             case ColumnKind::Accessed:
-                drawCol(pulse::l10n::Get(pulse::l10n::StringId::ColumnAccessed), SortColumn::Accessed, cw, false);
+                drawCol(keel::l10n::Get(keel::l10n::StringId::ColumnAccessed), SortColumn::Accessed, cw, false);
                 break;
             case ColumnKind::Status:
-                drawCol(pulse::l10n::Get(pulse::l10n::StringId::ColumnStatus), SortColumn::Name, cw, false, false);
+                drawCol(keel::l10n::Get(keel::l10n::StringId::ColumnStatus), SortColumn::Name, cw, false, false);
                 break;
             }
         };
@@ -3892,21 +3892,21 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
             b.guide_top = y + column_header_height_;
             b.guide_bottom = bottom;
             switch (columns.kinds[static_cast<size_t>(active_divider)]) {
-            case ColumnKind::Name: b.name = pulse::l10n::Get(pulse::l10n::StringId::ColumnName); break;
-            case ColumnKind::Path: b.name = pulse::l10n::Get(pulse::l10n::StringId::ColumnPath); break;
+            case ColumnKind::Name: b.name = keel::l10n::Get(keel::l10n::StringId::ColumnName); break;
+            case ColumnKind::Path: b.name = keel::l10n::Get(keel::l10n::StringId::ColumnPath); break;
             case ColumnKind::Date:
-                b.name = pane.date_column_label.empty() ? pulse::l10n::Get(pulse::l10n::StringId::ColumnModified)
+                b.name = pane.date_column_label.empty() ? keel::l10n::Get(keel::l10n::StringId::ColumnModified)
                                                         : pane.date_column_label;
                 break;
             case ColumnKind::Type:
-                b.name = pane.type_column_label.empty() ? pulse::l10n::Get(pulse::l10n::StringId::ColumnType)
+                b.name = pane.type_column_label.empty() ? keel::l10n::Get(keel::l10n::StringId::ColumnType)
                                                         : pane.type_column_label;
                 break;
-            case ColumnKind::Size: b.name = pulse::l10n::Get(pulse::l10n::StringId::ColumnSize); break;
-            case ColumnKind::Created: b.name = pulse::l10n::Get(pulse::l10n::StringId::ColumnCreated); break;
-            case ColumnKind::Accessed: b.name = pulse::l10n::Get(pulse::l10n::StringId::ColumnAccessed); break;
-            case ColumnKind::Status: b.name = pulse::l10n::Get(pulse::l10n::StringId::ColumnStatus); break;
-            case ColumnKind::Total: b.name = pulse::l10n::Get(pulse::l10n::StringId::ColumnTotalSize); break;
+            case ColumnKind::Size: b.name = keel::l10n::Get(keel::l10n::StringId::ColumnSize); break;
+            case ColumnKind::Created: b.name = keel::l10n::Get(keel::l10n::StringId::ColumnCreated); break;
+            case ColumnKind::Accessed: b.name = keel::l10n::Get(keel::l10n::StringId::ColumnAccessed); break;
+            case ColumnKind::Status: b.name = keel::l10n::Get(keel::l10n::StringId::ColumnStatus); break;
+            case ColumnKind::Total: b.name = keel::l10n::Get(keel::l10n::StringId::ColumnTotalSize); break;
             default: b.name = MediaColumnLabel(columns.kinds[static_cast<size_t>(active_divider)], pane.media_columns); break;
             }
         } else if (col_badge_.on && col_badge_.pane == pane_index) {
@@ -3943,7 +3943,7 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
         DrawPaneEmptyState(vm, pane, D2D1::RectF(x, y, x + w, bottom), pane_index, theme);
     else
         group_hover_pane_ = vm.hover_pane_index;
-    // Pulse 助手's overlay: DrawList draws the rows' part; the spark, the line
+    // Keel 助手's overlay: DrawList draws the rows' part; the spark, the line
     // under the column header and the title row's pill come after the clip.
     AiListPainter ai_list(pane.ai_list.get(), compositor_, theme, scale_, motion_now_, pane_index);
     g_ai_list_painter = &ai_list;
@@ -3982,12 +3982,12 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
         const auto slash = pane.drag_parent_path.find_last_of(L"\\/");
         const std::wstring parent_name = slash != std::wstring::npos && slash + 1 < pane.drag_parent_path.size()
             ? pane.drag_parent_path.substr(slash + 1) : pane.drag_parent_path;
-        swprintf_s(text, pulse::l10n::Get(pulse::l10n::StringId::DragDropParentFormat).c_str(), parent_name.c_str());
+        swprintf_s(text, keel::l10n::Get(keel::l10n::StringId::DragDropParentFormat).c_str(), parent_name.c_str());
         const bool show_hint = bar.right - bar.left > 320.0f * scale_;
         const float hint_width = show_hint ? 116.0f * scale_ : 0.0f;
         painter_.DrawText(text, D2D1::RectF(bar.left + 34 * scale_, bar.top, bar.right - 12 * scale_ - hint_width, bar.bottom),
             compositor_->SmallFormat(), pane.drop_parent ? theme.accent : theme.text_secondary, fluent::HorizontalAlignment::Left);
-        if (show_hint) painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::DragDropPause),
+        if (show_hint) painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::DragDropPause),
             D2D1::RectF(bar.right - hint_width, bar.top, bar.right - 12 * scale_, bar.bottom),
             compositor_->SmallFormat(), theme.text_secondary, fluent::HorizontalAlignment::Right);
         if (pane.drop_parent && pane.drop_parent_progress >= 0) {
@@ -5332,8 +5332,8 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
         }
     }
     const bool folder_size_animate = motion::SystemAnimationsEnabled() && !IsHighContrast();
-    const std::wstring folder_size_offer = pulse::l10n::Get(pulse::l10n::StringId::FolderSizeCalculate);
-    const std::wstring folder_size_scanning = pulse::l10n::Get(pulse::l10n::StringId::Calculating);
+    const std::wstring folder_size_offer = keel::l10n::Get(keel::l10n::StringId::FolderSizeCalculate);
+    const std::wstring folder_size_scanning = keel::l10n::Get(keel::l10n::StringId::Calculating);
     const size_t entryCount = vm.EntryCount();
     // Motion v2 "nav": a pane that changed folders lets the new rows enter
     // from the direction of travel once its listing has arrived.
@@ -5512,7 +5512,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
         IDWriteTextFormat* fmt = compositor_->TextFormat();
         switch (tr.kind) {
         case TreeRowKind::Loading: {
-            list_loading_active_ = true;  // keeps frames coming for the delay and the pulse
+            list_loading_active_ = true;  // keeps frames coming for the delay and the keel
             const uint64_t age = motion_now_ > tr.since_ms ? motion_now_ - tr.since_ms : 0;
             if (age < kTreeLoadingDelayMs) return;
             const float fade = std::min(1.0f, static_cast<float>(age - kTreeLoadingDelayMs) / 150.0f);
@@ -5646,7 +5646,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                 if (row_leave >= 1.0f) continue;
                 row_leave_until_ = motion_now_ + 60;
             }
-            // Pulse 助手: read walk, destination tags, items sliding into folders.
+            // Keel 助手: read walk, destination tags, items sliding into folders.
             AiListPainter::RowMotion ai_row;
             if (ai_painter) {
                 ai_row = ai_painter->Row(e.name, cell);
@@ -5966,7 +5966,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                 thumbRect.top = std::round(thumbRect.top);
                 thumbRect.right = thumbRect.left + snappedThumbW;
                 thumbRect.bottom = thumbRect.top + snappedThumbH;
-                // Pulse 助手: the icon pops as the row is read, bumps as an item lands.
+                // Keel 助手: the icon pops as the row is read, bumps as an item lands.
                 struct AiIconScale {
                     ID2D1DeviceContext* dc;
                     D2D1::Matrix3x2F prev;
@@ -6663,7 +6663,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                                 MakeBrush(dc, secondary, brTextSecondary_);
                             } else if (pc_kind == ColumnKind::Size) {
                                 // 可用: semibold in the text colour, red once critical.
-                                const std::wstring pc_free = fit(pulse::format::ByteSize(e.drive_free), avail * 0.94f);
+                                const std::wstring pc_free = fit(keel::format::ByteSize(e.drive_free), avail * 0.94f);
                                 IDWriteTextFormat* pc_bold = NameSemiboldFormat();
                                 const D2D1_COLOR_F pc_color = pc_level == CapacityLevel::Critical
                                     ? painter_.CapacityInk(pc_level) : theme.text;
@@ -6681,7 +6681,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                                     draw_detail_text(pc_free, left, avail, DWRITE_TEXT_ALIGNMENT_TRAILING);
                                 }
                             } else {
-                                draw_detail_text(fit(pulse::format::ByteSize(e.drive_total), avail), left, avail,
+                                draw_detail_text(fit(keel::format::ByteSize(e.drive_total), avail), left, avail,
                                                  DWRITE_TEXT_ALIGNMENT_TRAILING);
                             }
                             continue;
@@ -6827,10 +6827,10 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                             const bool darkTheme = theme.bg.r < 0.5f;
                             const D2D1_COLOR_F base = darkTheme ? D2D1::ColorF(1.0f, 1.0f, 1.0f) : D2D1::ColorF(0.0f, 0.0f, 0.0f);
                             D2D1_COLOR_F ink = secondary, fill = WithAlpha(base, darkTheme ? 0.09f : 0.05f);
-                            if (e.type_text == pulse::l10n::Get(pulse::l10n::StringId::AiDupKeep)) {
+                            if (e.type_text == keel::l10n::Get(keel::l10n::StringId::AiDupKeep)) {
                                 ink = darkTheme ? HexColor(0x9FD2BDu) : theme.accent;
                                 fill = WithAlpha(theme.accent, darkTheme ? 0.28f : 0.13f);
-                            } else if (e.type_text == pulse::l10n::Get(pulse::l10n::StringId::AiDupBoth)) {
+                            } else if (e.type_text == keel::l10n::Get(keel::l10n::StringId::AiDupBoth)) {
                                 ink = HexColor(darkTheme ? 0xF0C27Eu : 0xA0681Bu);
                                 fill = darkTheme ? HexColor(0x4A3A22u) : HexColor(0xFBF1E1u);
                             }
@@ -6847,7 +6847,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                             break;
                         }
                         const bool deleted_change = vm.is_changes &&
-                            e.type_text == pulse::l10n::Get(pulse::l10n::StringId::ChangeDeleted);
+                            e.type_text == keel::l10n::Get(keel::l10n::StringId::ChangeDeleted);
                         float typeLeft = left;
                         const std::wstring chip = vm.is_changes ? std::wstring() : TypeChipLabel(e.name, e.is_dir);
                         const float chipW = TypeChipWidthDip(chip) * scale_;
@@ -7486,7 +7486,7 @@ void MainRenderer::DrawGroupHeaders(const PaneViewModel& vm, const ViewLayout& l
         x += count_w + 10.0f * scale_;
         // The right end first, so the 保留理由 knows how much room is left.
         std::wstring right_text;
-        if (!show_select) right_text = dup_head ? dup_part[3] : (g.bytes > 0 ? pulse::format::ByteSize(g.bytes, true) : std::wstring());
+        if (!show_select) right_text = dup_head ? dup_part[3] : (g.bytes > 0 ? keel::format::ByteSize(g.bytes, true) : std::wstring());
         const float right_w = right_text.empty() ? 0.0f : MeasureLayoutText(compositor_, factory, small_fmt, right_text) + 1.0f;
         const float right_x = rc.right - 8.0f * scale_ - right_w;
         if (dup_head && !dup_part[2].empty()) {
@@ -7688,4 +7688,4 @@ int MainRenderer::ItemFromPointInPane(const PaneViewModel& vm,
     return vm.SourceIndex(idx);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

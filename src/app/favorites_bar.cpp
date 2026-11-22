@@ -19,7 +19,7 @@
 #include <thread>
 #include <unordered_map>
 
-namespace pulse {
+namespace keel {
 namespace {
 constexpr int kFavoriteMenuBase = 36000;   // » and ★⌄ menus: kFavoriteMenuBase + favorite index
 constexpr int kIconOnlyCommand = 36900, kHideCommand = 36901, kShowCommand = 36902, kStarHereCommand = 36903;
@@ -223,7 +223,7 @@ void OpenFolder(AppState& s, const std::wstring& path, int how) {
         }
         how = 1;
     }
-    if (how == 1) OpenFolderTab(s, path);
+    if (how == 1) NewTab(s, path);
     else NavigateTo(s, path);
 }
 
@@ -362,7 +362,7 @@ void ShowFavoritesBarMenu(AppState& s, POINT screen) {
 ui::FluentMenuItem FavoriteMenuItem(const app::StarredItem& item, size_t index) {
     ui::FluentMenuItem out;
     out.command = kFavoriteMenuBase + static_cast<int>(index);
-    out.text = app::TabTitle(item.path);
+    out.text = app::StarredShownName(item, app::TabTitle(item.path));
     out.glyph = item.kind == app::PlaceItemKind::File ? kFileGlyph : kFolderGlyph;
     return out;
 }
@@ -431,7 +431,7 @@ void ShowGroupDropdown(AppState& s, const std::wstring& id, POINT screen) {
 void ShowFavoritesDropdown(AppState& s, POINT screen) {
     if (!EnsureMenu(s)) return;
     const app::Tab* tab = ActiveTab(s);
-    const std::wstring here = tab && !tab->current_path.empty() && !fs::IsVirtualPath(tab->current_path)
+    const std::wstring here = tab && fs::IsPlaceablePath(tab->current_path)
         ? tab->current_path : std::wstring{};
     const bool starred = !here.empty() && s.places.IsStarred(here);
     std::vector<ui::FluentMenuItem> items;
@@ -492,7 +492,8 @@ void RemoveFavorite(AppState& s, size_t index) {
     ToggleStarred(s, path);   // starred, so this removes it
     if (!s.hwnd) return;
     s.notification_toast.ShowSnack(
-        s.hwnd, ui::SnackIcon::Undo, l10n::Get(l10n::StringId::FavoritesBarRemoved), app::TabTitle(path),
+        s.hwnd, ui::SnackIcon::Undo, l10n::Get(l10n::StringId::FavoritesBarRemoved),
+        app::StarredShownName(g_removed.item, app::TabTitle(path)),
         {ui::SnackAction{l10n::Get(l10n::StringId::SnackUndo), WM_FAVORITE_UNDO}});
 }
 } // namespace
@@ -504,7 +505,7 @@ void FillFavoritesBar(AppState& s, ui::WindowViewModel& vm) {
     const app::Tab* tab = ActiveTab(s);
     if (!on) {
         // The address bar's ★⌄ shows whether this folder is starred.
-        vm.favorites_here = tab && !tab->current_path.empty() && !fs::IsVirtualPath(tab->current_path) &&
+        vm.favorites_here = tab && fs::IsPlaceablePath(tab->current_path) &&
                             s.places.IsStarred(tab->current_path);
         // The sidebar's 收藏夹 row offers the bar (an embedded window has none).
         if (!s.renderer.Embedded()) {
@@ -521,9 +522,9 @@ void FillFavoritesBar(AppState& s, ui::WindowViewModel& vm) {
     vm.favorites_bar_drop = s.dropFavorite;
     vm.favorites_bar_drop_add = s.dropFavoriteAdd;
     // Starred paths are normalized (\\?\C:\...); compare as display text.
-    const std::wstring here = tab ? pulse::path::FriendlyPathText(tab->current_path) : std::wstring{};
+    const std::wstring here = tab ? keel::path::FriendlyPathText(tab->current_path) : std::wstring{};
     const auto is_here = [&](const std::wstring& path) {
-        return !here.empty() && _wcsicmp(here.c_str(), pulse::path::FriendlyPathText(path).c_str()) == 0;
+        return !here.empty() && _wcsicmp(here.c_str(), keel::path::FriendlyPathText(path).c_str()) == 0;
     };
     const auto& list = s.places.starred_items;
     {
@@ -539,7 +540,7 @@ void FillFavoritesBar(AppState& s, ui::WindowViewModel& vm) {
         ui::WindowViewModel::FavoritesBarItem item;
         if (row.kind == app::StarredRow::Kind::Separator) {
             item.separator = true;
-            item.path = L"pulse:star-sep:" + list[row.index].path;   // keys its motion
+            item.path = L"keel:star-sep:" + list[row.index].path;   // keys its motion
         } else if (row.kind == app::StarredRow::Kind::Group) {
             const app::StarredGroup* group = s.places.FindStarredGroup(row.group);
             item.group = true;
@@ -550,7 +551,8 @@ void FillFavoritesBar(AppState& s, ui::WindowViewModel& vm) {
         } else {
             const app::StarredItem& entry = list[row.index];
             item.path = entry.path;
-            item.label = app::TabTitle(entry.path);
+            item.label = app::StarredShownName(entry, app::TabTitle(entry.path));
+            if (!entry.label.empty()) item.tip = keel::path::FriendlyPathText(entry.path);
             item.folder = IsFolder(entry);
             item.current = item.folder && is_here(entry.path);
             item.offline = Reach().Offline(entry.path);
@@ -856,7 +858,7 @@ bool HandleFavoritesBarKey(AppState& s, WPARAM key) {
     const app::StarredItem* item = slot == more ? nullptr : FavoriteAt(s, slot);
     const std::wstring group = slot == more ? std::wstring{} : GroupAt(s, slot);
     if (key == VK_APPS || (key == VK_F10 && shift)) {
-        if (item) ShowCuratedItemMenu(s, std::wstring(item->path), false, below);
+        if (item) ShowCuratedItemMenu(s, std::wstring(item->path), false, below, true);
         else if (!group.empty()) ShowStarredGroupMenu(s, group, below);
         else ShowFavoritesBarMenu(s, below);
         return true;
@@ -903,6 +905,7 @@ void UndoFavoriteRemoval(AppState& s) {
     }
     if (!r.item.badge.empty() || r.item.badge_rgb != app::kDefaultBadgeRgb)
         s.places.SetStarredBadge(r.item.path, r.item.badge, r.item.badge_rgb);
+    if (!r.item.label.empty()) s.places.SetStarredLabel(r.item.path, r.item.label);
     // Its group is kept in memory while empty, so it goes back in.
     if (!r.item.group.empty()) s.places.SetStarredItemGroup(r.item.path, r.item.group, false);
     if (r.item.separator_after) s.places.SetStarredSeparator(r.item.path, true);
@@ -925,7 +928,7 @@ bool HandleFavoritesBarContextMenu(AppState& s, const ui::HitTestResult& hit, PO
     if (hit.region != ui::HitTestResult::FavoritesBarMore) {
         // A favorite: the same menu as its row in the sidebar's 收藏夹.
         if (const app::StarredItem* item = FavoriteAt(s, hit.index)) {
-            ShowCuratedItemMenu(s, std::wstring(item->path), false, screen);
+            ShowCuratedItemMenu(s, std::wstring(item->path), false, screen, true);
             return true;
         }
         if (const std::wstring group = GroupAt(s, hit.index); !group.empty()) {
@@ -975,11 +978,11 @@ std::wstring FavoritesBarTooltip(const AppState& s, const ui::HitTestResult& hit
     }
     const app::StarredItem* item = FavoriteAt(s, hit.index);
     if (!item) return {};
-    std::wstring text = pulse::path::FriendlyPathText(item->path);
+    std::wstring text = keel::path::FriendlyPathText(item->path);
     if (Reach().Offline(item->path)) {
         text += L"\n";
         text += l10n::Get(l10n::StringId::FavoritesBarUnreachable);
     }
     return text;
 }
-} // namespace pulse
+} // namespace keel

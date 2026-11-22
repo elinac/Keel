@@ -29,8 +29,8 @@
 #include <cstdint>
 #include <unordered_set>
 
-namespace pulse { struct ContentSizeSummary; struct ContentSelectionRestore; }
-namespace pulse::app {
+namespace keel { struct ContentSizeSummary; struct ContentSelectionRestore; }
+namespace keel::app {
 struct ContentNavigationState;
 struct MediaColumnsState;
 
@@ -85,8 +85,8 @@ struct Tab {
         // Explorer does; 7 = app::GroupBy::ThisPc.
         if (current_path.empty()) return ui::ShowsGroups(view_mode) ? 7 : 0;
         // The network page likewise (已固定 / 网络驱动器 / 局域网设备 / 最近访问);
-        // 8 = app::GroupBy::Network, pulse:networks = kNetworkLocationsPath.
-        if (current_path == L"pulse:networks") return ui::ShowsGroups(view_mode) ? 8 : 0;
+        // 8 = app::GroupBy::Network, keel:networks = kNetworkLocationsPath.
+        if (current_path == L"keel:networks") return ui::ShowsGroups(view_mode) ? 8 : 0;
         const bool walled = wall && ui::IsZoomIconMode(view_mode);
         return ui::ShowsGroups(view_mode) && !walled ? group_by : 0;
     }
@@ -113,7 +113,7 @@ struct Tab {
     std::wstring virtual_title; // tag/search views; empty for real folders
     std::wstring virtual_type_column; // the assistant's lists: the 类型 column's name (empty: 原因)
     // The network page's status bar summary (counts, LAN discovery state);
-    // only read while current_path is pulse:networks.
+    // only read while current_path is keel:networks.
     std::wstring virtual_status;
     // A short note after the pane header title (network page: the current
     // network's name and category); cleared with virtual_title.
@@ -158,7 +158,7 @@ struct Tab {
     // refreshes keep rows in place until F5, a new sort or reopening.
     bool refresh_keeps_order = false;      // the pending refresh merges into the shown order
     bool order_held = false;               // rows may be out of sort order
-    std::vector<EntryRename> held_renames; // Pulse renames not yet seen by a refresh
+    std::vector<EntryRename> held_renames; // Keel renames not yet seen by a refresh
     // Size order (#58): fingerprint of the folder totals the rows were sorted
     // with, and when they last moved for new totals (GetTickCount64).
     uint64_t folder_size_signature = 0;
@@ -480,6 +480,8 @@ struct LayoutTab {
     uint64_t layout_hover_since = 0, layout_leave_at = 0;
     // Two-pane folder compare. Inputs of the last pass decide when to redo it.
     bool compare = false;
+    // Two-pane sync browsing. Session only: not written into a layout snapshot.
+    bool sync_browse = false;
     bool compare_diff_only = false;
     fs::SnapshotPtr compare_snap_a, compare_snap_b;
     int compare_visibility = -1;
@@ -575,7 +577,7 @@ public:
     void RemoveBatch(size_t idx);
     // Follow a rename done from the tray (batch rename) so the card stays live.
     void ReplacePath(const std::wstring& from, const std::wstring& to);
-    // Re-probe local items (moved/deleted outside Pulse); true when any flag flipped.
+    // Re-probe local items (moved/deleted outside Keel); true when any flag flipped.
     bool RefreshExists();
     // Apply a completed background probe without performing I/O on the caller.
     void ApplyMetadata(const std::wstring& path, const WIN32_FILE_ATTRIBUTE_DATA& data);
@@ -732,4 +734,4 @@ std::vector<std::wstring> QuickAccessDisplayKeys(const std::vector<SidebarEntry>
 // ones, drops duplicates. Returns DefaultSidebarOrder() when nothing survives.
 std::vector<int> NormalizeSidebarOrder(const std::vector<int>& order);
 
-} // namespace pulse::app
+} // namespace keel::app

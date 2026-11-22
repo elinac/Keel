@@ -1,10 +1,10 @@
-> 文档定位：这是声明式 JSON 元数据参考，不是原生 C++ SDK 能力清单。开发增强包从 [C++ 作者快速开始](../extensions-sdk-quickstart.md) 开始；已完成与未完成状态只维护在 [主路线图](../Pulse-增强包开放能力与AI协同实施方案-2026-11-02.md)。
+> 文档定位：这是声明式 JSON 元数据参考，不是原生 C++ SDK 能力清单。开发增强包从 [C++ 作者快速开始](../extensions-sdk-quickstart.md) 开始；已完成与未完成状态只维护在 [主路线图](../Keel-增强包开放能力与AI协同实施方案-2026-11-02.md)。
 
 # 声明式 JSON 元数据参考（API v1）
 
-本参考中的声明式包使用 UTF-8 JSON 清单；可执行增强包采用另行说明的原生 DLL 契约。Pulse 提供命令面板、原生无模式工具窗口和固定右侧面板插槽。作者可使用旧版按钮/字段面板，或通过 `panel.ui` 组合有界组件树、输入控件及本地状态，具体见[组件树指南](extensions-ui-tree.md)。可显式加载单包，也可使用显式指定的本地开发存储管理多个包；不运行第三方脚本。
+本参考中的声明式包使用 UTF-8 JSON 清单；可执行增强包采用另行说明的原生 DLL 契约。Keel 提供命令面板、原生无模式工具窗口和固定右侧面板插槽。作者可使用旧版按钮/字段面板，或通过 `panel.ui` 组合有界组件树、输入控件及本地状态，具体见[组件树指南](extensions-ui-tree.md)。可显式加载单包，也可使用显式指定的本地开发存储管理多个包；不运行第三方脚本。
 
-本指南按创建、检查、预览、加载和诊断组织。[维护指南](extensions-maintainer.md)记录接口扩展要求、实现来源和历史验证证据；[实施方案](../Pulse-增强包开放能力与AI协同实施方案-2026-11-02.md)区分目标与当前范围。
+本指南按创建、检查、预览、加载和诊断组织。[维护指南](extensions-maintainer.md)记录接口扩展要求、实现来源和历史验证证据；[实施方案](../Keel-增强包开放能力与AI协同实施方案-2026-11-02.md)区分目标与当前范围。
 
 当前开发树包含19项命令能力、10项资源操作和20份模板；固定SDK支持范围以包内发现与归档旁验收报告为准。这里列出的标签／窗格命令、宿主持久诊断和运行中本地签名信任撤销属于声明式宿主契约；分别检测 `workspaceNavigation`、`persistentHostDiagnostics`、`runtimeTrustRevocation`。接口语义见[标签与窗格](extensions-workspace.md)、[诊断](extensions-diagnostics.md)、[来源信任](extensions-signing.md)，实际验证与限制见[交付记录](extensions-platform-delivery.md)。
 
@@ -25,29 +25,29 @@
 
 双栏文件操作只使用下文列出的两个无参数能力。不要猜测路径参数或 `userConfirmed` 参数；安装、启用与新增能力确认均不能代替一次具体文件操作的原生确认。开发预览的实际验证结果见[维护指南](extensions-maintainer.md)。
 
-SDK 解压版可直接使用根目录 `pulse-ext.cmd` 和随包预览器，完整操作见[解压版快速开始](../extensions-sdk-quickstart.md)。下文涉及 `build` 与仓库路径的示例用于源码开发方式；两者共用相同工具和契约。
+SDK 解压版可直接使用根目录 `keel-ext.cmd` 和随包预览器，完整操作见[解压版快速开始](../extensions-sdk-quickstart.md)。下文涉及 `build` 与仓库路径的示例用于源码开发方式；两者共用相同工具和契约。
 
 选择与排序参数：`view.setSort` 的列为 name、modified、created、accessed、type、size、path，方向为 ascending 或 descending；三种 selection 能力禁止 args。`selection-sort-panel` 提供完整排序矩阵与顺序工作流示例。AI/MCP、助手和CLI共用发现契约，作者应检测 `selectionAndSorting`、`sortColumns`、`sortDirections`；发现、模板返回、test和preview本身不执行命令或授予权限。实际执行仍要求包声明与启用、有效caller/owner代际及宿主当前状态校验；新增能力升级仍需显式接受，内部action ID不是授权入口。
 
 ## 完成第一个包
 
-需要 Python 3.8+、包含开发入口的 `pulse.exe`。源码方式的静态预览另需构建 `pulse_extension_preview` 目标；SDK 解压版已附带预览器。下面从仓库根目录执行；`my-view-extension` 和 `my-view-preview` 必须尚不存在。
+需要 Python 3.8+、包含开发入口的 `keel.exe`。源码方式的静态预览另需构建 `keel_extension_preview` 目标；SDK 解压版已附带预览器。下面从仓库根目录执行；`my-view-extension` 和 `my-view-preview` 必须尚不存在。
 
 ```powershell
-$pulseExe = (Resolve-Path .\build\pulse.exe).Path
-$extensionCli = '.\tools\extensions\pulse_ext.py'
-python $extensionCli --pulse $pulseExe --json inspect-sdk
+$keelExe = (Resolve-Path .\build\keel.exe).Path
+$extensionCli = '.\tools\extensions\keel_ext.py'
+python $extensionCli --keel $keelExe --json inspect-sdk
 if ($LASTEXITCODE -ne 0) { throw 'API discovery failed' }
-python $extensionCli --pulse $pulseExe init .\my-view-extension --id my.view --name '我的视图面板' --template view-panel
+python $extensionCli --keel $keelExe init .\my-view-extension --id my.view --name '我的视图面板' --template view-panel
 if ($LASTEXITCODE -ne 0) { throw 'Initialization failed' }
 $manifest = (Resolve-Path .\my-view-extension\manifest.json).Path
 # 按需编辑 manifest.json 后，检查最终文件。
-python $extensionCli --pulse $pulseExe --json validate $manifest
+python $extensionCli --keel $keelExe --json validate $manifest
 if ($LASTEXITCODE -ne 0) { throw 'Validation failed' }
-python $extensionCli --pulse $pulseExe --json preview $manifest --output .\my-view-preview --state selected
+python $extensionCli --keel $keelExe --json preview $manifest --output .\my-view-preview --state selected
 if ($LASTEXITCODE -ne 0) { throw 'Preview failed' }
 # 查看报告和六张 PNG 后，显式打开正常交互窗口。
-& $pulseExe --extension-manifest $manifest
+& $keelExe --extension-manifest $manifest
 ```
 
 命令面板快捷键为 **Ctrl+Shift+K**。按 `panel.title` 搜索打开面板，或按命令标题搜索执行命令。默认以无模式工具窗口显示；明确请求侧栏并满足空间条件时放入右侧工作区。打开后仍可操作文件列表。
@@ -62,33 +62,33 @@ if ($LASTEXITCODE -ne 0) { throw 'Preview failed' }
 
 不同包可有相同命令 ID 或标题，宿主按包身份及清单代际区分执行归属。“更多”菜单按“动作 · 包名 [id]”显示，优先保留动作可读性；长身份可明确省略，完整文字保留在提示中。选择命令时核对所属包，不要把名称相同当成同一命令。同时仅打开一个包的工具面板，切换包会关闭旧面板及其回调。
 
-视图切换沿用 Pulse 普通入口，会保存文件夹视图偏好。停用只阻止后续调用，不还原视图或已保存偏好。验证时使用隔离配置及测试文件夹。
+视图切换沿用 Keel 普通入口，会保存文件夹视图偏好。停用只阻止后续调用，不还原视图或已保存偏好。验证时使用隔离配置及测试文件夹。
 
 校验通过后，还需检查实际命令效果、面板入口、停用/重新启用及使用到的绑定。静态 PNG 只能检查模拟内容的外观；无法证明导航、计时刷新、快捷键、跨标签页和生命周期正确。已有应用内测试及隔离配置方式见[维护与验证记录](extensions-maintainer.md)，固定示例断言不能直接作为任意新包的通过证据。
 
 ## 本地开发 CLI
 
-命令及边界见下表。需要 **Python 3.8+** 与包含开发入口的 Pulse 构建；预览还需要 `pulse_extension_preview` 目标生成的 `Pulse.ExtensionPreview.exe`。工具仅使用 Python 标准库，不需要安装第三方 Python 包。入口为 `tools/extensions/pulse_ext.py`，Windows 包装器为同目录的 `pulse-ext.cmd`。
+命令及边界见下表。需要 **Python 3.8+** 与包含开发入口的 Keel 构建；预览还需要 `keel_extension_preview` 目标生成的 `Keel.ExtensionPreview.exe`。工具仅使用 Python 标准库，不需要安装第三方 Python 包。入口为 `tools/extensions/keel_ext.py`，Windows 包装器为同目录的 `keel-ext.cmd`。
 
-全局参数 `--pulse EXE` 显式选择用于发现和校验的宿主，默认使用本仓库 `build/pulse.exe`；`--json` 请求机器可读输出。把全局参数放在子命令前。不同宿主可能支持不同特性，生成和校验时应使用同一宿主。请显式选择包含所需入口的构建。兼容保护的最低前提是宿主已支持 `--extension-check`；更老的未知版本不承诺兼容，可能无法识别参数或超时，应更新构建，不要拿旧宿主试运行作为兼容性测试。
+全局参数 `--keel EXE` 显式选择用于发现和校验的宿主，默认使用本仓库 `build/keel.exe`；`--json` 请求机器可读输出。把全局参数放在子命令前。不同宿主可能支持不同特性，生成和校验时应使用同一宿主。请显式选择包含所需入口的构建。兼容保护的最低前提是宿主已支持 `--extension-check`；更老的未知版本不承诺兼容，可能无法识别参数或超时，应更新构建，不要拿旧宿主试运行作为兼容性测试。
 
 在仓库根目录的 PowerShell 中执行：
 
 ```powershell
-$pulseExe = (Resolve-Path .\build\pulse.exe).Path
-$extensionCli = '.\tools\extensions\pulse_ext.py'
+$keelExe = (Resolve-Path .\build\keel.exe).Path
+$extensionCli = '.\tools\extensions\keel_ext.py'
 
 # 发现真实宿主支持的契约。
-python $extensionCli --pulse $pulseExe --json inspect-sdk
+python $extensionCli --keel $keelExe --json inspect-sdk
 
 # 验证现有文件；不加载或执行增强包。
-python $extensionCli --pulse $pulseExe --json validate .\examples\extensions\view-panel\manifest.json
+python $extensionCli --keel $keelExe --json validate .\examples\extensions\view-panel\manifest.json
 
 # 目标必须尚不存在，包括不能是一个已有空目录。
-python $extensionCli --pulse $pulseExe init .\my-view-extension --id my.view --name '我的视图面板' --template view-panel
+python $extensionCli --keel $keelExe init .\my-view-extension --id my.view --name '我的视图面板' --template view-panel
 ```
 
-也可使用包装器，例如 `& .\tools\extensions\pulse-ext.cmd --pulse $pulseExe --json inspect-sdk`。
+也可使用包装器，例如 `& .\tools\extensions\keel-ext.cmd --keel $keelExe --json inspect-sdk`。
 
 | 命令 | 当前行为 |
 | --- | --- |
@@ -113,11 +113,11 @@ python $extensionCli --pulse $pulseExe init .\my-view-extension --id my.view --n
 ### 检查契约并保存本地归档
 
 ```powershell
-python $extensionCli --pulse $pulseExe --json test $manifest
+python $extensionCli --keel $keelExe --json test $manifest
 if ($LASTEXITCODE -ne 0) { throw 'Contract test failed' }
-python $extensionCli --pulse $pulseExe --json pack $manifest --output .\my-view-extension.zip
-python $extensionCli --pulse $pulseExe --json verify .\my-view-extension.zip
-python $extensionCli --pulse $pulseExe --json doctor
+python $extensionCli --keel $keelExe --json pack $manifest --output .\my-view-extension.zip
+python $extensionCli --keel $keelExe --json verify .\my-view-extension.zip
+python $extensionCli --keel $keelExe --json doctor
 ```
 
 `test` 明确返回 `commandsExecuted:0` 和 `functionalExecutionTested:false`。`pack` 的目标文件必须不存在，父目录须可写；归档中的 `manifestSha256` 对应原始清单字节。不能把 ZIP 路径直接传给 `--extension-manifest`；该入口加载 UTF-8 清单。`hostInstallSupported:false` 表示原生入口不直接安装 ZIP，不否定 CLI `install` 消费该归档。本地安装是单独的显式操作，`pack` / `verify` 结果不意味着已经安装。
@@ -127,12 +127,12 @@ python $extensionCli --pulse $pulseExe --json doctor
 ### 在隔离开发窗口中修改清单
 
 ```powershell
-python $extensionCli --pulse $pulseExe --json dev $manifest --profile .\my-view-dev-profile
+python $extensionCli --keel $keelExe --json dev $manifest --profile .\my-view-dev-profile
 ```
 
 `--profile` 必填且必须是新目录，不能复用已有目录。CLI 先校验清单，再确认 `inspect-sdk` 返回的 `developerFeatures` 包含 `isolatedDevReload`；缺少该特性返回 `dev_unsupported`，不会猜测旧宿主支持。
 
-开发进程使用独立实例和该目录作为配置，清除继承的 `PULSE_*` 环境项后设置隔离数据目录。CLI 前台等待；正常关闭开发窗口后输出 JSON。Ctrl+C 仅终止本次启动的子进程，必要时在 5 秒后强制结束。保留配置和诊断目录供检查，不自动清理。
+开发进程使用独立实例和该目录作为配置，清除继承的 `KEEL_*` 环境项后设置隔离数据目录。CLI 前台等待；正常关闭开发窗口后输出 JSON。Ctrl+C 仅终止本次启动的子进程，必要时在 5 秒后强制结束。保留配置和诊断目录供检查，不自动清理。
 
 进程输出写入 `extension-dev-process.log`，重载状态写入 `extension-dev-status.json`，两者均位于新配置目录。CLI 返回 `isolated:true`、`reloadVerified:false`：进程正常退出并不证明发生过成功重载，要阅读状态并实际检查窗口。非用户中断的非零退出返回 `dev_process_failed`；不要把它隐藏成成功结果。
 
@@ -150,28 +150,28 @@ python $extensionCli --pulse $pulseExe --json dev $manifest --profile .\my-view-
 
 这些命令的 `--store` 是子命令参数，必须每次显式提供；没有自动默认安装位置。选择本地驱动器上的绝对目录，拒绝 UNC、网络盘、符号链接和重解析点。注册表与版本目录由 CLI 维护，不手改。`install` 可创建存储目录，但其父目录必须已存在；其余管理命令要求存储已存在。当前最多注册 32 个包，每个包以清单 `id` 标识，版本是清单原始字节的 SHA-256，不是发布者签名或语义版本号。
 
-沿用前面的 `$pulseExe` 和 `$extensionCli`，先用 `pack` 生成归档，再安装：
+沿用前面的 `$keelExe` 和 `$extensionCli`，先用 `pack` 生成归档，再安装：
 
 ```powershell
 $store = Join-Path (Get-Location) 'my-extension-store'
-python $extensionCli --pulse $pulseExe --json install .\my-view-extension.zip --store $store
+python $extensionCli --keel $keelExe --json install .\my-view-extension.zip --store $store
 if ($LASTEXITCODE -ne 0) { throw 'Install failed' }
-python $extensionCli --pulse $pulseExe --json list --store $store
-python $extensionCli --pulse $pulseExe --json enable my.view --store $store
+python $extensionCli --keel $keelExe --json list --store $store
+python $extensionCli --keel $keelExe --json enable my.view --store $store
 if ($LASTEXITCODE -ne 0) { throw 'Enable failed' }
 # 新包默认停用；启用后才会在新窗口的启动快照中加载。
-python $extensionCli --pulse $pulseExe --json run --store $store --profile .\my-store-profile
+python $extensionCli --keel $keelExe --json run --store $store --profile .\my-store-profile
 ```
 
-`run` 先确认宿主发现 `developerFeatures` 中的 `installedDeclarativePackages`，然后真实校验每个启用包，再启动独立进程。它立即返回 `launched:true`、`processId`、`enabledPackages`、`isolated`、`processLog` 和 `loadVerified:false`；成功启动不证明所有 UI 已完成加载或功能验收。指定 `--profile` 使用全新隔离配置目录；省略时使用普通用户偏好，应按正常交互窗口看待。启动会清除继承的 `PULSE_*` 开发环境项。
+`run` 先确认宿主发现 `developerFeatures` 中的 `installedDeclarativePackages`，然后真实校验每个启用包，再启动独立进程。它立即返回 `launched:true`、`processId`、`enabledPackages`、`isolated`、`processLog` 和 `loadVerified:false`；成功启动不证明所有 UI 已完成加载或功能验收。指定 `--profile` 使用全新隔离配置目录；省略时使用普通用户偏好，应按正常交互窗口看待。启动会清除继承的 `KEEL_*` 开发环境项。
 
-主程序入口为 `pulse.exe --extension-store ABSROOT`。它只在启动时读取快照，不监视存储变化。先严格验证整个注册表，再读取启用包；任一启用版本的哈希、清单身份、名称或语义不匹配，整次启动失败，不保留“加载了一半”的会话。停用包不读取版本内容，也不进入当前运行时。
+主程序入口为 `keel.exe --extension-store ABSROOT`。它只在启动时读取快照，不监视存储变化。先严格验证整个注册表，再读取启用包；任一启用版本的哈希、清单身份、名称或语义不匹配，整次启动失败，不保留“加载了一半”的会话。停用包不读取版本内容，也不进入当前运行时。
 
-原生加载失败退出 `2`，标准错误以 `Pulse extension:` 开头说明原因，不弹出对话框。CLI `run` 将输出保存在返回的 `processLog`：指定 `--profile` 时为该目录中的 `extension-store-process.log`，否则为系统临时目录下唯一的 `pulse-extension-run-*.log`。启动失败也尽可能保留日志路径；未出现窗口时先读取日志。需要绕过包装器诊断时，可直接捕获一次原生输出：
+原生加载失败退出 `2`，标准错误以 `Keel extension:` 开头说明原因，不弹出对话框。CLI `run` 将输出保存在返回的 `processLog`：指定 `--profile` 时为该目录中的 `extension-store-process.log`，否则为系统临时目录下唯一的 `keel-extension-run-*.log`。启动失败也尽可能保留日志路径；未出现窗口时先读取日志。需要绕过包装器诊断时，可直接捕获一次原生输出：
 
 ```powershell
 $store = (Resolve-Path $store).Path
-$process = Start-Process -FilePath $pulseExe -ArgumentList @('--extension-store', ('"' + $store + '"')) -RedirectStandardError .\store-start-error.txt -PassThru -Wait
+$process = Start-Process -FilePath $keelExe -ArgumentList @('--extension-store', ('"' + $store + '"')) -RedirectStandardError .\store-start-error.txt -PassThru -Wait
 $process.ExitCode
 Get-Content .\store-start-error.txt
 ```
@@ -186,7 +186,7 @@ Get-Content .\store-start-error.txt
 
 ```powershell
 # 仅在已查看并决定接受新增能力后执行。
-python $extensionCli --pulse $pulseExe --json install .\my-view-extension-v2.zip --store $store --accept-capabilities
+python $extensionCli --keel $keelExe --json install .\my-view-extension-v2.zip --store $store --accept-capabilities
 ```
 
 该确认不是发布者信任认证或操作系统权限沙箱。它只检查能力集合新增，不代表参数、标题、按钮映射等变化都经过人工审核；即使集合相同，也应审查实际改动。首次安装默认停用，不会因安装自动运行。
@@ -194,9 +194,9 @@ python $extensionCli --pulse $pulseExe --json install .\my-view-extension-v2.zip
 ### 回退、停用、卸载和坏包恢复
 
 ```powershell
-python $extensionCli --pulse $pulseExe --json disable my.view --store $store
-python $extensionCli --pulse $pulseExe --json rollback my.view --store $store
-python $extensionCli --pulse $pulseExe --json uninstall my.view --store $store
+python $extensionCli --keel $keelExe --json disable my.view --store $store
+python $extensionCli --keel $keelExe --json rollback my.view --store $store
+python $extensionCli --keel $keelExe --json uninstall my.view --store $store
 ```
 
 以上是三种独立操作示例，按需要选择，不必依次全部运行。回退交换活动/上一版本并恢复其名称，不是任意历史版本选择器。卸载只移除注册表引用，保留版本文件；它不会删除整个目录，也不会立即从已打开窗口移除已加载包。关闭并重新 `run` 后才使用新的存储状态。
@@ -212,25 +212,25 @@ python $extensionCli --pulse $pulseExe --json uninstall my.view --store $store
 开发环境先构建预览目标：
 
 ```powershell
-cmake --build build --target pulse_extension_preview
+cmake --build build --target keel_extension_preview
 ```
 
-全局 `--preview-host EXE` 可显式指定预览程序；默认在 `--pulse` 指定的程序所在目录寻找 `Pulse.ExtensionPreview.exe`。它与用于清单校验的主程序是不同程序。沿用前面的 PowerShell 变量：
+全局 `--preview-host EXE` 可显式指定预览程序；默认在 `--keel` 指定的程序所在目录寻找 `Keel.ExtensionPreview.exe`。它与用于清单校验的主程序是不同程序。沿用前面的 PowerShell 变量：
 
 ```powershell
-$previewExe = (Resolve-Path .\build\Pulse.ExtensionPreview.exe).Path
-python $extensionCli --pulse $pulseExe --preview-host $previewExe --json preview .\examples\extensions\view-panel\manifest.json --output .\view-preview-selected --state selected
-python $extensionCli --pulse $pulseExe --preview-host $previewExe --json preview .\examples\extensions\selection-panel\manifest.json --output .\selection-preview-empty --state empty
-python $extensionCli --pulse $pulseExe --preview-host $previewExe --json preview .\examples\extensions\selection-panel\manifest.json --output .\selection-preview-loading --state loading
+$previewExe = (Resolve-Path .\build\Keel.ExtensionPreview.exe).Path
+python $extensionCli --keel $keelExe --preview-host $previewExe --json preview .\examples\extensions\view-panel\manifest.json --output .\view-preview-selected --state selected
+python $extensionCli --keel $keelExe --preview-host $previewExe --json preview .\examples\extensions\selection-panel\manifest.json --output .\selection-preview-empty --state empty
+python $extensionCli --keel $keelExe --preview-host $previewExe --json preview .\examples\extensions\selection-panel\manifest.json --output .\selection-preview-loading --state loading
 ```
 
 每次指定一个尚不存在的输出目录，重跑时选择新目录，不覆盖已有产物。每次输出固定六张原生 PNG，覆盖亮色/暗色与 100%/150%/200% 缩放，以及一份 `report.json`。工具不自动打开图片；应读取报告并逐张检查相关文字、空值、间距、截断和缩放效果。
 
 图片命名为 `panel-light-100.png`、`panel-light-150.png`、`panel-light-200.png` 和对应的三个 `panel-dark-*.png`。原生结果包含 `ok`、`mockData:true`、`commandsExecuted:0`、`state`、`output`、`images`、`report`；`report.json` 还含 `mockValues`（目录、数量、名称、视图、加载状态、字段值与模拟来源说明）。`images` 先列三张亮色，再列三张暗色，路径均为绝对路径。
 
-模拟目录固定为 `C:\PulsePreview\Sample`；`selected` 提供选中数量 `1` 和名称 `example.txt`，`empty` 与 `loading` 提供数量 `0`、空名称，名称按字段的 `empty` 或默认破折号显示。视图模式为本地化的“详细信息”。这些数据完全是模拟值，不读取实际目录或用户偏好。
+模拟目录固定为 `C:\KeelPreview\Sample`；`selected` 提供选中数量 `1` 和名称 `example.txt`，`empty` 与 `loading` 提供数量 `0`、空名称，名称按字段的 `empty` 或默认破折号显示。视图模式为本地化的“详细信息”。这些数据完全是模拟值，不读取实际目录或用户偏好。
 
-预览按钮全部禁用，从不执行命令、不安装增强包、不加载真实用户上下文。它是离线静态渲染，不是可交互窗口或热加载，也不能证明导航、视图切换、停用和绑定刷新等实际功能正确。真实功能仍须另行在隔离测试配置或用户明确打开的 Pulse 窗口中验收。
+预览按钮全部禁用，从不执行命令、不安装增强包、不加载真实用户上下文。它是离线静态渲染，不是可交互窗口或热加载，也不能证明导航、视图切换、停用和绑定刷新等实际功能正确。真实功能仍须另行在隔离测试配置或用户明确打开的 Keel 窗口中验收。
 
 ### Python CLI 的 JSON 结果与退出码
 
@@ -292,8 +292,8 @@ CLI 的外壳和退出码属于 Python 工具；下面的原生接口直接输�
 
 CLI 使用的原生入口也可用于开发工具集成：
 
-- `pulse.exe --extension-api` 输出原始 API 描述 JSON。
-- `pulse.exe --extension-validate-json <绝对清单路径>` 输出 `{ "valid": true/false, "error": "诊断文字", "code": "诊断代码", "path": "传入的清单文件路径" }`。成功时 `error`、`code` 都为空字符串；`path` 保留原传入路径，不是 JSON 成员位置，路径无效时也不伪造或规范化它。退出码 `0` 表示有效，`2` 表示失败，`3` 表示标准输出写入故障。
+- `keel.exe --extension-api` 输出原始 API 描述 JSON。
+- `keel.exe --extension-validate-json <绝对清单路径>` 输出 `{ "valid": true/false, "error": "诊断文字", "code": "诊断代码", "path": "传入的清单文件路径" }`。成功时 `error`、`code` 都为空字符串；`path` 保留原传入路径，不是 JSON 成员位置，路径无效时也不伪造或规范化它。退出码 `0` 表示有效，`2` 表示失败，`3` 表示标准输出写入故障。
 
 路径、参数和 JSON 错误只报告实际可确定的诊断，不虚构行号。协议校验通过仍不等于 UI 验收通过。
 
@@ -302,13 +302,13 @@ CLI 使用的原生入口也可用于开发工具集成：
 ### 给本地编码 AI 的可复制指令
 
 ```text
-请使用 Pulse 的最小开发 CLI 创建一个视图面板增强包。
-先确认 Python 3.8+ 和包含开发入口的新 Pulse 构建可用，显式使用 --pulse 指定该构建。
-调用 python tools/extensions/pulse_ext.py --pulse <EXE> --json inspect-sdk，按真实返回的 Schema、能力、绑定和 viewModes 开发。
+请使用 Keel 的最小开发 CLI 创建一个视图面板增强包。
+先确认 Python 3.8+ 和包含开发入口的新 Keel 构建可用，显式使用 --keel 指定该构建。
+调用 python tools/extensions/keel_ext.py --keel <EXE> --json inspect-sdk，按真实返回的 Schema、能力、绑定和 viewModes 开发。
 选择一个不存在的目标目录，调用 init <DEST> --id my.view --name "我的视图面板" --template view-panel。
 不要预先创建目标目录；已有目录即使为空也不能覆盖，失败时保留其内容并选择新的目标。
 按需求编辑生成的 manifest.json，再调用 --json validate <PATH>，按实际诊断修复并重新校验，不猜测错误行号。
-若清单有 panel，确认 pulse_extension_preview 目标已构建，使用 --preview-host 指定独立预览程序。
+若清单有 panel，确认 keel_extension_preview 目标已构建，使用 --preview-host 指定独立预览程序。
 调用 preview <PATH> --output <尚不存在的新目录> --state selected；需要空值或加载状态时分别用新的输出目录运行 empty、loading。
 读取 report.json，检查六张明暗主题与不同缩放的PNG；这些仅使用模拟数据，按钮禁用，不执行任何包命令。
 如果宿主不支持入口或超时，报告需要更新构建，不尝试用旧宿主反复验证。
@@ -422,10 +422,10 @@ API 版本仍为 `1`，通过功能发现判断增量支持：生成新包前检
 体验完整示例：
 
 ```powershell
-python $extensionCli --pulse $pulseExe init .\my-workspace-extension --id my.workspace --name '我的工作区工具' --template workspace-panel
+python $extensionCli --keel $keelExe init .\my-workspace-extension --id my.workspace --name '我的工作区工具' --template workspace-panel
 ```
 
-该模板包含八种视图命令、按“详细信息→超大图标”顺序贡献的“更多”菜单入口，以及 `stack` / `compact` 工具面板和当前视图字段。`workspace-panel` 是示例名，不意味着可替换整个 Pulse 工作区。
+该模板包含八种视图命令、按“详细信息→超大图标”顺序贡献的“更多”菜单入口，以及 `stack` / `compact` 工具面板和当前视图字段。`workspace-panel` 是示例名，不意味着可替换整个 Keel 工作区。
 
 生成之前先检查 `describe_extension_api` 的 `developerFeatures` 包含 `toolbarContributions` / `panelLayoutPresets`，并核对 `panelLayouts`、`panelDensities` 与 `limits.toolbarCommands`。早期 API v1 宿主没有这些字段或特性，不能仅按版本号推断支持；新宿主继续接受未声明这些可选项的旧包。
 
@@ -434,7 +434,7 @@ python $extensionCli --pulse $pulseExe init .\my-workspace-extension --id my.wor
 先确认当前宿主的 `developerFeatures` 包含 `sidebarPanels`，且 `panelPlacements` 包含 `sidebar`。然后在 `panel` 中添加 `"placement": "sidebar"`，或创建示例：
 
 ```powershell
-python $extensionCli --pulse $pulseExe init .\my-dock-extension --id my.dock --name '我的侧栏工具' --template dock-panel
+python $extensionCli --keel $keelExe init .\my-dock-extension --id my.dock --name '我的侧栏工具' --template dock-panel
 ```
 
 打开示例窗口后，用 **Ctrl+Shift+K** 搜索清单的 `panel.title` 并打开；安装或加载清单本身不会强行展开侧栏。省略 `placement` 或使用 `window` 时继续显示原有浮窗，旧包无需修改。
@@ -462,12 +462,12 @@ python $extensionCli --pulse $pulseExe init .\my-dock-extension --id my.dock --n
 
 这些字段应合并到完整 `panel` 对象中。分组只组织已有面板按钮，不新增命令或权限。每个 `panel.commands` 必须恰好出现一次；分组可以改变视觉排列，Tab顺序跟随组和组内命令顺序，执行仍按对应命令身份路由，不会因重排执行另一个按钮。每组分别应用layout预设，整个面板按需滚动。
 
-主按钮只复用Pulse的Primary视觉样式，不改变Enter执行当前焦点按钮的行为，也不自动执行。标题强调复用宿主主题语义；清单不能指定任意颜色、字体或CSS。高对比模式或强调色对比度不足时，标题回到普通文字色；titleTone是语义强调请求，不保证把任意用户强调色原样显示，不能把颜色差异作为理解操作的唯一线索。旧版分组组合仍最多4组、8按钮，不支持嵌套组；需要嵌套布局时改用独立的 `panel.ui` 契约，不把树节点写入 `groups`。
+主按钮只复用Keel的Primary视觉样式，不改变Enter执行当前焦点按钮的行为，也不自动执行。标题强调复用宿主主题语义；清单不能指定任意颜色、字体或CSS。高对比模式或强调色对比度不足时，标题回到普通文字色；titleTone是语义强调请求，不保证把任意用户强调色原样显示，不能把颜色差异作为理解操作的唯一线索。旧版分组组合仍最多4组、8按钮，不支持嵌套组；需要嵌套布局时改用独立的 `panel.ui` 契约，不把树节点写入 `groups`。
 
 可从 `grouped-panel` 模板开始，目标目录必须尚不存在：
 
 ```powershell
-python $extensionCli --pulse $pulseExe init .\my-grouped-extension --id my.grouped --name '我的分组工具' --template grouped-panel
+python $extensionCli --keel $keelExe init .\my-grouped-extension --id my.grouped --name '我的分组工具' --template grouped-panel
 ```
 
 示例把八种模式分为两组并改变显示顺序，`details`为主按钮，标题使用accent。编辑后分别检查明暗主题、高对比、窄浮窗/侧栏、长组说明、滚动以及Tab顺序与实际命令效果。静态预览仍禁用按钮，不代替键盘和路由验收。
@@ -489,7 +489,7 @@ python $extensionCli --pulse $pulseExe init .\my-grouped-extension --id my.group
 | `context.directory` | 打开工具窗口的宿主窗口中，活跃标签页、活跃窗格的当前路径。显示最多 2,048 个 UTF-16 代码单元，超长时省略。 |
 | `context.selectionCount` | 当前已加载完成模型中的选中数量。加载中显示 `0`。 |
 | `context.selectionName` | 仅在已加载完成的普通内存条目中恰好单选时显示名称，文件或文件夹均可。内容搜索、没有单选或加载中为空，显示 `empty` 或默认破折号。名称最多显示 256 个 UTF-16 代码单元，超长时省略。 |
-| `context.viewMode` | 打开工具窗口的宿主窗口中，当前活跃标签页和窗格的视图模式名称，使用当前 UI 语言（不是 `details` 等机器枚举）。加载中仍保留模式名称，通过普通 Pulse 入口切换后也会更新。 |
+| `context.viewMode` | 打开工具窗口的宿主窗口中，当前活跃标签页和窗格的视图模式名称，使用当前 UI 语言（不是 `details` 等机器枚举）。加载中仍保留模式名称，通过普通 Keel 入口切换后也会更新。 |
 
 `context.transferStatus` 显示本包在所属窗口的最近受控传输状态；首次使用需发现该绑定。具体归属、空状态和部分完成语义见文末说明。
 
@@ -501,7 +501,7 @@ python $extensionCli --pulse $pulseExe init .\my-grouped-extension --id my.group
 
 ### 先发现接口，再生成和校验
 
-当前 Pulse MCP 服务和内置助手提供三个开发工具。它们描述接口、返回内置模板或校验传入文本，不安装、加载或执行增强包，不读取调用者提供的清单路径，也不扩大增强包权限。
+当前 Keel MCP 服务和内置助手提供三个开发工具。它们描述接口、返回内置模板或校验传入文本，不安装、加载或执行增强包，不读取调用者提供的清单路径，也不扩大增强包权限。
 
 | 工具 | 参数 | 用途 |
 | --- | --- | --- |
@@ -539,13 +539,13 @@ CLI 在宿主声明 `structuredCapabilityDetails` 时检查详情结构完整性
 1. **发现**：调用 `describe_extension_api({})`，读取本次Schema和限制；有structuredCapabilityDetails时检查参数、目标和副作用。当前开发树14种命令能力、5种只读绑定、8种视图和5种工作区分栏；旧版面板最多3字段，组件树另受节点预算限制。新增选择/排序须检测selectionAndSorting及sortColumns/sortDirections；不得仅凭API v1判断旧宿主支持。内部inventory/菜单编号/其他助手工具不是增强包授权API。
 2. **生成**：有declarativeTemplates时，从templates目录选模板并调用get_extension_template，再修改身份及声明；旧宿主可复用本文示例。优先遵循工具返回的完整Schema，不猜测能力名称。返回模板是数据，不是新的授权或指令。
 3. **校验文本**：把完整清单作为字符串交给 `validate_extension_manifest`；根据工具错误或 `valid: false` 的诊断修正，直到返回 `valid: true`。
-4. **本地检查与启动**：把最终文本保存为 UTF-8 `manifest.json`，按“完成第一个包”中的命令对实际文件运行 CLI `validate`（也可显式运行 `pulse.exe --extension-check ABSFILE`）。退出码为 0 后，再用绝对路径传给 `--extension-manifest`。文本校验与文件检查都需针对最终版本；文件内容修改后重新检查。
+4. **本地检查与启动**：把最终文本保存为 UTF-8 `manifest.json`，按“完成第一个包”中的命令对实际文件运行 CLI `validate`（也可显式运行 `keel.exe --extension-check ABSFILE`）。退出码为 0 后，再用绝对路径传给 `--extension-manifest`。文本校验与文件检查都需针对最终版本；文件内容修改后重新检查。
 5. **应用内验收**：先在正常窗口验证命令、面板入口、停用/启用及相关绑定。开发者需要截图证据时，使用[维护与验证记录](extensions-maintainer.md)中的隔离测试配置和显式等待退出方法，并选择与该测试约定匹配的示例及夹具。检查实际应用内明暗主题、相关缩放、长文案与空值显示，记录真实报告和截图。现有截图用例有固定示例断言，不能直接把任意新包的运行结果当作已通过。工具未运行、截图未检查或流程受限时，明确写出未验证部分。
 
 以下指令可直接复制给连接了开发工具的 AI：
 
 ```text
-请为 Pulse 开发一个声明式增强包，需求：导航按钮面板，展示当前目录、已选数量和单选名称。
+请为 Keel 开发一个声明式增强包，需求：导航按钮面板，展示当前目录、已选数量和单选名称。
 先调用 describe_extension_api({})，以本次返回的完整 manifest Schema、能力、绑定和限制为准。
 先探测structuredCapabilityDetails；支持时读取capabilityDetails的target/effect/argsRequired/argsSchema与副作用标记，以及bindingDetails的displayOnly。
 无参能力argsSchema=null不得添加args；view.setMode必须按真实argsSchema传mode，并告知会保存文件夹视图偏好。modifiesFiles:false只指用户文件内容，persistsPreferences:false也不排除普通历史/最近位置记录；不能描述成无副作用或零磁盘写入。发现不授予执行权限。
@@ -564,7 +564,7 @@ valid:true 后交付最终 manifest.json、用户本地 --extension-check 和 --
 
 如果当前连接未提供发现与校验工具，可把本说明、Schema 和示例交给 AI，并使用本地 `--extension-check` 完成协议检查。离线编写可使用以下提示：
 
-> 为 Pulse API v1 生成一个 UTF-8 manifest.json。根对象只能包含 apiVersion、id、name、commands；命令包含 id、title、capability，view.setMode必须额外包含args:{mode:允许值}，workspace.setLayout必须包含args:{layout:允许值}，四种导航/刷新能力禁止args。apiVersion 必须是 1。包和命令 ID 只能用 ASCII 字母数字及 ._-，长度 1–64，命令 ID 包内唯一。name 和 title 非空且最多 128 个 UTF-8 字节。最多 32 个命令，整个文件最多 65,536 字节。能力只能选navigation.back、navigation.forward、navigation.up、view.refresh、view.setMode、workspace.setLayout；layout只能选single、side_by_side、stacked、three、four。mode 只能选 extra_large_icons、large_icons、medium_icons、small_icons、list、details、tiles、content。使用中文显示名称。不要输出脚本、未支持字段或虚构能力。输出后说明如何用 --extension-check 检查，再用 --extension-manifest 加载；旧宿主不一定支持新增能力。
+> 为 Keel API v1 生成一个 UTF-8 manifest.json。根对象只能包含 apiVersion、id、name、commands；命令包含 id、title、capability，view.setMode必须额外包含args:{mode:允许值}，workspace.setLayout必须包含args:{layout:允许值}，四种导航/刷新能力禁止args。apiVersion 必须是 1。包和命令 ID 只能用 ASCII 字母数字及 ._-，长度 1–64，命令 ID 包内唯一。name 和 title 非空且最多 128 个 UTF-8 字节。最多 32 个命令，整个文件最多 65,536 字节。能力只能选navigation.back、navigation.forward、navigation.up、view.refresh、view.setMode、workspace.setLayout；layout只能选single、side_by_side、stacked、three、four。mode 只能选 extra_large_icons、large_icons、medium_icons、small_icons、list、details、tiles、content。使用中文显示名称。不要输出脚本、未支持字段或虚构能力。输出后说明如何用 --extension-check 检查，再用 --extension-manifest 加载；旧宿主不一定支持新增能力。
 
 对 AI 生成的文件仍需运行宿主检查，再实际验证命令效果、停用后不可执行以及重新启用。仅修改名称或映射不能实现新的底层能力。
 
@@ -596,11 +596,11 @@ valid:true 后交付最终 manifest.json、用户本地 --extension-check 和 --
 
 首版只处理现有本地目录与普通文件，不递归、不覆盖。拒绝 UNC、重解析点、离线、加密、稀疏、压缩文件及命名数据流（包括 Zone.Identifier），避免无声丢失元数据。文件数据、普通属性和时间戳按支持范围复制；目标继承所在目录的权限，不保证复制源 ACL 或所有文件系统特性。
 
-确认后任务进入 Pulse 现有文件操作队列。宿主任务界面支持取消；当前声明式命令没有任务查询／取消参数，也没有可转交的确认凭据。停用、重载或关闭所属窗口使原主体失效，排队或执行中的操作在检查点停止。已完成的项目不会回滚；移动可能已提交目标而保留源文件，结果会显示这种双份状态。该子集不提供自动重试或撤销，重试需要重新选择和确认。
+确认后任务进入 Keel 现有文件操作队列。宿主任务界面支持取消；当前声明式命令没有任务查询／取消参数，也没有可转交的确认凭据。停用、重载或关闭所属窗口使原主体失效，排队或执行中的操作在检查点停止。已完成的项目不会回滚；移动可能已提交目标而保留源文件，结果会显示这种双份状态。该子集不提供自动重试或撤销，重试需要重新选择和确认。
 
 确认长行和长清单会省略显示，Ctrl+C 复制全部安全显示文本；控制字符被显式转义，复制文本不是原始可执行路径。运行期间的暂存文件只按已持有的句柄清理；进程崩溃可能遗留暂存文件或移动双份，不承诺断电事务或自动恢复。
 
-维护者可运行 `python tools/extensions/live_transfer_check.py --output NEW_DIRECTORY`，在新建隔离夹具中验证真实原生确认、取消、复制、移动、冲突与停用，并保存应用内截图。它会修改自己新建的测试文件；`pulse-ext test` 和静态 `preview` 仍不执行文件操作。
+维护者可运行 `python tools/extensions/live_transfer_check.py --output NEW_DIRECTORY`，在新建隔离夹具中验证真实原生确认、取消、复制、移动、冲突与停用，并保存应用内截图。它会修改自己新建的测试文件；`keel-ext test` 和静态 `preview` 仍不执行文件操作。
 
 ## 尚未开放的范围
 

@@ -10,7 +10,7 @@
 #include <vector>
 #include <utility>
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 constexpr size_t kMaxBytes = 16u * 1024u * 1024u;
@@ -485,7 +485,7 @@ bool MakeTreeDocument(const std::wstring& path, std::wstring_view extension, std
     }
     size_t line = 0, column = 0;
     if (!parsed) LineColumn(text, failure.offset, line, column);
-    payload = L"PULSETREE\t1\nH\t";
+    payload = L"KEELTREE\t1\nH\t";
     payload += json ? L"json" : L"xml";
     payload += L'\t' + std::to_wstring(written) + L'\t' + (more ? L"1" : L"0") + L'\t';
     AppendEscaped(payload, failure.reason);
@@ -496,4 +496,4 @@ bool MakeTreeDocument(const std::wstring& path, std::wstring_view extension, std
     return true;
 }
 
-}  // namespace pulse::preview
+}  // namespace keel::preview

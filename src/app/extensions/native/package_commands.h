@@ -3,8 +3,8 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse { struct AppState; }
-namespace pulse::extensions::native {
+namespace keel { struct AppState; }
+namespace keel::extensions::native {
 // Local popup IDs, never accepted as a public execution protocol.
 inline constexpr int kCommandBase = 0x700000;
 inline constexpr int kToggleCommand = kCommandBase + 32;

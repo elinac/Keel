@@ -8,11 +8,11 @@ import sys
 import time
 import uuid
 
-NAMES = ['pulse_index_migration_test', 'pulse_preview_test', 'pulse_ops_test', 'pulse_localization_test', 'pulse_crash_test',
-         'pulse_index_test', 'pulse_index_engine_test', 'pulse_content_search_test',
-         'pulse_duplicate_scan_test', 'pulse_saved_search_test', 'pulse_search_query_test',
-         'pulse_update_test', 'pulse_shell_icons_test',
-         'pulse_material_test', 'pulse_app_controllers_test', 'pulse_index_host_stress', 'pulse']
+NAMES = ['keel_index_migration_test', 'keel_preview_test', 'keel_ops_test', 'keel_localization_test', 'keel_crash_test',
+         'keel_index_test', 'keel_index_engine_test', 'keel_content_search_test',
+         'keel_duplicate_scan_test', 'keel_saved_search_test', 'keel_search_query_test',
+         'keel_update_test', 'keel_shell_icons_test',
+         'keel_material_test', 'keel_app_controllers_test', 'keel_index_host_stress', 'keel']
 
 
 def fingerprint(path):
@@ -31,7 +31,7 @@ def run_tests(root, selected=(), runner=subprocess.run, names=NAMES):
     run_dir = out / ('run-' + uuid.uuid4().hex)
     profile = run_dir / 'profile'
     profile.mkdir(parents=True)
-    env = dict(os.environ, PULSE_TEST_DATA_DIR=str(profile), PULSE_TEST_HIDDEN_SHOT='1')
+    env = dict(os.environ, KEEL_TEST_DATA_DIR=str(profile), KEEL_TEST_HIDDEN_SHOT='1')
     startup = None
     if os.name == 'nt':
         startup = subprocess.STARTUPINFO()
@@ -54,7 +54,7 @@ def run_tests(root, selected=(), runner=subprocess.run, names=NAMES):
         results.append(row)
         save()
         start = time.monotonic()
-        args = [str(executable)] + (['--selftest'] if name == 'pulse' else [])
+        args = [str(executable)] + (['--selftest'] if name == 'keel' else [])
         with (run_dir / (name + '.log')).open('wb') as log:
             try:
                 row['sha256'] = fingerprint(executable)

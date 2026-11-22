@@ -3,7 +3,7 @@
 #include "../common/runtime_log.h"
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 namespace log = diagnostics::runtime;
 template<size_t N, size_t... I>

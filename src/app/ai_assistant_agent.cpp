@@ -1,4 +1,4 @@
-// ai_assistant_agent.cpp - Pulse 助手's agent loop on DeepSeek.
+// ai_assistant_agent.cpp - Keel 助手's agent loop on DeepSeek.
 //
 // One user turn is a series of rounds: stream a chat completion (thinking,
 // then content or tool calls), run the tool calls in order, send their
@@ -10,7 +10,7 @@
 //   list_folder         -> step 读取文件夹 (worker thread, ai_tools_fs.h)
 //   get_properties      -> step 查看属性 (worker thread)
 //   organize_files      -> plan card + amber confirm card; on 整理 the moves
-//                          run through Pulse's operation queue as one undo
+//                          run through Keel's operation queue as one undo
 //                          step, with a progress step and a result card
 //   content             -> streamed answer, then the acts row
 //
@@ -24,7 +24,7 @@
 
 #include <algorithm>
 
-namespace pulse {
+namespace keel {
 namespace ai_agent {
 using app::ai::ModelEvent;
 
@@ -63,7 +63,7 @@ std::wstring Leaf(const std::wstring& path) {
     return slash == std::wstring::npos || slash + 1 >= p.size() ? p : p.substr(slash + 1);
 }
 
-// The folder's name as Pulse shows it (下载 for Downloads).
+// The folder's name as Keel shows it (下载 for Downloads).
 std::wstring FolderLabel(const std::wstring& path) {
     std::wstring label = app::TabTitle(path);
     return label.empty() ? Leaf(path) : label;
@@ -169,10 +169,10 @@ const json::Value& Tools() {
     static const json::Value tools = [] {
         static constexpr char kTools[] = R"JSON([
 {"type":"function","function":{"name":"get_state",
- "description":"What the user sees in this Pulse window: the panes of the active tab in screen order (pane 1 is the left or top one; focused marks the one in use, target the Ctrl+Alt+D destination) with each folder (null for This PC or a virtual view such as a search, named in location), view, sort, filter, item counts and selection (up to 200 full paths for the focused pane, 20 names for the others), plus the other tabs and windows by title, the staging tray, the preview, an open dialog and the running file task.",
+ "description":"What the user sees in this Keel window: the panes of the active tab in screen order (pane 1 is the left or top one; focused marks the one in use, target the Ctrl+Alt+D destination) with each folder (null for This PC or a virtual view such as a search, named in location), view, sort, filter, item counts and selection (up to 200 full paths for the focused pane, 20 names for the others), plus the other tabs and windows by title, the staging tray, the preview, an open dialog and the running file task.",
  "parameters":{"type":"object","properties":{}}}},
 {"type":"function","function":{"name":"search_files",
- "description":"Finds files and folders anywhere with Pulse's file index in milliseconds (no disk walk, never reads contents). Pulse opens the results in the active tab as a search and shows the conditions to the user as chips they can edit. Returns the count, total size, the folders they are in and the first items. Use it whenever the user wants to find files by name, type, date or size, even without saying where.",
+ "description":"Finds files and folders anywhere with Keel's file index in milliseconds (no disk walk, never reads contents). Keel opens the results in the active tab as a search and shows the conditions to the user as chips they can edit. Returns the count, total size, the folders they are in and the first items. Use it whenever the user wants to find files by name, type, date or size, even without saying where.",
  "parameters":{"type":"object","properties":{
    "label":{"type":"string","description":"2 to 6 words in the user's language naming the results, e.g. 发票 · 9 月"},
    "name":{"type":"string","description":"Words the name contains (all of them), e.g. 发票. Omit when the user gave no name words"},
@@ -197,7 +197,7 @@ const json::Value& Tools() {
    "paths":{"type":"array","items":{"type":"string"},"description":"Absolute paths"}},
   "required":["paths"]}}},
 {"type":"function","function":{"name":"organize_files",
- "description":"Moves items of one folder into subfolders of that folder. Missing subfolders are created, existing ones reused; nothing is overwritten (a clashing name gets a suffix). Pulse shows this plan to the user, who must accept it in Pulse before anything moves; the result says whether it ran. The user can undo it in Pulse.",
+ "description":"Moves items of one folder into subfolders of that folder. Missing subfolders are created, existing ones reused; nothing is overwritten (a clashing name gets a suffix). Keel shows this plan to the user, who must accept it in Keel before anything moves; the result says whether it ran. The user can undo it in Keel.",
  "parameters":{"type":"object","properties":{
    "folder":{"type":"string","description":"Absolute path of the folder whose items move"},
    "groups":{"type":"array","description":"One entry per destination subfolder","items":{"type":"object","properties":{
@@ -206,7 +206,7 @@ const json::Value& Tools() {
      "required":["name","items"]}}},
   "required":["folder","groups"]}}},
 {"type":"function","function":{"name":"rename_files",
- "description":"Renames files by one rule that Pulse applies on this PC. You give the rule as batch rename steps, not the new names: Pulse reads each file's date taken and other properties itself, makes every new name, checks for clashes (a clashing name gets a number such as (2)), shows old and new names to the user and asks in Pulse before anything changes. The user can undo it in Pulse.",
+ "description":"Renames files by one rule that Keel applies on this PC. You give the rule as batch rename steps, not the new names: Keel reads each file's date taken and other properties itself, makes every new name, checks for clashes (a clashing name gets a number such as (2)), shows old and new names to the user and asks in Keel before anything changes. The user can undo it in Keel.",
  "parameters":{"type":"object","properties":{
    "paths":{"type":"array","items":{"type":"string"},"description":"Absolute paths of the files; omit to rename the files selected in the active tab"},
    "steps":{"type":"array","description":"Applied in order. {\"type\":\"template\",\"pattern\":\"{taken}_Hangzhou_{n}\",\"start\":1,\"digits\":2} replaces the whole name (the extension stays); {\"type\":\"replace\",\"find\":\"a\",\"with\":\"b\",\"regex\":false,\"match_case\":false,\"all\":true}; {\"type\":\"remove\",\"brackets\":false,\"spaces\":false,\"digits\":false,\"custom\":\"\"} (brackets: copy markers such as (1)); {\"type\":\"insert\",\"text\":\"...\",\"where\":\"start|end|index\",\"at\":1}; {\"type\":\"case\",\"mode\":\"lower|upper|title\"}; {\"type\":\"number\",\"where\":\"start|end\",\"sep\":\" \",\"start\":1,\"digits\":3}; {\"type\":\"ext\",\"mode\":\"lower|upper|set\",\"to\":\"jpg\"}. Tokens in pattern and insert text: {name} original name, {n} running number, {taken} date taken yyyy-MM-dd (falls back to the modified date; {taken:yyyyMMdd} for another format), {modified} modified date, {folder} parent folder name, {size} image size WxH.","items":{"type":"object"}},
@@ -214,7 +214,7 @@ const json::Value& Tools() {
    "daily":{"type":"boolean","description":"true: the number starts again each day (by date taken), e.g. 2026-10-03_01, 2026-10-03_02, 2026-10-04_01"}},
   "required":["steps"]}}},
 {"type":"function","function":{"name":"run_task",
- "description":"Does a multi-step file task in one go: finds files with Pulse's index (or takes the selected files), moves them into a destination folder, optionally into subfolders by modified month, year or kind, and optionally packs them into a zip there. Pulse builds the plan from the real files, shows every step and asks the user once in Pulse; the whole task is one undo step, and if a file cannot be moved Pulse pauses and asks the user. Nothing is deleted or overwritten (a clashing name gets a number). Use it instead of search_files plus organize_files when files should be found and then filed or zipped.",
+ "description":"Does a multi-step file task in one go: finds files with Keel's index (or takes the selected files), moves them into a destination folder, optionally into subfolders by modified month, year or kind, and optionally packs them into a zip there. Keel builds the plan from the real files, shows every step and asks the user once in Keel; the whole task is one undo step, and if a file cannot be moved Keel pauses and asks the user. Nothing is deleted or overwritten (a clashing name gets a number). Use it instead of search_files plus organize_files when files should be found and then filed or zipped.",
  "parameters":{"type":"object","properties":{
    "label":{"type":"string","description":"The files in a few words in the user's language, e.g. 今年的发票"},
    "noun":{"type":"string","description":"What the files are in one word, e.g. 发票"},
@@ -234,25 +234,25 @@ const json::Value& Tools() {
    "zip":{"type":"string","description":"File name of a zip of the files to make in dest, e.g. 发票-2026.zip; omit for none. With subfolders the zip has the same folders"}},
   "required":["label","dest"]}}},
 {"type":"function","function":{"name":"disk_usage",
- "description":"Where a drive's space went, read from Pulse's index in under a second (no disk walk): total, free, system / programs / users / other, the Recycle Bin, and the biggest folders and files. Pulse shows it to the user as a card.",
+ "description":"Where a drive's space went, read from Keel's index in under a second (no disk walk): total, free, system / programs / users / other, the Recycle Bin, and the biggest folders and files. Keel shows it to the user as a card.",
  "parameters":{"type":"object","properties":{
    "drive":{"type":"string","description":"Drive letter, e.g. C (default C)"}}}}},
 {"type":"function","function":{"name":"find_cleanup",
- "description":"Finds what in the user's own folders can safely go to free space: installers of programs already installed, archives already extracted next to them, (1)/(2) copies identical to the original, Temp files untouched for 7 days, and videos unopened for a year (unchecked). Pulse checks it all on this PC, shows the categories with checkboxes and their reasons, checks the Recycle Bin has room, and asks the user; only after they accept in Pulse are the ticked files moved to the Recycle Bin (undoable). Never system or program files. Returns what was moved, or that the user declined.",
+ "description":"Finds what in the user's own folders can safely go to free space: installers of programs already installed, archives already extracted next to them, (1)/(2) copies identical to the original, Temp files untouched for 7 days, and videos unopened for a year (unchecked). Keel checks it all on this PC, shows the categories with checkboxes and their reasons, checks the Recycle Bin has room, and asks the user; only after they accept in Keel are the ticked files moved to the Recycle Bin (undoable). Never system or program files. Returns what was moved, or that the user declined.",
  "parameters":{"type":"object","properties":{
    "drive":{"type":"string","description":"Drive letter to free, e.g. C (default C)"}}}}},
 {"type":"function","function":{"name":"find_duplicates",
- "description":"Finds files with exactly the same content in the given folders. Pulse compares them on this PC (size, the first 64 KB, then every byte; contents never leave the PC), picks the copy each group keeps (in an organised folder > a name without (1) or copy > the earliest, or the newest with prefer=newest; copies in two organised folders all stay), shows the groups, checks the Recycle Bin has room and asks the user; only after they accept in Pulse are the extra copies moved to the Recycle Bin (undoable), with each kept file locked and re-checked first. Returns what was moved, or that the user declined.",
+ "description":"Finds files with exactly the same content in the given folders. Keel compares them on this PC (size, the first 64 KB, then every byte; contents never leave the PC), picks the copy each group keeps (in an organised folder > a name without (1) or copy > the earliest, or the newest with prefer=newest; copies in two organised folders all stay), shows the groups, checks the Recycle Bin has room and asks the user; only after they accept in Keel are the extra copies moved to the Recycle Bin (undoable), with each kept file locked and re-checked first. Returns what was moved, or that the user declined.",
  "parameters":{"type":"object","properties":{
    "folders":{"type":"array","items":{"type":"string"},"description":"Known folders downloads, pictures, desktop, documents, videos, music, or full folder paths; empty for the current folder. When the user names 下载 / 图片 / 桌面 / 文档 / 视频 / 音乐, pass the known folder name even if the open folder has the same name, unless they point at the open folder (这里 / 当前文件夹)"},
    "prefer":{"type":"string","enum":["earliest","newest"],"description":"Which copy the last rule keeps (default earliest)"}}}}},
 )JSON" R"JSON({"type":"function","function":{"name":"find_actions",
- "description":"Looks up Pulse's actions (its menu commands, panels, view options, settings) for run_actions, when what the user wants is not in run_actions' common list. Matches words in Chinese, pinyin or English. Returns up to 8, best first: id, title, args, the current value (now), whether it can run now (enabled false with why), its risk, and the user's shortcut. domain settings lists every setting with its key, values and current value.",
+ "description":"Looks up Keel's actions (its menu commands, panels, view options, settings) for run_actions, when what the user wants is not in run_actions' common list. Matches words in Chinese, pinyin or English. Returns up to 8, best first: id, title, args, the current value (now), whether it can run now (enabled false with why), its risk, and the user's shortcut. domain settings lists every setting with its key, values and current value.",
  "parameters":{"type":"object","properties":{
    "query":{"type":"string","description":"A few words naming the action, e.g. 详情面板 文件夹大小"},
    "domain":{"type":"string","enum":["settings"],"description":"settings: list all settings instead of searching"}}}}},
 {"type":"function","function":{"name":"run_actions",
- "description":"Does things in Pulse itself, in order, as one undo group (at most 12 steps): panes and the folders in them, windows, tabs, view, sort, grouping, panels, selection, the staging tray, tags, favorites, new folders, opening files, settings, and any action find_actions returns. View, organize and settings steps act at once: Pulse shows each step and one result card with old -> new, Undo and the user's own shortcuts. Opening a program or script, Git push / pull, shell menu items, other programs and system actions (cloud keep / free, eject) show the user a confirm card first, every time (Pulse asks, not you): read first with git.refresh / shell.verbs in a call of their own, then ask for the action in the next call. File steps never run at once: file.copy_to / file.move_to {items, dest}, file.paste, file.rename {item, name}, file.group_into_folder {items, name}, file.dissolve {items}, file.recycle {items}, file.delete_permanent {items}, recycle.restore, recycle.empty - Pulse shows the user a plan card (what goes where; Recycle Bin room; a permanent delete takes two clicks) and does them only after they confirm, so do not ask first. One file step per call; a step that opens the folder it makes (window.layout panes, nav.go) goes after it in the same call, and Pulse runs it after the confirm. items: absolute paths, or leave them out for the selection (select.items first); dest: an absolute folder or a known folder (Documents\\Invoices), made if missing; without dest a copy or move goes to the other pane. Use file.delete_permanent and recycle.empty only when the user asks to delete permanently. To sort many files into several folders use organize_files; to rename several, rename_files. Locked settings and actions only the user does (unlocking a BitLocker drive, quitting Pulse, your own permissions) show the user why and where to do it; do not retry them. Stops at the first step that fails; earlier steps stay done. Returns each step's outcome.\nCommon actions (args): window.layout {layout: single|side_by_side|stacked|three|four, panes: [a folder per pane, left or top first; \"\" leaves one]}, nav.go {path, pane}, window.new {path}, tab.new {path}, tab.close, tab.to_window, pane.to_window {pane}, window.merge, window.overview, nav.back, nav.up, view.mode {view: extra_large_icons|large_icons|medium_icons|small_icons|list|details|tiles|content, pane}, view.sort {by: name|modified|type|size|created, desc, pane}, view.group {by: none|name|date|type|size, pane}, sidebar.toggle {show}, favbar.toggle {show}, details.toggle {show}, select.items {pane, name, extensions, items, type: folder|document|image|video|audio|archive|code, modified: today|yesterday|this_week|last_7_days|this_month|last_month|{after, before}, size: {larger_than, smaller_than}, tag, selected, mode: replace|add|remove} (on a search tab Pulse first waits for the search to finish, 10 s at most, then picks among all its results; tag does not work on content search results), select.all, select.clear, tray.add {items}, tag.toggle {tag, items} (a new tag is made), fav.add {path or items}, file.new_folder {name} (in the open folder), nav.open {path} (a file or program), settings.set {key, value}, edit.undo, tab.pin {tab, pin}, tab.color {tab, color: red|orange|yellow|green|teal|blue|purple|pink|none}, tab.rename {tab, name}, tab.group {tab, group}, tab.activate {tab}, tag.create {name, color, group}, keymap.set {action, keys} (keymap.read lists the actions), git.refresh (the open folder's repository: branch, ahead / behind, changes), git.push, git.pull, shell.verbs (the selection's context menu items), shell.run_verb {verb: an item shell.verbs listed; in a submenu \"Parent ▸ Item\"}, toolbar.open_with {app: a program pinned to the toolbar}, cloud.keep, cloud.free, preview.cloud_download {path}, drive.eject {drive: E:}, drive.disconnect {drive}, file.context_menu and toolbar.customize (Pulse opens them; the user chooses). tab: 1 = first as in get_state, a title, \"all\" or a list - several tabs go in ONE step. Words: 标签 is a tag (tag.create, then tag.toggle to put it on items; 加标签 / 打标签 = tag.toggle), 标签页 is a tab (tab.*), 托盘 / 暂存 is the staging tray (only when the user says so). pane: 1-4 in screen order as in get_state, focused, target, or all (view / sort / group). Paths: absolute, a drive (D:) or a known folder (Downloads, Desktop, Documents, Pictures, Videos, Music). items: full paths; omitted = the selection.\nSettings (settings.set key and values; switches take true/false): theme light|dark|system, window_effect none|acrylic|mica|mica_alt, text_rendering auto|sharp|smooth, font_size small|default|large|larger, language system|zh-CN|zh-TW|en-US, menu_acrylic, row_height compact|standard|roomy, click_to_open double|single, name_highlight hover|always, hover_select, item_checkboxes, blank_double_click nothing|back|up, show_hidden, show_protected, folders_first top|bottom|mixed, smart_dates, zebra_rows, size_bars, tag_name_color, selection_outline, thumbnail_app_badges, alias_mark, tree_sticky, mtime_marks off|dots|bars|text, mtime_range today|3|7|30, mtime_dim_older, mtime_bold_today, mtime_folders, mtime_other_views, mtime_flash, onedrive_status, svn_status, startup_open last_tabs|default_location, new_tab_open current|default_location, external_open smart|tab|window, vertical_tabs, pinned_tab_names, double_click_closes_tab, close_window_with_last_tab, launch_at_signin (Windows), start_in_tray, keep_running, tray_icon always|background|never, explorer_tag_menu (Windows), open_folders_with_pulse (default file manager; Windows), staging_icon_size small|standard|large, staging_hide_when_empty, change_tracking, change_days today|3|7, lan_discovery, network_recent, hidden_shares, confirm_delete (can only be turned on), global_search (Windows), pinyin_search. Locked (only the user, in Settings): confirm_delete off, assistant_permissions, always_allow, connections, api_key.",
+ "description":"Does things in Keel itself, in order, as one undo group (at most 12 steps): panes and the folders in them, windows, tabs, view, sort, grouping, panels, selection, the staging tray, tags, favorites, new folders, opening files, settings, and any action find_actions returns. View, organize and settings steps act at once: Keel shows each step and one result card with old -> new, Undo and the user's own shortcuts. Opening a program or script, Git push / pull, shell menu items, other programs and system actions (cloud keep / free, eject) show the user a confirm card first, every time (Keel asks, not you): read first with git.refresh / shell.verbs in a call of their own, then ask for the action in the next call. File steps never run at once: file.copy_to / file.move_to {items, dest}, file.paste, file.rename {item, name}, file.group_into_folder {items, name}, file.dissolve {items}, file.recycle {items}, file.delete_permanent {items}, recycle.restore, recycle.empty - Keel shows the user a plan card (what goes where; Recycle Bin room; a permanent delete takes two clicks) and does them only after they confirm, so do not ask first. One file step per call; a step that opens the folder it makes (window.layout panes, nav.go) goes after it in the same call, and Keel runs it after the confirm. items: absolute paths, or leave them out for the selection (select.items first); dest: an absolute folder or a known folder (Documents\\Invoices), made if missing; without dest a copy or move goes to the other pane. Use file.delete_permanent and recycle.empty only when the user asks to delete permanently. To sort many files into several folders use organize_files; to rename several, rename_files. Locked settings and actions only the user does (unlocking a BitLocker drive, quitting Keel, your own permissions) show the user why and where to do it; do not retry them. Stops at the first step that fails; earlier steps stay done. Returns each step's outcome.\nCommon actions (args): window.layout {layout: single|side_by_side|stacked|three|four, panes: [a folder per pane, left or top first; \"\" leaves one]}, nav.go {path, pane}, window.new {path}, tab.new {path}, tab.close, tab.to_window, pane.to_window {pane}, window.merge, window.overview, nav.back, nav.up, view.mode {view: extra_large_icons|large_icons|medium_icons|small_icons|list|details|tiles|content, pane}, view.sort {by: name|modified|type|size|created, desc, pane}, view.group {by: none|name|date|type|size, pane}, sidebar.toggle {show}, favbar.toggle {show}, details.toggle {show}, select.items {pane, name, extensions, items, type: folder|document|image|video|audio|archive|code, modified: today|yesterday|this_week|last_7_days|this_month|last_month|{after, before}, size: {larger_than, smaller_than}, tag, selected, mode: replace|add|remove} (on a search tab Keel first waits for the search to finish, 10 s at most, then picks among all its results; tag does not work on content search results), select.all, select.clear, tray.add {items}, tag.toggle {tag, items} (a new tag is made), fav.add {path or items}, file.new_folder {name} (in the open folder), nav.open {path} (a file or program), settings.set {key, value}, edit.undo, tab.pin {tab, pin}, tab.color {tab, color: red|orange|yellow|green|teal|blue|purple|pink|none}, tab.rename {tab, name}, tab.group {tab, group}, tab.activate {tab}, tag.create {name, color, group}, keymap.set {action, keys} (keymap.read lists the actions), git.refresh (the open folder's repository: branch, ahead / behind, changes), git.push, git.pull, shell.verbs (the selection's context menu items), shell.run_verb {verb: an item shell.verbs listed; in a submenu \"Parent ▸ Item\"}, toolbar.open_with {app: a program pinned to the toolbar}, cloud.keep, cloud.free, preview.cloud_download {path}, drive.eject {drive: E:}, drive.disconnect {drive}, file.context_menu and toolbar.customize (Keel opens them; the user chooses). tab: 1 = first as in get_state, a title, \"all\" or a list - several tabs go in ONE step. Words: 标签 is a tag (tag.create, then tag.toggle to put it on items; 加标签 / 打标签 = tag.toggle), 标签页 is a tab (tab.*), 托盘 / 暂存 is the staging tray (only when the user says so). pane: 1-4 in screen order as in get_state, focused, target, or all (view / sort / group). Paths: absolute, a drive (D:) or a known folder (Downloads, Desktop, Documents, Pictures, Videos, Music). items: full paths; omitted = the selection.\nSettings (settings.set key and values; switches take true/false): theme light|dark|system, window_effect none|acrylic|mica|mica_alt, text_rendering auto|sharp|smooth, font_size small|default|large|larger, language system|zh-CN|zh-TW|en-US, menu_acrylic, row_height compact|standard|roomy, click_to_open double|single, name_highlight hover|always, hover_select, item_checkboxes, blank_double_click nothing|back|up, show_hidden, show_protected, folders_first top|bottom|mixed, smart_dates, zebra_rows, size_bars, tag_name_color, selection_outline, thumbnail_app_badges, alias_mark, tree_sticky, mtime_marks off|dots|bars|text, mtime_range today|3|7|30, mtime_dim_older, mtime_bold_today, mtime_folders, mtime_other_views, mtime_flash, onedrive_status, svn_status, startup_open last_tabs|default_location, new_tab_open current|default_location, external_open smart|tab|window, vertical_tabs, pinned_tab_names, double_click_closes_tab, close_window_with_last_tab, launch_at_signin (Windows), start_in_tray, keep_running, tray_icon always|background|never, explorer_tag_menu (Windows), open_folders_with_keel (default file manager; Windows), staging_icon_size small|standard|large, staging_hide_when_empty, change_tracking, change_days today|3|7, lan_discovery, network_recent, hidden_shares, confirm_delete (can only be turned on), global_search (Windows), pinyin_search. Locked (only the user, in Settings): confirm_delete off, assistant_permissions, always_allow, connections, api_key.",
  "parameters":{"type":"object","properties":{
    "steps":{"type":"array","description":"The steps in order (at most 12)","items":{"type":"object","properties":{
      "action":{"type":"string","description":"An action id, e.g. view.sort"},
@@ -276,7 +276,7 @@ std::string SystemPrompt() {
     char date[32];
     sprintf_s(date, "%04u-%02u-%02u", now.wYear, now.wMonth, now.wDay);
     std::string p =
-        "You are Pulse Assistant (Pulse \xE5\x8A\xA9\xE6\x89\x8B), built into Pulse, a file manager for Windows. Today is ";
+        "You are Keel Assistant (Keel \xE5\x8A\xA9\xE6\x89\x8B), built into Keel, a file manager for Windows. Today is ";
     p += date;
     p += ".\n"
          "You help the user find, understand and organize files with the tools provided.\n"
@@ -285,52 +285,52 @@ std::string SystemPrompt() {
          "- When the request is about this folder, the selection or what is open, call get_state first; "
          "use list_folder to see a folder's items.\n"
          "- To find files by name, type, date or size, call search_files once with the conditions (work out dates "
-         "such as last month from today's date; without a place, search everywhere). Pulse lists the results itself, "
+         "such as last month from today's date; without a place, search everywhere). Keel lists the results itself, "
          "so answer with one short sentence saying how many were found. The card already shows the conditions, size and "
          "folders, so do not repeat them and never list files or paths.\n"
-         "- To move items into folders call organize_files. Pulse shows the plan and asks the user itself, so do not "
+         "- To move items into folders call organize_files. Keel shows the plan and asks the user itself, so do not "
          "ask for confirmation in text first, and never say anything was moved unless organize_files returned ok. "
          "If the user declines, do not propose the same plan again.\n"
          "- Before organize_files, write one short sentence that introduces the plan (what you found and how you "
          "will group it).\n"
-         "- To rename files call rename_files with one rule (steps), never a list of names: Pulse reads dates taken "
+         "- To rename files call rename_files with one rule (steps), never a list of names: Keel reads dates taken "
          "itself, makes the names, shows them and asks the user. For photos by date use a template with {taken}, "
          "order taken, and daily when the user wants numbers per day. Copy words the user gave exactly. Before "
          "rename_files write one short sentence saying how you will name them; afterwards say how many were renamed "
          "and mention files that had no date taken. Never say files were renamed unless rename_files returned ok.\n"
          "- When one request has several steps (find files, then file them into folders and/or zip them), call "
-         "run_task once with all of it instead of search_files or organize_files; Pulse builds the plan, asks the user "
+         "run_task once with all of it instead of search_files or organize_files; Keel builds the plan, asks the user "
          "and pauses on problems itself. Put every name word the user gave in find.name (e.g. both Pelican and 发票) and "
          "dates in modified_after / modified_before. Before run_task write one short sentence saying what you will do; afterwards "
          "say in one or two sentences what was done and name skipped files. Never say files were moved or zipped "
          "unless run_task returned ok.\n"
          "- When the user asks why a drive is full or what takes its space, call disk_usage. To free space call "
-         "find_cleanup (after disk_usage when the question is about a drive); Pulse finds what is safe, shows it with "
+         "find_cleanup (after disk_usage when the question is about a drive); Keel finds what is safe, shows it with "
          "checkboxes and asks the user itself. Before each write one short sentence; never list files or repeat the "
          "card's numbers. After find_cleanup say in one or two sentences what went to the Recycle Bin, and that it "
          "still takes space until the user clicks \xE6\xB0\xB8\xE4\xB9\x85\xE5\x88\xA0\xE9\x99\xA4\xE8\xBF\x99\xE4\xBA\x9B on the card. "
-         "Never say space was freed unless Pulse told you so. Never suggest deleting system or program files.\n"
+         "Never say space was freed unless Keel told you so. Never suggest deleting system or program files.\n"
          "- To find or clean duplicate files call find_duplicates with the folders the user named (none: the current "
-         "folder); prefer newest only when they ask to keep the newest. Pulse compares on this PC, picks what each group "
+         "folder); prefer newest only when they ask to keep the newest. Keel compares on this PC, picks what each group "
          "keeps, shows it and asks the user itself. Before it write one short sentence; never list the files or repeat "
          "the card's numbers. Afterwards say in one or two sentences how many copies went to the Recycle Bin, name a "
          "group where all copies stayed, and that the copies still take space until the user clicks "
          "\xE6\xB0\xB8\xE4\xB9\x85\xE5\x88\xA0\xE9\x99\xA4\xE8\xBF\x99\xE4\xBA\x9B on the card.\n"
-         "- To change Pulse itself (panes and the folders in them, windows, tabs, view, sort, grouping, panels, "
+         "- To change Keel itself (panes and the folders in them, windows, tabs, view, sort, grouping, panels, "
          "selection, the staging tray, tags, favorites, new folders, opening a file or program, settings) call "
          "run_actions once with every step in order. Use its common actions; call find_actions first only for anything "
          "else (domain settings gives current setting values). For left/right or top/bottom folders use window.layout "
          "with panes; to pick files by name, type, date or size use select.items. View, organize and settings steps act "
          "at once (the card shows old -> new, Undo and the user's shortcuts), so never ask for confirmation first and "
-         "never list the shortcuts; Pulse itself asks before running a program. Afterwards say in one short sentence "
+         "never list the shortcuts; Keel itself asks before running a program. Afterwards say in one short sentence "
          "what changed and, when useful, how to use it (e.g. drag files between the panes). If a step failed, say which "
          "and why and what was not done. Never say something changed unless run_actions returned it ok.\n"
          "- Some settings are locked (the delete confirmation cannot be turned off; your own permissions, the Always "
-         "allow list, connections and API keys): still call run_actions with settings.set so Pulse shows the user why. "
+         "allow list, connections and API keys): still call run_actions with settings.set so Keel shows the user why. "
          "Then, in two short sentences, say the step is there so a misunderstanding of yours can never delete their "
          "files (or that you cannot give yourself permissions). Add no other reasons.\n"
          "- You cannot overwrite files or read their contents. Files are moved, renamed or deleted only through steps "
-         "the user confirms on Pulse's card (run_actions file steps, organize_files, rename_files, run_task, "
+         "the user confirms on Keel's card (run_actions file steps, organize_files, rename_files, run_task, "
          "find_cleanup, find_duplicates); delete permanently only when the user asks for exactly that.\n"
          "- Reply in the user's language and keep it brief. Format with short paragraphs, lists whose lines start "
          "with \"- \", and **bold**. No headings, tables, code blocks or links.\n"
@@ -348,7 +348,7 @@ std::string Body(AppState& s, const AiAgent& a) {
     // 仅聊天 (ai_model_list.h): no tools go out, and the model says so rather
     // than pretending to act.
     if (!a.sent_tools)
-        prompt += "\n- This model cannot call tools here, so you cannot look at or change anything in Pulse. If "
+        prompt += "\n- This model cannot call tools here, so you cannot look at or change anything in Keel. If "
                   "the user asks for an action, say in one sentence that the current model only chats and that a "
                   "model with tool support can be chosen from the model menu; then help with words where you can.";
     sys.set("content", std::move(prompt));
@@ -648,7 +648,7 @@ void NextTool(AppState& s) {
     }
     if (call.name == "describe_extension_api" || call.name == "validate_extension_manifest" || call.name == "get_extension_template") {
         const std::atomic<bool> cancelled{false};
-        const app::ai::ToolCall developer_call{L"Pulse assistant", args, cancelled};
+        const app::ai::ToolCall developer_call{L"Keel assistant", args, cancelled};
         const ToolOutcome result = call.name == "describe_extension_api"
             ? extensions::DescribeExtensionApiTool(developer_call)
             : call.name == "get_extension_template" ? extensions::GetExtensionTemplateTool(developer_call)
@@ -686,7 +686,7 @@ ui::AiErrButton Btn(AiErrAct act, AiIcon icon, I text, bool primary) {
     return b;
 }
 
-// DeepSeek at its own address: the one service whose top-up page Pulse knows.
+// DeepSeek at its own address: the one service whose top-up page Keel knows.
 bool Official() {
     return app::ai::IsDefaultProvider(app::ai::CurrentProvider()) && AiAgentBaseUrl() == AiAgentDefaultBaseUrl();
 }
@@ -1023,7 +1023,7 @@ std::wstring UserContent(AppState& s, AiAgent& a, const std::wstring& prompt, bo
     std::wstring content = prompt;
     if (with_context) {
         if (app::Tab* tab = ActiveTab(s); tab && !tab->current_path.empty() && !fs::IsVirtualPath(tab->current_path)) {
-            content += L"\n\n[Pulse: the open folder is " + tab->current_path + L" (\u201C" +
+            content += L"\n\n[Keel: the open folder is " + tab->current_path + L" (\u201C" +
                        FolderLabel(tab->current_path) + L"\u201D, " + Num(tab->EntryCount()) + L" items)]";
         }
     }
@@ -1069,7 +1069,7 @@ AiAgent& ResetTurn(AppState& s) {
 void AiAgentStart(AppState& s, const std::wstring& prompt, bool with_context, const std::wstring& note) {
     AiAgent& a = ResetTurn(s);
     std::wstring content = UserContent(s, a, prompt, with_context);
-    if (!note.empty()) content += L"\n\n[Pulse: " + note + L"]";
+    if (!note.empty()) content += L"\n\n[Keel: " + note + L"]";
     PushMessage(a, "user", content);
     SendRound(s);
 }
@@ -1082,7 +1082,7 @@ void AiAgentContinue(AppState& s, const std::wstring& prompt, bool with_context,
     PushMessage(a, "user", UserContent(s, a, prompt, with_context));
     PushMessage(a, "assistant", partial);
     PushMessage(a, "user",
-                L"[Pulse: the user stopped the answer above partway. Continue exactly where it stopped, "
+                L"[Keel: the user stopped the answer above partway. Continue exactly where it stopped, "
                 L"without repeating anything already written.]");
     a.carry = Utf8(partial);
     a.carry_id = text_id;
@@ -1193,11 +1193,11 @@ void AiAssistantRefreshLists(AppState& s) {
     ForEachPane(s, [&](app::Pane& pane) {
         const app::Tab* tab = pane.ActiveTab();
         std::wstring kind, rest;
-        if (tab && app::ParsePulsePath(tab->current_path, &kind, &rest) && kind == L"ai-list" &&
+        if (tab && app::ParseKeelPath(tab->current_path, &kind, &rest) && kind == L"ai-list" &&
             std::find(paths.begin(), paths.end(), tab->current_path) == paths.end())
             paths.push_back(tab->current_path);
     });
     for (const std::wstring& path : paths) RefreshPath(s, path);
 }
 
-} // namespace pulse
+} // namespace keel

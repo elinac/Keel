@@ -6,7 +6,7 @@
 #include <windows.h>
 #include <algorithm>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 std::wstring PathKey(const std::wstring& raw) {
@@ -56,4 +56,4 @@ PasteSource ChoosePasteSource(const PasteChoiceInput& input) {
     return PasteSource::Clipboard;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

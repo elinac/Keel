@@ -37,8 +37,8 @@ struct Recorder {
     std::vector<std::wstring> names;
     std::atomic<int> overflows{0};
 
-    pulse::fs::DirWatch::ChangeCallback Callback() {
-        return [this](bool overflow, std::vector<pulse::fs::DirNotifyEvent> events) {
+    keel::fs::DirWatch::ChangeCallback Callback() {
+        return [this](bool overflow, std::vector<keel::fs::DirNotifyEvent> events) {
             if (overflow) ++overflows;
             std::lock_guard lock(mutex);
             for (auto& event : events) names.push_back(event.name);
@@ -63,14 +63,14 @@ void Touch(const std::filesystem::path& file) { std::ofstream(file) << "x"; }
 
 int main() {
     namespace fs = std::filesystem;
-    const fs::path root = fs::temp_directory_path() / (L"pulse-watch-lease-" + std::to_wstring(GetCurrentProcessId()));
+    const fs::path root = fs::temp_directory_path() / (L"keel-watch-lease-" + std::to_wstring(GetCurrentProcessId()));
     std::error_code error;
     fs::remove_all(root, error);
     fs::create_directories(root / L"p" / L"w" / L"sub");
 
     {
         Recorder seen;
-        pulse::fs::DirWatch watch;
+        keel::fs::DirWatch watch;
         watch.Start((root / L"p" / L"w").wstring(), seen.Callback());
         Check(WaitFor([&] { return watch.Armed(); }, 5000), "the watch arms");
         Touch(root / L"p" / L"w" / L"a.txt");
@@ -87,7 +87,7 @@ int main() {
     }
     {
         Recorder seen;
-        pulse::fs::DirWatch watch;
+        keel::fs::DirWatch watch;
         watch.Start((root / L"p2" / L"w").wstring(), seen.Callback());
         Check(WaitFor([&] { return watch.Armed(); }, 5000), "a watch arms again on the renamed tree");
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -99,10 +99,10 @@ int main() {
         watch.Stop();
     }
     {
-        pulse::fs::DirWatchSet set;
+        keel::fs::DirWatchSet set;
         Recorder seen;
         const std::wstring deep = (root / L"p2" / L"w2" / L"sub").wstring();
-        set.Sync({deep}, [&](const std::wstring&, bool overflow, std::vector<pulse::fs::DirNotifyEvent> events) {
+        set.Sync({deep}, [&](const std::wstring&, bool overflow, std::vector<keel::fs::DirNotifyEvent> events) {
             seen.Callback()(overflow, std::move(events));
         });
         Check(WaitFor([&] { return set.Armed(deep); }, 5000), "a watch set arms on a folder two levels down");

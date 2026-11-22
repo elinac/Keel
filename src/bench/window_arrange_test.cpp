@@ -1,7 +1,7 @@
 #include "../app/window_arrange.h"
 #include <cstdio>
 int main() {
-    using namespace pulse::app;
+    using namespace keel::app;
     int failures = 0;
     auto check = [&](bool ok, const char *name) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);

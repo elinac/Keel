@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <objbase.h>
 #include <vector>
-using namespace pulse::picker_user_storage;
+using namespace keel::picker_user_storage;
 int wmain(int argc, wchar_t** argv) {
     unsigned checks = 0, failures = 0;
     const auto check = [&](bool ok, const char* name) { ++checks; if (!ok) ++failures; std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); };
@@ -48,29 +48,29 @@ int wmain(int argc, wchar_t** argv) {
         check(std::filesystem::path(argv[1]).is_absolute(), "explicit absolute test provider");
         const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         HMODULE module = std::filesystem::path(argv[1]).is_absolute() ? LoadLibraryExW(argv[1], nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32) : nullptr;
-        using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, PulsePickerUiV2Api*);
-        auto get = module ? reinterpret_cast<GetApi>(GetProcAddress(module, "PulsePickerUiGetApiV2")) : nullptr;
-        PulsePickerUiV2Api api{};
+        using GetApi = HRESULT (WINAPI*)(uint32_t, uint32_t, KeelPickerUiV2Api*);
+        auto get = module ? reinterpret_cast<GetApi>(GetProcAddress(module, "KeelPickerUiGetApiV2")) : nullptr;
+        KeelPickerUiV2Api api{};
         check(get && get(2, sizeof(api), &api) == S_OK, "load real provider config validator");
         if (api.Initialize && api.ValidateConfig && api.Shutdown) {
-            PulsePickerUiV2Initialize init{}; init.size = sizeof(init); init.version = 2;
-            PulsePickerUiV2Session session = 0;
+            KeelPickerUiV2Initialize init{}; init.size = sizeof(init); init.version = 2;
+            KeelPickerUiV2Session session = 0;
             const HRESULT initialized = api.Initialize(&init, &session);
             check(initialized == S_OK, "initialize real provider without UI");
             if (initialized == S_OK) {
                 const std::wstring folder = L"\\\\server\\share";
-                PulsePickerUiV2Config config{}; config.size = sizeof(config); config.version = 2;
+                KeelPickerUiV2Config config{}; config.size = sizeof(config); config.version = 2;
                 config.initial_folder = {folder.data(), static_cast<uint32_t>(folder.size())};
-                config.access_policy = PULSE_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
+                config.access_policy = KEEL_PICKER_UI_V2_ACCESS_LOCAL_OPEN_V1;
                 check(api.ValidateConfig(session, &config) == S_OK, "Open UNC syntax admitted without network I/O");
-                config.access_policy = PULSE_PICKER_UI_V2_ACCESS_FOLDER_V1;
+                config.access_policy = KEEL_PICKER_UI_V2_ACCESS_FOLDER_V1;
                 check(api.ValidateConfig(session, &config) == S_OK, "Folder UNC syntax admitted without network I/O");
-                config.access_policy = PULSE_PICKER_UI_V2_ACCESS_LOCAL_SAVE_V1;
-                config.save_options = PULSE_PICKER_UI_V2_SAVE_OVERWRITE_PROMPT;
+                config.access_policy = KEEL_PICKER_UI_V2_ACCESS_LOCAL_SAVE_V1;
+                config.save_options = KEEL_PICKER_UI_V2_SAVE_OVERWRITE_PROMPT;
                 check(api.ValidateConfig(session, &config) == HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED), "Save UNC remains rejected before Show");
                 const std::wstring local = L"C:\\", label = L"Share";
                 config.initial_folder = {local.data(), static_cast<uint32_t>(local.size())};
-                PulsePickerUiV2Place place{}; place.size = sizeof(place);
+                KeelPickerUiV2Place place{}; place.size = sizeof(place);
                 place.label = {label.data(), static_cast<uint32_t>(label.size())}; place.path = {folder.data(), static_cast<uint32_t>(folder.size())};
                 config.places = &place; config.place_count = 1;
                 check(api.ValidateConfig(session, &config) == HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED), "Save UNC places remain rejected before Show");

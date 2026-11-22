@@ -6,7 +6,7 @@
 #include <span>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct IconArtworkBounds {
     float left = 0.0f;
@@ -80,4 +80,4 @@ inline float IconDrawSide(float cell, uint32_t native_side) noexcept {
     return native_side ? (std::min)(cell, 2.0f * static_cast<float>(native_side)) : cell;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

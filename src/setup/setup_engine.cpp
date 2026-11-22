@@ -20,7 +20,7 @@
 #include <optional>
 #include <algorithm>
 
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 
 constexpr wchar_t kUninstallerName[] = L"uninstall.exe";
@@ -75,7 +75,7 @@ std::wstring ReadJsonString(const std::string& json, const char* key) {
 }  // namespace
 
 std::wstring ConfiguredIndexPath() {
-    const std::wstring base = KnownFolder(FOLDERID_ProgramData) + L"\\Pulse";
+    const std::wstring base = KnownFolder(FOLDERID_ProgramData) + L"\\Keel";
     const std::wstring fallback = base + L"\\Index";
     std::wstring config = base + L"\\index-config.json";
     if (!FileExists(config)) config = base + L"\\Index\\config.json";
@@ -124,7 +124,7 @@ UpgradePrefs CaptureUpgradePrefs(const std::wstring& previous_exe) {
     UpgradePrefs p;
     p.captured = true;
     p.previous_exe = previous_exe;
-    p.startup = ReadString(HKEY_CURRENT_USER, 0, kRunKey, L"Pulse");
+    p.startup = ReadString(HKEY_CURRENT_USER, 0, kRunKey, L"Keel");
     auto targets = [&](const wchar_t* key) {
         auto c = ReadString(HKEY_CURRENT_USER, 0, key, L"");
         return c && CommandTargetsExe(*c, previous_exe);
@@ -148,10 +148,10 @@ std::wstring ReplaceExe(std::wstring command, const std::wstring& old_exe, const
 
 bool RestoreUpgradePrefs(const UpgradePrefs& p, const std::wstring& app, std::wstring& error) {
     if (!p.captured) return true;
-    const std::wstring exe = app + L"\\pulse.exe";
+    const std::wstring exe = app + L"\\keel.exe";
     const auto flags = p.Flags();
     if (flags.empty()) return true;
-    const auto r = RunProcess(InstalledRuntimeFile(app, L"pulse_integration.exe"),
+    const auto r = RunProcess(InstalledRuntimeFile(app, L"keel_integration.exe"),
                               flags.substr(1) + L" --upgrade-from " + Quote(p.previous_exe) + L" --exe " + Quote(exe),
                               true);
     if (!r.started || r.exit_code != 0) {
@@ -266,13 +266,13 @@ InstallRequest ResolveDefaults(const Options& options) {
     const auto previous = FindPreviousInstall(UninstallKey(options));
     if (!options.dir.empty()) {
         r.app_dir = NormalizeDir(ExpandEnv(options.dir));
-    } else if (previous && FileExists(previous->dir + L"\\pulse.exe")) {
+    } else if (previous && FileExists(previous->dir + L"\\keel.exe")) {
         r.app_dir = previous->dir;
-        Log(L"Reusing registered Pulse directory: " + r.app_dir);
+        Log(L"Reusing registered Keel directory: " + r.app_dir);
     } else {
-        r.app_dir = KnownFolder(FOLDERID_ProgramFiles) + (options.test ? L"\\Pulse Test" : L"\\Pulse");
+        r.app_dir = KnownFolder(FOLDERID_ProgramFiles) + (options.test ? L"\\Keel Test" : L"\\Keel");
     }
-    if (previous && FileExists(previous->dir + L"\\pulse.exe")) {
+    if (previous && FileExists(previous->dir + L"\\keel.exe")) {
         r.upgrade = true;
         r.previous_version = ReadString(previous->where.root, previous->where.view, UninstallKey(options),
                                         L"DisplayVersion").value_or(L"");
@@ -291,14 +291,14 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
     const Options& o = req.options;
     const std::wstring app = NormalizeDir(req.app_dir);
     const bool real = !o.test;
-    ctx.Phase(Phase::Preparing, L"Installing Pulse " + std::wstring(payload.Info().version.begin(),
+    ctx.Phase(Phase::Preparing, L"Installing Keel " + std::wstring(payload.Info().version.begin(),
                                                                        payload.Info().version.end()) +
                                     L" to " + app + (o.test ? L" (test mode)" : L""));
     Log(L"Tasks: " + FormatTaskList(req.tasks) + L"; index path: " + req.index_path);
     if (app.size() < 4 || app[1] != L':') return Fail(kExitPrepareFailed, L"Invalid installation directory: " + app);
 
     const auto previous = FindPreviousInstall(UninstallKey(o));
-    const bool in_place = previous && SameDirectory(previous->dir, app) && FileExists(previous->dir + L"\\pulse.exe");
+    const bool in_place = previous && SameDirectory(previous->dir, app) && FileExists(previous->dir + L"\\keel.exe");
     if (previous) Log(L"Previous install: " + previous->dir + (previous->inno ? L" (Inno)" : L"") +
                       (in_place ? L", upgrading in place" : L""));
 
@@ -306,10 +306,10 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
         return Fail(kExitPrepareFailed, L"The old and new installation directories must not contain each other. Choose a separate directory.");
 
     // An unattended update may only replace the registered machine install in place.
-    if (o.pulse_update && (!in_place || (real && !previous->where.machine())))
-        return Fail(kExitPrepareFailed, L"Pulse update requires the existing installation directory and scope.");
+    if (o.keel_update && (!in_place || (real && !previous->where.machine())))
+        return Fail(kExitPrepareFailed, L"Keel update requires the existing installation directory and scope.");
 
-    // 1. Extract and verify everything before any running Pulse is disturbed.
+    // 1. Extract and verify everything before any running Keel is disturbed.
     CreateDirs(app);
     DialogLayoutMigration migration(app, real);
     RuntimeRegistrationTransaction runtime_registration(app, real);
@@ -362,26 +362,26 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
     if (!PublishDialogVersion(app, tx.StagingDir(), dialog_version, error)) { tx.Abort(); return Fail(kExitPrepareFailed, error); }
 
     if (!runtime_registration.Prepare(error)) { tx.Abort(); return Fail(kExitPrepareFailed, error); }
-    // 2. Close Pulse and its hosts (PrepareToInstall).
+    // 2. Close Keel and its hosts (PrepareToInstall).
     std::vector<std::wstring> dirs{app};
     if (previous && !SameDirectory(previous->dir, app)) dirs.push_back(previous->dir);
-    ctx.Phase(Phase::Closing, L"Closing Pulse");
+    ctx.Phase(Phase::Closing, L"Closing Keel");
     auto close_all = [&]() -> bool {
-        CloseState state = ClosePulseForUpdate(dirs, o.pulse_update);
-        while (state == CloseState::Busy && cb.busy && cb.busy()) state = ClosePulseForUpdate(dirs, o.pulse_update);
+        CloseState state = CloseKeelForUpdate(dirs, o.keel_update);
+        while (state == CloseState::Busy && cb.busy && cb.busy()) state = CloseKeelForUpdate(dirs, o.keel_update);
         if (state != CloseState::Done) {
-            error = state == CloseState::Busy ? L"Pulse is still copying or moving files."
-                                              : L"Pulse could not be closed.";
+            error = state == CloseState::Busy ? L"Keel is still copying or moving files."
+                                              : L"Keel could not be closed.";
             return false;
         }
-        StopPulseHosts(dirs, real);
-        WaitUntilImageGone(L"Pulse.Index.exe", dirs, 10000);
+        StopKeelHosts(dirs, real);
+        WaitUntilImageGone(L"Keel.Index.exe", dirs, 10000);
         return true;
     };
     if (!close_all()) { tx.Abort(); return Fail(kExitPrepareFailed, error); }
 
     const bool shared_dialog_layout = std::any_of(files.begin(), files.end(), [](const auto& path) {
-        return EqualsNoCase(path, L"PulseDialogAuto64.dll") || EqualsNoCase(path, L"PulseDialogAuto32.dll");
+        return EqualsNoCase(path, L"KeelDialogAuto64.dll") || EqualsNoCase(path, L"KeelDialogAuto32.dll");
     });
     auto obsolete_dialog_files = (shared_dialog_layout || dialog_version.versioned) ? LegacyDialogFiles(app, files) : std::vector<std::wstring>{};
     std::erase_if(obsolete_dialog_files, IsDialogVersionFile);
@@ -419,10 +419,10 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
                 tx.Abort();
                 return Fail(kExitPrepareFailed, L"The previous uninstaller is missing: " + exe);
             }
-            prefs = CaptureUpgradePrefs(ParentDir(exe) + L"\\pulse.exe");
+            prefs = CaptureUpgradePrefs(ParentDir(exe) + L"\\keel.exe");
             previous_directory = ParentDir(exe);
             if (!prefs.Flags().empty()) {
-                const auto r = RunProcess((dialog_version.versioned ? app + L"\\" + dialog_version.relative_directory : tx.StagingDir()) + L"\\pulse_integration.exe",
+                const auto r = RunProcess((dialog_version.versioned ? app + L"\\" + dialog_version.relative_directory : tx.StagingDir()) + L"\\keel_integration.exe",
                                           L"--prepare-upgrade --exe " + Quote(prefs.previous_exe) + prefs.Flags(),
                                           true);
                 if (!r.started || r.exit_code != 0) {
@@ -441,7 +441,7 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
         if (!real) return true;
         if (!RegisterStartPin(app, failure)) return false;
         if (req.tasks.index_service) {
-            const auto index = InstalledRuntimeFile(app, L"Pulse.Index.exe");
+            const auto index = InstalledRuntimeFile(app, L"Keel.Index.exe");
             bool exists = true;
             const DWORD switched = SwitchServiceRuntime(kServiceName, index, exists);
             if (switched) { failure = L"Index service runtime switch failed: " + Win32Error(switched); return false; }
@@ -483,7 +483,7 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
                 UninstallRequest removal;
                 removal.app_dir = previous_directory;
                 removal.options = o;
-                removal.options.pulse_upgrade = true;
+                removal.options.keel_upgrade = true;
                 // Use this engine, not an older uninstaller that may ignore upgrade mode.
                 const auto removed = RunUninstall(removal, {});
                 if (removed.exit_code != 0) {
@@ -494,9 +494,9 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
                 if (removed.schedule_self_delete) DeleteFileW((previous_directory + L"\\uninstall.exe").c_str());
                 if (previous->inno) RemoveInnoUninstaller(previous_directory);
                 RemoveDirectoryW(previous_directory.c_str());
-                if (prefs.startup) WriteString(HKEY_CURRENT_USER, 0, kRunKey, L"Pulse",
-                    ReplaceExe(*prefs.startup, prefs.previous_exe, app + L"\\pulse.exe"));
-                else DeleteValue(HKEY_CURRENT_USER, 0, kRunKey, L"Pulse");
+                if (prefs.startup) WriteString(HKEY_CURRENT_USER, 0, kRunKey, L"Keel",
+                    ReplaceExe(*prefs.startup, prefs.previous_exe, app + L"\\keel.exe"));
+                else DeleteValue(HKEY_CURRENT_USER, 0, kRunKey, L"Keel");
                 if (!close_all()) { failure = error; return false; }
                 WaitUntilServiceGone(kServiceName, 10000);
                 return true;
@@ -528,7 +528,7 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
     RemoveDirectoryW((app + L"\\DialogBridge").c_str());
 
     // 4. Register: uninstall entry, shortcuts, startup.
-    ctx.Phase(Phase::Registering, L"Registering Pulse");
+    ctx.Phase(Phase::Registering, L"Registering Keel");
     InstallResult result;
     result.app_dir = app;
     result.dialog_cleanup_pending = dialog_version.versioned && !cleanup_report.Complete();
@@ -540,7 +540,7 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
     entry.version.assign(payload.Info().version.begin(), payload.Info().version.end());
     if (payload.Info().channel == "win81") entry.display_suffix = L" (Windows 8.1 x64)";
     entry.uninstaller = app + L"\\" + kUninstallerName;
-    if (o.test) entry.uninstall_args = L" /PULSETEST";  // the test uninstaller must stay on the test key
+    if (o.test) entry.uninstall_args = L" /KEELTEST";  // the test uninstaller must stay on the test key
     entry.tasks = FormatTaskList(req.tasks);
     entry.estimated_kb = total_bytes / 1024;
     const RegLocation where = real ? RegLocation{HKEY_LOCAL_MACHINE, KEY_WOW64_64KEY}
@@ -549,25 +549,25 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
     if (previous && previous->inno && in_place) RemoveInnoUninstaller(app);
 
     const std::wstring group = KnownFolder(real ? FOLDERID_CommonPrograms : FOLDERID_Programs) +
-                               (real ? L"\\Pulse" : L"\\Pulse Test");
+                               (real ? L"\\Keel" : L"\\Keel Test");
     const bool chinese = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE;
-    if (!EnsureShortcut(group + L"\\Pulse.lnk", app + L"\\pulse.exe", L"", app, L"Pulse", error))
+    if (!EnsureShortcut(group + L"\\Keel.lnk", app + L"\\keel.exe", L"", app, L"Keel", error))
         Log(L"Shortcut: " + error);
-    // Inno named it "{cm:UninstallProgram,Pulse}"; replace the Inno one in place.
-    const std::wstring uninstall_lnk = group + (chinese ? L"\\卸载 Pulse.lnk" : L"\\Uninstall Pulse.lnk");
+    // Inno named it "{cm:UninstallProgram,Keel}"; replace the Inno one in place.
+    const std::wstring uninstall_lnk = group + (chinese ? L"\\卸载 Keel.lnk" : L"\\Uninstall Keel.lnk");
     DeleteFileW(uninstall_lnk.c_str());
     if (!EnsureShortcut(uninstall_lnk, entry.uninstaller, L"", app, L"", error)) Log(L"Shortcut: " + error);
     const std::wstring desktop = KnownFolder(real ? FOLDERID_PublicDesktop : FOLDERID_Desktop);
-    const std::wstring desktop_link = desktop + (real ? L"\\Pulse.lnk" : L"\\Pulse Test.lnk");
+    const std::wstring desktop_link = desktop + (real ? L"\\Keel.lnk" : L"\\Keel Test.lnk");
     // Existing shortcuts also need the activation entry when an upgrade does
     // not request creation of a desktop shortcut.
     if (req.tasks.desktop_icon || GetFileAttributesW(desktop_link.c_str()) != INVALID_FILE_ATTRIBUTES) {
-        if (!EnsureShortcut(desktop_link, app + L"\\pulse.exe", L"", app,
-                            L"Pulse", error))
+        if (!EnsureShortcut(desktop_link, app + L"\\keel.exe", L"", app,
+                            L"Keel", error))
             Log(L"Shortcut: " + error);
     }
-    if (real && req.tasks.startup && !o.pulse_update)
-        WriteString(HKEY_CURRENT_USER, 0, kRunKey, L"Pulse", Quote(app + L"\\pulse.exe"));
+    if (real && req.tasks.startup && !o.keel_update)
+        WriteString(HKEY_CURRENT_USER, 0, kRunKey, L"Keel", Quote(app + L"\\keel.exe"));
 
     // 5. Post-install configuration (CurStepChanged ssPostInstall + [Run]).
     result.startup = real && req.tasks.startup;
@@ -575,7 +575,7 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
         if (req.tasks.index_service) ctx.Phase(Phase::IndexService, L"Configuring the index service");
         result.index_configured = req.tasks.index_service;
         if (req.tasks.index_service) {
-            const auto configured = RunProcess(InstalledRuntimeFile(app, L"Pulse.Index.exe"),
+            const auto configured = RunProcess(InstalledRuntimeFile(app, L"Keel.Index.exe"),
                 L"--set-index-path " + Quote(NormalizeDir(req.index_path)), true);
             if (!configured.started || configured.exit_code != 0) {
                 post_failed = true;
@@ -595,7 +595,7 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
                 Log(result.error);
             }
         } else if (in_place && ServiceExists(kServiceName)) {
-            const auto removed = RunProcess(InstalledRuntimeFile(app, L"Pulse.Index.exe"), L"--uninstall", true);
+            const auto removed = RunProcess(InstalledRuntimeFile(app, L"Keel.Index.exe"), L"--uninstall", true);
             if (!removed.started || removed.exit_code != 0) {
                 post_failed = true;
                 result.error = L"Disabled index service remains pending removal: " + std::to_wstring(removed.exit_code);
@@ -603,15 +603,15 @@ InstallResult RunInstall(Payload& payload, const std::wstring& self_path, const 
             }
         }
         ctx.Phase(Phase::SeedVerbs, L"Caching context-menu verbs");
-        const auto seed = RunProcess(app + L"\\pulse.exe", L"--seed-shell-verbs", true, app);
+        const auto seed = RunProcess(app + L"\\keel.exe", L"--seed-shell-verbs", true, app);
         Log(L"Seed shell verbs: " + std::to_wstring(seed.exit_code));
         result.verbs_seeded = seed.started && seed.exit_code == 0;
     }
 
     // GetCustomSetupExitCode: only unattended updates report post-install failures.
-    result.exit_code = (o.pulse_update && post_failed) ? kExitFailed : kExitOk;
+    result.exit_code = (o.keel_update && post_failed) ? kExitFailed : kExitOk;
     ctx.Phase(Phase::Done, L"Done, exit code " + std::to_wstring(result.exit_code));
     return result;
 }
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

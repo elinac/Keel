@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct ZipCompressResult {
     bool ok = false;
@@ -41,4 +41,4 @@ ZipCompressResult CompressToZip(const std::vector<std::wstring>& sources, const 
                                 const std::function<void(uint64_t, uint64_t)>& progress,
                                 const std::vector<std::wstring>* names = nullptr);
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -2,7 +2,7 @@
 #include "path_utils.h"
 #include <algorithm>
 #include <vector>
-namespace pulse::path {
+namespace keel::path {
 inline bool OnVolume(std::wstring_view path, std::wstring_view root) {
     auto p = StripExtendedPathPrefix(path);
     auto r = StripExtendedPathPrefix(root);

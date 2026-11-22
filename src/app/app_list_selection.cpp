@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse {
+namespace keel {
 void ResetMarquee(AppState& s) {
     if (s.listSelection.auto_scroll && s.hwnd) KillTimer(s.hwnd, kTimerMarqueeScroll);
     s.listSelection.ResetBand();
@@ -342,4 +342,4 @@ bool CancelMarquee(AppState& s) {
     return true;
 }
 
-} // namespace pulse
+} // namespace keel

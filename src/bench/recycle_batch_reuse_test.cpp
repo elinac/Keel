@@ -19,23 +19,23 @@ int main() {
             std::ofstream(bin / ("$I" + std::to_string(item))) << "fixture";
             for (int i = 0; i < 4096; ++i) std::ofstream(payload / std::to_string(i)) << "x";
         }
-        pulse::recycle_empty::detail::reuse_scratch = reuse;
-        pulse::recycle_empty::detail::file_capacity_growths = 0;
-        pulse::worker_starts = 0;
-        pulse::worker_start_ns = 0;
+        keel::recycle_empty::detail::reuse_scratch = reuse;
+        keel::recycle_empty::detail::file_capacity_growths = 0;
+        keel::worker_starts = 0;
+        keel::worker_start_ns = 0;
         const auto start = std::chrono::steady_clock::now();
-        const auto result = pulse::recycle_empty::EmptyFolders({bin.wstring()}, {}, {}, 4);
+        const auto result = keel::recycle_empty::EmptyFolders({bin.wstring()}, {}, {}, 4);
         const auto elapsed = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-        const auto growths = pulse::recycle_empty::detail::file_capacity_growths;
+        const auto growths = keel::recycle_empty::detail::file_capacity_growths;
         const bool ok = result.deleted_files == 24576 && !result.failed_entries && !result.cancelled && fs::is_empty(bin);
         std::printf("[%s] reuse=%d files=%llu elapsed_ms=%.3f growths=%zu thread_starts=%llu start_ms=%.3f\n",
             ok ? "PASS" : "FAIL", reuse, result.deleted_files, elapsed, growths,
-            pulse::worker_starts.load(), pulse::worker_start_ns.load() / 1e6);
+            keel::worker_starts.load(), keel::worker_start_ns.load() / 1e6);
         if (!ok) ++failures;
         if (!reuse) baseline_growths = growths;
         else if (growths >= baseline_growths) ++failures;
     }
-    pulse::recycle_empty::detail::reuse_scratch = true;
+    keel::recycle_empty::detail::reuse_scratch = true;
     std::printf("failures=%d\n", failures);
     // Only this test's unique fixture root is removed.
     fs::remove_all(root);

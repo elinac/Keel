@@ -28,11 +28,11 @@ class NativeAuthorTests(unittest.TestCase):
         self.examples.mkdir(parents=True)
         self.catalog = self.sdk/'sdk/native/api-catalog.json'
         self.catalog.parent.mkdir(parents=True)
-        self.catalog.write_text(json.dumps({'interfaces': [{'name': 'pulse.test', 'version': 1}]}), encoding='utf-8')
-        self.pulse = self.root/'pulse.exe'
-        self.pulse.write_bytes(b'test host')
+        self.catalog.write_text(json.dumps({'interfaces': [{'name': 'keel.test', 'version': 1}]}), encoding='utf-8')
+        self.keel = self.root/'keel.exe'
+        self.keel.write_bytes(b'test host')
         self.workspace = self.root/'author'
-        self.author = mcp.Author(self.workspace, self.sdk, self.pulse)
+        self.author = mcp.Author(self.workspace, self.sdk, self.keel)
 
     def tearDown(self):
         self.temp.cleanup()
@@ -118,7 +118,7 @@ class NativeAuthorTests(unittest.TestCase):
         self.assertIn('mcp-test-diagnostic', commands[0]['output'])
 
     def test_package_stage_copies_library_beside_manifest_before_hash_binding(self):
-        cli = self.sdk/'tools/extensions/pulse_ext.py'
+        cli = self.sdk/'tools/extensions/keel_ext.py'
         cli.parent.mkdir(parents=True)
         cli.write_text('''import json, pathlib, sys
 args=sys.argv

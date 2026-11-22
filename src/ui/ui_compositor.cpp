@@ -7,7 +7,7 @@
 #include "typography.h"
 #include "FluentTokens.h"
 #include "text_contrast_scope.h"
-#ifdef PULSE_STARTUP_TRACE_DIAGNOSTICS
+#ifdef KEEL_STARTUP_TRACE_DIAGNOSTICS
 #include "../app/startup_trace.h"
 #endif
 #include <commctrl.h>
@@ -22,10 +22,10 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 void TraceGraphics(const char* label) noexcept {
-#ifdef PULSE_STARTUP_TRACE_DIAGNOSTICS
+#ifdef KEEL_STARTUP_TRACE_DIAGNOSTICS
     app::startup_trace::Mark(label);
 #else
     (void)label;
@@ -37,7 +37,7 @@ namespace {
 
 // One D3D11 + D2D device per UI thread, shared by every Compositor on it.
 // Each hardware device costs the process driver worker threads (9 per device
-// on current NVIDIA drivers) and ~15 MB of driver heaps, and Pulse keeps
+// on current NVIDIA drivers) and ~15 MB of driver heaps, and Keel keeps
 // several composited windows alive at once: the main window plus the hidden,
 // reusable quick preview and file operation windows, and any open dialog.
 // Every window still owns its device context, swap chain and
@@ -112,11 +112,11 @@ bool Compositor::CheckGraphics(HRESULT hr, const wchar_t* stage) {
     initialization_error_ = message;
     PWSTR local = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local))) {
-        const std::wstring directory = std::wstring(local) + L"\\Pulse";
+        const std::wstring directory = std::wstring(local) + L"\\Keel";
         CoTaskMemFree(local);
         CreateDirectoryW(directory.c_str(), nullptr);
         FILE* log = nullptr;
-        if (_wfopen_s(&log, (directory + L"\\pulse_graphics.log").c_str(), L"a, ccs=UTF-8") == 0) {
+        if (_wfopen_s(&log, (directory + L"\\keel_graphics.log").c_str(), L"a, ccs=UTF-8") == 0) {
             fwprintf(log, L"%s\n", message);
             fclose(log);
         }
@@ -356,8 +356,8 @@ bool Compositor::PresentLumaEdit(HWND hwnd, IDWriteTextFormat* format,
                                  const D2D1_COLOR_F& foreground,
                                  const D2D1_COLOR_F& background, bool painted_plain_child) {
     if (!hwnd) return false;
-#if defined(PULSE_TEST_LUMATEXT_PRESENT_FAILURE) || defined(PULSE_WITH_SELFTEST)
-    if (GetEnvironmentVariableW(L"PULSE_TEST_LUMATEXT_PRESENT_FAILURE", nullptr, 0)) return false;
+#if defined(KEEL_TEST_LUMATEXT_PRESENT_FAILURE) || defined(KEEL_WITH_SELFTEST)
+    if (GetEnvironmentVariableW(L"KEEL_TEST_LUMATEXT_PRESENT_FAILURE", nullptr, 0)) return false;
 #endif
     // LWA_ALPHA children use Windows' redirected surface. Mixing that mode
     // with UpdateLayeredWindow fails; paint our bitmap into their DC instead.
@@ -461,7 +461,7 @@ bool Compositor::CreateSwapChain() {
 bool Compositor::PartialRedrawEnabled() {
     static const bool enabled = [] {
         wchar_t value[8]{};
-        const DWORD n = GetEnvironmentVariableW(L"PULSE_PARTIAL_REDRAW", value, ARRAYSIZE(value));
+        const DWORD n = GetEnvironmentVariableW(L"KEEL_PARTIAL_REDRAW", value, ARRAYSIZE(value));
         return !(n == 1 && value[0] == L'0');
     }();
     return enabled;
@@ -688,11 +688,11 @@ Compositor* Compositor::FrameSourceUnder(HWND dialog, const RECT& area) {
 }
 
 HRESULT Compositor::Present(const RECT* dirty) {
-#if defined(PULSE_PICKER_INPROCESS_PROOF)
+#if defined(KEEL_PICKER_INPROCESS_PROOF)
     // Controlled proof only: the caller arms this after its second FileOk callback.
     const DWORD previous_error = GetLastError();
     wchar_t fail_present[2]{};
-    const bool inject_failure = GetEnvironmentVariableW(L"PULSE_PICKER_UI_PROOF_FAIL_PRESENT", fail_present, 2) == 1 &&
+    const bool inject_failure = GetEnvironmentVariableW(L"KEEL_PICKER_UI_PROOF_FAIL_PRESENT", fail_present, 2) == 1 &&
         fail_present[0] == L'1';
     SetLastError(previous_error);
     if (inject_failure) return E_FAIL;
@@ -700,9 +700,9 @@ HRESULT Compositor::Present(const RECT* dirty) {
     if (device_lost_) return DXGI_ERROR_DEVICE_REMOVED;
     if (hwnd_) UpdateTextRenderingParams(
         MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST));
-    PULSE_PICKER_TRACE_POINT("copy-frame-before");
+    KEEL_PICKER_TRACE_POINT("copy-frame-before");
     CopyFrame();
-    PULSE_PICKER_TRACE_POINT("copy-frame-after");
+    KEEL_PICKER_TRACE_POINT("copy-frame-after");
     if (captureNext_) {
         captureNext_ = false;
         held_.reset();
@@ -721,13 +721,13 @@ HRESULT Compositor::Present(const RECT* dirty) {
             RECT rect = *dirty;
             params.DirtyRectsCount = 1;
             params.pDirtyRects = &rect;
-            PULSE_PICKER_TRACE_POINT("swapchain-present-partial-before");
+            KEEL_PICKER_TRACE_POINT("swapchain-present-partial-before");
             hr = swapChain_->Present1(1, 0, &params);
-            PULSE_PICKER_TRACE_POINT("swapchain-present-partial-after");
+            KEEL_PICKER_TRACE_POINT("swapchain-present-partial-after");
         } else {
-            PULSE_PICKER_TRACE_POINT("swapchain-present-before");
+            KEEL_PICKER_TRACE_POINT("swapchain-present-before");
             hr = swapChain_->Present(1, 0);
-            PULSE_PICKER_TRACE_POINT("swapchain-present-after");
+            KEEL_PICKER_TRACE_POINT("swapchain-present-after");
         }
     }
     // Only a frame that reached the screen whole lets the next one be partial.
@@ -738,9 +738,9 @@ HRESULT Compositor::Present(const RECT* dirty) {
     }
     const HRESULT present_status = hr;
     if (compositionDevice_.get()) {
-        PULSE_PICKER_TRACE_POINT("composition-commit-before");
+        KEEL_PICKER_TRACE_POINT("composition-commit-before");
         hr = compositionDevice_->Commit();
-        PULSE_PICKER_TRACE_POINT("composition-commit-after");
+        KEEL_PICKER_TRACE_POINT("composition-commit-after");
         if (hr != S_OK) {
             if (IsDeviceLost(hr)) NotifyDeviceLost(hr);
             return hr;
@@ -868,4 +868,4 @@ void Compositor::RecreateTextFormats(float scale) {
     }
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

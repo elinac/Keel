@@ -4,7 +4,7 @@
 // before today. Weekday names only stay unambiguous inside the current week:
 // on a Thursday, a bare "Fri" would read as tomorrow, so the days before the
 // week began are "last Fri" instead.
-namespace pulse::ui {
+namespace keel::ui {
 
 enum class RecentDayLabel { Today, Yesterday, ThisWeek, LastWeek, Date };
 
@@ -18,4 +18,4 @@ constexpr RecentDayLabel ClassifyRecentDay(long long days_ago, int today_dow, in
     return days_ago <= into_week ? RecentDayLabel::ThisWeek : RecentDayLabel::LastWeek;
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <wrl/client.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct StartupDialogInfoLayout {
     D2D1_RECT_F panel{}, preview{}, scope[2]{}, heading{}, notes[4]{};
     float bottom = 0;
@@ -108,4 +108,4 @@ inline void Draw(ID2D1DeviceContext* dc, fluent::Painter& painter, const Theme& 
         block(layout.notes[i],note_titles[i],note_bodies[i],glyphs[i],theme.text_secondary,26);
 }
 } // namespace startup_info
-} // namespace pulse::ui
+} // namespace keel::ui

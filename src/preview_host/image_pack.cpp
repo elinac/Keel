@@ -10,7 +10,7 @@
 #include <mutex>
 #include <thread>
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 std::wstring Utf8ToWide(std::string_view text) {
@@ -68,7 +68,7 @@ constexpr ULONGLONG kLaunchBackoffMs = 60000;
 bool StartPack(ffmpeg::Process& process, const std::wstring& arguments, SIZE_T memory_limit, DWORD stdout_buffer,
                DWORD priority = BELOW_NORMAL_PRIORITY_CLASS) {
     if (GetTickCount64() < g_backoff_until.load()) return false;
-    const std::wstring exe = packs::PackToolPath(packs::PackId::Images, L"pulse-imgpack.exe");
+    const std::wstring exe = packs::PackToolPath(packs::PackId::Images, L"keel-imgpack.exe");
     if (exe.empty()) return false;
     ffmpeg::LaunchOptions options;
     options.memory_limit = memory_limit;
@@ -205,7 +205,7 @@ bool ParseImagePackFrame(const std::vector<uint8_t>& output, UINT cap, ImagePack
 
 namespace {
 
-// One decode through pulse-imgpack. `slot_wait_ms` is how long to queue for a
+// One decode through keel-imgpack. `slot_wait_ms` is how long to queue for a
 // decoder slot; `exit_code` gets the pack's exit code (0 when none ran).
 bool RunPackDecode(const std::wstring& path, UINT cap, bool grid, DWORD slot_wait_ms, ImagePackFrame& frame,
                    DWORD& exit_code, DWORD priority = BELOW_NORMAL_PRIORITY_CLASS) {
@@ -318,7 +318,7 @@ uint64_t AcceleratedSourcePixels(const uint8_t* b, size_t size) {
 bool ImagePackAccelerate(const std::wstring& path, UINT cap, bool grid, ImagePackFrame& frame) {
     frame = ImagePackFrame{};
     if (!ImagePackAvailable()) return false;
-    const std::wstring exe = packs::PackToolPath(packs::PackId::Images, L"pulse-imgpack.exe");
+    const std::wstring exe = packs::PackToolPath(packs::PackId::Images, L"keel-imgpack.exe");
     if (exe.empty()) return false;
     {
         std::lock_guard<std::mutex> guard(g_accelerate_lock);
@@ -424,4 +424,4 @@ bool ImagePackProperties(const std::wstring& path, std::vector<PreviewPropertyVa
     return added;
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

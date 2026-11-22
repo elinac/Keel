@@ -1,10 +1,10 @@
 // ui_sidebar.cpp — Sidebar and staging-tray deck.
 #include "ui_renderer.h"
-#ifdef PULSE_STARTUP_TRACE_DIAGNOSTICS
+#ifdef KEEL_STARTUP_TRACE_DIAGNOSTICS
 #include "../app/startup_trace.h"
-#define PULSE_SIDEBAR_MARK(label) app::startup_trace::Mark(label)
+#define KEEL_SIDEBAR_MARK(label) app::startup_trace::Mark(label)
 #else
-#define PULSE_SIDEBAR_MARK(label) ((void)0)
+#define KEEL_SIDEBAR_MARK(label) ((void)0)
 #endif
 #include "ui_renderer_internal.h"
 #include "../common/localization.h"
@@ -25,7 +25,7 @@
 #include <cwctype>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
@@ -43,7 +43,7 @@ void DrawSidebarInsertionLine(ID2D1DeviceContext* dc, ID2D1SolidColorBrush* brus
         brush);
 }
 
-// Sidebar motion (animation phase 7, pulse_motion_v2): the selection pill
+// Sidebar motion (animation phase 7, keel_motion_v2): the selection pill
 // stretches toward the new row - its leading edge on a stiff spring, the
 // trailing edge on a softer one - a hover plate glides under the pointer, and
 // an item's expand chevron turns. The state lives here, per renderer; frames
@@ -245,9 +245,9 @@ void MainRenderer::DrawSidebar(const WindowViewModel& vm, const D2D1_RECT_F& rec
     // beside it provide the edge, so it has no fill or divider of its own.
 
     std::vector<SidebarSlot> slots;
-    PULSE_SIDEBAR_MARK("sidebar_layout_begin");
+    KEEL_SIDEBAR_MARK("sidebar_layout_begin");
     LayoutSidebar(vm, sb, scale_, slots);
-    PULSE_SIDEBAR_MARK("sidebar_layout_end");
+    KEEL_SIDEBAR_MARK("sidebar_layout_end");
     const bool compact = SidebarRailLayout(w, scale_);
     painter_.BeginFrame(theme, IsHighContrast());
 
@@ -610,7 +610,7 @@ void MainRenderer::DrawSidebar(const WindowViewModel& vm, const D2D1_RECT_F& rec
     }
 
 
-    // Sidebar row reorder (pulse_motion_v2 qareorder; quick-access rows, tabs
+    // Sidebar row reorder (keel_motion_v2 qareorder; quick-access rows, tabs
     // and tags): the held row lifts and rides the cursor while the rows it
     // passes slide aside to open its slot.
     // It paints last so the rows sliding under it never cover the card.
@@ -826,13 +826,13 @@ void MainRenderer::DrawSidebar(const WindowViewModel& vm, const D2D1_RECT_F& rec
         float count_roll = 1.0f;
         bool count_down = false;
         const std::wstring* count_prev = nullptr;
-        if (item.path == L"pulse:starred") {
+        if (item.path == L"keel:starred") {
             sm.star_dest = slot.rc;
             sm.star_dest_epoch = sm.count_epoch;
         }
         if (!item.path.empty() && slot.kind != SidebarSlot::Drive && !item.tab_row) {
             std::wstring now_count;
-            if (item.path == L"pulse:recycle") now_count = item.detail;
+            if (item.path == L"keel:recycle") now_count = item.detail;
             else if (item.show_count || item.count > 0) now_count = std::to_wstring((std::min)(item.count, 99));
             auto [found, fresh] = sm.counts.try_emplace(item.path);
             SidebarMotion::CountRoll& cr = found->second;
@@ -988,7 +988,7 @@ void MainRenderer::DrawSidebar(const WindowViewModel& vm, const D2D1_RECT_F& rec
             fluent::SidebarItemSpec row;
             row.bounds = slot.rc;
             row.text = item.label;
-            if (item.path == L"pulse:recycle" || item.workspace_index >= 0 || item.workspace_empty) row.detail = item.detail;
+            if (item.path == L"keel:recycle" || item.workspace_index >= 0 || item.workspace_empty) row.detail = item.detail;
             row.glyph = item.icon_glyph;
             row.badge_text = item.badge;
             row.badge_color = item.badge_color;
@@ -1013,9 +1013,9 @@ void MainRenderer::DrawSidebar(const WindowViewModel& vm, const D2D1_RECT_F& rec
                              !app::AliasStore::Instance().Empty() && app::AliasStore::Instance().ShowMark() &&
                              app::AliasStore::Instance().Shown(item.path) == item.label;
             const int row_svg = item.is_tag ? 0 : FluentSvgIdForGlyph(item.icon_glyph);
-            PULSE_SIDEBAR_MARK("sidebar_row_svg_begin");
+            KEEL_SIDEBAR_MARK("sidebar_row_svg_begin");
             row.skip_glyph = !IsHighContrast() && row_svg != 0 && EnsureFluentSvg(row_svg, true);
-            PULSE_SIDEBAR_MARK("sidebar_row_svg_end");
+            KEEL_SIDEBAR_MARK("sidebar_row_svg_end");
             // 网盘 roots: the program's registered icon, as Explorer's navigation pane.
             const D2D1_RECT_F row_icon_rc = painter_.SidebarItemIconRect(slot.rc, item.status_dot);
             ID2D1Bitmap* row_shell_icon = item.icon_path.empty() || IsHighContrast() ? nullptr
@@ -1039,9 +1039,9 @@ void MainRenderer::DrawSidebar(const WindowViewModel& vm, const D2D1_RECT_F& rec
                 row.suppress_text = true;
                 row.badge_text = {};
             }
-            PULSE_SIDEBAR_MARK("sidebar_row_text_begin");
+            KEEL_SIDEBAR_MARK("sidebar_row_text_begin");
             painter_.DrawSidebarItem(row);
-            PULSE_SIDEBAR_MARK("sidebar_row_text_end");
+            KEEL_SIDEBAR_MARK("sidebar_row_text_end");
             if (item.workspace_index >= 0) {
                 const bool workspace_hot = row_hot || IsHovered(vm, HitTestResult::SidebarWorkspaceAction, slot.run);
                 const float text_right = (std::max)(slot.rc.left + 46.0f * scale_, slot.rc.right - (workspace_hot || !item.badge.empty() ? 80.0f : 30.0f) * scale_);
@@ -1252,7 +1252,7 @@ void MainRenderer::DrawWorkspacePreview(const WindowViewModel& vm, const D2D1_RE
     painter_.FillRoundedRect(card, 8.0f * scale_, BlendOver(theme.surface_flyout, theme.bg));
     painter_.StrokeRoundedRect(card, 8.0f * scale_, theme.stroke_card);
     painter_.DrawText(entry->label, D2D1::RectF(left + 12.0f * scale_, top + 8.0f * scale_, right - 12.0f * scale_, top + 32.0f * scale_), compositor_->TextFormat(), theme.text);
-    painter_.DrawText(pulse::path::FriendlyPathText(entry->workspace_root), D2D1::RectF(left + 12.0f * scale_, top + 32.0f * scale_, right - 12.0f * scale_, top + 54.0f * scale_), compositor_->SmallFormat(), theme.text_secondary);
+    painter_.DrawText(keel::path::FriendlyPathText(entry->workspace_root), D2D1::RectF(left + 12.0f * scale_, top + 32.0f * scale_, right - 12.0f * scale_, top + 54.0f * scale_), compositor_->SmallFormat(), theme.text_secondary);
     const auto inner = D2D1::RectF(left + 12.0f * scale_, top + 62.0f * scale_, right - 12.0f * scale_, top + 172.0f * scale_);
     for (size_t i = 0; i < (std::min)(entry->workspace_panes.size(), size_t{4}); ++i) {
         auto cell = WorkspacePreviewPaneRect(inner, entry->workspace_layout, static_cast<int>(i));
@@ -1350,7 +1350,7 @@ void MainRenderer::DrawStarFlight(const Theme& theme) {
         if (!sm.star_landed) {
             sm.star_landed = true;
             // The row takes the star in: replay its gulp now that it lands.
-            auto found = sm.counts.find(L"pulse:starred");
+            auto found = sm.counts.find(L"keel:starred");
             if (found != sm.counts.end()) {
                 if (found->second.prev.empty()) found->second.prev = found->second.last;
                 found->second.start = now;
@@ -1445,11 +1445,11 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
                 const float mid = (box.top + box.bottom) * 0.5f;
                 D2D1_COLOR_F t1 = theme.text_secondary; t1.a *= a;
                 D2D1_COLOR_F t2 = theme.text_secondary; t2.a *= 0.75f * a;
-                painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::StagingTrayEmpty),
+                painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::StagingTrayEmpty),
                     D2D1::RectF(box.left + 8.0f * scale_, mid - 20.0f * scale_,
                                 box.right - 8.0f * scale_, mid),
                     compositor_->TextFormat(), t1, fluent::HorizontalAlignment::Center);
-                painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::StagingTrayHelper),
+                painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::StagingTrayHelper),
                     D2D1::RectF(box.left + 8.0f * scale_, mid + 1.0f * scale_,
                                 box.right - 8.0f * scale_, mid + 19.0f * scale_),
                     compositor_->SmallFormat(), t2, fluent::HorizontalAlignment::Center);
@@ -1472,8 +1472,8 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
     const D2D1_COLOR_F nameColor = vm.dark ? rgba(0xEEF3F9, 1.0f) : rgba(0x1B1F24, 1.0f);
     const D2D1_COLOR_F subColor = vm.dark ? rgba(0x9FB0C4, 1.0f) : rgba(0x5B6675, 1.0f);
     const D2D1_COLOR_F folderColor = vm.dark ? rgba(0x71829A, 1.0f) : rgba(0x8A95A3, 1.0f);
-    const std::wstring moveLabel = pulse::l10n::Get(pulse::l10n::StringId::TrayIntentMove);
-    const std::wstring copyLabel = pulse::l10n::Get(pulse::l10n::StringId::TrayIntentCopy);
+    const std::wstring moveLabel = keel::l10n::Get(keel::l10n::StringId::TrayIntentMove);
+    const std::wstring copyLabel = keel::l10n::Get(keel::l10n::StringId::TrayIntentCopy);
 
     auto draw_card = [&](const TrayCardView& card, bool is_top) {
         const TrayCardPose pose = TrayCardPoseOf(g, card, deck.spread);
@@ -1578,7 +1578,7 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
         ty += lineName;
         std::wstring sub;
         if (!card.is_dir && card.size > 0)
-            sub = pulse::format::ByteSize(card.size, true) + L" \xB7 ";
+            sub = keel::format::ByteSize(card.size, true) + L" \xB7 ";
         sub += FormatListType(card.name, card.is_dir);
         DrawTextEndEllipsis(compositor_, subFmt, color(subColor), sub, tx, ty, tw, lineSub);
         ty += lineSub;
@@ -1627,12 +1627,12 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
             return FitEndEllipsis(t, std::max(0.0f, rc.right - rc.left),
                 [&](const std::wstring& x) { return MeasureTextWidth(factory, f, x); });
         };
-        using TrayStr = pulse::l10n::StringId;
+        using TrayStr = keel::l10n::StringId;
         const TrayStr labels[4] = {TrayStr::TrayCmpLocation, TrayStr::TrayCmpModified, TrayStr::TrayCmpSize,
                                TrayStr::TrayCmpContent};
         for (int row = 1; row <= 4; ++row) {
             const D2D1_RECT_F rc = TrayCompareCell(cg, row, -1);
-            painter_.DrawText(fit(pulse::l10n::Get(labels[row - 1]), rc, subFmt), rc, subFmt,
+            painter_.DrawText(fit(keel::l10n::Get(labels[row - 1]), rc, subFmt), rc, subFmt,
                               folderColor);
         }
         const std::wstring newer = L" \x2191"; // later mtime (2 s tolerance)
@@ -1655,7 +1655,7 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
         D2D1_COLOR_F ccol = subColor;
         switch (cv.content) {
         case 0: {
-            ctext = pulse::l10n::Get(TrayStr::TrayCmpCheck);
+            ctext = keel::l10n::Get(TrayStr::TrayCmpCheck);
             ccol = theme.accent;
             if (vm.hover_region == static_cast<int>(HitTestResult::TrayCompare) &&
                 vm.hover_control_index == 1) {
@@ -1663,23 +1663,23 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
             }
             break;
         }
-        case 1: ctext = pulse::l10n::Get(TrayStr::TrayCmpChecking); break;
-        case 2: ctext = pulse::l10n::Get(TrayStr::TrayCmpSame); ccol = theme.accent; break;
+        case 1: ctext = keel::l10n::Get(TrayStr::TrayCmpChecking); break;
+        case 2: ctext = keel::l10n::Get(TrayStr::TrayCmpSame); ccol = theme.accent; break;
         case 3: {
             if (cv.text == 1) {
-                ctext = pulse::l10n::Get(TrayStr::TrayCmpViewDiff);
+                ctext = keel::l10n::Get(TrayStr::TrayCmpViewDiff);
                 ccol = theme.accent;
                 if (vm.hover_region == static_cast<int>(HitTestResult::TrayCompare) &&
                     vm.hover_control_index == 2)
                     painter_.FillRoundedRect(crc, 6.0f * scale_, theme.fill_hover);
             } else {
-                ctext = pulse::l10n::Get(cv.text == 0 ? TrayStr::TrayCmpBinary
+                ctext = keel::l10n::Get(cv.text == 0 ? TrayStr::TrayCmpBinary
                                                       : TrayStr::TrayCmpDifferent);
                 ccol = theme.danger;
             }
             break;
         }
-        default: ctext = pulse::l10n::Get(TrayStr::TrayCmpFailed); break;
+        default: ctext = keel::l10n::Get(TrayStr::TrayCmpFailed); break;
         }
         D2D1_RECT_F ctr = crc;
         ctr.left += 4.0f * scale_;
@@ -1750,14 +1750,14 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
                               theme.text_secondary, fluent::HorizontalAlignment::Center);
         }
         wchar_t footer[96]{};
-        const std::wstring size_text = pulse::format::ByteSize(deck.total_size, true);
+        const std::wstring size_text = keel::format::ByteSize(deck.total_size, true);
         if (deck.batch_count > 1)
             swprintf_s(footer,
-                pulse::l10n::Get(pulse::l10n::StringId::TotalSizeBatchesFormat).c_str(),
+                keel::l10n::Get(keel::l10n::StringId::TotalSizeBatchesFormat).c_str(),
                 size_text.c_str(), deck.batch_count);
         else
             swprintf_s(footer,
-                pulse::l10n::Get(pulse::l10n::StringId::TotalSizeFormat).c_str(),
+                keel::l10n::Get(keel::l10n::StringId::TotalSizeFormat).c_str(),
                 size_text.c_str());
         std::wstring totals = f.pager ? std::wstring(L"\xB7 ") + footer : std::wstring(footer);
         if (factory) {
@@ -1784,7 +1784,7 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
             } else if (cmp_hot) {
                 painter_.FillRoundedRect(f.compare, cr, theme.fill_hover);
             }
-            painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::TrayCompare), f.compare,
+            painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::TrayCompare), f.compare,
                               compositor_->SmallFormat(),
                               deck.comparing || cmp_hot ? theme.accent : theme.text_secondary,
                               fluent::HorizontalAlignment::Center);
@@ -1800,7 +1800,7 @@ void MainRenderer::DrawTrayDeck(const WindowViewModel& vm, const D2D1_RECT_F& pa
             hot_fill.a *= 0.12f;
             painter_.FillRoundedRect(clear_rc, clear_r, hot_fill);
         }
-        painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::ClearAll), clear_rc,
+        painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::ClearAll), clear_rc,
                           compositor_->SmallFormat(), theme.danger,
                           fluent::HorizontalAlignment::Center);
     }
@@ -1822,4 +1822,4 @@ bool MainRenderer::SidebarScrollbarGeometry(const WindowViewModel& vm, float win
     return max_scroll > 0.0f && thumb.bottom > thumb.top;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

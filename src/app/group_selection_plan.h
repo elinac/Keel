@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 inline std::wstring GroupParentKey(std::wstring_view value) {
     auto key = path::StripExtendedPathPrefix(value);
     std::replace(key.begin(), key.end(), L'/', L'\\');

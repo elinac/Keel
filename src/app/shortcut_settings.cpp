@@ -8,7 +8,7 @@
 #include <cwctype>
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -276,7 +276,7 @@ void ShortcutSettings::Rebuild() {
 
 ChordVerdict ShortcutSettings::RecordVerdict() const {
     ChordVerdict verdict = CheckChord(map_, pop_action_, rec_chord_, env_);
-    // The global hotkey is Pulse's own registration: it never reaches the
+    // The global hotkey is Keel's own registration: it never reaches the
     // window, so it cannot be shared or replaced from here.
     if (verdict.issue == ChordIssue::Duplicate && verdict.other.action == KeyAction::GlobalSearch) {
         verdict.issue = ChordIssue::DuplicateFixed;
@@ -304,7 +304,7 @@ void ShortcutSettings::BuildPop(ui::ShortcutPopView& p) {
     }
     if (pop_ == P::Tester) {
         p.title = l10n::Get(l10n::StringId::KeyTester).c_str();
-        p.subtitle = l10n::Get(l10n::StringId::PressAnyKeysToSeeWhatPulseDoesEscCloses).c_str();
+        p.subtitle = l10n::Get(l10n::StringId::PressAnyKeysToSeeWhatKeelDoesEscCloses).c_str();
         p.waiting = test_chord_.empty();
         if (p.waiting) {
             if (rec_held_) p.caps = ChordCaps(KeyChord{rec_held_, 0});
@@ -390,7 +390,7 @@ void ShortcutSettings::BuildPop(ui::ShortcutPopView& p) {
         p.level = issue ? Level(issue->level) : 0;
         if (issue && issue->issue == ChordIssue::Taken) {
             p.verdict = ChordDisplay(current) + l10n::Get(l10n::StringId::IsHeldByAnotherProgram).c_str();
-            p.detail = l10n::Get(l10n::StringId::AnotherProgramRegisteredItAsAHotkeySoPulseNeverReceivesItPic).c_str();
+            p.detail = l10n::Get(l10n::StringId::AnotherProgramRegisteredItAsAHotkeySoKeelNeverReceivesItPic).c_str();
             p.can_ignore = true;
         } else if (issue && issue->issue == ChordIssue::Ime) {
             const wchar_t* use = ImeConflictName(current);
@@ -454,7 +454,7 @@ void ShortcutSettings::BuildPop(ui::ShortcutPopView& p) {
         break;
     case ChordIssue::Taken:
         p.verdict = keys + l10n::Get(l10n::StringId::IsHeldByAnotherProgram).c_str();
-        p.detail = l10n::Get(l10n::StringId::AnotherProgramRegisteredItSoPulseNeverReceivesIt).c_str();
+        p.detail = l10n::Get(l10n::StringId::AnotherProgramRegisteredItSoKeelNeverReceivesIt).c_str();
         break;
     case ChordIssue::Reserved: {
         const wchar_t* use = ReservedName(rec_chord_);
@@ -648,7 +648,7 @@ void ShortcutSettings::ResetAllKeys() {
 }
 
 void ShortcutSettings::CopyToClipboard() {
-    std::wstring text = L"; Pulse shortcuts\r\n";
+    std::wstring text = L"; Keel shortcuts\r\n";
     for (const auto& line : PrefsLines()) text += line + L"\r\n";
     for (const char* c = ActionInfo(KeyAction::GlobalSearch).id; *c; ++c) text += static_cast<wchar_t>(*c);
     text += L"=" + FormatChord(map_.GlobalHotkey()) + L"\r\n";
@@ -1038,4 +1038,4 @@ bool ShortcutSettings::HandleKey(UINT msg, WPARAM wparam, LPARAM lparam) {
     return false;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

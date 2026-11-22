@@ -54,7 +54,7 @@
 #include <thread>
 #include <tuple>
 
-namespace pulse {
+namespace keel {
 namespace {
 using Microsoft::WRL::ComPtr;
 using l10n::StringId;
@@ -767,7 +767,7 @@ struct GlobalSearchWindow::Impl {
         if (!row.recycle_path.empty()) {
             if (!handoff) return;
             auto request = MakeHandoff();
-            request.folder = L"pulse:recycle";
+            request.folder = L"keel:recycle";
             request.content = false;
             request.query = L"\"" + row.name + L"\"";
             request.filters.clear();
@@ -1127,7 +1127,7 @@ struct GlobalSearchWindow::Impl {
         }
         SendMessageW(edit, WM_SETFONT, reinterpret_cast<WPARAM>(edit_font), TRUE);
         // Use the main address-search editor's typography for input and hint.
-        SetPropW(edit, L"Pulse.EditCueSize",
+        SetPropW(edit, L"Keel.EditCueSize",
             reinterpret_cast<HANDLE>(static_cast<INT_PTR>(ui::typography::EditFontPixels(scale))));
         // One text line plus 4 DIP inside the 44 DIP field; taller fonts grow the header.
         const float line_dip = static_cast<float>(ui::EditLineHeight(edit, edit_font, 1 << 16)) / scale;
@@ -2733,11 +2733,11 @@ struct GlobalSearchWindow::Impl {
         {
             WNDCLASSEXW cls{sizeof(cls)}; cls.style = CS_DBLCLKS;
             cls.lpfnWndProc = WindowProc; cls.hInstance = GetModuleHandleW(nullptr);
-            cls.hCursor = LoadCursorW(nullptr, IDC_ARROW); cls.lpszClassName = L"Pulse.GlobalSearch";
+            cls.hCursor = LoadCursorW(nullptr, IDC_ARROW); cls.lpszClassName = L"Keel.GlobalSearch";
             RegisterClassExW(&cls);
             // A hidden owner would hide/minimize this window too; the owner only chooses the monitor.
             // WS_THICKFRAME gives the edges a resize grip; WM_NCCALCSIZE keeps the whole window as client.
-            if (!CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP, cls.lpszClassName, L"Pulse Search",
+            if (!CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP, cls.lpszClassName, L"Keel Search",
                 WS_POPUP | WS_CLIPCHILDREN | WS_THICKFRAME,
                 0, 0, Px(kDefaultWidth), Px(kDefaultHeight), nullptr, nullptr, cls.hInstance, this)) return false;
             edit = ui::CreateChildEdit(hwnd);

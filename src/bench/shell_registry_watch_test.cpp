@@ -1,6 +1,6 @@
 // shell_registry_watch_test.cpp - which registry writes flush the right-click
 // menu caches (ShellRegistryWatcher over ShellMenuWatchKeys). Runs against a
-// private fixture under HKCU\Software\PulseTest, never the real Classes keys.
+// private fixture under HKCU\Software\KeelTest, never the real Classes keys.
 #include "../app/shell_registry_watch.h"
 #include "../app/shell_registry_debounce.h"
 
@@ -50,7 +50,7 @@ bool Delete(const std::wstring& sub) {
 int Settle() {
     constexpr DWORD kSlackMs = 1200;
     const int before = g_changes.load();
-    const DWORD wait = static_cast<DWORD>(pulse::app::ShellRegistryDebounce::kQuietMs) + kSlackMs;
+    const DWORD wait = static_cast<DWORD>(keel::app::ShellRegistryDebounce::kQuietMs) + kSlackMs;
     const ULONGLONG until = GetTickCount64() + wait;
     while (GetTickCount64() < until)
         WaitForSingleObject(g_changed, static_cast<DWORD>(until - GetTickCount64()));
@@ -60,8 +60,8 @@ int Settle() {
 } // namespace
 
 int wmain() {
-    using namespace pulse::app;
-    g_base = L"Software\\PulseTest\\RegWatch-" + std::to_wstring(GetCurrentProcessId());
+    using namespace keel::app;
+    g_base = L"Software\\KeelTest\\RegWatch-" + std::to_wstring(GetCurrentProcessId());
     RegDeleteTreeW(HKEY_CURRENT_USER, g_base.c_str());
     g_changed = CreateEventW(nullptr, FALSE, FALSE, nullptr);
 
@@ -71,7 +71,7 @@ int wmain() {
     const bool fixture =
         Write(L"user\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\Bags\\1\\Shell") &&
         Write(L"user\\Classes\\*\\shell") && Write(L"user\\Classes\\Directory\\shell") &&
-        Write(L"user\\Classes\\PulseTest.File\\shell\\open\\command") &&
+        Write(L"user\\Classes\\KeelTest.File\\shell\\open\\command") &&
         Write(L"user\\" + ext) &&
         Write(L"user\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.dwg\\UserChoice") &&
         Write(L"machine\\Classes\\Directory\\Background\\shellex\\ContextMenuHandlers") &&
@@ -95,16 +95,16 @@ int wmain() {
     Write(L"user\\Classes\\Local Settings\\MrtCache\\x", L"k", L"v");
     Check(Settle() == 0, "folder-view writes under Local Settings flush nothing");
 
-    Write(L"user\\Classes\\*\\shell\\PulseVerb\\command");
+    Write(L"user\\Classes\\*\\shell\\KeelVerb\\command");
     Check(Settle() == 1, "a verb added for every file flushes once");
 
-    Write(L"machine\\Classes\\Directory\\Background\\shellex\\ContextMenuHandlers\\Pulse",
+    Write(L"machine\\Classes\\Directory\\Background\\shellex\\ContextMenuHandlers\\Keel",
           nullptr, L"{00000000-0000-0000-0000-000000000001}");
     Check(Settle() == 1, "a machine-wide background handler flushes");
 
-    Write(L"user\\Classes\\Drive\\shell\\PulseDrive");
+    Write(L"user\\Classes\\Drive\\shell\\KeelDrive");
     Check(Settle() == 1, "a scene key that did not exist flushes when it appears");
-    Write(L"user\\Classes\\Drive\\shell\\PulseDrive", L"MUIVerb", L"Drive verb");
+    Write(L"user\\Classes\\Drive\\shell\\KeelDrive", L"MUIVerb", L"Drive verb");
     Check(Settle() == 1, "the key that appeared is watched from then on");
 
     Write(L"user\\" + ext + L"\\Blocked", L"{00000000-0000-0000-0000-000000000002}", L"");
@@ -112,14 +112,14 @@ int wmain() {
     Write(L"user\\" + ext + L"\\Blocked", L"{00000000-0000-0000-0000-000000000003}", L"");
     Check(Settle() == 1, "another blocked handler flushes");
 
-    Write(L"user\\Classes\\.pulsetest", nullptr, L"PulseTest.File");
+    Write(L"user\\Classes\\.keeltest", nullptr, L"KeelTest.File");
     Check(Settle() == 1, "a new file type flushes");
 
-    Write(L"user\\Classes\\PulseTest.File\\shell\\open\\command", nullptr, L"x.exe %1");
+    Write(L"user\\Classes\\KeelTest.File\\shell\\open\\command", nullptr, L"x.exe %1");
     Check(Settle() == 0, "a ProgID's own verbs are left to the re-read on use");
 
     Write(L"user\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\.dwg\\UserChoice",
-          L"ProgId", L"PulseTest.File");
+          L"ProgId", L"KeelTest.File");
     Check(Settle() == 1, "a changed default app flushes");
 
     Check(Delete(L"user\\Classes\\Drive"), "scene key deleted");

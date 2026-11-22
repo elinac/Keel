@@ -26,8 +26,8 @@
 #include <thread>
 #include <vector>
 
-using pulse::net::FtpError;
-using pulse::test::FakeFtpServer;
+using keel::net::FtpError;
+using keel::test::FakeFtpServer;
 
 namespace {
 
@@ -55,31 +55,31 @@ bool WaitFor(const std::function<bool()>& predicate, int timeout_ms) {
 
 void SleepMs(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
 
-pulse::app::FtpConnection MakeConn(const FakeFtpServer& server, const wchar_t* id = kConnId) {
-    pulse::app::FtpConnection conn;
+keel::app::FtpConnection MakeConn(const FakeFtpServer& server, const wchar_t* id = kConnId) {
+    keel::app::FtpConnection conn;
     conn.id = id;
     conn.host = L"127.0.0.1";
     conn.port = server.port();
-    conn.security = pulse::app::FtpSecurity::None;
-    conn.user = L"pulse";
+    conn.security = keel::app::FtpSecurity::None;
+    conn.user = L"keel";
     conn.passive = true;
     return conn;
 }
 
-std::unique_ptr<pulse::net::FtpSession> MakeSession(const FakeFtpServer& server, const wchar_t* password = L"secret",
+std::unique_ptr<keel::net::FtpSession> MakeSession(const FakeFtpServer& server, const wchar_t* password = L"secret",
                                                     const wchar_t* id = kConnId) {
-    return pulse::net::MakeCurlFtpSession(MakeConn(server, id), password);
+    return keel::net::MakeCurlFtpSession(MakeConn(server, id), password);
 }
 
 std::wstring Pp(std::vector<std::wstring> parts, const wchar_t* id = kConnId) {
-    return pulse::fs::FormatFtpPath({id, std::move(parts)});
+    return keel::fs::FormatFtpPath({id, std::move(parts)});
 }
 
 std::wstring TempDir() {
     wchar_t base[MAX_PATH]{};
     GetTempPathW(ARRAYSIZE(base), base);
     std::wstring dir = base;
-    dir += L"pulse_ftp_server_test_" + std::to_wstring(GetTickCount64());
+    dir += L"keel_ftp_server_test_" + std::to_wstring(GetTickCount64());
     SHCreateDirectoryExW(nullptr, dir.c_str(), nullptr);
     return dir;
 }
@@ -121,18 +121,18 @@ std::string Utf8Of(const std::wstring& wide) {
     return out;
 }
 
-FtpError ListAll(pulse::net::FtpSession& session, const std::wstring& folder, std::vector<pulse::fs::DirEntry>& rows) {
+FtpError ListAll(keel::net::FtpSession& session, const std::wstring& folder, std::vector<keel::fs::DirEntry>& rows) {
     std::atomic_bool cancel{false};
     return session.Enumerate(
         folder,
-        [&](std::vector<pulse::fs::DirEntry>&& batch) {
+        [&](std::vector<keel::fs::DirEntry>&& batch) {
             for (auto& row : batch) rows.push_back(std::move(row));
             return true;
         },
         cancel);
 }
 
-const pulse::fs::DirEntry* FindRow(const std::vector<pulse::fs::DirEntry>& rows, const std::wstring& name) {
+const keel::fs::DirEntry* FindRow(const std::vector<keel::fs::DirEntry>& rows, const std::wstring& name) {
     for (const auto& row : rows)
         if (row.name == name) return &row;
     return nullptr;
@@ -149,7 +149,7 @@ void TestLoginAndMlsd() {
     server.AddFile(Utf8Of(L"/\u4e2d\u6587\u540d.txt"), "zz");
     auto session = MakeSession(server);
 
-    std::vector<pulse::fs::DirEntry> rows;
+    std::vector<keel::fs::DirEntry> rows;
     Check(ListAll(*session, Pp({}), rows) == FtpError::None, "mlsd list ok");
     Check(rows.size() == 4, "mlsd row count");
     const auto* readme = FindRow(rows, L"readme.txt");
@@ -158,7 +158,7 @@ void TestLoginAndMlsd() {
     Check(docs && docs->is_dir, "mlsd dir flag");
     Check(FindRow(rows, L"my file.txt") != nullptr, "mlsd name with space");
     Check(FindRow(rows, L"\u4e2d\u6587\u540d.txt") != nullptr, "mlsd utf-8 name");
-    Check(readme && readme->full_path == Pp({L"readme.txt"}), "mlsd full_path is pulse:ftp:");
+    Check(readme && readme->full_path == Pp({L"readme.txt"}), "mlsd full_path is keel:ftp:");
     Check(server.Logins() == 1, "list logs in once");
     Check(server.FindCommand("MLSD") >= 0, "MLSD issued");
     Check(server.FindCommand("LIST") < 0, "no LIST when MLSD works");
@@ -181,7 +181,7 @@ void TestAuthFailure() {
     server.Start();
     server.AddFile("/a.txt", "a");
     auto session = MakeSession(server, L"wrong");
-    std::vector<pulse::fs::DirEntry> rows;
+    std::vector<keel::fs::DirEntry> rows;
     Check(ListAll(*session, Pp({}), rows) == FtpError::AuthFailed, "bad password maps to AuthFailed");
     Check(rows.empty(), "bad password yields no rows");
     Check(server.Logins() == 0 && server.FailedLogins() >= 1, "server saw rejected login");
@@ -196,7 +196,7 @@ void TestListFallback() {
     server.AddFile("/note.md", "0123456789");
     auto session = MakeSession(server);
 
-    std::vector<pulse::fs::DirEntry> rows;
+    std::vector<keel::fs::DirEntry> rows;
     Check(ListAll(*session, Pp({}), rows) == FtpError::None, "LIST fallback ok");
     const int mlsd = server.FindCommand("MLSD");
     const int list = server.FindCommand("LIST");
@@ -240,7 +240,7 @@ void TestUtf8AndCodePage() {
         server.SetUtf8Enabled(false);
         server.AddFile("/plain.txt", "p");
         auto session = MakeSession(server);
-        std::vector<pulse::fs::DirEntry> rows;
+        std::vector<keel::fs::DirEntry> rows;
         Check(ListAll(*session, Pp({}), rows) == FtpError::None && rows.size() == 1,
               "list works when OPTS UTF8 is refused");
     }
@@ -257,7 +257,7 @@ void TestUtf8AndCodePage() {
             server.SetUtf8Enabled(false);
             server.AddFile("/" + std::string(ansi, static_cast<size_t>(len)), "c");
             auto session = MakeSession(server);
-            std::vector<pulse::fs::DirEntry> rows;
+            std::vector<keel::fs::DirEntry> rows;
             Check(ListAll(*session, Pp({}), rows) == FtpError::None, "code page list ok");
             Check(rows.size() == 1 && rows[0].name == name, "code page name decoded via CP_ACP");
         } else {
@@ -277,7 +277,7 @@ void TestLoginPerOperation() {
     auto session = MakeSession(server);
     std::atomic_bool cancel{false};
 
-    std::vector<pulse::fs::DirEntry> rows;
+    std::vector<keel::fs::DirEntry> rows;
     int before = server.Logins();
     Check(ListAll(*session, Pp({}), rows) == FtpError::None, "op login: list");
     Check(server.Logins() == before + 1, "LIST is one login");
@@ -384,7 +384,7 @@ struct AsyncOp {
     std::thread thread;
 };
 
-void StartDownload(AsyncOp& op, pulse::net::FtpSession& session, const std::wstring& remote, const std::wstring& local) {
+void StartDownload(AsyncOp& op, keel::net::FtpSession& session, const std::wstring& remote, const std::wstring& local) {
     op.thread = std::thread([&op, &session, remote, local] {
         op.result = session.Download(remote, local, op.cancel);
         op.done = true;
@@ -412,7 +412,7 @@ void TestHostQueue() {
     list_op.thread = std::thread([&] {
         list_op.result = session->Enumerate(
             Pp({}),
-            [&](std::vector<pulse::fs::DirEntry>&& batch) {
+            [&](std::vector<keel::fs::DirEntry>&& batch) {
                 list_rows += static_cast<int>(batch.size());
                 return true;
             },
@@ -432,7 +432,7 @@ void TestHostQueue() {
         other.AddFile("/o.txt", "o");
         auto other_session = MakeSession(other);
         const auto start = std::chrono::steady_clock::now();
-        std::vector<pulse::fs::DirEntry> rows;
+        std::vector<keel::fs::DirEntry> rows;
         Check(ListAll(*other_session, Pp({}), rows) == FtpError::None && rows.size() == 1,
               "other host lists while first host is saturated");
         const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
@@ -533,7 +533,7 @@ void TestCancelMidTransfer() {
     }
     {
         // Cancel freed the host slots: new operations start immediately.
-        std::vector<pulse::fs::DirEntry> rows;
+        std::vector<keel::fs::DirEntry> rows;
         Check(ListAll(*session, Pp({}), rows) == FtpError::None, "slot released after cancel");
     }
     RemoveTree(dir);
@@ -554,7 +554,7 @@ void TestStaleListing() {
     std::vector<std::wstring> shown; // what the UI would display
     std::mutex shown_mutex;
     auto make_sink = [&](uint64_t gen) {
-        return [&, gen](std::vector<pulse::fs::DirEntry>&& batch) {
+        return [&, gen](std::vector<keel::fs::DirEntry>&& batch) {
             if (generation.load() != gen) return false; // stale: drop like the app worker
             std::lock_guard<std::mutex> lock(shown_mutex);
             for (auto& row : batch) shown.push_back(row.name);
@@ -586,13 +586,13 @@ void TestStaleListing() {
 
 // ---- undo: RETR before DELE, payload under ftp-undo ------------------------------------------------
 
-std::wstring LocalAppDataPulse(const wchar_t* leaf) {
+std::wstring LocalAppDataKeel(const wchar_t* leaf) {
     PWSTR local = nullptr;
     std::wstring path;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)) && local) {
         path = local;
         CoTaskMemFree(local);
-        path += L"\\Pulse\\";
+        path += L"\\Keel\\";
         path += leaf;
     }
     return path;
@@ -606,13 +606,13 @@ void TestUndoCommandOrder() {
     server.AddFile("/victim.txt", body);
     auto session = MakeSession(server, L"secret", undo_id);
 
-    auto& registry = pulse::app::FtpRegistry::Instance();
+    auto& registry = keel::app::FtpRegistry::Instance();
     registry.Start();
     registry.SetSessionForTest(session.get());
 
     std::atomic_bool cancel{false};
     std::vector<std::pair<std::wstring, std::wstring>> payloads;
-    const DWORD rc = pulse::ops::FtpDeleteOne(Pp({L"victim.txt"}, undo_id), true, cancel, &payloads);
+    const DWORD rc = keel::ops::FtpDeleteOne(Pp({L"victim.txt"}, undo_id), true, cancel, &payloads);
     registry.SetSessionForTest(nullptr);
 
     Check(rc == ERROR_SUCCESS, "undoable delete succeeds");
@@ -633,7 +633,7 @@ void TestUndoCommandOrder() {
     Check(ReadBytes(payload, saved) && saved == body, "undo payload holds the original bytes");
 
     // Test-only fixture id: remove what the run created, nothing else.
-    const std::wstring undo_dir = LocalAppDataPulse(L"ftp-undo\\feedfacecafe");
+    const std::wstring undo_dir = LocalAppDataKeel(L"ftp-undo\\feedfacecafe");
     if (!undo_dir.empty()) RemoveTree(undo_dir);
 }
 
@@ -644,19 +644,19 @@ void TestProbeConnection() {
     std::atomic_bool cancel{false};
     const auto conn = MakeConn(server);
 
-    const auto ok = pulse::net::ProbeFtpConnection(conn, L"secret", cancel);
+    const auto ok = keel::net::ProbeFtpConnection(conn, L"secret", cancel);
     Check(ok.error == FtpError::None, "probe with the right password succeeds");
     Check(ok.current_dir == L"/", "probe reports the PWD answer");
     Check(!ok.cert_untrusted, "plain FTP never reports an untrusted certificate");
     const int pwd = server.FindCommand("PWD");
     Check(pwd >= 0, "probe sent PWD");
 
-    const auto bad = pulse::net::ProbeFtpConnection(conn, L"wrong", cancel);
+    const auto bad = keel::net::ProbeFtpConnection(conn, L"wrong", cancel);
     Check(bad.error == FtpError::AuthFailed, "probe with a wrong password is AuthFailed");
     Check(bad.server_reply.find(L"530") != std::wstring::npos, "probe shows the server's 530 reply");
 
     cancel.store(true);
-    Check(pulse::net::ProbeFtpConnection(conn, L"secret", cancel).error == FtpError::Cancelled,
+    Check(keel::net::ProbeFtpConnection(conn, L"secret", cancel).error == FtpError::Cancelled,
           "probe honours cancel");
 }
 
@@ -668,10 +668,10 @@ std::wstring ReadWhole(const std::wstring& path) {
 
 // Saved connections: record + credential + session password lifecycle (design 7.1, 7.2).
 void TestRegistryConnections() {
-    using pulse::app::FtpOpenState;
-    using pulse::app::FtpRegistry;
-    using pulse::app::FtpSaveRequest;
-    using pulse::app::FtpStatus;
+    using keel::app::FtpOpenState;
+    using keel::app::FtpRegistry;
+    using keel::app::FtpSaveRequest;
+    using keel::app::FtpStatus;
 
     FakeFtpServer server;
     server.Start();
@@ -695,7 +695,7 @@ void TestRegistryConnections() {
     Check(registry.OpenState(Pp({}, id.c_str())) == FtpOpenState::Ready, "session password makes it ready");
     Check(ReadWhole(json_path).find(L"secret") == std::wstring::npos, "JSON has no password");
 
-    std::vector<pulse::fs::DirEntry> rows;
+    std::vector<keel::fs::DirEntry> rows;
     Check(registry.ListFolder(Pp({}, id.c_str()), rows, nullptr) == FtpError::None && rows.size() == 1,
           "list through the session password");
     Check(registry.Status(id) == FtpStatus::Online, "successful list marks 在线");
@@ -797,6 +797,6 @@ int wmain() {
     TestProbeConnection();
     TestRegistryConnections();
     CoUninitialize();
-    std::printf("pulse_ftp_server_test: %d passed, %d failed\n", g_passes, g_failures);
+    std::printf("keel_ftp_server_test: %d passed, %d failed\n", g_passes, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

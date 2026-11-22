@@ -16,7 +16,7 @@ Local fixed disks scan automatically. UNC paths, mapped network drives and remov
 media require clicking the size label. Network/driver latency can still delay a
 worker operation; first-time enumeration of very large trees is not instantaneous.
 
-The cache retains up to 4,096 directory totals in `folder_sizes.json` in Pulse's
+The cache retains up to 4,096 directory totals in `folder_sizes.json` in Keel's
 data directory. On restart, cached totals are explicitly stale until revalidated.
 Recursive local watches invalidate affected ancestors; updates are debounced by
 200 ms. Watched complete results are reused, with a 60-second fallback freshness
@@ -62,18 +62,18 @@ path. Late replies cannot overwrite a replacement scope or a manual exact scan.
 Pipe failures have a 10-second retry backoff; an unresponsive request times out in
 approximately 750 ms and cancellation does not wait for that timeout.
 
-Targeted scanner regression: build `pulse_folder_sizes_refactor_test`, then run
-`pulse_folder_sizes_refactor_test.exe --manual-only` (offline manual retry, progressive
+Targeted scanner regression: build `keel_folder_sizes_refactor_test`, then run
+`keel_folder_sizes_refactor_test.exe --manual-only` (offline manual retry, progressive
 lower bounds, a 5 GiB sparse file's logical length, and a 140-level extended path).
 `--watch-only` checks watched invalidation and verified subtree reuse separately.
 
-Targeted validation: build Pulse with `PULSE_WITH_SELFTEST=ON`, set
-`PULSE_SELFTEST_CASE=folder-sizes`, and run `pulse.exe --selftest`, waiting for exit.
+Targeted validation: build Keel with `KEEL_WITH_SELFTEST=ON`, set
+`KEEL_SELFTEST_CASE=folder-sizes`, and run `keel.exe --selftest`, waiting for exit.
 The test uses isolated files, exercises real recursive watches and cache reloads,
 checks view-model wiring and size-label hit tests, and saves wide/narrow screenshots
 at 100%, 125%, 150% and 200% in both themes under `bench_data/folder-sizes`.
 This case also exercises the real pipe client against an isolated controlled server:
 index updates, unavailability/recovery, exact-scan override and stalled cancellation.
-Run `pulse_index_engine_test.exe --folder-sizes-only` for MFT metadata aggregation,
+Run `keel_index_engine_test.exe --folder-sizes-only` for MFT metadata aggregation,
 production USN application with real fixture-file sizes, moves/deletion, coverage,
 gap handling, overflow/cycle rejection and a 200,000-file / 10,000-update benchmark.

@@ -9,5 +9,5 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     exit
 }
 $bundle = Join-Path $PSScriptRoot 'Bundle'
-& (Join-Path $bundle 'PulseDialogLauncher.exe') --admin-session --bundle $bundle --cwd (Split-Path -Parent $Target) --control-root (Join-Path $PSScriptRoot 'Sessions') -- $Target
+& (Join-Path $bundle 'KeelDialogLauncher.exe') --admin-session --bundle $bundle --cwd (Split-Path -Parent $Target) --control-root (Join-Path $PSScriptRoot 'Sessions') -- $Target
 if ($LASTEXITCODE -ne 0) { throw "Administrator launch failed: $LASTEXITCODE" }

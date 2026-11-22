@@ -3,7 +3,7 @@
 #include <chrono>
 #include <cstdint>
 
-namespace pulse::app {
+namespace keel::app {
 enum class HandoffPhase : uint8_t {
     Created, Submitted, Received, Prepared, CloseRequested, QuitResult, Closed,
     Cancelled, CloseFailed, Rejected, Deferred, Rollback, Committed, Presented

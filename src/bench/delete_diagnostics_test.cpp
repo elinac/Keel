@@ -6,7 +6,7 @@
 
 struct Event { std::string name; std::map<std::string, uint64_t> fields; };
 static std::vector<Event> events;
-namespace pulse::diagnostics::runtime {
+namespace keel::diagnostics::runtime {
 bool Enabled() noexcept { return true; }
 void Event(const char* name, std::initializer_list<Field> fields, Level) noexcept {
     ::Event event{name, {}};
@@ -15,7 +15,7 @@ void Event(const char* name, std::initializer_list<Field> fields, Level) noexcep
 }
 }
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse::diagnostics::deletion;
+    using namespace keel::diagnostics::deletion;
     int failures = 0;
     const auto check = [&](bool ok, const char* label) {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << label << '\n';

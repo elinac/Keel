@@ -12,15 +12,15 @@
 
 ## 测试入口
 
-仅构建 `pulse_rename_ops_test` 和 `pulse`。主程序测试构建需启用 `PULSE_WITH_SELFTEST=ON`。
+仅构建 `keel_rename_ops_test` 和 `keel`。主程序测试构建需启用 `KEEL_WITH_SELFTEST=ON`。
 
 ```powershell
-.\build\pulse_rename_ops_test.exe
-.\build\pulse_rename_ops_test.exe --startup-stop
-.\build\pulse_rename_ops_test.exe --shell-roundtrip
-$env:PULSE_SELFTEST_CASE = 'rename-editor'
-$env:PULSE_LUMATEXT = '0' # 原生文本；改为 1 检查 LumaText
-.\build\pulse.exe --selftest
+.\build\keel_rename_ops_test.exe
+.\build\keel_rename_ops_test.exe --startup-stop
+.\build\keel_rename_ops_test.exe --shell-roundtrip
+$env:KEEL_SELFTEST_CASE = 'rename-editor'
+$env:KEEL_LUMATEXT = '0' # 原生文本；改为 1 检查 LumaText
+.\build\keel.exe --selftest
 ```
 
 文件操作使用 `bench_data` 下本次进程创建的独立目录，界面测试使用离屏窗口及真实编辑器。空白点击用例直接检查编辑状态、窗口可见性和磁盘文件名，没有额外调用提交函数来使断言通过。
@@ -60,7 +60,7 @@ $env:PULSE_LUMATEXT = '0' # 原生文本；改为 1 检查 LumaText
 | --- | --- |
 | ![空白输入框](releases/images/1.0.13/rename-before.png) | ![文件名和初始选区](releases/images/1.0.13/rename-after.png) |
 
-操作失败改为顶部 toast，使用本地化正文、单个错误图标及带 12 DIP 右边距的关闭按钮。`PULSE_SELFTEST_CASE=operation-toast` 使用真实重名冲突和隔离测试窗口，验证无模态对话框、Esc 关闭、同一失败不重复弹出、六秒自动消失及文件保留。已检查中英文、深浅主题和 150% 窄窗口渲染截图。
+操作失败改为顶部 toast，使用本地化正文、单个错误图标及带 12 DIP 右边距的关闭按钮。`KEEL_SELFTEST_CASE=operation-toast` 使用真实重名冲突和隔离测试窗口，验证无模态对话框、Esc 关闭、同一失败不重复弹出、六秒自动消失及文件保留。已检查中英文、深浅主题和 150% 窄窗口渲染截图。
 
 ![深色窄窗口错误提示](releases/images/1.0.13/toast-dark.png)
 

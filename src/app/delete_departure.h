@@ -1,7 +1,7 @@
 #pragma once
 #include "../ops/ops_manager.h"
 
-namespace pulse::app {
+namespace keel::app {
 inline bool RecordConfirmedDelete(const ops::CompletedOperation& completed,
     std::vector<std::wstring>& paths, uint64_t& since, uint64_t& done_at, uint64_t& task, uint64_t now) {
     if (completed.refresh_only || (completed.type != ops::OpType::RecycleDelete &&
@@ -13,4 +13,4 @@ inline bool RecordConfirmedDelete(const ops::CompletedOperation& completed,
     task = completed.task_id;
     return true;
 }
-} // namespace pulse::app
+} // namespace keel::app

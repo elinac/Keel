@@ -5,7 +5,7 @@
 #include <string>
 #include <memory>
 
-namespace pulse::app {
+namespace keel::app {
 class ListSelectionGesture {
 public:
     enum class Phase { Idle, BandPending, BandActive, FilePending };
@@ -91,4 +91,4 @@ private:
     int deferred_index_ = -1;
     bool toggle_on_release_ = false;
 };
-} // namespace pulse::app
+} // namespace keel::app

@@ -1,7 +1,7 @@
 #include "double_ctrl.h"
 #include <shellapi.h>
 
-namespace pulse {
+namespace keel {
 bool DoubleCtrlDetector::Key(bool ctrl, bool down, uint64_t now) {
     if (!ctrl) {
         // Ctrl+anything is a shortcut, not a tap; a key typed between the taps
@@ -114,7 +114,7 @@ void DoubleCtrlWatcher::Run() {
     WNDCLASSEXW wc{sizeof(wc)};
     wc.lpfnWndProc = WindowProc;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"PulseDoubleCtrl";
+    wc.lpszClassName = L"KeelDoubleCtrl";
     RegisterClassExW(&wc);  // fails harmlessly when already registered
     window_ = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, this);
     if (window_) {

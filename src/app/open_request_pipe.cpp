@@ -7,7 +7,7 @@
 #include <thread>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 struct Handle {
     HANDLE value = nullptr;
@@ -17,7 +17,7 @@ struct Handle {
 struct Frame { uint32_t magic = OpenRequestPipe::Magic, version = OpenRequestPipe::Version, size = 0, reserved = 0; };
 struct Response { uint32_t magic = OpenRequestPipe::Magic, version = OpenRequestPipe::Version, reply = 0, reserved = 0; };
 static_assert(sizeof(Frame) == 16 && sizeof(Response) == 16);
-constexpr wchar_t prefix[] = L"\\\\.\\pipe\\Pulse.Open.RawV2.";
+constexpr wchar_t prefix[] = L"\\\\.\\pipe\\Keel.Open.RawV2.";
 bool Nonce(std::wstring_view nonce) {
     if (nonce.size() != 38 || nonce.front() != L'{' || nonce.back() != L'}') return false;
     for (size_t i = 1; i < 37; ++i) {

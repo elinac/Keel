@@ -7,7 +7,7 @@
 
 #include <unordered_set>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 
 std::wstring ItemName(const std::wstring& path) {
@@ -295,4 +295,4 @@ void OpsManager::RunFtpItemOp(const OpRequest& req, uint64_t task_id) {
     });
 }
 
-} // namespace pulse::ops
+} // namespace keel::ops

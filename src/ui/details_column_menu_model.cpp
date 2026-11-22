@@ -4,7 +4,7 @@
 #include "details_column_set.h"
 #include "ui_renderer.h"
 
-namespace pulse {
+namespace keel {
 namespace app {
 namespace {
 
@@ -80,4 +80,4 @@ uint32_t ApplyDetailsColumnCommand(uint32_t mask, int command) {
 }
 
 } // namespace app
-} // namespace pulse
+} // namespace keel

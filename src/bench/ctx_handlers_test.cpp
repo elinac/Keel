@@ -106,7 +106,7 @@ private:
 void TestDynamicMenu(bool version3, bool send_to_only = false, bool empty = false) {
     DynamicMenu menu;
     menu.populate = !empty;
-    pulse::shell::CtxHandlerSlot slot;
+    keel::shell::CtxHandlerSlot slot;
     slot.menu = &menu;
     slot.menu2 = &menu;
     slot.menu3 = version3 ? &menu : nullptr;
@@ -116,8 +116,8 @@ void TestDynamicMenu(bool version3, bool send_to_only = false, bool empty = fals
     if (send_to_only) slot.send_to_title = L"Send to";
     menu.QueryContextMenu(slot.hmenu, 0, slot.id_first, slot.id_last, CMF_NORMAL);
     if (send_to_only) AppendMenuW(slot.hmenu, MF_STRING, 102, L"Unrelated command");
-    std::vector<pulse::shell::CtxItemOut> items;
-    pulse::shell::CollectHandlerItems(slot, false, items);
+    std::vector<keel::shell::CtxItemOut> items;
+    keel::shell::CollectHandlerItems(slot, false, items);
     Check(menu.initialized, version3 ? "IContextMenu3 initializes a normal submenu" :
                                      "IContextMenu2 initializes a normal submenu");
     const bool children = items.size() == 2 && items[0].has_children && items[0].id == 0 &&
@@ -143,7 +143,7 @@ void TestDynamicMenu(bool version3, bool send_to_only = false, bool empty = fals
 void TestMnemonics() {
     DynamicMenu menu;
     menu.mnemonics = true;
-    pulse::shell::CtxHandlerSlot slot;
+    keel::shell::CtxHandlerSlot slot;
     slot.menu = &menu;
     slot.menu2 = &menu;
     slot.menu3 = &menu;
@@ -151,11 +151,11 @@ void TestMnemonics() {
     slot.id_first = 100;
     slot.id_last = 355;
     menu.QueryContextMenu(slot.hmenu, 0, slot.id_first, slot.id_last, CMF_NORMAL);
-    std::vector<pulse::shell::CtxItemOut> items;
-    pulse::shell::CollectHandlerItems(slot, false, items);
-    const pulse::shell::CtxItemOut* header = nullptr;
-    const pulse::shell::CtxItemOut* child = nullptr;
-    const pulse::shell::CtxItemOut* flat = nullptr;
+    std::vector<keel::shell::CtxItemOut> items;
+    keel::shell::CollectHandlerItems(slot, false, items);
+    const keel::shell::CtxItemOut* header = nullptr;
+    const keel::shell::CtxItemOut* child = nullptr;
+    const keel::shell::CtxItemOut* flat = nullptr;
     for (const auto& item : items) {
         if (item.has_children) header = &item;
         else if (item.child) child = &item;
@@ -173,7 +173,7 @@ void TestMnemonics() {
 void TestSendToAfterSlowFlyout() {
     DynamicMenu menu;
     menu.slow_before = true;
-    pulse::shell::CtxHandlerSlot slot;
+    keel::shell::CtxHandlerSlot slot;
     slot.menu = &menu;
     slot.menu2 = &menu;
     slot.menu3 = &menu;
@@ -181,8 +181,8 @@ void TestSendToAfterSlowFlyout() {
     slot.id_first = 100;
     slot.id_last = 355;
     menu.QueryContextMenu(slot.hmenu, 0, slot.id_first, slot.id_last, CMF_NORMAL);
-    std::vector<pulse::shell::CtxItemOut> items;
-    pulse::shell::CollectHandlerItems(slot, false, items);
+    std::vector<keel::shell::CtxItemOut> items;
+    keel::shell::CollectHandlerItems(slot, false, items);
     bool flyout = false;
     for (size_t i = 0; i + 1 < items.size(); ++i)
         if (items[i].verb == L"sendto" && items[i].has_children && items[i + 1].child &&
@@ -195,7 +195,7 @@ void TestSendToAfterSlowFlyout() {
 void TestPlainSendToPlaceholder() {
     DynamicMenu menu;
     menu.plain_send_to = true;
-    pulse::shell::CtxHandlerSlot slot;
+    keel::shell::CtxHandlerSlot slot;
     slot.menu = &menu;
     slot.menu2 = &menu;
     slot.menu3 = &menu;
@@ -204,8 +204,8 @@ void TestPlainSendToPlaceholder() {
     slot.id_last = 355;
     slot.send_to_title = L"Send to";
     menu.QueryContextMenu(slot.hmenu, 0, slot.id_first, slot.id_last, CMF_NORMAL);
-    std::vector<pulse::shell::CtxItemOut> items;
-    pulse::shell::CollectHandlerItems(slot, false, items);
+    std::vector<keel::shell::CtxItemOut> items;
+    keel::shell::CollectHandlerItems(slot, false, items);
     Check(items.size() == 1 && items[0].text == L"Send to" && !items[0].enabled &&
               !items[0].has_children,
           "a Send to row without destinations is disabled, never an inert command (#77)");
@@ -216,18 +216,18 @@ void TestInstalledSendTo(const wchar_t* fixture = nullptr) {
     wchar_t windows[MAX_PATH]{};
     GetWindowsDirectoryW(windows, MAX_PATH);
     const std::wstring path = fixture ? std::wstring(fixture) : std::wstring(windows) + L"\\win.ini";
-    pulse::shell::CtxHandlerDesc handler;
+    keel::shell::CtxHandlerDesc handler;
     handler.clsid_text = L"{7BA4C740-9E81-11CF-99D3-00AA004AE837}";
     handler.name = L"SendTo";
     CLSIDFromString(handler.clsid_text.c_str(), &handler.clsid);
-    pulse::shell::CtxBind bind;
-    Check(pulse::shell::BindCtxSelection({path}, false, bind), "bind read-only Send to fixture");
-    pulse::shell::CtxHandlerSlot slot;
-    const HRESULT hr = pulse::shell::QueryOneHandler(handler, bind, nullptr, 100, 355,
+    keel::shell::CtxBind bind;
+    Check(keel::shell::BindCtxSelection({path}, false, bind), "bind read-only Send to fixture");
+    keel::shell::CtxHandlerSlot slot;
+    const HRESULT hr = keel::shell::QueryOneHandler(handler, bind, nullptr, 100, 355,
                                                     CMF_NORMAL, slot);
     Check(SUCCEEDED(hr), "query installed Send to handler");
-    std::vector<pulse::shell::CtxItemOut> items;
-    pulse::shell::CollectHandlerItems(slot, false, items);
+    std::vector<keel::shell::CtxItemOut> items;
+    keel::shell::CollectHandlerItems(slot, false, items);
     size_t children = 0;
     bool isolated = true;
     for (const auto& item : items) {
@@ -239,7 +239,7 @@ void TestInstalledSendTo(const wchar_t* fixture = nullptr) {
     Check(!items.empty() && items.front().has_children && children > 0,
           "installed Send to exposes destinations instead of an inert parent");
     Check(isolated, "Send to exposes only its own group and allocated command IDs");
-    pulse::shell::ReleaseHandlerSlot(slot);
+    keel::shell::ReleaseHandlerSlot(slot);
 }
 
 // Fake handler whose rows (offset -> verb) are scripted; one optional flyout
@@ -338,7 +338,7 @@ private:
         WNDCLASSW wc{};
         wc.lpfnWndProc = FillProc;
         wc.hInstance = GetModuleHandleW(nullptr);
-        wc.lpszClassName = L"PulseCtxTestFill";
+        wc.lpszClassName = L"KeelCtxTestFill";
         RegisterClassW(&wc);
         if (!window_) {
             window_ = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE,
@@ -353,10 +353,10 @@ private:
     HWND window_ = nullptr;
 };
 
-std::vector<pulse::shell::CtxItemOut> CollectScripted(
+std::vector<keel::shell::CtxItemOut> CollectScripted(
     ScriptedMenu& menu, const wchar_t* send_to_title = nullptr, int send_to_expected = 0,
     std::vector<std::wstring> default_menu_verbs = {}, bool default_menu_only = false) {
-    pulse::shell::CtxHandlerSlot slot;
+    keel::shell::CtxHandlerSlot slot;
     slot.menu = &menu;
     slot.menu2 = &menu;
     slot.menu3 = &menu;
@@ -368,8 +368,8 @@ std::vector<pulse::shell::CtxItemOut> CollectScripted(
     slot.default_menu_verbs = std::move(default_menu_verbs);
     slot.default_menu_only = default_menu_only;
     menu.QueryContextMenu(slot.hmenu, 0, slot.id_first, slot.id_last, CMF_NORMAL);
-    std::vector<pulse::shell::CtxItemOut> items;
-    pulse::shell::CollectHandlerItems(slot, false, items);
+    std::vector<keel::shell::CtxItemOut> items;
+    keel::shell::CollectHandlerItems(slot, false, items);
     DestroyMenu(slot.hmenu);
     return items;
 }
@@ -412,14 +412,14 @@ void TestDefaultMenuExtras() {
 // A plain file loads only Explorer's file keys: its ProgID, SystemFile-
 // Associations entries, * and AllFilesystemObjects — never Folder / Drive.
 void TestFileHandlerKeys() {
-    const auto keys = pulse::shell::CtxHandlerKeysForFile(L"CADFile", L".dwg", L"");
+    const auto keys = keel::shell::CtxHandlerKeysForFile(L"CADFile", L".dwg", L"");
     const bool exact = keys.size() == 4 &&
         keys[0] == L"CADFile\\shellex\\ContextMenuHandlers" &&
         keys[1] == L"SystemFileAssociations\\.dwg\\shellex\\ContextMenuHandlers" &&
         keys[2] == L"*\\shellex\\ContextMenuHandlers" &&
         keys[3] == L"AllFilesystemObjects\\shellex\\ContextMenuHandlers";
     Check(exact, "file handler keys follow Explorer's association order");
-    const auto image = pulse::shell::CtxHandlerKeysForFile(L"", L".png", L"image");
+    const auto image = keel::shell::CtxHandlerKeysForFile(L"", L".png", L"image");
     bool folderish = false;
     for (const auto& key : image)
         if (key.find(L"Folder") == 0 || key.find(L"Directory") == 0 || key.find(L"Drive") == 0)
@@ -428,7 +428,7 @@ void TestFileHandlerKeys() {
               !folderish,
           "PerceivedType keys are included and folder/drive keys never are");
 }
-int CountChildren(const std::vector<pulse::shell::CtxItemOut>& items) {
+int CountChildren(const std::vector<keel::shell::CtxItemOut>& items) {
     int n = 0;
     for (const auto& item : items)
         if (item.child) ++n;
@@ -481,7 +481,7 @@ void TestPlaceholderFlyoutFills() {
 }
 
 // Extension whose Initialize fails (WorkFolders, Portable Devices, Library
-// Location on a file) — the default Shell menu drops it, so does Pulse.
+// Location on a file) — the default Shell menu drops it, so does Keel.
 class InitFailingExtension final : public IShellExtInit, public IContextMenu {
 public:
     HRESULT init_result = E_FAIL;
@@ -516,16 +516,16 @@ private:
 };
 
 void TestInitializeFailureDropsExtension() {
-    pulse::shell::CtxBind bind;
+    keel::shell::CtxBind bind;
     InitFailingExtension failing;
     IContextMenu* menu = reinterpret_cast<IContextMenu*>(1);
-    const HRESULT hr = pulse::shell::InitContextMenuExtension(
+    const HRESULT hr = keel::shell::InitContextMenuExtension(
         static_cast<IShellExtInit*>(&failing), bind, &menu);
     Check(hr == E_FAIL && !menu && failing.refs() == 1,
           "an extension whose Initialize fails is dropped");
     InitFailingExtension ok;
     ok.init_result = S_OK;
-    const HRESULT ok_hr = pulse::shell::InitContextMenuExtension(
+    const HRESULT ok_hr = keel::shell::InitContextMenuExtension(
         static_cast<IShellExtInit*>(&ok), bind, &menu);
     Check(SUCCEEDED(ok_hr) && menu, "an initialized extension yields its menu");
     if (menu) menu->Release();
@@ -534,8 +534,8 @@ void TestInitializeFailureDropsExtension() {
 // A drive reads Drive + Folder; a folder Directory + Folder + AllFilesystem-
 // Objects; neither reads * (files only).
 void TestLocationHandlerKeys() {
-    const auto drive = pulse::shell::CtxHandlerKeysForLocation(true);
-    const auto folder = pulse::shell::CtxHandlerKeysForLocation(false);
+    const auto drive = keel::shell::CtxHandlerKeysForLocation(true);
+    const auto folder = keel::shell::CtxHandlerKeysForLocation(false);
     Check(drive.size() == 2 && drive[0] == L"Drive\\shellex\\ContextMenuHandlers" &&
               drive[1] == L"Folder\\shellex\\ContextMenuHandlers",
           "drive handler keys are Drive and Folder only");
@@ -546,11 +546,11 @@ void TestLocationHandlerKeys() {
 }
 
 void TestOpenWithForPrograms() {
-    Check(!pulse::ipc::OffersOpenWith(L".exe") && !pulse::ipc::OffersOpenWith(L".BAT") &&
-              !pulse::ipc::OffersOpenWith(L".cmd") && !pulse::ipc::OffersOpenWith(L".com"),
+    Check(!keel::ipc::OffersOpenWith(L".exe") && !keel::ipc::OffersOpenWith(L".BAT") &&
+              !keel::ipc::OffersOpenWith(L".cmd") && !keel::ipc::OffersOpenWith(L".com"),
           "programs and batch files get no Open with");
-    Check(pulse::ipc::OffersOpenWith(L".msi") && pulse::ipc::OffersOpenWith(L".ps1") &&
-              pulse::ipc::OffersOpenWith(L".dwg"),
+    Check(keel::ipc::OffersOpenWith(L".msi") && keel::ipc::OffersOpenWith(L".ps1") &&
+              keel::ipc::OffersOpenWith(L".dwg"),
           "installers, scripts and documents keep Open with");
 }
 
@@ -582,7 +582,7 @@ void TestDefaultMenuConditionalVerbs() {
 }
 
 void TestRegisteredExplorerCommand() {
-    const std::wstring key = L"Software\\Classes\\Directory\\Background\\shell\\PulseCommandTest_" +
+    const std::wstring key = L"Software\\Classes\\Directory\\Background\\shell\\KeelCommandTest_" +
         std::to_wstring(GetCurrentProcessId());
     const wchar_t* clsid = L"{6377F984-27BA-4B21-BF21-A4F55E010001}";
     HKEY registered = nullptr;
@@ -594,14 +594,14 @@ void TestRegisteredExplorerCommand() {
         reinterpret_cast<const BYTE*>(clsid), static_cast<DWORD>((wcslen(clsid) + 1) * sizeof(wchar_t)));
     RegCloseKey(registered);
     auto contains = [&](const std::vector<std::wstring>& disabled) {
-        for (const auto& desc : pulse::shell::EnumerateCtxHandlers(true, L"C:\\", disabled))
+        for (const auto& desc : keel::shell::EnumerateCtxHandlers(true, L"C:\\", disabled))
             if (_wcsicmp(desc.clsid_text.c_str(), clsid) == 0) return desc.explorer_command;
         return false;
     };
     Check(contains({}), "classic shell ExplorerCommandHandler enters native command adapter");
     Check(!contains({clsid}), "registered explorer command honors explicit disable");
     RegDeleteTreeW(HKEY_CURRENT_USER, key.c_str());
-    const std::wstring file_key = L"Software\\Classes\\*\\shell\\PulseCommandTest_" +
+    const std::wstring file_key = L"Software\\Classes\\*\\shell\\KeelCommandTest_" +
         std::to_wstring(GetCurrentProcessId());
     if (RegCreateKeyExW(HKEY_CURRENT_USER, file_key.c_str(), 0, nullptr, 0,
                        KEY_WRITE, nullptr, &registered, nullptr) == ERROR_SUCCESS) {
@@ -615,7 +615,7 @@ void TestRegisteredExplorerCommand() {
     }
 }
 void TestConditionalShellVerbsRegistry() {
-    const wchar_t* cls = L"PulseCtxTest.Conditional";
+    const wchar_t* cls = L"KeelCtxTest.Conditional";
     const std::wstring base = std::wstring(L"Software\\Classes\\") + cls + L"\\shell";
     auto make = [&](const wchar_t* verb, bool applies) {
         HKEY key = nullptr;
@@ -631,14 +631,14 @@ void TestConditionalShellVerbsRegistry() {
     };
     make(L"conditional", true);
     make(L"plain", false);
-    const auto verbs = pulse::shell::ConditionalShellVerbs({cls});
+    const auto verbs = keel::shell::ConditionalShellVerbs({cls});
     RegDeleteTreeW(HKEY_CURRENT_USER, (std::wstring(L"Software\\Classes\\") + cls).c_str());
     Check(verbs.size() == 1 && verbs[0] == L"conditional",
           "only AppliesTo verbs are left to the default menu");
 }
-pulse::shell::CtxItemOut Row(const wchar_t* text, bool child = false, const wchar_t* verb = L"",
+keel::shell::CtxItemOut Row(const wchar_t* text, bool child = false, const wchar_t* verb = L"",
                              bool has_children = false) {
-    pulse::shell::CtxItemOut item;
+    keel::shell::CtxItemOut item;
     item.text = text;
     item.child = child;
     item.verb = verb;
@@ -647,40 +647,40 @@ pulse::shell::CtxItemOut Row(const wchar_t* text, bool child = false, const wcha
 }
 
 void TestNativeSendToItems() {
-    std::vector<pulse::shell::SendToTarget> targets(2);
+    std::vector<keel::shell::SendToTarget> targets(2);
     targets[0].text = L"Documents";
     targets[1].text = L"USB (H:)";
-    std::vector<pulse::shell::CtxItemOut> out;
-    pulse::shell::NativeSendToItems(targets, L"Send to", L'N', 257, 512, out);
+    std::vector<keel::shell::CtxItemOut> out;
+    keel::shell::NativeSendToItems(targets, L"Send to", L'N', 257, 512, out);
     Check(out.size() == 3 && out[0].has_children && out[0].verb == L"sendto" &&
           out[0].text == L"Send to" && out[0].mnemonic == L'N' && !out[0].child,
           "native send-to: the header is the 发送到 flyout");
     Check(out.size() == 3 && out[1].child && out[1].id == 258 && out[1].text == L"Documents" &&
           out[2].child && out[2].id == 259 && out[2].text == L"USB (H:)",
           "native send-to: child k is id_first + 1 + k");
-    Check(out.size() == 3 && pulse::ipc::IsNativeSendToClsid(out[0].clsid) &&
-          pulse::ipc::IsNativeSendToClsid(out[2].clsid) && !out[1].handler.empty(),
+    Check(out.size() == 3 && keel::ipc::IsNativeSendToClsid(out[0].clsid) &&
+          keel::ipc::IsNativeSendToClsid(out[2].clsid) && !out[1].handler.empty(),
           "native send-to: rows name the native handler");
-    std::vector<pulse::shell::CtxItemOut> capped;
-    pulse::shell::NativeSendToItems(targets, L"Send to", 0, 257, 258, capped);
+    std::vector<keel::shell::CtxItemOut> capped;
+    keel::shell::NativeSendToItems(targets, L"Send to", 0, 257, 258, capped);
     Check(capped.size() == 2, "native send-to: ids stay inside the handler's range");
-    std::vector<pulse::shell::CtxItemOut> none;
-    pulse::shell::NativeSendToItems(targets, L"", 0, 257, 512, none);
-    pulse::shell::NativeSendToItems({}, L"Send to", 0, 257, 512, none);
+    std::vector<keel::shell::CtxItemOut> none;
+    keel::shell::NativeSendToItems(targets, L"", 0, 257, 512, none);
+    keel::shell::NativeSendToItems({}, L"Send to", 0, 257, 512, none);
     Check(none.empty(), "native send-to: no title or no target, no rows");
 }
 
 void TestNativeSendToMerge() {
-    const std::vector<pulse::shell::CtxItemOut> native = {
+    const std::vector<keel::shell::CtxItemOut> native = {
         Row(L"Send to", false, L"sendto", true), Row(L"Zip", true), Row(L"Mail", true),
         Row(L"DVD (E:)", true)};
-    const std::vector<pulse::shell::CtxItemOut> slot = {
+    const std::vector<keel::shell::CtxItemOut> slot = {
         Row(L"Create shortcut", false, L"link"), Row(L"Send to", false, L"sendto", true),
         Row(L"Zip", true), Row(L"Mail", true), Row(L"Fax", true),
         Row(L"Rotate right", false, L"rotate90")};
     std::vector<std::wstring> slot_only;
     std::vector<std::wstring> native_only;
-    const auto merged = pulse::shell::MergeNativeSendTo(native, slot, &slot_only, &native_only);
+    const auto merged = keel::shell::MergeNativeSendTo(native, slot, &slot_only, &native_only);
     Check(merged.size() == 3 && merged[0].text == L"Fax" && merged[0].child &&
           merged[1].text == L"Create shortcut" && merged[2].text == L"Rotate right",
           "native send-to merge: the slot keeps its own rows, only-found destinations lead");
@@ -688,33 +688,33 @@ void TestNativeSendToMerge() {
           native_only == std::vector<std::wstring>{L"DVD (E:)"},
           "native send-to merge: both differences are reported");
 
-    const std::vector<pulse::shell::CtxItemOut> same = {
+    const std::vector<keel::shell::CtxItemOut> same = {
         Row(L"Send to", false, L"sendto", true), Row(L"Zip", true), Row(L"Mail", true),
         Row(L"DVD (E:)", true), Row(L"Create shortcut", false, L"link")};
     slot_only.clear();
     native_only.clear();
-    const auto quiet = pulse::shell::MergeNativeSendTo(native, same, &slot_only, &native_only);
+    const auto quiet = keel::shell::MergeNativeSendTo(native, same, &slot_only, &native_only);
     Check(quiet.size() == 1 && quiet[0].text == L"Create shortcut" && slot_only.empty() &&
           native_only.empty(), "native send-to merge: an equal flyout leaves only the extras");
 
     // The slot's flyout did not fill in time: an inert 发送到 row.
-    const std::vector<pulse::shell::CtxItemOut> empty_flyout = {
+    const std::vector<keel::shell::CtxItemOut> empty_flyout = {
         Row(L"Send to", false, L"sendto"), Row(L"Create shortcut", false, L"link")};
     slot_only.clear();
     native_only.clear();
     const auto unfilled =
-        pulse::shell::MergeNativeSendTo(native, empty_flyout, &slot_only, &native_only);
+        keel::shell::MergeNativeSendTo(native, empty_flyout, &slot_only, &native_only);
     Check(unfilled.size() == 1 && unfilled[0].text == L"Create shortcut" && native_only.empty(),
           "native send-to merge: an unfilled slot flyout is not a difference");
 
-    const auto alone = pulse::shell::MergeNativeSendTo({}, slot);
+    const auto alone = keel::shell::MergeNativeSendTo({}, slot);
     Check(alone.size() == slot.size() && alone[1].verb == L"sendto",
           "native send-to merge: without a native list the slot is unchanged");
 }
 
 void TestSendToDropKeys() {
-    using pulse::shell::SendToDropEffect;
-    using pulse::shell::SendToDropKeys;
+    using keel::shell::SendToDropEffect;
+    using keel::shell::SendToDropKeys;
     Check(SendToDropEffect(SendToDropKeys(false, false)) == DROPEFFECT_COPY &&
           (SendToDropKeys(false, false) & MK_CONTROL),
           "send-to drop: plain click copies (Ctrl drag)");
@@ -726,15 +726,15 @@ void TestSendToDropKeys() {
 
 void TestNativeSendToLive() {
     wchar_t mnemonic = 0;
-    const std::wstring title = pulse::shell::NativeSendToTitle(&mnemonic);
+    const std::wstring title = keel::shell::NativeSendToTitle(&mnemonic);
     Check(!title.empty() && title.find(L'&') == std::wstring::npos,
           "native send-to: shell32 provides the 发送到 title");
-    auto targets = pulse::shell::EnumerateSendToTargets();
+    auto targets = keel::shell::EnumerateSendToTargets();
     bool valid = true;
     for (const auto& t : targets) valid = valid && t.pidl && !t.text.empty();
     std::printf("  native send-to: %zu destinations\n", targets.size());
     Check(valid, "native send-to: every destination has a name and an item");
-    pulse::shell::FreeSendToTargets(targets);
+    keel::shell::FreeSendToTargets(targets);
     Check(targets.empty(), "native send-to: targets are freed");
 }
 
@@ -742,7 +742,7 @@ void TestNativeSendToLive() {
 void TestNativeSendToDrop() {
     wchar_t temp[MAX_PATH] = {};
     GetTempPathW(MAX_PATH, temp);
-    const std::wstring root = std::wstring(temp) + L"pulse_sendto_test_" +
+    const std::wstring root = std::wstring(temp) + L"keel_sendto_test_" +
                               std::to_wstring(GetCurrentProcessId());
     const std::wstring source = root + L"\\a.txt";
     const std::wstring dest_dir = root + L"\\dest";
@@ -753,16 +753,16 @@ void TestNativeSendToDrop() {
                               FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file != INVALID_HANDLE_VALUE) {
         DWORD written = 0;
-        WriteFile(file, "pulse", 5, &written, nullptr);
+        WriteFile(file, "keel", 5, &written, nullptr);
         CloseHandle(file);
     }
     HRESULT hr = E_FAIL;
     {
-        pulse::shell::CtxBind bind;
+        keel::shell::CtxBind bind;
         PIDLIST_ABSOLUTE target = nullptr;
-        if (pulse::shell::BindCtxSelection({source}, false, bind) && bind.data &&
+        if (keel::shell::BindCtxSelection({source}, false, bind) && bind.data &&
             SUCCEEDED(SHParseDisplayName(dest_dir.c_str(), nullptr, &target, 0, nullptr))) {
-            hr = pulse::shell::DropOnSendToTarget(target, bind.data);
+            hr = keel::shell::DropOnSendToTarget(target, bind.data);
         }
         if (target) CoTaskMemFree(target);
         // The copy may run on the Shell's own thread.
@@ -786,7 +786,7 @@ void TestNativeSendToDrop() {
 void TestNestedMenuTree() {
     DynamicMenu menu;
     menu.populate = false;
-    pulse::shell::CtxHandlerSlot slot;
+    keel::shell::CtxHandlerSlot slot;
     slot.menu = &menu; slot.menu2 = &menu; slot.menu3 = &menu;
     slot.hmenu = CreatePopupMenu(); slot.id_first = 100; slot.id_last = 200;
     menu.QueryContextMenu(slot.hmenu, 0, 100, 200, CMF_NORMAL);
@@ -795,8 +795,8 @@ void TestNestedMenuTree() {
     AppendMenuW(second, MF_POPUP, reinterpret_cast<UINT_PTR>(third), L"&Third");
     AppendMenuW(third, MF_STRING, 123, L"&Run");
     AppendMenuW(second, MF_STRING | MF_GRAYED, 124, L"Disabled sibling");
-    std::vector<pulse::shell::CtxItemOut> rows;
-    pulse::shell::CollectHandlerItems(slot, false, rows);
+    std::vector<keel::shell::CtxItemOut> rows;
+    keel::shell::CollectHandlerItems(slot, false, rows);
     Check(rows.size() == 5 && rows[0].has_children && rows[1].has_children &&
           rows[2].has_children && rows[3].id == 123 && rows[4].id == 124 && !rows[4].enabled,
           "host preserves nested headers, fourth-level leaf, and disabled sibling");

@@ -1,7 +1,7 @@
 #pragma once
 #include "transfer_snapshot.h"
 
-namespace pulse::extensions::transfer_preparation {
+namespace keel::extensions::transfer_preparation {
 
 // Captured on the UI thread from a specific owner and selection. This value
 // contains no AppState pointers and must not be updated while preparation runs.

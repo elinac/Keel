@@ -7,9 +7,9 @@
 #include <functional>
 #include <string_view>
 
-namespace pulse::app {
+namespace keel::app {
 static std::wstring fixture;
-std::wstring GetPulseDataDir() { return fixture; }
+std::wstring GetKeelDataDir() { return fixture; }
 struct PlacesPersistenceAudit {
     static std::mutex& Io(PlacesCatalog& c) { return c.places_save_io_mutex_; }
     static uint64_t Revision(PlacesCatalog& c) {
@@ -25,8 +25,8 @@ struct PlacesPersistenceAudit {
     static void Stop(PlacesCatalog& c) { c.StopPlacesWriter(); }
 };
 }
-using namespace pulse;
-using namespace pulse::app;
+using namespace keel;
+using namespace keel::app;
 static int failures;
 static void Check(bool ok, const char* label) {
     printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); fflush(stdout); failures += !ok;
@@ -48,25 +48,25 @@ static void Menu() {
         c.MigrateSeenKeys();
         ContextMenuPrefs reloaded;
         Check(reloaded.FromJson(c.ToJson()) && reloaded.seen.size() == 1 &&
-            reloaded.seen.front().key == L"pulse:quick-access" &&
-            !reloaded.ItemEnabled(L"pulse:quick-access", ipc::CtxMenuCategory::Software, false),
+            reloaded.seen.front().key == L"keel:quick-access" &&
+            !reloaded.ItemEnabled(L"keel:quick-access", ipc::CtxMenuCategory::Software, false),
             "M09-003 legacy translated quick-access choice survives reload");
-        c.seen.push_back({L"pulse:quick-access", label});
+        c.seen.push_back({L"keel:quick-access", label});
         c.item_enabled[alias] = true;
-        c.item_enabled[L"pulse:quick-access"] = false;
+        c.item_enabled[L"keel:quick-access"] = false;
         c.MigrateSeenKeys();
-        Check(c.seen.size() == 1 && !c.item_enabled.at(L"pulse:quick-access"),
+        Check(c.seen.size() == 1 && !c.item_enabled.at(L"keel:quick-access"),
             "M09-003 stable explicit choice wins and duplicate aliases merge");
     }
     ContextMenuPrefs c;
     c.item_enabled[ipc::CatalogKey(L"固定到快速访问", false)] = false;
     c.item_enabled[ipc::CatalogKey(L"Pin to Quick access", false)] = true;
     c.MigrateSeenKeys();
-    Check(!c.item_enabled.at(L"pulse:quick-access"), "M09-003 conflicting legacy aliases deterministically preserve disable");
-    c.seen.push_back({L"pulse:future-command", L"translated display"});
+    Check(!c.item_enabled.at(L"keel:quick-access"), "M09-003 conflicting legacy aliases deterministically preserve disable");
+    c.seen.push_back({L"keel:future-command", L"translated display"});
     c.seen.push_back({L"h:{fixture}", L"extension display"});
     c.MigrateSeenKeys();
-    Check(c.seen[0].key == L"pulse:future-command" && c.seen[1].key == L"h:{fixture}",
+    Check(c.seen[0].key == L"keel:future-command" && c.seen[1].key == L"h:{fixture}",
         "M09-003 stable application and handler identities remain unchanged");
 }
 static void WorkspaceRoundTrip() {
@@ -121,9 +121,9 @@ static void QuickAccessLayout() {
 
     const Keys builtin = {L"builtin:recent", L"builtin:desktop"};
     // The catalog stores pins in their normalized (extended-length) form.
-    const std::wstring a = pulse::fs::NormalizePath(L"C:\\a");
-    const std::wstring b = pulse::fs::NormalizePath(L"C:\\b");
-    const std::wstring z = pulse::fs::NormalizePath(L"C:\\z");
+    const std::wstring a = keel::fs::NormalizePath(L"C:\\a");
+    const std::wstring b = keel::fs::NormalizePath(L"C:\\b");
+    const std::wstring z = keel::fs::NormalizePath(L"C:\\z");
     PlacesCatalog c;
     c.quick_access_paths = {L"C:\\a", L"C:\\b"};
     Check(c.SetQuickAccessLayout({L"builtin:recent", L"builtin:desktop", L"C:\\b", L"C:\\a"}, builtin) &&
@@ -150,7 +150,7 @@ static void QuickAccessLayout() {
 }
 static void BatchedAssignments() {
     // Batch calls must leave what one call per path left.
-    const auto N = [](const wchar_t* path) { return pulse::fs::NormalizePath(path); };
+    const auto N = [](const wchar_t* path) { return keel::fs::NormalizePath(path); };
     const auto seed = [&](PlacesCatalog& c) {
         c.persist = false;
         c.tags.clear(); c.starred_items.clear(); c.recent_items.clear();

@@ -8,7 +8,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 // Win32 file APIs on a locked BitLocker volume fail with FVE_E_LOCKED_VOLUME
 // (0x80310000) as the thread's last error, for example right after a
@@ -41,4 +41,4 @@ inline bool IsBitLockerLocked(std::wstring_view path) {
     return locked;
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

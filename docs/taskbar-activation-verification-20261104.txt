@@ -1,13 +1,13 @@
 Taskbar activation / 2026-11-04
 
-Cause: an empty repeated launch uses open_pulse_icon (default 0 = new window).
+Cause: an empty repeated launch uses open_keel_icon (default 0 = new window).
 The installed stable launcher and versioned runtime had no shared explicit
 AppUserModelID. A separate pinned launch could therefore create a real second
 window. Tray counts and multi-window indicators correctly count real windows.
 
 Changes:
 - Stable launcher, runtime, main windows and installer-created app shortcuts
-  use Pulse.FileManager. Window relaunch properties point to the stable launcher
+  use Keel.FileManager. Window relaunch properties point to the stable launcher
   with --activate, including its catalog display-name resource and application icon.
 - --activate restores the most recent existing window, preserving tabs. Busy
   targets defer; explicit new-window and existing icon preferences remain intact.

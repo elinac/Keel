@@ -14,8 +14,8 @@
 #include <thread>
 
 namespace {
-using namespace pulse::ui;
-namespace places = pulse::picker_places;
+using namespace keel::ui;
+namespace places = keel::picker_places;
 namespace fs = std::filesystem;
 
 bool Send(HWND window, UINT message, WPARAM wparam = 0, LPARAM lparam = 0, DWORD_PTR* reply = nullptr) {
@@ -103,12 +103,12 @@ bool Run(FolderPickerSpec spec, State& state, const std::function<bool(HWND, con
     wchar_t capture_base[32768]{};
     static unsigned capture_number = 0;
     std::wstring capture;
-    const DWORD capture_length = GetEnvironmentVariableW(L"PULSE_PICKER_TEST_SNAPSHOT", capture_base, 32768);
+    const DWORD capture_length = GetEnvironmentVariableW(L"KEEL_PICKER_TEST_SNAPSHOT", capture_base, 32768);
     if (capture_length && capture_length < 32768)
         capture = std::wstring(capture_base) + L"-shared-" + std::to_wstring(++capture_number) + L".png";
     HANDLE cancel = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!cancel) return false;
-    HWND owner = CreateWindowExW(0, L"STATIC", L"Pulse picker shared places test", WS_OVERLAPPEDWINDOW,
+    HWND owner = CreateWindowExW(0, L"STATIC", L"Keel picker shared places test", WS_OVERLAPPEDWINDOW,
         160, 160, 900, 640, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     if (!owner) { CloseHandle(cancel); return false; }
     // Consume any launcher SW_HIDE once, then present a real host like a takeover.
@@ -140,9 +140,9 @@ bool Run(FolderPickerSpec spec, State& state, const std::function<bool(HWND, con
             HWND window = ready;
             try { driven = drive(window, done); } catch (...) { driven = false; }
             if (!capture.empty() && IsWindow(window)) {
-                SetPropW(window, L"Pulse.PickerTestSnapshot", const_cast<wchar_t*>(capture.c_str()));
+                SetPropW(window, L"Keel.PickerTestSnapshot", const_cast<wchar_t*>(capture.c_str()));
                 Send(window, WM_PAINT);
-                RemovePropW(window, L"Pulse.PickerTestSnapshot");
+                RemovePropW(window, L"Keel.PickerTestSnapshot");
             }
             if (IsWindow(window)) PostMessageW(window, WM_CLOSE, 0, 0);
         }
@@ -165,8 +165,8 @@ int RunPickerSharedPlacesUiTest() {
     // Only process-owned windows and the isolated fixture are driven below.
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(com)) return 3;
-    pulse::compat::EnableDpiAwareness();
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::compat::EnableDpiAwareness();
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     int failures = 0;
     auto check = [&](const char* label, bool okay) {
         std::printf("[%s] %s\n", okay ? "PASS" : "FAIL", label); std::fflush(stdout);
@@ -184,7 +184,7 @@ int RunPickerSharedPlacesUiTest() {
         state.shared.workspaces.push_back({destination, L"Test workspace", 0x4CC2FF});
         state.shared.starred_items.push_back({favorite, 1, {}});
         FolderPickerSpec spec;
-        spec.pulse_painted_plain_child = true;
+        spec.keel_painted_plain_child = true;
         spec.mode = PickerMode::File; spec.initial_path = source; spec.allow_multiselect = true;
         check("multiselect favorite drop adds references, repeated drop stays idempotent", Run(spec, state, [&](HWND window, const auto& done) {
             POINT a{}, b{}, favorite_header{};
@@ -246,21 +246,21 @@ int RunPickerSharedPlacesUiTest() {
 int RunPickerPlacesActionsUiTest() {
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(com)) return 3;
-    pulse::compat::EnableDpiAwareness();
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::compat::EnableDpiAwareness();
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     bool okay = false;
     try {
         Fixture fixture;
         const auto first = (fixture.root / L"source").wstring();
         const auto second = (fixture.root / L"destination").wstring();
         const auto member = (fixture.root / L"elsewhere").wstring();
-        const std::wstring group = L"pulse:star-group:actions-test";
+        const std::wstring group = L"keel:star-group:actions-test";
         State state;
         state.shared.shared_available = true;
         state.shared.starred_groups = {{L"actions-test", L"Actions test group"}};
         state.shared.starred_items = {{first, 2, {}}, {second, 2, {}}, {member, 2, L"actions-test"}};
         FolderPickerSpec spec;
-        spec.pulse_painted_plain_child = true;
+        spec.keel_painted_plain_child = true;
         spec.mode = PickerMode::File;
         spec.initial_path = first;
         okay = Run(spec, state, [&](HWND window, const auto& done) {
@@ -270,7 +270,7 @@ int RunPickerPlacesActionsUiTest() {
                 EnumThreadWindows(GetWindowThreadProcessId(window, nullptr), [](HWND candidate, LPARAM value) -> BOOL {
                     wchar_t name[64]{};
                     GetClassNameW(candidate, name, 64);
-                    if (IsWindowVisible(candidate) && std::wstring(name) == L"PulseFluentMenu") {
+                    if (IsWindowVisible(candidate) && std::wstring(name) == L"KeelFluentMenu") {
                         auto& result = *reinterpret_cast<Menus*>(value);
                         if (!result.first) result.first = candidate;
                         ++result.count;
@@ -336,8 +336,8 @@ int RunPickerPlacesActionsUiTest() {
 int RunPickerFilesystemDropUiTest() {
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(com)) return 3;
-    pulse::compat::EnableDpiAwareness();
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::compat::EnableDpiAwareness();
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     bool okay = false;
     try {
         Fixture fixture;
@@ -346,7 +346,7 @@ int RunPickerFilesystemDropUiTest() {
         fs::create_directory(child);
         State state;
         FolderPickerSpec spec;
-        spec.pulse_painted_plain_child = true;
+        spec.keel_painted_plain_child = true;
         spec.mode = PickerMode::File;
         spec.initial_path = source.wstring();
         okay = Run(spec, state, [&](HWND window, const auto& done) {

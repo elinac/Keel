@@ -7,7 +7,7 @@
 #include <fstream>
 #include <string>
 #include <vector>
-using namespace pulse::extensions;
+using namespace keel::extensions;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* name) {
@@ -77,7 +77,7 @@ int wmain() {
     wchar_t temporary[32768]{};
     if (!GetTempPathW(32768, temporary)) return 2;
     const auto root = std::filesystem::path(temporary) /
-        (L"PulseAuditTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+        (L"KeelAuditTest-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     if (!std::filesystem::create_directory(root)) return 2;
     const auto log = root / L"history";
     {
@@ -93,7 +93,7 @@ int wmain() {
         audit.Stop();
         const auto records = ReadPersistentAudit((root / L"native-fileops").wstring());
         Check(records.get_bool("ok") && records.find("records")->size() == 3 &&
-              pulse::json::Serialize(records).find("native.plugin") != std::string::npos,
+              keel::json::Serialize(records).find("native.plugin") != std::string::npos,
               "native destructive audit events persist with plugin id");
     }
     {
@@ -119,7 +119,7 @@ int wmain() {
     const auto first = ReadPersistentAudit(log.wstring());
     Check(first.get_bool("ok") && !first.get_bool("grantsAuthority") && first.find("records")->size() == 1,
           "host local read returns bounded records without grants");
-    const auto serialized = pulse::json::Serialize(first);
+    const auto serialized = keel::json::Serialize(first);
     Check(serialized.find("C:/") == std::string::npos && serialized.find("secret-token") == std::string::npos &&
           first.find("records")->at(0).size() == 5, "persistent records contain only five approved fields");
     Check(first.find("lastWriterStatus")->get_string("dropped") == "3", "final writer summary preserves admission loss counts");
@@ -211,7 +211,7 @@ int wmain() {
         Check(audit.Status().last_error == "corrupt_data" && audit.Status().persisted == 0, "corrupt segment fails closed without overwrite");
     }
     Check(!ReadPersistentAudit(corrupt.wstring()).get_bool("ok") &&
-          pulse::json::Serialize(ReadPersistentAudit(corrupt.wstring())).find("private-path") == std::string::npos,
+          keel::json::Serialize(ReadPersistentAudit(corrupt.wstring())).find("private-path") == std::string::npos,
           "corrupt payload is not echoed into export");
     Put(corrupt / L"audit-0.jsonl", std::string(kAuditSegmentBytes + 1, 'x'));
     Check(ReadPersistentAudit(corrupt.wstring()).get_string("error") == "disk_budget_exceeded", "oversized segment rejected before parse");
@@ -222,7 +222,7 @@ int wmain() {
     Put(corrupt / L"audit-status.json", "{\"accepted\":\"0\",\"persisted\":\"0\",\"dropped\":\"0\",\"failures\":\"0\",\"lastError\":\"secret-token\"}");
     const auto bad_status = ReadPersistentAudit(corrupt.wstring());
     Check(bad_status.get_string("error") == "corrupt_status" &&
-          pulse::json::Serialize(bad_status).find("secret-token") == std::string::npos,
+          keel::json::Serialize(bad_status).find("secret-token") == std::string::npos,
           "corrupt status cannot export arbitrary secret fields");
     std::filesystem::remove(corrupt / L"audit-status.json");
     Put(corrupt / L"unrecognized.txt", "preserve");

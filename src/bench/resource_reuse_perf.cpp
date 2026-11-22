@@ -24,7 +24,7 @@ int main() {
             std::ofstream(bin / "$Ifixture") << "fixture";
             for (int i = 0; i < count; ++i) std::ofstream(bin / "$Rfixture" / std::to_string(i)) << "payload";
             const auto start = Clock::now();
-            const auto result = pulse::recycle_empty::EmptyFolders({bin.wstring()}, {}, {}, 4);
+            const auto result = keel::recycle_empty::EmptyFolders({bin.wstring()}, {}, {}, 4);
             samples.push_back(Ms(start));
             failures += result.deleted_files != static_cast<uint64_t>(count) || result.failed_entries || !fs::is_empty(bin);
         }
@@ -35,7 +35,7 @@ int main() {
     fs::create_directories(a); fs::create_directories(b);
     for (int i = 0; i < 3000; ++i) std::ofstream(a / std::to_string(i)) << "payload";
     std::ofstream(b / "file") << "payload";
-    pulse::app::FolderStatisticsService service;
+    keel::app::FolderStatisticsService service;
     auto read = [&](const fs::path& path) {
         const auto until = GetTickCount64() + 15000;
         auto stop = [until] { return GetTickCount64() >= until; };
@@ -52,8 +52,8 @@ int main() {
     start = Clock::now();
     for (int i = 0; i < 100; ++i) { read(a); read(b); }
     std::printf("statistics 200_switches ms=%.3f extra_scans=%llu\n", Ms(start), service.ScansStarted() - before);
-    pulse::app::FolderStatisticsService shared;
-    pulse::app::FolderStatistics left, right;
+    keel::app::FolderStatisticsService shared;
+    keel::app::FolderStatistics left, right;
     std::atomic_bool go{false};
     const auto until = GetTickCount64() + 15000;
     auto concurrent = [&](auto& output) { while (!go) std::this_thread::yield(); output = shared.Read(a.wstring(), [until] { return GetTickCount64() >= until; }); };
@@ -63,7 +63,7 @@ int main() {
     // Watcher arming may invalidate the initial scan; report that work rather
     // than treating a legitimate revision change as a failed shared request.
     failures += left.files != 3000 || right.files != 3000;
-    pulse::app::FolderStatisticsService independent_one, independent_two;
+    keel::app::FolderStatisticsService independent_one, independent_two;
     start = Clock::now();
     auto l = independent_one.Read(a.wstring(), [until] { return GetTickCount64() >= until; });
     auto r = independent_two.Read(a.wstring(), [until] { return GetTickCount64() >= until; });

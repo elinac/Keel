@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-namespace pulse::crash {
+namespace keel::crash {
 
 enum class ProcessRole : uint8_t {
     App,
@@ -39,4 +39,4 @@ const wchar_t* RoleName(ProcessRole role) noexcept;
 using FaultAttribution = const char* (*)(const void* address) noexcept;
 void SetFaultAttribution(FaultAttribution attribution) noexcept;
 
-} // namespace pulse::crash
+} // namespace keel::crash

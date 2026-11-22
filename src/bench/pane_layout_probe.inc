@@ -1,8 +1,8 @@
 #include "../app/pane_layout_controls.h"
 #include "../ui/pane_layout_strip.h"
 
-int RunPaneLayoutProbe(pulse::AppState& s) {
-    using namespace pulse;
+int RunPaneLayoutProbe(keel::AppState& s) {
+    using namespace keel;
     namespace fsys = std::filesystem;
     int failed = 0;
     const auto check = [&](bool ok,const char* text) { std::cout<<(ok?"[PASS] ":"[FAIL] ")<<text<<std::endl; failed += !ok; };

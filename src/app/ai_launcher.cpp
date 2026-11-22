@@ -6,7 +6,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 class Handle {
@@ -34,7 +34,7 @@ bool Usable(HANDLE h) { return h && h != INVALID_HANDLE_VALUE; }
 void Report(HINSTANCE instance, HANDLE err, std::wstring_view zh, DWORD code = 0) {
     if (!Usable(err)) return;
     l10n::Initialize(instance, L"system");
-    std::wstring line = L"Pulse: " + l10n::ServiceText(zh);
+    std::wstring line = L"Keel: " + l10n::ServiceText(zh);
     if (code) line += L" (" + std::to_wstring(code) + L")";
     line += L"\n";
     const int n = WideCharToMultiByte(CP_UTF8, 0, line.data(), static_cast<int>(line.size()), nullptr, 0, nullptr, nullptr);
@@ -47,10 +47,10 @@ void Report(HINSTANCE instance, HANDLE err, std::wstring_view zh, DWORD code = 0
 
 const wchar_t* UnusableText(AiPackState state) {
     switch (state) {
-        case AiPackState::Outdated: return L"AI 增强包需要更新。请在 Pulse 的“设置 › 增强包”中更新后重试。";
-        case AiPackState::Damaged: return L"AI 增强包已损坏。请在 Pulse 的“设置 › 增强包”中修复后重试。";
-        case AiPackState::Unavailable: return L"这个版本的 Pulse 没有可用的 AI 增强包。";
-        default: return L"未安装 AI 增强包。请在 Pulse 的“设置 › 增强包”中安装后重试。";
+        case AiPackState::Outdated: return L"AI 增强包需要更新。请在 Keel 的“设置 › 增强包”中更新后重试。";
+        case AiPackState::Damaged: return L"AI 增强包已损坏。请在 Keel 的“设置 › 增强包”中修复后重试。";
+        case AiPackState::Unavailable: return L"这个版本的 Keel 没有可用的 AI 增强包。";
+        default: return L"未安装 AI 增强包。请在 Keel 的“设置 › 增强包”中安装后重试。";
     }
 }
 
@@ -116,7 +116,7 @@ int RunMcpStdioLauncher(HINSTANCE instance) {
     Handle child_out = Inheritable(out);
     Handle child_err = ChildErrorHandle(err);
     if (!child_in || !child_out || !child_err || self.empty()) {
-        Report(instance, err, L"无法启动 Pulse.AI.exe", GetLastError());
+        Report(instance, err, L"无法启动 Keel.AI.exe", GetLastError());
         return kLauncherStartFailed;
     }
     HANDLE inherit[] = {child_in.get(), child_out.get(), child_err.get()};
@@ -125,7 +125,7 @@ int RunMcpStdioLauncher(HINSTANCE instance) {
     std::vector<unsigned char> list_buffer(list_size);
     auto* list = reinterpret_cast<LPPROC_THREAD_ATTRIBUTE_LIST>(list_buffer.data());
     if (!InitializeProcThreadAttributeList(list, 1, 0, &list_size)) {
-        Report(instance, err, L"无法启动 Pulse.AI.exe", GetLastError());
+        Report(instance, err, L"无法启动 Keel.AI.exe", GetLastError());
         return kLauncherStartFailed;
     }
     struct ListGuard {
@@ -133,16 +133,16 @@ int RunMcpStdioLauncher(HINSTANCE instance) {
         ~ListGuard() { DeleteProcThreadAttributeList(list); }
     } list_guard{list};
     if (!UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherit, sizeof(inherit), nullptr, nullptr)) {
-        Report(instance, err, L"无法启动 Pulse.AI.exe", GetLastError());
+        Report(instance, err, L"无法启动 Keel.AI.exe", GetLastError());
         return kLauncherStartFailed;
     }
 
-    // Kill-on-close: when the client kills this launcher, Pulse.AI.exe goes too.
+    // Kill-on-close: when the client kills this launcher, Keel.AI.exe goes too.
     Handle job{CreateJobObjectW(nullptr, nullptr)};
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
     limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION;
     if (!job || !SetInformationJobObject(job.get(), JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
-        Report(instance, err, L"无法启动 Pulse.AI.exe", GetLastError());
+        Report(instance, err, L"无法启动 Keel.AI.exe", GetLastError());
         return kLauncherStartFailed;
     }
 
@@ -159,7 +159,7 @@ int RunMcpStdioLauncher(HINSTANCE instance) {
     if (!CreateProcessW(host.c_str(), command.data(), nullptr, nullptr, TRUE,
                         CREATE_SUSPENDED | CREATE_NO_WINDOW | EXTENDED_STARTUPINFO_PRESENT, nullptr,
                         directory.empty() ? nullptr : directory.c_str(), &startup.StartupInfo, &process)) {
-        Report(instance, err, L"无法启动 Pulse.AI.exe", GetLastError());
+        Report(instance, err, L"无法启动 Keel.AI.exe", GetLastError());
         return kLauncherStartFailed;
     }
     Handle child{process.hProcess};
@@ -167,7 +167,7 @@ int RunMcpStdioLauncher(HINSTANCE instance) {
     if (!AssignProcessToJobObject(job.get(), child.get())) {
         const DWORD error = GetLastError();
         TerminateProcess(child.get(), kLauncherStartFailed);
-        Report(instance, err, L"无法启动 Pulse.AI.exe", error);
+        Report(instance, err, L"无法启动 Keel.AI.exe", error);
         return kLauncherStartFailed;
     }
     ResumeThread(thread.get());
@@ -182,4 +182,4 @@ int RunMcpStdioLauncher(HINSTANCE instance) {
     return static_cast<int>(exit_code);
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

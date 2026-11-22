@@ -33,7 +33,7 @@ void Check(bool ok, const char* what) {
     ok ? ++g_passed : ++g_failed;
 }
 
-HWND Dialog() { return FindWindowW(L"PulseFileConflictWindow", nullptr); }
+HWND Dialog() { return FindWindowW(L"KeelFileConflictWindow", nullptr); }
 
 HWND g_found_tip = nullptr;
 BOOL CALLBACK FindTip(HWND hwnd, LPARAM owner) {
@@ -52,7 +52,7 @@ HWND Tooltip(HWND dialog) {
     return g_found_tip;
 }
 
-float Scale(HWND hwnd) { return static_cast<float>(pulse::compat::WindowDpi(hwnd)) / 96.0f; }
+float Scale(HWND hwnd) { return static_cast<float>(keel::compat::WindowDpi(hwnd)) / 96.0f; }
 
 POINT At(HWND hwnd, float x, float y) {
     const float scale = Scale(hwnd);
@@ -241,29 +241,29 @@ void CALLBACK Step(HWND, UINT, UINT_PTR timer, DWORD) {
     else StepAlt(dialog, timer);
 }
 
-pulse::ui::ConflictDialogResult Run(HWND owner, const pulse::ops::ConflictItemInfo& conflict, bool dark) {
+keel::ui::ConflictDialogResult Run(HWND owner, const keel::ops::ConflictItemInfo& conflict, bool dark) {
     g_step = 0;
     g_wait = 0;
     SetTimer(nullptr, 0, g_scenario == 1 ? 300 : 250, Step);
-    return pulse::ui::ShowFileConflictDialog(owner, conflict, dark, D2D1_COLOR_F{ 0.0f, 0.47f, 0.83f, 1.0f });
+    return keel::ui::ShowFileConflictDialog(owner, conflict, dark, D2D1_COLOR_F{ 0.0f, 0.47f, 0.83f, 1.0f });
 }
 
 } // namespace
 
 int wmain(int argc, wchar_t** argv) {
-    pulse::compat::EnableDpiAwareness();
+    keel::compat::EnableDpiAwareness();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     Gdiplus::GdiplusStartupInput gdiplus_input;
     ULONG_PTR gdiplus = 0;
     Gdiplus::GdiplusStartup(&gdiplus, &gdiplus_input, nullptr);
     if (argc > 1 && argv[1][0]) { g_shots = argv[1]; CreateDirectoryW(g_shots.c_str(), nullptr); }
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), argc > 2 ? argv[2] : L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), argc > 2 ? argv[2] : L"zh-CN");
 
-    g_source = L"C:\\Users\\Example\\AppData\\Local\\Temp\\PulseDrop\\4242-1-90210\\7zE44D7D628"
+    g_source = L"C:\\Users\\Example\\AppData\\Local\\Temp\\KeelDrop\\4242-1-90210\\7zE44D7D628"
                L"\\Tools\\Diagnostics\\Release\\x64\\SFM.dll";
     g_destination = L"D:\\Projects\\Archive\\Third Party\\Long Folder Name For Wrapping\\Release"
                     L"\\x64\\SFM.dll";
-    pulse::ops::ConflictItemInfo conflict;
+    keel::ops::ConflictItemInfo conflict;
     conflict.source = g_source;
     conflict.destination = g_destination;
     conflict.source_size = 412160;
@@ -275,17 +275,17 @@ int wmain(int argc, wchar_t** argv) {
     WNDCLASSW owner_class{};
     owner_class.lpfnWndProc = DefWindowProcW;
     owner_class.hInstance = GetModuleHandleW(nullptr);
-    owner_class.lpszClassName = L"PulseConflictDialogTestOwner";
+    owner_class.lpszClassName = L"KeelConflictDialogTestOwner";
     RegisterClassW(&owner_class);
     HWND owner = CreateWindowExW(0, owner_class.lpszClassName, L"owner", WS_OVERLAPPEDWINDOW,
                                  80, 80, 900, 700, nullptr, nullptr, owner_class.hInstance, nullptr);
 
     g_scenario = 0;
     auto result = Run(owner, conflict, false);
-    Check(result.choice == pulse::ops::ConflictChoice::Cancel, "Escape cancels the dialog");
+    Check(result.choice == keel::ops::ConflictChoice::Cancel, "Escape cancels the dialog");
 
     // 2 of 4 while moving: source newer, keep-both name known.
-    pulse::ops::ConflictItemInfo many = conflict;
+    keel::ops::ConflictItemInfo many = conflict;
     many.source = L"C:\\Users\\Example\\Pictures\\Trip\\IMG_2048.jpg";
     many.destination = L"D:\\Backup\\Pictures\\IMG_2048.jpg";
     many.source_size = 5242880;
@@ -298,21 +298,21 @@ int wmain(int argc, wchar_t** argv) {
     many.destination_modified.dwHighDateTime = older.HighPart;
     many.remaining = 3;
     many.ordinal = 2;
-    many.type = pulse::ops::OpType::Move;
+    many.type = keel::ops::OpType::Move;
     many.keep_both_name = L"IMG_2048 - \x526F\x672C.jpg";
     g_scenario = 1;
     result = Run(owner, many, true);
-    Check(result.choice == pulse::ops::ConflictChoice::KeepBoth, "K keeps both");
+    Check(result.choice == keel::ops::ConflictChoice::KeepBoth, "K keeps both");
     Check(result.apply_to_all, "the switch applies the choice to the rest");
 
     g_scenario = 2;
     result = Run(owner, many, true);
-    Check(result.choice == pulse::ops::ConflictChoice::Skip, "Tab, Tab, Enter picks skip");
+    Check(result.choice == keel::ops::ConflictChoice::Skip, "Tab, Tab, Enter picks skip");
     Check(!result.apply_to_all, "the switch starts off");
 
     g_scenario = 3;
     result = Run(owner, conflict, false);
-    Check(result.choice == pulse::ops::ConflictChoice::Replace, "Alt+R replaces");
+    Check(result.choice == keel::ops::ConflictChoice::Replace, "Alt+R replaces");
 
     DestroyWindow(owner);
     Gdiplus::GdiplusShutdown(gdiplus);

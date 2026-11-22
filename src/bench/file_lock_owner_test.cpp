@@ -13,7 +13,7 @@
 #include <thread>
 #include <vector>
 
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace fsys = std::filesystem;
 
 namespace {
@@ -54,7 +54,7 @@ fsys::path g_holder_exe;
 int g_holder_seq = 0;
 
 bool StartHolder(Holder& holder, const fsys::path& file) {
-    const std::wstring event_name = L"Local\\pulse-lock-test-" + std::to_wstring(GetCurrentProcessId())
+    const std::wstring event_name = L"Local\\keel-lock-test-" + std::to_wstring(GetCurrentProcessId())
         + L"-" + std::to_wstring(++g_holder_seq);
     HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, event_name.c_str());
     std::wstring command = L"\"" + g_holder_exe.wstring() + L"\" --hold \"" + file.wstring() + L"\" "
@@ -173,7 +173,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc == 4 && std::wstring(argv[1]) == L"--hold") return HoldMode(argv[2], argv[3]);
     setvbuf(stdout, nullptr, _IONBF, 0);
     // Failure reasons are localized text, as in the app.
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
 
     PureChecks();
 
@@ -367,7 +367,7 @@ int wmain(int argc, wchar_t** argv) {
               "copy completes after ending the owner");
     }
     {
-        // Permanent delete through pulse_shell (IFileOperation) of fixture files only.
+        // Permanent delete through keel_shell (IFileOperation) of fixture files only.
         const fsys::path free_file = root / L"del" / L"free.txt";
         const fsys::path locked = root / L"del" / L"locked.txt";
         Touch(free_file);

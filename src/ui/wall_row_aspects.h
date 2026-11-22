@@ -3,7 +3,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 // One projection per snapshot/order/layout cache entry. A source revision is
 // unique even when a source is evicted and later recreated at the same store version.
 class WallRowAspects {
@@ -24,4 +24,4 @@ private:
     bool ready_ = false;
     std::vector<float> values_;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

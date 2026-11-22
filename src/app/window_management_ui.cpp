@@ -6,7 +6,7 @@
 #include "window_arrange_ui.h"
 #include "window_overview_ui.h"
 #include "../common/windows_compat.h"
-namespace pulse {
+namespace keel {
 l10n::StringId WindowArrangeLabel(app::WindowArrangeLayout layout) {
     using I = l10n::StringId;
     constexpr I ids[] = {I::ArrangeSideBySide, I::ArrangeStacked, I::ArrangeColumns,
@@ -173,4 +173,4 @@ void ShowWindowManagementMenu(AppState &s, POINT screen) {
     else if (cmd >= 10 && cmd < 18)
         ArrangeWindows(s, static_cast<app::WindowArrangeLayout>(cmd - 10), (GetKeyState(VK_SHIFT) & 0x8000) != 0);
 }
-} // namespace pulse
+} // namespace keel

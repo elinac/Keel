@@ -12,7 +12,7 @@
 #include <unordered_set>
 #include <utility>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 constexpr size_t kDirectoryLimit = 4, kPendingLimit = 32, kWatchLimit = 8;
 constexpr size_t kEntryLimit = 65536, kNameBytesLimit = 16 * 1024 * 1024;
@@ -26,7 +26,7 @@ uint64_t NewId() {
     }
     return 0;
 }
-PulseStringView View(const std::string &value) { return {value.data(), static_cast<uint32_t>(value.size())}; }
+KeelStringView View(const std::string &value) { return {value.data(), static_cast<uint32_t>(value.size())}; }
 std::string Utf8(const std::wstring &value) {
     if (value.empty()) return {};
     const int count = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()),
@@ -47,7 +47,7 @@ bool DeviceComponent(std::wstring value) {
            (value.size() == 4 && (value.starts_with(L"COM") || value.starts_with(L"LPT")) &&
             value.back() >= L'1' && value.back() <= L'9');
 }
-bool Path(PulseStringView input, std::wstring &output) {
+bool Path(KeelStringView input, std::wstring &output) {
     if (!input.data || !input.length || input.length > 131072 ||
         std::memchr(input.data, 0, input.length)) return false;
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, input.data,
@@ -114,7 +114,7 @@ struct Job {
 struct Result {
     std::shared_ptr<Job> job;
     std::shared_ptr<const Snapshot> snapshot;
-    PulseStatus status = PULSE_OK;
+    KeelStatus status = KEEL_OK;
     DWORD system_error = 0;
     std::string error;
     bool folder = false;
@@ -150,17 +150,17 @@ Result Run(const std::shared_ptr<Job> &job) {
     const auto path = fs::NormalizePath(job->path);
     const DWORD attributes = path.empty() ? INVALID_FILE_ATTRIBUTES : GetFileAttributesW(path.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES) {
-        result.status = PULSE_ERROR_STATE;
+        result.status = KEEL_ERROR_STATE;
         result.system_error = GetLastError();
         result.error = "path_unavailable";
         return result;
     }
-    if (job->operation == PULSE_DIRECTORY_OPEN_ENTRY) {
+    if (job->operation == KEEL_DIRECTORY_OPEN_ENTRY) {
         result.folder = (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
         return result;
     }
     if (!(attributes & FILE_ATTRIBUTE_DIRECTORY)) {
-        result.status = PULSE_ERROR_STATE;
+        result.status = KEEL_ERROR_STATE;
         result.system_error = ERROR_DIRECTORY;
         result.error = "not_directory";
         return result;
@@ -170,14 +170,14 @@ Result Run(const std::shared_ptr<Job> &job) {
     options.cancelled = [job] { return job->cancelled.load(); };
     fs::EnumerateDirectory(path, entries, options);
     if (entries.size() > kEntryLimit) {
-        result.status = PULSE_ERROR_STATE;
+        result.status = KEEL_ERROR_STATE;
         result.system_error = ERROR_BUFFER_OVERFLOW;
         result.error = "directory_limit_exceeded";
         return result;
     }
     auto snapshot = std::make_shared<Snapshot>();
     snapshot->id = NewId();
-    if (!snapshot->id) { result.status = PULSE_ERROR_STATE; result.error = "id_exhausted"; return result; }
+    if (!snapshot->id) { result.status = KEEL_ERROR_STATE; result.error = "id_exhausted"; return result; }
     snapshot->path = path;
     snapshot->utf8_path = Utf8(path);
     snapshot->rows.reserve(entries.size());
@@ -186,12 +186,12 @@ Result Run(const std::shared_ptr<Job> &job) {
         if (job->cancelled) return result;
         Entry entry;
         entry.id = NewId();
-        if (!entry.id) { result.status = PULSE_ERROR_STATE; result.error = "id_exhausted"; return result; }
+        if (!entry.id) { result.status = KEEL_ERROR_STATE; result.error = "id_exhausted"; return result; }
         entry.leaf = source.name;
         entry.name = Utf8(source.name);
         bytes += entry.name.size();
         if (bytes > kNameBytesLimit) {
-            result.status = PULSE_ERROR_STATE;
+            result.status = KEEL_ERROR_STATE;
             result.system_error = ERROR_BUFFER_OVERFLOW;
             result.error = "directory_name_limit_exceeded";
             return result;
@@ -199,18 +199,18 @@ Result Run(const std::shared_ptr<Job> &job) {
         entry.size = source.size;
         entry.modified = (static_cast<uint64_t>(source.mtime.dwHighDateTime) << 32) | source.mtime.dwLowDateTime;
         entry.attributes = source.attrs;
-        entry.flags = (source.is_dir ? PULSE_DIRECTORY_ENTRY_FOLDER : 0u) |
-                      (source.is_reparse ? PULSE_DIRECTORY_ENTRY_REPARSE : 0u);
+        entry.flags = (source.is_dir ? KEEL_DIRECTORY_ENTRY_FOLDER : 0u) |
+                      (source.is_reparse ? KEEL_DIRECTORY_ENTRY_REPARSE : 0u);
         snapshot->rows.push_back(std::move(entry));
     }
     result.snapshot = std::move(snapshot);
     return result;
 }
-template<class Function> PulseStatus Boundary(Function &&function) noexcept {
-    try { return function(); } catch (...) { return PULSE_ERROR_STATE; }
+template<class Function> KeelStatus Boundary(Function &&function) noexcept {
+    try { return function(); } catch (...) { return KEEL_ERROR_STATE; }
 }
 } // namespace
-#if defined(PULSE_DIRECTORIES_TEST)
+#if defined(KEEL_DIRECTORIES_TEST)
 void ExhaustDirectoryIdsForTest() noexcept { last_id = UINT64_MAX; }
 #endif
 
@@ -222,13 +222,13 @@ struct DirectoriesAdapter::Impl {
     };
     struct Request {
         std::shared_ptr<Job> job;
-        PulseDirectoryCompletionFn callback = nullptr;
+        KeelDirectoryCompletionFn callback = nullptr;
         void *user = nullptr;
     };
     struct Watch {
         uint64_t directory = 0, sequence = 0;
         ULONGLONG started = 0;
-        PulseDirectoryChangeFn callback = nullptr;
+        KeelDirectoryChangeFn callback = nullptr;
         void *user = nullptr;
         std::unique_ptr<fs::DirWatch> source;
         bool ready = false, failed = false;
@@ -244,14 +244,14 @@ struct DirectoriesAdapter::Impl {
     std::unordered_map<uint64_t, Watch> watches;
     Impl(CallerBinding value, DirectoriesBackend functions) : caller(std::move(value)), backend(std::move(functions)) {}
     ~Impl() { Close(); }
-    PulseStatus Ready() {
-        if (GetCurrentThreadId() != thread || closed) return PULSE_ERROR_STATE;
-        if (!backend.live || !backend.open_item) return PULSE_ERROR_UNAVAILABLE;
-        if (!backend.live(caller)) { Close(); return PULSE_ERROR_STATE; }
-        return PULSE_OK;
+    KeelStatus Ready() {
+        if (GetCurrentThreadId() != thread || closed) return KEEL_ERROR_STATE;
+        if (!backend.live || !backend.open_item) return KEEL_ERROR_UNAVAILABLE;
+        if (!backend.live(caller)) { Close(); return KEEL_ERROR_STATE; }
+        return KEEL_OK;
     }
-    bool TransferTargetValid(PulseDirectoryId id) {
-        if (Ready() != PULSE_OK) return false;
+    bool TransferTargetValid(KeelDirectoryId id) {
+        if (Ready() != KEEL_OK) return false;
         const auto found = directories.find(id);
         return found != directories.end() && found->second.snapshot;
     }
@@ -265,11 +265,11 @@ struct DirectoriesAdapter::Impl {
                 result.job = job;
                 try { result = Run(job); }
                 catch (const std::exception &error) {
-                    result.status = PULSE_ERROR_STATE;
+                    result.status = KEEL_ERROR_STATE;
                     result.error = error.what();
                     result.system_error = result.error.find("timed out") != std::string::npos ? ERROR_TIMEOUT : ERROR_READ_FAULT;
                 } catch (...) {
-                    result.status = PULSE_ERROR_STATE;
+                    result.status = KEEL_ERROR_STATE;
                     result.error = "enumeration_failed";
                     result.system_error = ERROR_READ_FAULT;
                 }
@@ -280,7 +280,7 @@ struct DirectoriesAdapter::Impl {
         } catch (...) { --active_workers; --workers->active; return false; }
         return true;
     }
-    std::shared_ptr<Job> Submit(uint32_t operation, uint64_t directory, PulseDirectoryCompletionFn callback, void *user) {
+    std::shared_ptr<Job> Submit(uint32_t operation, uint64_t directory, KeelDirectoryCompletionFn callback, void *user) {
         if (requests.size() >= kPendingLimit) return {};
         auto job = std::make_shared<Job>();
         job->id = NewId(); job->directory = directory; job->operation = operation;
@@ -288,101 +288,101 @@ struct DirectoriesAdapter::Impl {
         requests.emplace(job->id, Request{job, callback, user});
         return job;
     }
-    PulseStatus Open(PulseStringView path, PulseDirectoryCompletionFn callback, void *user, uint64_t *output) {
-        if (!output) return PULSE_ERROR_ARGUMENT;
+    KeelStatus Open(KeelStringView path, KeelDirectoryCompletionFn callback, void *user, uint64_t *output) {
+        if (!output) return KEEL_ERROR_ARGUMENT;
         *output = 0;
         const auto status = Ready();
-        if (status != PULSE_OK) return status;
+        if (status != KEEL_OK) return status;
         std::wstring copy;
-        if (!callback || !Path(path, copy)) return PULSE_ERROR_ARGUMENT;
-        if (directories.size() >= kDirectoryLimit) return PULSE_ERROR_STATE;
+        if (!callback || !Path(path, copy)) return KEEL_ERROR_ARGUMENT;
+        if (directories.size() >= kDirectoryLimit) return KEEL_ERROR_STATE;
         const uint64_t id = NewId();
-        if (!id) return PULSE_ERROR_STATE;
-        auto job = Submit(PULSE_DIRECTORY_OPEN, id, callback, user);
-        if (!job) return PULSE_ERROR_STATE;
+        if (!id) return KEEL_ERROR_STATE;
+        auto job = Submit(KEEL_DIRECTORY_OPEN, id, callback, user);
+        if (!job) return KEEL_ERROR_STATE;
         directories.emplace(id, Directory{1, copy, {}});
         job->path = std::move(copy); job->generation = 1;
-        if (!Start(job)) { requests.erase(job->id); directories.erase(id); return PULSE_ERROR_STATE; }
+        if (!Start(job)) { requests.erase(job->id); directories.erase(id); return KEEL_ERROR_STATE; }
         *output = job->id;
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus Refresh(uint64_t id, PulseDirectoryCompletionFn callback, void *user, uint64_t *output) {
-        if (!output) return PULSE_ERROR_ARGUMENT;
+    KeelStatus Refresh(uint64_t id, KeelDirectoryCompletionFn callback, void *user, uint64_t *output) {
+        if (!output) return KEEL_ERROR_ARGUMENT;
         *output = 0;
         const auto status = Ready();
-        if (status != PULSE_OK) return status;
-        if (!callback) return PULSE_ERROR_ARGUMENT;
+        if (status != KEEL_OK) return status;
+        if (!callback) return KEEL_ERROR_ARGUMENT;
         const auto found = directories.find(id);
-        if (found == directories.end() || !found->second.snapshot) return PULSE_ERROR_STATE;
-        auto job = Submit(PULSE_DIRECTORY_REFRESH, id, callback, user);
-        if (!job) return PULSE_ERROR_STATE;
+        if (found == directories.end() || !found->second.snapshot) return KEEL_ERROR_STATE;
+        auto job = Submit(KEEL_DIRECTORY_REFRESH, id, callback, user);
+        if (!job) return KEEL_ERROR_STATE;
         job->path = found->second.path;
         job->generation = found->second.generation + 1;
-        if (!Start(job)) { requests.erase(job->id); return PULSE_ERROR_STATE; }
+        if (!Start(job)) { requests.erase(job->id); return KEEL_ERROR_STATE; }
         found->second.generation = job->generation;
         for (auto it = requests.begin(); it != requests.end();) {
             const auto &old = it->second.job;
-            if (old->directory == id && old->operation == PULSE_DIRECTORY_REFRESH && old->id != job->id) {
+            if (old->directory == id && old->operation == KEEL_DIRECTORY_REFRESH && old->id != job->id) {
                 old->cancelled = true; it = requests.erase(it);
             } else ++it;
         }
         *output = job->id;
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus SnapshotRequest(uint32_t operation, uint64_t id, uint64_t snapshot_id, uint64_t entry_id,
-                                uint32_t offset, uint32_t limit, PulseDirectoryCompletionFn callback, void *user,
+    KeelStatus SnapshotRequest(uint32_t operation, uint64_t id, uint64_t snapshot_id, uint64_t entry_id,
+                                uint32_t offset, uint32_t limit, KeelDirectoryCompletionFn callback, void *user,
                                 uint64_t *output) {
-        if (!output) return PULSE_ERROR_ARGUMENT;
+        if (!output) return KEEL_ERROR_ARGUMENT;
         *output = 0;
         const auto status = Ready();
-        if (status != PULSE_OK) return status;
-        if (!callback || (operation == PULSE_DIRECTORY_LIST && (!limit || limit > 256))) return PULSE_ERROR_ARGUMENT;
+        if (status != KEEL_OK) return status;
+        if (!callback || (operation == KEEL_DIRECTORY_LIST && (!limit || limit > 256))) return KEEL_ERROR_ARGUMENT;
         const auto found = directories.find(id);
         if (found == directories.end() || !found->second.snapshot || found->second.snapshot->id != snapshot_id)
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         const auto snapshot = found->second.snapshot;
-        if (operation == PULSE_DIRECTORY_LIST && offset > snapshot->rows.size()) return PULSE_ERROR_ARGUMENT;
+        if (operation == KEEL_DIRECTORY_LIST && offset > snapshot->rows.size()) return KEEL_ERROR_ARGUMENT;
         const Entry *entry = nullptr;
-        if (operation == PULSE_DIRECTORY_OPEN_ENTRY) {
+        if (operation == KEEL_DIRECTORY_OPEN_ENTRY) {
             const auto item = std::find_if(snapshot->rows.begin(), snapshot->rows.end(),
                                             [entry_id](const Entry &value) { return value.id == entry_id; });
-            if (item == snapshot->rows.end()) return PULSE_ERROR_STATE;
+            if (item == snapshot->rows.end()) return KEEL_ERROR_STATE;
             entry = &*item;
         }
         auto job = Submit(operation, id, callback, user);
-        if (!job) return PULSE_ERROR_STATE;
+        if (!job) return KEEL_ERROR_STATE;
         job->snapshot = snapshot; job->offset = offset; job->limit = limit;
         if (entry) {
             job->path = snapshot->path + (snapshot->path.ends_with(L"\\") ? L"" : L"\\") + entry->leaf;
-            if (!Start(job)) { requests.erase(job->id); return PULSE_ERROR_STATE; }
+            if (!Start(job)) { requests.erase(job->id); return KEEL_ERROR_STATE; }
         } else {
             Result result; result.job = job;
             workers->Complete(std::move(result));
         }
         *output = job->id;
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus Unwatch(uint64_t id) {
+    KeelStatus Unwatch(uint64_t id) {
         const auto status = Ready();
-        if (status != PULSE_OK) return status;
+        if (status != KEEL_OK) return status;
         const auto found = watches.find(id);
-        if (found == watches.end()) return PULSE_ERROR_STATE;
+        if (found == watches.end()) return KEEL_ERROR_STATE;
         { std::lock_guard lock(workers->mutex); workers->signals.erase(id); }
         found->second.source->StopAsync();
         watches.erase(found);
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus AddWatch(uint64_t directory, PulseDirectoryChangeFn callback, void *user, uint64_t *output) {
-        if (!output) return PULSE_ERROR_ARGUMENT;
+    KeelStatus AddWatch(uint64_t directory, KeelDirectoryChangeFn callback, void *user, uint64_t *output) {
+        if (!output) return KEEL_ERROR_ARGUMENT;
         *output = 0;
         const auto status = Ready();
-        if (status != PULSE_OK) return status;
-        if (!callback) return PULSE_ERROR_ARGUMENT;
+        if (status != KEEL_OK) return status;
+        if (!callback) return KEEL_ERROR_ARGUMENT;
         const auto found = directories.find(directory);
         if (found == directories.end() || !found->second.snapshot || watches.size() >= kWatchLimit)
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         const auto id = NewId();
-        if (!id) return PULSE_ERROR_STATE;
+        if (!id) return KEEL_ERROR_STATE;
         Watch watch;
         watch.directory = directory; watch.started = GetTickCount64(); watch.callback = callback; watch.user = user;
         watch.source = std::make_unique<fs::DirWatch>();
@@ -392,26 +392,26 @@ struct DirectoriesAdapter::Impl {
                 if (const auto state = weak.lock()) state->Signal(id, fs::ArmedAt(overflow, events) != 0, overflow);
             }, false, true)) {
             std::lock_guard lock(workers->mutex); workers->signals.erase(id);
-            return PULSE_ERROR_STATE;
+            return KEEL_ERROR_STATE;
         }
         watches.emplace(id, std::move(watch));
         *output = id;
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus Cancel(uint64_t id) {
+    KeelStatus Cancel(uint64_t id) {
         const auto status = Ready();
-        if (status != PULSE_OK) return status;
+        if (status != KEEL_OK) return status;
         const auto found = requests.find(id);
-        if (found == requests.end()) return PULSE_ERROR_STATE;
+        if (found == requests.end()) return KEEL_ERROR_STATE;
         found->second.job->cancelled = true;
-        if (found->second.job->operation == PULSE_DIRECTORY_OPEN) directories.erase(found->second.job->directory);
+        if (found->second.job->operation == KEEL_DIRECTORY_OPEN) directories.erase(found->second.job->directory);
         requests.erase(found);
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus CloseDirectory(uint64_t id) {
+    KeelStatus CloseDirectory(uint64_t id) {
         const auto status = Ready();
-        if (status != PULSE_OK) return status;
-        if (!directories.erase(id)) return PULSE_ERROR_STATE;
+        if (status != KEEL_OK) return status;
+        if (!directories.erase(id)) return KEEL_ERROR_STATE;
         for (auto it = requests.begin(); it != requests.end();) {
             if (it->second.job->directory == id) { it->second.job->cancelled = true; it = requests.erase(it); }
             else ++it;
@@ -419,10 +419,10 @@ struct DirectoriesAdapter::Impl {
         std::vector<uint64_t> stopped;
         for (const auto &[watch_id, watch] : watches) if (watch.directory == id) stopped.push_back(watch_id);
         for (const auto watch_id : stopped) Unwatch(watch_id);
-        return PULSE_OK;
+        return KEEL_OK;
     }
-    PulseStatus Close() noexcept {
-        if (GetCurrentThreadId() != thread) return PULSE_ERROR_STATE;
+    KeelStatus Close() noexcept {
+        if (GetCurrentThreadId() != thread) return KEEL_ERROR_STATE;
         closed = true;
         workers->closed = true;
         for (auto &[id, request] : requests) { (void)id; request.job->cancelled = true; }
@@ -430,12 +430,12 @@ struct DirectoriesAdapter::Impl {
         watches.clear();
         directories.clear();
         { std::lock_guard lock(workers->mutex); workers->results.clear(); workers->signals.clear(); }
-        return callbacks ? PULSE_ERROR_STATE : PULSE_OK;
+        return callbacks ? KEEL_ERROR_STATE : KEEL_OK;
     }
     bool Current(const Request &request) const {
         const auto found = directories.find(request.job->directory);
         if (found == directories.end() || request.job->cancelled) return false;
-        if (request.job->operation == PULSE_DIRECTORY_OPEN || request.job->operation == PULSE_DIRECTORY_REFRESH)
+        if (request.job->operation == KEEL_DIRECTORY_OPEN || request.job->operation == KEEL_DIRECTORY_REFRESH)
             return found->second.generation == request.job->generation;
         return found->second.snapshot && request.job->snapshot && found->second.snapshot->id == request.job->snapshot->id;
     }
@@ -446,30 +446,30 @@ struct DirectoriesAdapter::Impl {
         requests.erase(found);
         if (!Current(request)) return;
         auto &job = *request.job;
-        if (Ready() != PULSE_OK) {
+        if (Ready() != KEEL_OK) {
             if (closed) return;
-            result.status = PULSE_ERROR_STATE; result.error = "stale_owner";
+            result.status = KEEL_ERROR_STATE; result.error = "stale_owner";
         }
         auto directory = directories.find(job.directory);
-        if (result.status == PULSE_OK && (job.operation == PULSE_DIRECTORY_OPEN || job.operation == PULSE_DIRECTORY_REFRESH)) {
-            if (!result.snapshot) { result.status = PULSE_ERROR_STATE; result.error = "invalid_snapshot"; }
+        if (result.status == KEEL_OK && (job.operation == KEEL_DIRECTORY_OPEN || job.operation == KEEL_DIRECTORY_REFRESH)) {
+            if (!result.snapshot) { result.status = KEEL_ERROR_STATE; result.error = "invalid_snapshot"; }
             else { directory->second.snapshot = result.snapshot; directory->second.path = result.snapshot->path; }
         }
-        if (result.status == PULSE_OK && job.operation == PULSE_DIRECTORY_OPEN_ENTRY) {
+        if (result.status == KEEL_OK && job.operation == KEEL_DIRECTORY_OPEN_ENTRY) {
             result.status = backend.open_item(caller, job.path, result.folder);
-            if (result.status != PULSE_OK) result.error = "open_dispatch_failed";
+            if (result.status != KEEL_OK) result.error = "open_dispatch_failed";
             if (closed || !backend.live(caller) || !Current(request)) return;
             directory = directories.find(job.directory);
         }
-        PulseDirectoryReply reply{};
+        KeelDirectoryReply reply{};
         reply.size = sizeof(reply); reply.operation = job.operation; reply.request_id = job.id;
         reply.status = result.status; reply.system_error = result.system_error; reply.error = View(result.error);
         reply.directory_id = job.directory; reply.next_offset = UINT32_MAX;
         const auto snapshot = directory->second.snapshot;
-        std::vector<PulseDirectoryRow> rows;
+        std::vector<KeelDirectoryRow> rows;
         if (snapshot) {
             reply.snapshot_id = snapshot->id; reply.path = View(snapshot->utf8_path); reply.total = snapshot->rows.size();
-            if (job.operation == PULSE_DIRECTORY_LIST && result.status == PULSE_OK) {
+            if (job.operation == KEEL_DIRECTORY_LIST && result.status == KEEL_OK) {
                 const size_t end = (std::min)(snapshot->rows.size(), static_cast<size_t>(job.offset) + job.limit);
                 for (size_t index = job.offset; index < end; ++index) {
                     const auto &entry = snapshot->rows[index];
@@ -477,9 +477,9 @@ struct DirectoriesAdapter::Impl {
                 }
                 reply.rows = rows.data(); reply.count = static_cast<uint32_t>(rows.size());
                 reply.next_offset = end < snapshot->rows.size() ? static_cast<uint32_t>(end) : UINT32_MAX;
-            } else if (result.status == PULSE_OK && !snapshot->rows.empty()) reply.next_offset = 0;
+            } else if (result.status == KEEL_OK && !snapshot->rows.empty()) reply.next_offset = 0;
         }
-        if (job.operation == PULSE_DIRECTORY_OPEN && result.status != PULSE_OK) {
+        if (job.operation == KEEL_DIRECTORY_OPEN && result.status != KEEL_OK) {
             directories.erase(directory); reply.directory_id = 0;
         }
         ++callbacks;
@@ -490,10 +490,10 @@ struct DirectoriesAdapter::Impl {
         const auto found = watches.find(id);
         if (found == watches.end() || closed) return;
         auto &watch = found->second;
-        PulseDirectoryChange change{};
+        KeelDirectoryChange change{};
         change.size = sizeof(change); change.kind = kind; change.watch_id = id; change.directory_id = watch.directory;
         change.sequence = ++watch.sequence; change.overflow = overflow;
-        change.status = error ? PULSE_ERROR_STATE : PULSE_OK;
+        change.status = error ? KEEL_ERROR_STATE : KEEL_OK;
         if (error) change.error = {error, static_cast<uint32_t>(std::strlen(error))};
         const auto callback = watch.callback; void *const user = watch.user;
         ++callbacks;
@@ -501,7 +501,7 @@ struct DirectoriesAdapter::Impl {
         --callbacks;
     }
     void Poll() {
-        if (polling || Ready() != PULSE_OK) return;
+        if (polling || Ready() != KEEL_OK) return;
         polling = true;
         struct Reset { bool &value; ~Reset() { value = false; } } reset{polling};
         std::vector<Result> results;
@@ -512,26 +512,26 @@ struct DirectoriesAdapter::Impl {
             for (auto &[id, signal] : workers->signals) { signals.emplace(id, signal); signal = {}; }
         }
         for (auto &result : results) {
-            if (Ready() != PULSE_OK) return;
+            if (Ready() != KEEL_OK) return;
             Deliver(std::move(result));
         }
         for (const auto &[id, signal] : signals) {
-            if (Ready() != PULSE_OK) return;
+            if (Ready() != KEEL_OK) return;
             auto found = watches.find(id);
             if (found == watches.end() || found->second.failed) continue;
             const bool already_ready = found->second.ready;
             if (signal.armed && !already_ready) {
                 found->second.ready = true;
-                Change(id, PULSE_DIRECTORY_WATCH_READY);
+                Change(id, KEEL_DIRECTORY_WATCH_READY);
                 found = watches.find(id);
                 if (found == watches.end() || closed) continue;
             }
             if ((!found->second.ready && signal.invalidated) ||
                 (!found->second.ready && GetTickCount64() - found->second.started >= kWatchStartTimeout)) {
                 found->second.failed = true; found->second.source->StopAsync();
-                Change(id, PULSE_DIRECTORY_WATCH_ERROR, signal.overflow, "watch_unavailable");
+                Change(id, KEEL_DIRECTORY_WATCH_ERROR, signal.overflow, "watch_unavailable");
             } else if (found->second.ready && (signal.invalidated || (already_ready && signal.armed))) {
-                Change(id, PULSE_DIRECTORY_INVALIDATED, signal.overflow || signal.armed);
+                Change(id, KEEL_DIRECTORY_INVALIDATED, signal.overflow || signal.armed);
             }
         }
     }
@@ -540,51 +540,51 @@ struct DirectoriesAdapter::Impl {
 DirectoriesAdapter::DirectoriesAdapter(CallerBinding caller, DirectoriesBackend backend)
     : impl_(std::make_shared<Impl>(std::move(caller), std::move(backend))) {}
 DirectoriesAdapter::~DirectoriesAdapter() { Close(); }
-PulseDirectoriesV1 DirectoriesAdapter::Table() const noexcept {
-    PulseDirectoriesV1 table{};
-    table.size = sizeof(table); table.version = PULSE_DIRECTORIES_VERSION_1; table.context = impl_.get();
-    table.open = [](void *context, PulseStringView path, PulseDirectoryCompletionFn callback, void *user, uint64_t *output) {
-        return Boundary([&] { return context ? static_cast<Impl *>(context)->Open(path, callback, user, output) : PULSE_ERROR_ARGUMENT; });
+KeelDirectoriesV1 DirectoriesAdapter::Table() const noexcept {
+    KeelDirectoriesV1 table{};
+    table.size = sizeof(table); table.version = KEEL_DIRECTORIES_VERSION_1; table.context = impl_.get();
+    table.open = [](void *context, KeelStringView path, KeelDirectoryCompletionFn callback, void *user, uint64_t *output) {
+        return Boundary([&] { return context ? static_cast<Impl *>(context)->Open(path, callback, user, output) : KEEL_ERROR_ARGUMENT; });
     };
-    table.refresh = [](void *context, uint64_t directory, PulseDirectoryCompletionFn callback, void *user, uint64_t *output) {
-        return Boundary([&] { return context ? static_cast<Impl *>(context)->Refresh(directory, callback, user, output) : PULSE_ERROR_ARGUMENT; });
+    table.refresh = [](void *context, uint64_t directory, KeelDirectoryCompletionFn callback, void *user, uint64_t *output) {
+        return Boundary([&] { return context ? static_cast<Impl *>(context)->Refresh(directory, callback, user, output) : KEEL_ERROR_ARGUMENT; });
     };
     table.list = [](void *context, uint64_t directory, uint64_t snapshot, uint32_t offset, uint32_t limit,
-                    PulseDirectoryCompletionFn callback, void *user, uint64_t *output) {
-        return Boundary([&] { return context ? static_cast<Impl *>(context)->SnapshotRequest(PULSE_DIRECTORY_LIST, directory,
-            snapshot, 0, offset, limit, callback, user, output) : PULSE_ERROR_ARGUMENT; });
+                    KeelDirectoryCompletionFn callback, void *user, uint64_t *output) {
+        return Boundary([&] { return context ? static_cast<Impl *>(context)->SnapshotRequest(KEEL_DIRECTORY_LIST, directory,
+            snapshot, 0, offset, limit, callback, user, output) : KEEL_ERROR_ARGUMENT; });
     };
     table.open_entry = [](void *context, uint64_t directory, uint64_t snapshot, uint64_t entry,
-                          PulseDirectoryCompletionFn callback, void *user, uint64_t *output) {
-        return Boundary([&] { return context ? static_cast<Impl *>(context)->SnapshotRequest(PULSE_DIRECTORY_OPEN_ENTRY,
-            directory, snapshot, entry, 0, 0, callback, user, output) : PULSE_ERROR_ARGUMENT; });
+                          KeelDirectoryCompletionFn callback, void *user, uint64_t *output) {
+        return Boundary([&] { return context ? static_cast<Impl *>(context)->SnapshotRequest(KEEL_DIRECTORY_OPEN_ENTRY,
+            directory, snapshot, entry, 0, 0, callback, user, output) : KEEL_ERROR_ARGUMENT; });
     };
-    table.watch = [](void *context, uint64_t directory, PulseDirectoryChangeFn callback, void *user, uint64_t *output) {
-        return Boundary([&] { return context ? static_cast<Impl *>(context)->AddWatch(directory, callback, user, output) : PULSE_ERROR_ARGUMENT; });
+    table.watch = [](void *context, uint64_t directory, KeelDirectoryChangeFn callback, void *user, uint64_t *output) {
+        return Boundary([&] { return context ? static_cast<Impl *>(context)->AddWatch(directory, callback, user, output) : KEEL_ERROR_ARGUMENT; });
     };
     table.unwatch = [](void *context, uint64_t watch) {
-        return Boundary([&] { return context ? static_cast<Impl *>(context)->Unwatch(watch) : PULSE_ERROR_ARGUMENT; });
+        return Boundary([&] { return context ? static_cast<Impl *>(context)->Unwatch(watch) : KEEL_ERROR_ARGUMENT; });
     };
     table.close = [](void *context, uint64_t directory) {
-        return Boundary([&] { return context ? static_cast<Impl *>(context)->CloseDirectory(directory) : PULSE_ERROR_ARGUMENT; });
+        return Boundary([&] { return context ? static_cast<Impl *>(context)->CloseDirectory(directory) : KEEL_ERROR_ARGUMENT; });
     };
     table.cancel = [](void *context, uint64_t request) {
-        return Boundary([&] { return context ? static_cast<Impl *>(context)->Cancel(request) : PULSE_ERROR_ARGUMENT; });
+        return Boundary([&] { return context ? static_cast<Impl *>(context)->Cancel(request) : KEEL_ERROR_ARGUMENT; });
     };
     return table;
 }
-PulseStatus DirectoriesAdapter::Query(uint32_t version, void *output, uint32_t size) const noexcept {
-    return Boundary([&]() -> PulseStatus {
-        if (!output) return PULSE_ERROR_ARGUMENT;
-        if (version != PULSE_DIRECTORIES_VERSION_1 || size < sizeof(PulseDirectoriesV1)) return PULSE_ERROR_ABI;
+KeelStatus DirectoriesAdapter::Query(uint32_t version, void *output, uint32_t size) const noexcept {
+    return Boundary([&]() -> KeelStatus {
+        if (!output) return KEEL_ERROR_ARGUMENT;
+        if (version != KEEL_DIRECTORIES_VERSION_1 || size < sizeof(KeelDirectoriesV1)) return KEEL_ERROR_ABI;
         const auto status = impl_->Ready();
-        if (status != PULSE_OK) return status;
+        if (status != KEEL_OK) return status;
         const auto table = Table(); std::memcpy(output, &table, sizeof(table));
-        return PULSE_OK;
+        return KEEL_OK;
     });
 }
-PulseStatus DirectoriesAdapter::Close() noexcept { return impl_ ? impl_->Close() : PULSE_OK; }
-std::optional<DirectoryTransferTarget> DirectoriesAdapter::ResolveTransferTarget(PulseDirectoryId id) const noexcept {
+KeelStatus DirectoriesAdapter::Close() noexcept { return impl_ ? impl_->Close() : KEEL_OK; }
+std::optional<DirectoryTransferTarget> DirectoriesAdapter::ResolveTransferTarget(KeelDirectoryId id) const noexcept {
     try {
         const auto keep_alive = impl_;
         if (!keep_alive || !keep_alive->TransferTargetValid(id)) return std::nullopt;
@@ -598,11 +598,11 @@ std::optional<DirectoryTransferTarget> DirectoriesAdapter::ResolveTransferTarget
         }};
     } catch (...) { return std::nullopt; }
 }
-std::optional<DirectoryTransferSources> DirectoriesAdapter::ResolveTransferSources(PulseDirectoryId id,
+std::optional<DirectoryTransferSources> DirectoriesAdapter::ResolveTransferSources(KeelDirectoryId id,
     uint64_t snapshot_id, const uint64_t* entries, uint32_t count) const noexcept {
     try {
         const auto keep_alive = impl_;
-        if (!keep_alive || keep_alive->Ready() != PULSE_OK || !id || !snapshot_id || !entries ||
+        if (!keep_alive || keep_alive->Ready() != KEEL_OK || !id || !snapshot_id || !entries ||
             count == 0 || count > 64) return std::nullopt;
         const auto directory = keep_alive->directories.find(id);
         if (directory == keep_alive->directories.end() || !directory->second.snapshot ||
@@ -615,7 +615,7 @@ std::optional<DirectoryTransferSources> DirectoriesAdapter::ResolveTransferSourc
             const auto found = std::find_if(directory->second.snapshot->rows.begin(), directory->second.snapshot->rows.end(),
                 [&](const Entry& row) { return row.id == entries[index]; });
             if (found == directory->second.snapshot->rows.end() ||
-                (found->flags & (PULSE_DIRECTORY_ENTRY_FOLDER | PULSE_DIRECTORY_ENTRY_REPARSE))) return std::nullopt;
+                (found->flags & (KEEL_DIRECTORY_ENTRY_FOLDER | KEEL_DIRECTORY_ENTRY_REPARSE))) return std::nullopt;
             std::wstring path = directory->second.snapshot->path;
             if (!path.empty() && path.back() != L'\\') path.push_back(L'\\');
             path += found->leaf;
@@ -625,7 +625,7 @@ std::optional<DirectoryTransferSources> DirectoriesAdapter::ResolveTransferSourc
         result.valid = [weak, id, snapshot_id]() noexcept {
             try {
                 const auto current = weak.lock();
-                if (!current || current->Ready() != PULSE_OK) return false;
+                if (!current || current->Ready() != KEEL_OK) return false;
                 const auto found = current->directories.find(id);
                 return found != current->directories.end() && found->second.snapshot &&
                     found->second.snapshot->id == snapshot_id;
@@ -634,11 +634,11 @@ std::optional<DirectoryTransferSources> DirectoriesAdapter::ResolveTransferSourc
         return result;
     } catch (...) { return std::nullopt; }
 }
-std::optional<DirectoryTreeTransferSource> DirectoriesAdapter::ResolveTreeTransferSource(PulseDirectoryId id,
+std::optional<DirectoryTreeTransferSource> DirectoriesAdapter::ResolveTreeTransferSource(KeelDirectoryId id,
     uint64_t snapshot_id, uint64_t entry_id) const noexcept {
     try {
         const auto keep_alive = impl_;
-        if (!keep_alive || keep_alive->Ready() != PULSE_OK || !id || !snapshot_id || !entry_id)
+        if (!keep_alive || keep_alive->Ready() != KEEL_OK || !id || !snapshot_id || !entry_id)
             return std::nullopt;
         const auto directory = keep_alive->directories.find(id);
         if (directory == keep_alive->directories.end() || !directory->second.snapshot ||
@@ -647,7 +647,7 @@ std::optional<DirectoryTreeTransferSource> DirectoriesAdapter::ResolveTreeTransf
         const auto found = std::find_if(directory->second.snapshot->rows.begin(), directory->second.snapshot->rows.end(),
             [entry_id](const Entry& row) { return row.id == entry_id; });
         if (found == directory->second.snapshot->rows.end() ||
-            !(found->flags & PULSE_DIRECTORY_ENTRY_FOLDER) || (found->flags & PULSE_DIRECTORY_ENTRY_REPARSE))
+            !(found->flags & KEEL_DIRECTORY_ENTRY_FOLDER) || (found->flags & KEEL_DIRECTORY_ENTRY_REPARSE))
             return std::nullopt;
         std::wstring path = directory->second.snapshot->path;
         if (!path.empty() && path.back() != L'\\') path.push_back(L'\\');
@@ -657,14 +657,14 @@ std::optional<DirectoryTreeTransferSource> DirectoriesAdapter::ResolveTreeTransf
             [weak, id, snapshot_id, entry_id]() noexcept {
                 try {
                     const auto current = weak.lock();
-                    if (!current || current->Ready() != PULSE_OK) return false;
+                    if (!current || current->Ready() != KEEL_OK) return false;
                     const auto directory = current->directories.find(id);
                     if (directory == current->directories.end() || !directory->second.snapshot ||
                         directory->second.snapshot->id != snapshot_id) return false;
                     return std::any_of(directory->second.snapshot->rows.begin(), directory->second.snapshot->rows.end(),
                         [entry_id](const Entry& row) {
-                            return row.id == entry_id && (row.flags & PULSE_DIRECTORY_ENTRY_FOLDER) &&
-                                !(row.flags & PULSE_DIRECTORY_ENTRY_REPARSE);
+                            return row.id == entry_id && (row.flags & KEEL_DIRECTORY_ENTRY_FOLDER) &&
+                                !(row.flags & KEEL_DIRECTORY_ENTRY_REPARSE);
                         });
                 } catch (...) { return false; }
             }};
@@ -675,4 +675,4 @@ void DirectoriesAdapter::Poll() noexcept {
     const auto keep_alive = impl_;
     try { if (keep_alive) keep_alive->Poll(); } catch (...) { if (keep_alive) keep_alive->Close(); }
 }
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

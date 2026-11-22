@@ -7,7 +7,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
-namespace pulse::ui {
+namespace keel::ui {
 struct FluentMenuTestPeer {
     static void Prepare(FluentMenu& menu, const std::vector<FluentMenuItem>& items) {
         menu.model_.SetItems(items);
@@ -27,12 +27,12 @@ struct FluentMenuTestPeer {
 };
 }
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     WNDCLASSW wc{};
     wc.lpfnWndProc = DefWindowProcW;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"PulseMenuFrameBench";
+    wc.lpszClassName = L"KeelMenuFrameBench";
     RegisterClassW(&wc);
     HWND owner = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE,
         wc.lpszClassName, L"", WS_POPUP, -30000, -30000, 700, 400, nullptr, nullptr, wc.hInstance, nullptr);

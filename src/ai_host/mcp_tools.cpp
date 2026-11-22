@@ -3,7 +3,7 @@
 #include "../app/extensions/developer_tool_catalog.h"
 #include <cstring>
 
-namespace pulse::ai_host {
+namespace keel::ai_host {
 namespace {
 
 constexpr int64_t kMaxPath = 32767;
@@ -18,28 +18,28 @@ const char* RunActionsDescription() {
     static const std::string text = std::string(
         "Package-bound workflow.run/workflow.cancel and extension resource APIs are not run_actions IDs. "
         "Discovery and template validation grant no package identity or execution authority; caller, owner, principal and ticket fields are rejected. "
-        "Does things in Pulse itself, in order, as one undo group (at most 12 steps): panes and the folders in them, wi"
+        "Does things in Keel itself, in order, as one undo group (at most 12 steps): panes and the folders in them, wi"
         "ndows, tabs, view, sort, grouping, panels, selection, the staging tray, tags, favorites, settings, new folders"
         ", opening files, file operations, and any action find_actions returns. What AI apps may do is the user's choic"
-        "e in Pulse (Settings > \345\242\236\345\274\272\345\214\205 > AI \344\270\216 MCP > AI \345\272\224"
+        "e in Keel (Settings > \345\242\236\345\274\272\345\214\205 > AI \344\270\216 MCP > AI \345\272\224"
         "\347\224\250\345\217\257\344\273\245\345\201\232\347\232\204\344\272\213): view steps by default; organize, cr"
-        "eate, file steps and effects outside Pulse only when switched on. Pulse checks every step before running any: "
+        "eate, file steps and effects outside Keel only when switched on. Keel checks every step before running any: "
         "when one is not allowed nothing runs and the error not_allowed names the step, the switch and where it is - te"
         "ll the user, do not retry or work around it. View and organize steps (including settings.set) act at once. New"
-        " files and folders ask the user in Pulse unless they always allow that folder. File steps (file.copy_to / file"
+        " files and folders ask the user in Keel unless they always allow that folder. File steps (file.copy_to / file"
         ".move_to {items, dest}, file.paste, file.rename {item, name}, file.group_into_folder {items, name}, file.disso"
         "lve {items}, file.recycle {items}, file.delete_permanent {items}, recycle.restore, recycle.empty) and effects "
-        "outside Pulse (opening a program or script, git.push / git.pull, shell.run_verb, toolbar.open_with, cloud.keep"
-        " / cloud.free, drive.eject) show the user a confirm dialog in Pulse every time, with the plan (what goes where"
+        "outside Keel (opening a program or script, git.push / git.pull, shell.run_verb, toolbar.open_with, cloud.keep"
+        " / cloud.free, drive.eject) show the user a confirm dialog in Keel every time, with the plan (what goes where"
         "; a permanent delete takes two clicks); do not ask first yourself. A denial returns user_denied and no answer "
         "within 2 minutes user_timeout: nothing of the call after it runs. One file step per call; steps before it (sel"
         "ect.items) run before the dialog. items: absolute paths, or leave them out for the selection; dest: an absolut"
-        "e folder or a known folder, made if missing. Locked actions (quitting Pulse, unlocking a BitLocker drive, the "
+        "e folder or a known folder, made if missing. Locked actions (quitting Keel, unlocking a BitLocker drive, the "
         "AI permissions, turning off delete confirmation) are only the user's. Stops at the first step that fails; earl"
         "ier steps stay done. undo_last undoes the whole call. Returns each step's outcome.\n") + std::string(
         "file.organize {moves: [{item, dest}]} sorts many files into folders with one plan dialog (a file step; missi"
         "ng folders are made; any name already taken refuses the whole plan). file.find_duplicates {folders, min_size,"
-        " show} is a read step: Pulse reads the files on this PC to compare them byte for byte - their contents never "
+        " show} is a read step: Keel reads the files on this PC to compare them byte for byte - their contents never "
         "reach you - skips online-only cloud files, opens a tab with the groups unless show is false, and returns each"
         " group's paths, sizes and dates, the copy it would keep and why (at most 50 groups). The user can move the ex"
         "tras to the Recycle Bin from that tab; file.recycle {items} asks them every time.\n") + std::string(
@@ -50,7 +50,7 @@ const char* RunActionsDescription() {
         "|type|size|created, desc, pane}, view.group {by: none|name|date|type|size, pane}, sidebar.toggle {show}, favba"
         "r.toggle {show}, details.toggle {show}, select.items {pane, name, extensions, items, type: folder|document|ima"
         "ge|video|audio|archive|code, modified: today|yesterday|this_week|last_7_days|this_month|last_month|{after, bef"
-        "ore}, size: {larger_than, smaller_than}, tag, selected, mode: replace|add|remove} (on a search tab Pulse first"
+        "ore}, size: {larger_than, smaller_than}, tag, selected, mode: replace|add|remove} (on a search tab Keel first"
         " waits for the search to finish, 10 s at most, then picks among all its results; tag does not work on content "
         "search results), select.all, select.clear, tray.add {items}, tag.toggle {tag, items} (a new tag is made), fav."
         "add {path or items}, file.new_folder {name} (in the open folder), nav.open {path} (a file or program), setting"
@@ -60,7 +60,7 @@ const char* RunActionsDescription() {
         "branch, ahead / behind, changes), git.push, git.pull, shell.verbs (the selection's context menu items), shell."
         "run_verb {verb: an item shell.verbs listed; in a submenu \"Parent \342\226\270 Item\"}, toolbar.open_with {app"
         ": a program pinned to the toolbar}, cloud.keep, cloud.free, preview.cloud_download {path}, drive.eject {drive:"
-        " E:}, drive.disconnect {drive}, file.context_menu and toolbar.customize (Pulse opens them; the user chooses). "
+        " E:}, drive.disconnect {drive}, file.context_menu and toolbar.customize (Keel opens them; the user chooses). "
         "tab: 1 = first as in get_state, a title, \"all\" or a list - several tabs go in ONE step. Words: \346\240\207"
         "\347\255\276 is a tag (tag.create, then tag.toggle to put it on items; \345\212\240\346\240\207\347\255\276 / "
         "\346\211\223\346\240\207\347\255\276 = tag.toggle), \346\240\207\347\255\276\351\241\265 is a tab (tab.*), "
@@ -77,7 +77,7 @@ const char* RunActionsDescription() {
         "_bold_today, mtime_folders, mtime_other_views, mtime_flash, onedrive_status, svn_status, startup_open last_tab"
         "s|default_location, new_tab_open current|default_location, external_open smart|tab|window, vertical_tabs, pinn"
         "ed_tab_names, double_click_closes_tab, close_window_with_last_tab, launch_at_signin (Windows), start_in_tray, "
-        "keep_running, tray_icon always|background|never, explorer_tag_menu (Windows), open_folders_with_pulse (default"
+        "keep_running, tray_icon always|background|never, explorer_tag_menu (Windows), open_folders_with_keel (default"
         " file manager; Windows), staging_icon_size small|standard|large, staging_hide_when_empty, change_tracking, cha"
         "nge_days today|3|7, lan_discovery, network_recent, hidden_shares, confirm_delete (can only be turned on), glob"
         "al_search (Windows), pinyin_search. Locked (only the user, in Settings): confirm_delete off, the AI permission"
@@ -88,8 +88,8 @@ const char* RunActionsDescription() {
 std::vector<ToolDef> MakeTools() {
     const char* kPathsNote = "Absolute Windows paths, e.g. C:\\Users\\me\\Documents\\report.pdf.";
     std::vector<ToolDef> tools;
-    tools.push_back({"get_context", "Current Pulse view",
-        "Returns what the user sees in Pulse: the panes of the active tab in screen order (pane 1 is the left "
+    tools.push_back({"get_context", "Current Keel view",
+        "Returns what the user sees in Keel: the panes of the active tab in screen order (pane 1 is the left "
         "or top one) with each folder, view, filter and selection (up to 200 paths for the focused pane), the "
         "other tabs, the staging tray, the preview and any open dialog. Use it to find out what \"this folder\", "
         "\"these files\" or \"the right pane\" refers to.",
@@ -102,10 +102,10 @@ std::vector<ToolDef> MakeTools() {
          {"limit", ParamKind::Integer, false, 1, 500, "Items per page (default 100)."},
          {"cursor", ParamKind::String, false, 1, 256, "The cursor from the previous page."}}});
     tools.push_back({"search", "Search files",
-        "Finds files and folders by name through Pulse's index, optionally inside one folder, of one type or "
+        "Finds files and folders by name through Keel's index, optionally inside one folder, of one type or "
         "modified after a date. Returns paths, names, sizes and modified times; matches file names, not contents.",
         true, false, true,
-        {{"query", ParamKind::String, true, 1, 256, "Words to find in names; Pulse's search syntax is accepted."},
+        {{"query", ParamKind::String, true, 1, 256, "Words to find in names; Keel's search syntax is accepted."},
          {"folder", ParamKind::String, false, 1, kMaxPath, "Only search inside this folder."},
          {"type", ParamKind::String, false, 1, 16, "Only this kind of item.",
           {"file", "folder", "image", "video", "audio", "document", "archive"}},
@@ -116,13 +116,13 @@ std::vector<ToolDef> MakeTools() {
         "count, installer version and an EXIF summary. File contents are not returned.",
         true, false, true,
         {{"paths", ParamKind::StringArray, true, 1, 50, kPathsNote}}});
-    tools.push_back({"reveal", "Show in Pulse",
-        "Shows items to the user in Pulse: opens their folder and selects them (one tab per client is reused). "
+    tools.push_back({"reveal", "Show in Keel",
+        "Shows items to the user in Keel: opens their folder and selects them (one tab per client is reused). "
         "Changes nothing on disk.",
         true, false, true,
         {{"paths", ParamKind::StringArray, true, 1, 200, kPathsNote}}});
     tools.push_back({"create_zip", "Create a zip archive",
-        "Packs files and folders into a new .zip archive. Pulse asks the user to confirm first unless they chose "
+        "Packs files and folders into a new .zip archive. Keel asks the user to confirm first unless they chose "
         "to always allow this for the destination folder; the archive can be undone with undo_last. Existing "
         "files are never overwritten.",
         false, false, false,
@@ -130,22 +130,22 @@ std::vector<ToolDef> MakeTools() {
          {"dest_folder", ParamKind::String, false, 1, kMaxPath,
           "Folder for the archive (default: the folder of the first item)."},
          {"name", ParamKind::String, false, 1, 255, "File name of the archive; .zip is added if missing."}}});
-    tools.push_back({"find_actions", "Find Pulse actions",
-        "Looks up Pulse's actions (menu commands, panels, view options, settings, file operations) for run_actions. Mat"
+    tools.push_back({"find_actions", "Find Keel actions",
+        "Looks up Keel's actions (menu commands, panels, view options, settings, file operations) for run_actions. Mat"
         "ches words in Chinese, pinyin or English. Returns up to 8, best first: id, title, args, the current value (now"
         "), whether it can run now (enabled false with why), its risk, the user's shortcut, and allowed: false when the"
-        " user has not switched its group on for AI apps in Pulse - then why_not_allowed says which switch and where; t"
+        " user has not switched its group on for AI apps in Keel - then why_not_allowed says which switch and where; t"
         "ell the user instead of calling run_actions. domain settings lists every setting with its key, values and curr"
         "ent value.",
         true, false, true,
         {{"query", ParamKind::String, false, 1, 200, "A few words naming the action, e.g. \350\257\246\346\203\205\351\235\242\346\235\277 (details panel)."},
          {"domain", ParamKind::String, false, 1, 16, "settings: list all settings instead of searching.", {"settings"}}}});
-    tools.push_back({"run_actions", "Do things in Pulse",
+    tools.push_back({"run_actions", "Do things in Keel",
         RunActionsDescription(),
         false, true, false,
         {{"steps", ParamKind::Steps, true, 1, kMaxSteps, "The steps in order (at most 12)."}}});
     tools.push_back({"undo_last", "Undo the last AI change",
-        "Undoes the most recent change an AI client made through Pulse: a zip it created (it goes to the Recycle "
+        "Undoes the most recent change an AI client made through Keel: a zip it created (it goes to the Recycle "
         "Bin) or a whole run_actions call. Refuses when the user's own last operation is on top.",
         false, true, false, {}});
     for (const auto& spec : extensions::kDeveloperTools) {
@@ -350,7 +350,7 @@ json::Value ToolsList() {
 }
 
 std::string ValidateArguments(const ToolDef& tool, const json::Value& args) {
-    if (std::string_view(tool.name) == "run_actions") return pulse::ai::ValidateActionRequest(args);
+    if (std::string_view(tool.name) == "run_actions") return keel::ai::ValidateActionRequest(args);
     if (!args.is_object()) return "arguments must be an object";
     for (const std::string& key : args.keys()) {
         bool known = false;
@@ -405,4 +405,4 @@ std::string ValidateArguments(const ToolDef& tool, const json::Value& args) {
     return {};
 }
 
-} // namespace pulse::ai_host
+} // namespace keel::ai_host

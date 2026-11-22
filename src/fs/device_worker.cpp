@@ -9,7 +9,7 @@
 #include <thread>
 #include <utility>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 namespace {
 
@@ -176,4 +176,4 @@ uint32_t DeviceWorker::ThreadsAbandoned() const {
     return core_->abandoned;
 }
 
-} // namespace pulse::fs
+} // namespace keel::fs

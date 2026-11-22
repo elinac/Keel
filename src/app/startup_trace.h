@@ -1,15 +1,15 @@
 #pragma once
 
-// Cold-start milestones for profiling (P1). Set PULSE_STARTUP_TRACE=1 and
+// Cold-start milestones for profiling (P1). Set KEEL_STARTUP_TRACE=1 and
 // the process records each Mark() in milliseconds since it was created, plus
 // the DLLs already loaded by then, every DLL
 // loaded later and the window messages that took 2 ms or more, and writes them to
-// %TEMP%\pulse_startup_trace.txt. Without the variable each call is one
+// %TEMP%\keel_startup_trace.txt. Without the variable each call is one
 // predictable branch.
 
 #include <windows.h>
 
-namespace pulse::app::startup_trace {
+namespace keel::app::startup_trace {
 
 // `label` must be a string literal. A label repeats at most three times
 // (frame #1..#3); later calls with it are dropped.
@@ -35,4 +35,4 @@ private:
     double start_ = -1.0;  // negative: not timing
 };
 
-}  // namespace pulse::app::startup_trace
+}  // namespace keel::app::startup_trace

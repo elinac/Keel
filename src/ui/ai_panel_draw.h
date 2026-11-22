@@ -1,4 +1,4 @@
-// ai_panel_draw.h — drawing helpers shared by the Pulse 助手 panel's files
+// ai_panel_draw.h — drawing helpers shared by the Keel 助手 panel's files
 // (ai_panel_view.cpp, ai_panel_conversation.cpp). Internal to src/ui.
 #pragma once
 #include "ai_panel_view.h"
@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct AiPanelView::Palette {
     D2D1_COLOR_F accent, accent_soft, accent_tint, on_accent;
@@ -181,4 +181,4 @@ struct Ctx {
 };
 
 } // namespace ai_draw
-} // namespace pulse::ui
+} // namespace keel::ui

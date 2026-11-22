@@ -10,8 +10,8 @@
 #include <filesystem>
 #include <fstream>
 
-int RunWorkspaceUiTest(pulse::AppState& s, const wchar_t* output) {
-    using namespace pulse;
+int RunWorkspaceUiTest(keel::AppState& s, const wchar_t* output) {
+    using namespace keel;
     using H = ui::HitTestResult;
     std::ofstream log{std::filesystem::path(output)};
     int failures = 0;
@@ -33,7 +33,7 @@ int RunWorkspaceUiTest(pulse::AppState& s, const wchar_t* output) {
     s.places.active_workspace = -1;
     for (int i = 0; i < 4; ++i) {
         app::Workspace w;
-        w.name = i == 0 ? L"Pulse 开发" : i == 1 ? L"素材整理" : i == 2 ? L"安装包发布" : L"文档分拣";
+        w.name = i == 0 ? L"Keel 开发" : i == 1 ? L"素材整理" : i == 2 ? L"安装包发布" : L"文档分拣";
         w.root = (base / (i == 0 ? L"src" : i == 1 ? L"design" : i == 2 ? L"export" : L"build")).wstring();
         w.layout = i + 1;
         w.color_rgb = i == 0 ? 0x4CC2FF : i == 1 ? 0xA78BFA : i == 2 ? 0xFBBF24 : 0x34D399;
@@ -47,7 +47,7 @@ int RunWorkspaceUiTest(pulse::AppState& s, const wchar_t* output) {
     s.sidebarCollapsedMask = 0;
     s.sidebarHiddenMask = 0;
     s.renderer.SetSidebarCollapsed(false, false);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_WORKSPACE_STATUS_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_WORKSPACE_STATUS_ONLY", nullptr, 0)) {
         OpenWorkspace(s, 0);
         UpdateWorkspaceFromCurrent(s, 0);
         const auto dirty = [&] {
@@ -101,7 +101,7 @@ int RunWorkspaceUiTest(pulse::AppState& s, const wchar_t* output) {
         log << "Failures: " << failures << '\n';
         return failures ? 1 : 0;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_WORKSPACE_RENAME_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_WORKSPACE_RENAME_ONLY", nullptr, 0)) {
         RenameWorkspace(s, 1);
         const HWND edit = s.hwndWorkspaceRenameEdit;
         check(edit && !s.workspaceRenameRoot.empty(), "workspace inline editor opens");
@@ -164,7 +164,7 @@ int RunWorkspaceUiTest(pulse::AppState& s, const wchar_t* output) {
     OpenWorkspaceNewTab(s, 0);
     check(s.window_tabs.items.size() == before_tabs + 1 && CollectPanePaths(s).size() == 2, "new tab preserves full workspace");
     MoveWorkspace(s, 0, 2);
-    check(s.places.active_workspace == 2 && s.places.workspaces[2].name == L"Pulse 开发", "reorder keeps active workspace identity");
+    check(s.places.active_workspace == 2 && s.places.workspaces[2].name == L"Keel 开发", "reorder keeps active workspace identity");
     MoveWorkspace(s, 2, 0);
     RemoveWorkspaceWithUndo(s, 1);
     UndoWorkspaceRemoval(s);

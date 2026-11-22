@@ -1,6 +1,6 @@
 #pragma once
 // window_overview.h - The window overview (multi-window M7e, Ctrl+Shift+O):
-// one card per Pulse window with its tabs, drawn over the window it was opened
+// one card per Keel window with its tabs, drawn over the window it was opened
 // in. Tabs are dragged between cards or onto the "new window" card; one
 // button merges every window into this one. The rules here are pure; the
 // view is ui/window_overview_view.h and the glue app/window_overview_ui.h.
@@ -10,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // What a tab dragged in the overview does where it is released.
 enum class OverviewDrop {
@@ -51,4 +51,4 @@ struct WindowOverviewState {
     std::wstring notice;
 };
 
-}  // namespace pulse::app
+}  // namespace keel::app

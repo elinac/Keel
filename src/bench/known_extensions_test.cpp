@@ -17,16 +17,16 @@ void Check(bool ok, const char* what) {
 }  // namespace
 
 int main() {
-    using pulse::ui::HiddenExtensionLength;
-    Check(!pulse::ui::HideKnownExtensions(), "extensions are shown by default");
+    using keel::ui::HiddenExtensionLength;
+    Check(!keel::ui::HideKnownExtensions(), "extensions are shown by default");
     Check(HiddenExtensionLength(L"notes.txt", false) == 0, "nothing is hidden while extensions are shown");
 
-    const uint64_t before = pulse::ui::KnownExtensionsRevision();
-    pulse::ui::SetHideKnownExtensions(true);
-    Check(pulse::ui::KnownExtensionsRevision() != before, "switching moves the revision (rows rebuild)");
-    const uint64_t on = pulse::ui::KnownExtensionsRevision();
-    pulse::ui::SetHideKnownExtensions(true);
-    Check(pulse::ui::KnownExtensionsRevision() == on, "setting the same value keeps the revision");
+    const uint64_t before = keel::ui::KnownExtensionsRevision();
+    keel::ui::SetHideKnownExtensions(true);
+    Check(keel::ui::KnownExtensionsRevision() != before, "switching moves the revision (rows rebuild)");
+    const uint64_t on = keel::ui::KnownExtensionsRevision();
+    keel::ui::SetHideKnownExtensions(true);
+    Check(keel::ui::KnownExtensionsRevision() == on, "setting the same value keeps the revision");
 
     Check(HiddenExtensionLength(L"notes.txt", false) == 4, "a registered type loses its extension");
     Check(HiddenExtensionLength(L"NOTES.TXT", false) == 4, "the extension is matched without case");
@@ -39,7 +39,7 @@ int main() {
     Check(HiddenExtensionLength(L"trailing.", false) == 0, "a trailing dot is kept");
     Check(HiddenExtensionLength(L"notes.txt", false) == 4, "a second lookup gives the same answer (cached)");
 
-    pulse::ui::SetHideKnownExtensions(false);
+    keel::ui::SetHideKnownExtensions(false);
     Check(HiddenExtensionLength(L"notes.txt", false) == 0, "switching back shows extensions again");
 
     std::printf("%d failure(s)\n", failures);

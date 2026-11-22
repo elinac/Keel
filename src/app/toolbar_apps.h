@@ -20,7 +20,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 constexpr size_t kMaxToolbarApps = 8;
 
@@ -138,4 +138,4 @@ std::vector<SuggestedToolbarApp> SuggestToolbarApps(const std::vector<std::wstri
                                                     const std::vector<std::wstring>& exclude,
                                                     size_t cap);
 
-}  // namespace pulse::app
+}  // namespace keel::app

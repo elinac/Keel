@@ -333,12 +333,12 @@ int wmain(int argc, wchar_t** argv) {
         if (!CreateDirectoryW(root.c_str(), nullptr)) throw GetLastError();
         std::printf("FIXTURE %ls\n", root.c_str());
         HDESK previous = GetThreadDesktop(GetCurrentThreadId());
-        HDESK desktop = CreateDesktopW((L"PulseSaveEvents-" + suffix).c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
+        HDESK desktop = CreateDesktopW((L"KeelSaveEvents-" + suffix).c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
         const bool switched = desktop && SetThreadDesktop(desktop); Check(switched, "private non-active desktop selected");
         if (switched) {
             const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED); Check(SUCCEEDED(com), "STA initialized");
             if (SUCCEEDED(com)) {
-                HWND owner = CreateWindowW(L"STATIC", L"Pulse Save events owner", WS_OVERLAPPED,
+                HWND owner = CreateWindowW(L"STATIC", L"Keel Save events owner", WS_OVERLAPPED,
                     0, 0, 200, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
                 Check(owner != nullptr, "owned owner created");
                 if (owner) Run(owner, root, mode);

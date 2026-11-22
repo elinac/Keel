@@ -13,10 +13,10 @@
 #include <windowsx.h>
 #include <ostream>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
-PulseStringView View(const char* text) { return {text, static_cast<uint32_t>(std::strlen(text))}; }
-PulseStringView View(const std::string& text) { return {text.data(), static_cast<uint32_t>(text.size())}; }
+KeelStringView View(const char* text) { return {text, static_cast<uint32_t>(std::strlen(text))}; }
+KeelStringView View(const std::string& text) { return {text.data(), static_cast<uint32_t>(text.size())}; }
 bool Wait(const std::function<bool()>& ready) {
     const auto end = GetTickCount64() + 15000;
     do {
@@ -31,8 +31,8 @@ bool Wait(const std::function<bool()>& ready) {
     return false;
 }
 struct Reply {
-    bool done = false; PulseStatus status = PULSE_ERROR_STATE; uint64_t version = 0;
-    static void PULSE_CALL Complete(void* user, const PulseResourcesReply* value) {
+    bool done = false; KeelStatus status = KEEL_ERROR_STATE; uint64_t version = 0;
+    static void KEEL_CALL Complete(void* user, const KeelResourcesReply* value) {
         auto& self = *static_cast<Reply*>(user); self.status = value->status;
         self.version = value->settings.version; self.done = true;
     }
@@ -47,16 +47,16 @@ bool RunSettingsPagesProbe(AppState& owner, const std::wstring& directory, std::
     const auto id = pages->Page()->id;
     const HWND window = pages->Ui().Window();
     check(window && !IsWindowVisible(window) && GetParent(window) == owner.hwnd, "settings starts hidden inside owner without a popup");
-    PulseUiModelV1 ui{};
+    KeelUiModelV1 ui{};
     pages->Ui().QueryModel(1, &ui, sizeof(ui));
     auto read = [&](const char* key) {
         char buffer[2048]{}; uint32_t needed = 0;
-        if (ui.get_state(ui.context, id, View(key), buffer, sizeof(buffer), &needed) != PULSE_OK) return std::string{};
+        if (ui.get_state(ui.context, id, View(key), buffer, sizeof(buffer), &needed) != KEEL_OK) return std::string{};
         return std::string(buffer, needed);
     };
     if (!check(Wait([&] { return read("status").starts_with("Loaded settings revision "); }), "asynchronous settings load completes")) return false;
     wchar_t restart[4]{};
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SETTINGS_RESTART", restart, 4))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_RESTART", restart, 4))
         check(read("format") == "1" && read("level") == "3" && !read("destination").empty(), "saved preferences survive process restart and package revision change");
     OpenSettingsTab(owner, 8); BuildVm(owner);
     const auto settled = GetTickCount64() + 700;
@@ -75,26 +75,26 @@ bool RunSettingsPagesProbe(AppState& owner, const std::wstring& directory, std::
     BuildVm(owner); BuildVm(owner);
     check(focused && GetFocus() == focused, "repeated host updates preserve editor focus");
     const std::string destination = (output.parent_path() / "fixture").string();
-    const PulseUiState invalid{View("destination"), View("relative/path")};
+    const KeelUiState invalid{View("destination"), View("relative/path")};
     ui.set_states(ui.context, id, &invalid, 1);
     SendMessageW(pages->Ui().NodeWindow("save"), BM_CLICK, 0, 0);
     check(read("status").starts_with("Use an empty destination or a local absolute drive path.") && read("destination") == "relative/path",
         "invalid destination is rejected before storage and preserves the draft");
-    const PulseUiState changes[]{{View("destination"), View(destination)}, {View("format"), View("1")}, {View("level"), View("3")}};
-    check(ui.set_states(ui.context, id, changes, 3) == PULSE_OK, "native settings controls accept draft preferences");
+    const KeelUiState changes[]{{View("destination"), View(destination)}, {View("format"), View("1")}, {View("level"), View("3")}};
+    check(ui.set_states(ui.context, id, changes, 3) == KEEL_OK, "native settings controls accept draft preferences");
     OpenSettingsTab(owner, 8); BuildVm(owner);
     check(!IsWindowVisible(window), "leaving settings hides embedded plugin controls");
     OpenSettingsTab(owner, ui::kSettingsPageNativeExtensions); BuildVm(owner);
     check(IsWindowVisible(window) && read("format") == "1" && read("destination") == destination, "returning preserves the unsaved draft");
     const auto binding = CaptureCallerBinding(0, reinterpret_cast<uintptr_t>(owner.hwnd));
     if (!binding) return false;
-    ResourcesAdapter external(owner, *binding); PulseResourcesV1 resources{}; external.Query(1, &resources, sizeof(resources));
-    Reply reply; PulseResourcesRequestId request = 0;
+    ResourcesAdapter external(owner, *binding); KeelResourcesV1 resources{}; external.Query(1, &resources, sizeof(resources));
+    Reply reply; KeelResourcesRequestId request = 0;
     resources.settings_get(resources.context, Reply::Complete, &reply, &request);
-    if (!check(Wait([&] { return reply.done; }) && reply.status == PULSE_OK, "second settings client reads current revision")) return false;
+    if (!check(Wait([&] { return reply.done; }) && reply.status == KEEL_OK, "second settings client reads current revision")) return false;
     const auto version = reply.version; reply = {};
     resources.settings_set(resources.context, View("archive.preferences"), View("1\n0\n1\n"), 0, version, Reply::Complete, &reply, &request);
-    if (!check(Wait([&] { return reply.done; }) && reply.status == PULSE_OK, "second client creates a genuine optimistic-version conflict")) return false;
+    if (!check(Wait([&] { return reply.done; }) && reply.status == KEEL_OK, "second client creates a genuine optimistic-version conflict")) return false;
     SendMessageW(pages->Ui().NodeWindow("save"), BM_CLICK, 0, 0);
     check(Wait([&] { return read("status").starts_with("New revision loaded. Draft retained."); }) && read("format") == "1" && read("destination") == destination,
         "conflicting save retains draft and requires explicit retry");
@@ -129,9 +129,9 @@ bool RunSettingsPagesProbe(AppState& owner, const std::wstring& directory, std::
     check(StartPackage(owner, 0), "plugin restarts without losing its settings store");
     pages = PackageSettings(owner.hwnd, 0);
     if (!check(pages && pages->Page() && pages->Page()->id != id, "reloaded settings page gets a fresh identity")) return false;
-    PulseUiModelV1 again{}; pages->Ui().QueryModel(1, &again, sizeof(again)); const auto again_id = pages->Page()->id;
+    KeelUiModelV1 again{}; pages->Ui().QueryModel(1, &again, sizeof(again)); const auto again_id = pages->Page()->id;
     check(Wait([&] { char buffer[2048]{}; uint32_t needed = 0;
-        return again.get_state(again.context, again_id, View("destination"), buffer, sizeof(buffer), &needed) == PULSE_OK && std::string(buffer, needed) == destination;
+        return again.get_state(again.context, again_id, View("destination"), buffer, sizeof(buffer), &needed) == KEEL_OK && std::string(buffer, needed) == destination;
     }), "plugin reload reads the persisted destination");
     OpenSettingsTab(owner, 8); BuildVm(owner);
     return passed;

@@ -1,16 +1,16 @@
-# Pulse
+# Keel
 
-<img src="assets/pulse-logo.png" alt="Pulse" width="80">
+<img src="assets/pulse-logo.png" alt="Keel" width="80">
 
 **More than opening folders: bring your files, creative assets and everyday work together.**
 
-A file manager for Windows with multiple panes and saved workspaces, indexed and pinyin search, rich previews, a photo wall, tags and aliases, batch renaming with previews, and a Pulse assistant that proposes a plan for you to approve.
+A file manager for Windows with multiple panes and saved workspaces, indexed and pinyin search, rich previews, a photo wall, tags and aliases, batch renaming with previews, and a Keel assistant that proposes a plan for you to approve.
 
 [Download the latest release](https://github.com/jimmgreen/pulse/releases/latest) · [1.0.59 release notes](docs/releases/1.0.59.en.md) · [Release history](https://github.com/jimmgreen/pulse/releases) · [Report an issue](https://github.com/jimmgreen/pulse/issues) · [简体中文](README.md)
 
 > The current source version is **1.0.59**; see Releases for available downloads. Supports Windows 10/11 x64, with a separate Windows 8.1 x64-compatible edition. The interface supports Simplified Chinese, Traditional Chinese and English.
 
-![Pulse in dark theme with the photo wall](docs/images/1.0.59/hero.png)
+![Keel in dark theme with the photo wall](docs/images/1.0.59/hero.png)
 
 ## Turn your go-to folders into a workspace
 
@@ -24,7 +24,7 @@ A file manager for Windows with multiple panes and saved workspaces, indexed and
 
 Two-pane folder comparison marks items found on only one side, newer or older versions, and other differences. Show only differences to check two delivery folders more easily.
 
-![Two-pane folder comparison in Pulse](docs/images/1.0.59/compare.png)
+![Two-pane folder comparison in Keel](docs/images/1.0.59/compare.png)
 
 > Folder comparison uses metadata such as names, timestamps and sizes from the two current listings. It does not recursively verify file contents or synchronize files automatically. Text-content comparison is a separate feature.
 
@@ -34,7 +34,7 @@ Two-pane folder comparison marks items found on only one side, newer or older ve
 
 Landscape images, portraits and videos fit together at their own aspect ratios instead of being cropped into identical squares. Adjust the display size and use image dimensions, date taken, music or video metadata columns to find what you need.
 
-![Pulse photo wall in light theme with landscape and portrait demo artwork](docs/images/1.0.59/photo-wall.png)
+![Keel photo wall in light theme with landscape and portrait demo artwork](docs/images/1.0.59/photo-wall.png)
 
 ### Press Space to preview, or browse with the Details sidebar
 
@@ -44,13 +44,13 @@ Landscape images, portraits and videos fit together at their own aspect ratios i
 - Hover preview cards, configurable mouse press-and-hold previews, and a Details sidebar in the main window let you skim files without interrupting your work.
 - Built-in ZIP previews. **7z/RAR previews and extraction require a separately installed and enabled native archive plugin**; they are not included by default.
 
-![The Markdown Quick Look interface in Pulse](docs/images/1.0.59/preview.png)
+![The Markdown Quick Look interface in Keel](docs/images/1.0.59/preview.png)
 
 Format support depends on enhancement packs and system components. Check Settings → Quick Look for details.
 
 ## Find it, then keep working
 
-- **Whole-drive file-name search**: search with the PulseIndex service, or narrow the scope to the current folder or another folder.
+- **Whole-drive file-name search**: search with the KeelIndex service, or narrow the scope to the current folder or another folder.
 - **Find Chinese names with pinyin**: full spellings, initials, polyphonic characters and highlighted matches. For example, typing `sh` in the current folder can match Chinese names such as “品牌设计”, “城市夜景” and “山湖晨雾”.
 - **Full-text search**: install the content-search enhancement pack on demand to search text, code, PDF, Word, Excel, PowerPoint and more, with results streamed as they arrive.
 - **Global quick search**: once enabled, press Alt+Space or tap Ctrl twice to find files, frequent folders and Start menu apps. Preview, select multiple results, copy them or add them to the staging tray.
@@ -82,7 +82,7 @@ Choose to number conflicting names, skip them or block the operation. Save frequ
 
 You can also **describe rules in a sentence** or **name supported text, PDF and Office documents by their content**. This requires a configured model service and the relevant document-reading support. Content-based naming sends extracted text excerpts to your configured model: check for sensitive information first, then review the proposed names.
 
-![Batch-renaming rules and result previews in Pulse](docs/images/1.0.59/batch-rename.png)
+![Batch-renaming rules and result previews in Keel](docs/images/1.0.59/batch-rename.png)
 
 ### Staging tray and text diffs
 
@@ -90,7 +90,7 @@ Collect copied or cut files across folders and tabs, then drag them to a destina
 
 File operations provide progress, pause, conflict handling and undo where supported. Duplicate-file discovery and folder-size statistics help you clean up without handing every task to the assistant.
 
-## Pulse assistant: a plan first, your approval next
+## Keel assistant: a plan first, your approval next
 
 Press **Ctrl+J** to open the assistant and configure your own connection to DeepSeek, another compatible service or a local model service.
 
@@ -99,11 +99,11 @@ Press **Ctrl+J** to open the assistant and configure your own connection to Deep
 - Search, rename and pin conversations, set history retention, edit messages, regenerate answers and switch between answer versions.
 - Rich-text answers, text selection and voice input, with centralized service, credential, model and thinking-level settings. Capabilities depend on the model and service.
 
-![Pulse assistant showing a demo request and naming suggestions without changing files](docs/images/1.0.59/assistant.png)
+![Keel assistant showing a demo request and naming suggestions without changing files](docs/images/1.0.59/assistant.png)
 
 *Demo conversation*
 
-Model pricing, availability and data-handling rules are set by the service provider. External MCP clients connect to Pulse through a separate [AI enhancement pack](docs/ai-pack.md), distinct from the built-in assistant and native plugin SDK.
+Model pricing, availability and data-handling rules are set by the service provider. External MCP clients connect to Keel through a separate [AI enhancement pack](docs/ai-pack.md), distinct from the built-in assistant and native plugin SDK.
 
 ## Local files, repositories, NAS, phones and cloud drives
 
@@ -124,9 +124,9 @@ This is not a full-PC backup: window positions, indexes and caches, startup regi
 
 ### Optional Windows integration
 
-Make Pulse the default file manager for opening folders, Win+E and Open file location, or turn off the relevant integration. Tray startup, session restoration, and system and application context menus are supported.
+Make Keel the default file manager for opening folders, Win+E and Open file location, or turn off the relevant integration. Tray startup, session restoration, and system and application context menus are supported.
 
-**Open/save dialog integration remains experimental**: supported applications can use Pulse's file picker, while unsupported cases retain the native interface. Compatibility with every application is not guaranteed.
+**Open/save dialog integration remains experimental**: supported applications can use Keel's file picker, while unsupported cases retain the native interface. Compatibility with every application is not guaranteed.
 
 ### Extensions / native plugin SDK (developer preview)
 
@@ -134,8 +134,8 @@ A **Windows x64 C++20 source SDK, currently SDK preview 3**, provides interfaces
 
 - **Not a stable SDK / ABI 1.0**: interfaces and preview numbers may change, requiring plugins to be recompiled after an upgrade.
 - This release provides SDK source, examples and documentation, not prebuilt plugin packages. Build the examples, supply their dependencies, then explicitly install and enable them.
-- **Not a security sandbox**: native DLLs run in the Pulse process with the same operating-system permissions. Use only trusted code; signature or hash verification is not a code-safety audit.
-- Restart Pulse after upgrading or rolling back a loaded plugin. The old downloadable 7-Zip enhancement pack is not automatically converted into a plugin.
+- **Not a security sandbox**: native DLLs run in the Keel process with the same operating-system permissions. Use only trusted code; signature or hash verification is not a code-safety audit.
+- Restart Keel after upgrading or rolling back a loaded plugin. The old downloadable 7-Zip enhancement pack is not automatically converted into a plugin.
 
 [Documentation index](docs/extensions-index.md) · [SDK interfaces and limitations](sdk/native/README.md) · [Quick start](docs/extensions-sdk-quickstart.md) · [Packaging and signing](docs/native-packages.md)
 
@@ -143,12 +143,12 @@ A **Windows x64 C++20 source SDK, currently SDK preview 3**, provides interfaces
 
 | Edition | System | Installer |
 | --- | --- | --- |
-| Windows | Windows 10 / Windows 11 x64 | `PulseSetup-<version>.exe` |
-| Windows 8.1 compatible | Windows 8.1 x64 | `PulseSetup-<version>-win81.exe` |
+| Windows | Windows 10 / Windows 11 x64 | `KeelSetup-<version>.exe` |
+| Windows 8.1 compatible | Windows 8.1 x64 | `KeelSetup-<version>-win81.exe` |
 
-Download an installer from [Releases](https://github.com/jimmgreen/pulse/releases/latest) and follow the wizard. Enable the PulseIndex service for whole-drive indexed search. New portable ZIP editions are no longer provided from 1.0.58 onward. Some previews, full-text search and external AI connections use on-demand enhancement packs.
+Download an installer from [Releases](https://github.com/jimmgreen/pulse/releases/latest) and follow the wizard. Enable the KeelIndex service for whole-drive indexed search. New portable ZIP editions are no longer provided from 1.0.58 onward. Some previews, full-text search and external AI connections use on-demand enhancement packs.
 
-Pulse can check for updates in the background, or you can check manually under About & diagnostics. **Update and restart** downloads and verifies the installer, waits for ongoing tasks, saves the session, then installs and restores your windows. Any required Windows administrator confirmation still needs your approval. Downloads and waiting can be cancelled; updates do not forcibly interrupt file operations.
+Keel can check for updates in the background, or you can check manually under About & diagnostics. **Update and restart** downloads and verifies the installer, waits for ongoing tasks, saves the session, then installs and restores your windows. Any required Windows administrator confirmation still needs your approval. Downloads and waiting can be cancelled; updates do not forcibly interrupt file operations.
 
 The standard and compatibility editions receive their respective updates. Third-party download mirrors do not bypass signature or file verification. Version 1.0.2 and earlier must first install a newer installer manually. See [Automatic updates and releases](docs/automatic-updates.md).
 
@@ -158,8 +158,8 @@ Use Windows x64, Visual Studio C++ tools, CMake 3.25+ and Ninja. From the reposi
 
 ```powershell
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build build --target pulse
-.\build\pulse.exe
+cmake --build build --target keel
+.\build\keel.exe
 ```
 
 For everyday development, build affected targets and run related tests rather than a full release build or the entire historical test suite. Packaging and release checks additionally require PowerShell 7.2+ and Python 3:
@@ -177,8 +177,8 @@ Built with C++20, Win32, Direct2D and DirectComposition. File-system, indexing, 
 
 [Release notes](docs/releases/1.0.59.en.md) · [Windows compatibility](docs/windows-compatibility.md) · [Index storage and migration](docs/index-migration.md) · [AI and MCP](docs/ai-pack.md) · [Native extension documentation](docs/extensions-index.md) · [Report an issue](https://github.com/jimmgreen/pulse/issues)
 
-When reporting an issue, include your Pulse and Windows versions, reproduction steps, and relevant screenshots or diagnostics. Remove credentials and private file contents before sharing.
+When reporting an issue, include your Keel and Windows versions, reproduction steps, and relevant screenshots or diagnostics. Remove credentials and private file contents before sharing.
 
 ## License
 
-Pulse source code is licensed under the [Apache License 2.0](LICENSE). Third-party components are covered by their own bundled licenses.
+Keel source code is licensed under the [Apache License 2.0](LICENSE). Third-party components are covered by their own bundled licenses.

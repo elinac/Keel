@@ -4,7 +4,7 @@
 #include <charconv>
 #include <functional>
 #include <set>
-namespace pulse::extensions {
+namespace keel::extensions {
 std::string_view UiNodeTypeName(UiNodeType type) {
     constexpr std::string_view names[] = {
         "stack",         "grid",        "group",          "scrollView",  "text",          "button",
@@ -1046,4 +1046,4 @@ bool ParseUiTree(const json::Value& value, const std::vector<std::string>& comma
     output = std::move(tree);
     return true;
 }
-} // namespace pulse::extensions
+} // namespace keel::extensions

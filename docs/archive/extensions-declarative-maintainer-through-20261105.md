@@ -1,8 +1,8 @@
 > 历史维护与验收记录，非当前原生 SDK 状态表。
 
-# Pulse 增强包维护指南
+# Keel 增强包维护指南
 
-本文面向宿主、SDK 和工具维护者。作者流程见[作者指南](extensions-sdk.md)，规划及未完成工作见[实施方案](Pulse-增强包开放能力与AI协同实施方案-2026-11-03.md)。历史证据在文末按原交付保存；它们不是当前所有目标已完成的声明。
+本文面向宿主、SDK 和工具维护者。作者流程见[作者指南](extensions-sdk.md)，规划及未完成工作见[实施方案](Keel-增强包开放能力与AI协同实施方案-2026-11-03.md)。历史证据在文末按原交付保存；它们不是当前所有目标已完成的声明。
 
 ## 当前维护基线
 
@@ -35,7 +35,7 @@ AI/MCP、助手和CLI共用发现契约，作者应检测 `selectionAndSorting`�
 | 工具适配 | `developer_tools.*` 共用发现和内存校验；MCP 与内置助手保留已有身份、权限和参数检查 |
 | 原生 CLI | `developer_cli.*`，复用公共契约和解析器；Python CLI 调用真实宿主，不复制一套校验器 |
 | UI/执行 | `runtime.*`提供主体，`capability_service.*`集中十种宿主能力的执行入口；`palette.*`、`panel_bridge.*`只路由贡献，`context.*`提供只读快照，`src/ui/extension_panel.*` 与 `extension_tree.*` 负责传统面板和组件树呈现 |
-| 静态预览 | `preview_model.*`、独立 `Pulse.ExtensionPreview.exe`，固定模拟值、禁用操作，报告明确 mockData |
+| 静态预览 | `preview_model.*`、独立 `Keel.ExtensionPreview.exe`，固定模拟值、禁用操作，报告明确 mockData |
 | 开发重载 | `development_reload.*` 后台有界读取，`development_ui.*` 在窗口线程应用同代最新修订；无效输入保留旧包、关闭旧 UI 后换代、禁用状态保留 |
 | 本地包管理 | `tools/extensions/package_store.py` 管理显式开发存储及版本；原生启动重新验证启用包，不把 Python 管理结果当成执行授权 |
 | 文字 | `tools/l10n/catalog.tsv`，按项目生成流程更新生成资源，不能手改生成输出 |
@@ -221,13 +221,13 @@ workspace.setLayout按以下本轮证据记录，既有grouped或sidebar数字�
 | 侧栏开发重载 | 22 PASS / 0 FAIL，与主宿主检查范围分别记录 | `bench_data/extension-sidebar-dev-capture-20261103-151910/capture/report.txt` |
 | 侧栏多包存储 | 23 PASS / 0 FAIL；不替代主宿主探针 | `bench_data/extension-sidebar-store-capture-20261103-151914/capture/report.txt` |
 | CLI 侧栏契约 | 真实宿主17项通过、退出0：发现、dock模板、test不冒充执行、pack/verify/install默认停用/enable、3种非法placement、旧默认/显式window兼容及无偏好副作用 | `bench_data/extension-dock-cli-20261103/checks.json`、`build-extensions/sidebar-live-cli.log` |
-| 构建与契约 | 初次标准构建成功；最终独立构建目录的标准 target `pulse` 成功、退出0。原生parser111、contract62、panel83通过，组件83不重复累加 | `build-extensions/sidebar-isolated-build.log` 与本轮定向运行记录 |
+| 构建与契约 | 初次标准构建成功；最终独立构建目录的标准 target `keel` 成功、退出0。原生parser111、contract62、panel83通过，组件83不重复累加 | `build-extensions/sidebar-isolated-build.log` 与本轮定向运行记录 |
 
 侧栏 CLI 检查可用 `python tools/extensions/live_dock_check.py --output NEWDIR` 复现；它调用真实宿主，输出使用新目录，不能把脚本语法检查等同于该闭环通过。主窗口占位与恢复另由宿主探针和截图证明。
 
 主宿主探针首轮为24通过、2失败：800 DIP 时原左侧栏进入窄栏状态，文件区仍足够，不能假定一定回退。测试改用640 DIP验证回退，并补充800 DIP保留检查；同时从不同视图模式开始验证按钮切换，加入真实拖放源对照。失败记录保留，最终强化检查30/30通过。
 
-最终复测构建曾受共享 build 目录的 PCH/对象文件及辅助程序锁定影响，转到独立 `build-extensions` 完成标准 `pulse` 目标构建，退出0。临时构建图尝试不作为标准目标成功证据；最终报告来自该独立构建的程序，初次标准构建和CLI17项事实不变。
+最终复测构建曾受共享 build 目录的 PCH/对象文件及辅助程序锁定影响，转到独立 `build-extensions` 完成标准 `keel` 目标构建，退出0。临时构建图尝试不作为标准目标成功证据；最终报告来自该独立构建的程序，初次标准构建和CLI17项事实不变。
 
 主窗口交换链截图不包含独立子窗口内容，主工作区和侧栏必须分别捕获，不能把单张主窗口截图描述成完整合成后的画面。已查看最终 `capture/host-with-dock-space.png`、`dock-light.png` 和 `dock-dark.png`，确认工作区预留及真实子面板显示，亮色侧栏无裁切；这些是分开捕获的证据。整体工作区恢复由对应功能断言与截图共同证明。
 
@@ -259,7 +259,7 @@ workspace.setLayout按以下本轮证据记录，既有grouped或sidebar数字�
 | --- | --- | --- |
 | 真实宿主工具链 | 66 项通过，覆盖四模板 init/test/pack/verify、拒绝覆盖、doctor 脱敏、六张原生预览、坏哈希与非法语义拒绝、无效输入无产物及隔离 LOCALAPPDATA 未改 | `build-extensions/toolchain-complete-test.log`、`bench_data/extension-toolchain-complete-20261103/checks.json` |
 | 静态外观 | 已查看亮色 100% 与前一轮暗色 150% 产物，无裁切或重叠，按钮正确禁用；未声称全部状态均逐张检查 | `extension-toolchain-complete-20261103/screenshots`、`extension-toolchain-live-20261103/screenshots`（位于 `bench_data`） |
-| Python 工具边界 | 40 项 mock 回归通过，包括有界清单/归档、原子不覆盖、开发功能探测与全新配置门槛；不计为真实窗口验收 | `tools/extensions/test_pulse_ext.py` |
+| Python 工具边界 | 40 项 mock 回归通过，包括有界清单/归档、原子不覆盖、开发功能探测与全新配置门槛；不计为真实窗口验收 | `tools/extensions/test_keel_ext.py` |
 | 生成与一致性 | 生成器 5 项 unittest 通过，`generate_sdk.py --check`、`catalog.py --check` 通过 | 对应命令的实际运行结果 |
 | CI 配置 | 增加 `.github/workflows/extensions.yml`，Windows/Python 3.8 静态与 mock 检查 | 工作流尚未实际运行，不记为 CI 通过 |
 | 原生构建与定向检查 | 主程序构建通过，无新增警告；重载 24、运行时 35、原生 CLI 29、契约 47、真实 MCP 13 项通过 | `bench_data/extension-dev-capture-20261103-135154/capture/verification-summary.json`；原始控制台输出保留在本轮工具记录，未另存 raw 日志 |
@@ -267,7 +267,7 @@ workspace.setLayout按以下本轮证据记录，既有grouped或sidebar数字�
 | 应用内重载与截图 | 21 项通过，包含新版按钮实际刷新、旧菜单 ID 失效、非法更新保留、停用执行阻断、重载不自动启用、停止后不提交；退出 0，三张截图已检查，无重叠、裁切或黑图 | `bench_data/extension-dev-capture-20261103-135154/capture/report.txt` 及 `before.png` / `after.png` / `reenabled.png` |
 | 本地化一致性 | `gen_strings.py --check` 与 `check_no_pick.py` 通过 | 本轮命令输出；未重新生成无关资源 |
 
-隔离开发 CLI 检查通过 `python tools/extensions/live_dev_check.py --output NEWDIR` 复现，仅向自身启动的 Pulse 子进程主窗口请求关闭；不会关闭其他 Pulse 窗口。原生截图探针使用 `PULSE_TEST_EXTENSION_DEV_CAPTURE`，清单副本与截图目录必须位于 `PULSE_TEST_DATA_DIR` 内，同时指定 `--test-instance --extension-dev`。探针会改写清单，必须复制样例到独立测试目录，不能直接传用户包。当前未验证跨物理显示器或跨进程文件系统竞争；最初开发窗口关闭后不迁移观察任务。
+隔离开发 CLI 检查通过 `python tools/extensions/live_dev_check.py --output NEWDIR` 复现，仅向自身启动的 Keel 子进程主窗口请求关闭；不会关闭其他 Keel 窗口。原生截图探针使用 `KEEL_TEST_EXTENSION_DEV_CAPTURE`，清单副本与截图目录必须位于 `KEEL_TEST_DATA_DIR` 内，同时指定 `--test-instance --extension-dev`。探针会改写清单，必须复制样例到独立测试目录，不能直接传用户包。当前未验证跨物理显示器或跨进程文件系统竞争；最初开发窗口关闭后不迁移观察任务。
 
 真实宿主检查通过 `python tools/extensions/live_check.py --output NEWDIR` 复现，输出必须使用新目录；它不加入默认 unittest 自动执行。生成器检查用 `python tools/extensions/generate_sdk.py --check`，目录一致性用 `python tools/extensions/catalog.py --check`。按修改范围选择检查，不默认重跑历史应用内套件。
 
@@ -281,16 +281,16 @@ workspace.setLayout按以下本轮证据记录，既有grouped或sidebar数字�
 
 ```powershell
 $repoRoot = (Get-Location).Path
-$env:PULSE_TEST_DATA_DIR = Join-Path $repoRoot 'bench_data\extension-ui-profile'
-$env:PULSE_TEST_EXTENSION_CAPTURE = Join-Path $repoRoot 'bench_data\extension-ui-capture'
+$env:KEEL_TEST_DATA_DIR = Join-Path $repoRoot 'bench_data\extension-ui-profile'
+$env:KEEL_TEST_EXTENSION_CAPTURE = Join-Path $repoRoot 'bench_data\extension-ui-capture'
 $fixture = Join-Path $repoRoot 'bench_data\extension-ui-folder\child'
-New-Item -ItemType Directory -Force $env:PULSE_TEST_DATA_DIR, $fixture | Out-Null
+New-Item -ItemType Directory -Force $env:KEEL_TEST_DATA_DIR, $fixture | Out-Null
 $manifest = (Resolve-Path examples/extensions/navigation/manifest.json).Path
-$test = Start-Process -FilePath .\build\pulse.exe -ArgumentList @('--test-instance', '--extension-manifest', ('"'+$manifest+'"'), ('"'+$fixture+'"')) -PassThru -WindowStyle Hidden
+$test = Start-Process -FilePath .\build\keel.exe -ArgumentList @('--test-instance', '--extension-manifest', ('"'+$manifest+'"'), ('"'+$fixture+'"')) -PassThru -WindowStyle Hidden
 if (!$test.WaitForExit(30000)) { Stop-Process -Id $test.Id; throw 'Screenshot test timeout' }
 if ($test.ExitCode -ne 0) { throw "Screenshot test failed: $($test.ExitCode)" }
-Get-Content (Join-Path $env:PULSE_TEST_EXTENSION_CAPTURE 'report.txt')
-Remove-Item Env:PULSE_TEST_DATA_DIR, Env:PULSE_TEST_EXTENSION_CAPTURE
+Get-Content (Join-Path $env:KEEL_TEST_EXTENSION_CAPTURE 'report.txt')
+Remove-Item Env:KEEL_TEST_DATA_DIR, Env:KEEL_TEST_EXTENSION_CAPTURE
 ```
 
 输出 `enabled-light.png`、`enabled-dark.png`、`disabled.png` 与逐项 `report.txt`。截图使用实际 FluentMenu 渲染，导航经正式 `HandlePaletteCommand` 和运行时门禁执行；不是鼠标自动点击测试。
@@ -306,11 +306,11 @@ Remove-Item Env:PULSE_TEST_DATA_DIR, Env:PULSE_TEST_EXTENSION_CAPTURE
 
 功能检查包含面板入口、按钮真实导航、Tab/Enter/Esc、关闭后禁止调用、停用关闭、重新启用、主窗口销毁和旧回调失效。修复了 DPI 变化错误回到 owner 屏幕的位置处理；截图读取改用交换缓冲前保留的实际绘制帧，并拒绝空白/单色结果。
 
-本轮应用内测试沿用上节脚本，将清单改为 `examples/extensions/navigation-panel/manifest.json`，输出目录改为 `bench_data/extension-panel-capture`。主程序截图报告位于该目录的 `report.txt`；组件测试 `pulse_extension_panel_test` 默认输出到 `bench_data/extension-panel-component`。为避开其他任务使用同一个构建目录，本轮组件目标使用 `build-extensions` 构建。
+本轮应用内测试沿用上节脚本，将清单改为 `examples/extensions/navigation-panel/manifest.json`，输出目录改为 `bench_data/extension-panel-capture`。主程序截图报告位于该目录的 `report.txt`；组件测试 `keel_extension_panel_test` 默认输出到 `bench_data/extension-panel-component`。为避开其他任务使用同一个构建目录，本轮组件目标使用 `build-extensions` 构建。
 
-交付的是原生工具窗口这一种 UI 贡献点。标题、说明、按钮名称和排序由清单控制，底层绘制、键盘交互和生命周期由 Pulse 维护；自定义停靠布局、任意组件树和脚本仍未开放。
+交付的是原生工具窗口这一种 UI 贡献点。标题、说明、按钮名称和排序由清单控制，底层绘制、键盘交互和生命周期由 Keel 维护；自定义停靠布局、任意组件树和脚本仍未开放。
 
-`context.directory` 是用于展示的路径文字，复用 Pulse 的友好路径格式，隐藏 Windows 内部长路径前缀；它不是可用于授权或文件操作的路径引用。
+`context.directory` 是用于展示的路径文字，复用 Keel 的友好路径格式，隐藏 Windows 内部长路径前缀；它不是可用于授权或文件操作的路径引用。
 
 
 ## 第三阶段验证：只读上下文绑定
@@ -325,14 +325,14 @@ Remove-Item Env:PULSE_TEST_DATA_DIR, Env:PULSE_TEST_EXTENSION_CAPTURE
 
 ## 第四阶段验证：AI 开发契约与 MCP
 
-公开契约检查 35 项、生产适配器检查 38 项、真实 MCP 管道检查 11 项通过。MCP 测试启动实际 `Pulse.AI.exe`，连接隔离测试 broker，并注册与生产相同的两个开发工具处理函数；不需要开启或修改用户的 AI 设置。它覆盖发现、返回清单 Schema、有效/无效 JSON、错误参数、64 KiB 和中文多字节边界以及正常退出。这不等于测试了真实账号、外部模型或已安装版本的升级流程。
+公开契约检查 35 项、生产适配器检查 38 项、真实 MCP 管道检查 11 项通过。MCP 测试启动实际 `Keel.AI.exe`，连接隔离测试 broker，并注册与生产相同的两个开发工具处理函数；不需要开启或修改用户的 AI 设置。它覆盖发现、返回清单 Schema、有效/无效 JSON、错误参数、64 KiB 和中文多字节边界以及正常退出。这不等于测试了真实账号、外部模型或已安装版本的升级流程。
 
 定向测试命令（先在开发环境构建同名目标）：
 
 ```powershell
-.\build-extensions\pulse_extension_developer_contract_test.exe
-.\build-extensions\pulse_extension_developer_tools_test.exe
-.\build-extensions\pulse_extension_mcp_test.exe
+.\build-extensions\keel_extension_developer_contract_test.exe
+.\build-extensions\keel_extension_developer_tools_test.exe
+.\build-extensions\keel_extension_mcp_test.exe
 ```
 
 契约测试会核对嵌入 Schema 与 `schemas/extensions/manifest.schema.json`，逐项验证公开能力与绑定可被实际解析器接受，并校对发现列表与 Schema 枚举。修改协议时应同步维护这些契约；不要删掉或弱化一致性测试来绕过漂移。
@@ -343,29 +343,29 @@ Remove-Item Env:PULSE_TEST_DATA_DIR, Env:PULSE_TEST_EXTENSION_CAPTURE
 
 ## 第五阶段验证：视图切换与视图状态
 
-交付 `view.setMode` 八种模式、`context.viewMode` 本地化显示绑定，以及 `examples/extensions/view-panel` 参考包。当前公开范围为五种命令能力和四种绑定，单个面板仍最多选择三种绑定。MCP/内置助手继续通过同一开发契约发现与校验；无需增加另一个执行工具。视图切换作用于调用窗口活动标签页的焦点栏，沿用普通 Pulse 操作的文件夹偏好保存行为；停用包不还原已选择的视图。
+交付 `view.setMode` 八种模式、`context.viewMode` 本地化显示绑定，以及 `examples/extensions/view-panel` 参考包。当前公开范围为五种命令能力和四种绑定，单个面板仍最多选择三种绑定。MCP/内置助手继续通过同一开发契约发现与校验；无需增加另一个执行工具。视图切换作用于调用窗口活动标签页的焦点栏，沿用普通 Keel 操作的文件夹偏好保存行为；停用包不还原已选择的视图。
 
 本轮主程序构建通过；清单 83 项、运行时 35 项、开发契约 46 项、工具适配器 42 项、真实 MCP 通信 13 项，共 219 项定向检查通过。新应用内用例 47 项通过，最终进程退出码为 0。覆盖八种实际视图、按钮/命令入口、选择与目录保持、偏好更新、普通宿主操作反向更新绑定、加载状态、跨标签页、快速切换、停用/启用及键盘操作。没有重跑完整历史回归。
 
 应用内截图位于 `bench_data/extension-view-capture`：`host-large-icons.png`、`host-details.png` 和 `view-panel-light-100.png`、`view-panel-dark-150.png`、`view-panel-light-200.png`。上述图片已检查，无本次新增的重叠或裁切。主窗口捕获只在隔离配置中采用不透明背景，以避免应用绘图缓冲不包含系统 Mica 背景的问题；正常启动示例不改变材质设置。
 
-复现应用内测试可沿用前述隔离脚本，将清单改为 `examples/extensions/view-panel/manifest.json`，测试目录改为 `bench_data/extension-view-folder/child`，并在其中准备 `alpha.txt`。输出目录使用 `bench_data/extension-view-capture`；测试配置使用独立的 `PULSE_TEST_DATA_DIR`。普通体验直接运行该示例的 `run.cmd`，再按 Ctrl+Shift+K 打开“视图切换工具”。
+复现应用内测试可沿用前述隔离脚本，将清单改为 `examples/extensions/view-panel/manifest.json`，测试目录改为 `bench_data/extension-view-folder/child`，并在其中准备 `alpha.txt`。输出目录使用 `bench_data/extension-view-capture`；测试配置使用独立的 `KEEL_TEST_DATA_DIR`。普通体验直接运行该示例的 `run.cmd`，再按 Ctrl+Shift+K 打开“视图切换工具”。
 
 新增 Schema 已检查 JSON 结构、条件定义及与嵌入契约的一致性，并由宿主解析器执行有效/无效参数测试。环境没有独立 JSON Schema 验证器或 TypeScript 编译器，未将这些外部工具验证标记为通过。文字生成一致性与禁止字面量 Pick 检查通过，本轮未增加新的界面文字资源。
 
 ## 第六阶段验证：开发命令行工具
 
-交付 `tools/extensions/pulse_ext.py` 和 Windows 入口 `pulse-ext.cmd`，实现 `init`、`inspect-sdk`、`validate`。新原生入口在窗口创建、单实例转发和用户配置加载之前处理请求；查询复用 MCP 的同一公开契约，校验复用宿主解析器。初始化支持四种现有模板，宿主校验通过后才创建目标目录，附带可复制的校验/加载说明；已有目录（包括空目录）一律拒绝覆盖。
+交付 `tools/extensions/keel_ext.py` 和 Windows 入口 `keel-ext.cmd`，实现 `init`、`inspect-sdk`、`validate`。新原生入口在窗口创建、单实例转发和用户配置加载之前处理请求；查询复用 MCP 的同一公开契约，校验复用宿主解析器。初始化支持四种现有模板，宿主校验通过后才创建目标目录，附带可复制的校验/加载说明；已有目录（包括空目录）一律拒绝覆盖。
 
 本轮主程序构建通过；原生 CLI 29 项、既有运行时兼容 35 项、Python mock 边界 16 项、真实宿主端到端 16 项，共 96 项检查通过。真实端到端覆盖四种模板、中文及空格路径、拒绝覆盖、错误诊断、64 KiB 限额和上一阶段宿主的保护性退出；Windows cmd 入口也实测返回有效契约。未把 mock 检查当作真实宿主验证。
 
 由 CLI 实际生成的视图包又通过 47 项应用内检查，进程退出码为 0。截图位于 `bench_data/extension-cli-capture`，已检查亮色 100% 和暗色 150% 面板，未发现新增裁切或重叠。使用独立测试配置，未安装包或修改用户日常设置。主程序首次链接受另一个任务同步加入的测试入口影响，增量重建后通过，本轮未修改那部分功能逻辑。
 
-开发者可构建并运行 `pulse_extension_developer_cli_test`、`pulse_extension_runtime_test`，并运行 `python -m unittest discover -s tools/extensions -p test_pulse_ext.py` 复现定向检查。完整宿主体验按本节前面的 CLI 指令创建包后显式加载；包仍须实际操作与截图验收。`preview`、热加载、安装打包和诊断命令仍待后续实现。
+开发者可构建并运行 `keel_extension_developer_cli_test`、`keel_extension_runtime_test`，并运行 `python -m unittest discover -s tools/extensions -p test_keel_ext.py` 复现定向检查。完整宿主体验按本节前面的 CLI 指令创建包后显式加载；包仍须实际操作与截图验收。`preview`、热加载、安装打包和诊断命令仍待后续实现。
 
 ## 第七阶段验证：静态组件预览
 
-交付独立 `Pulse.ExtensionPreview.exe` 和 `pulse-ext preview`。预览程序只链接清单解析、模拟模型及原生面板绘制，不链接 AppState、增强包命令分发、文件操作或索引宿主。窗口保持隐藏，绘制入口强制清除命令与字段读取回调；因此按钮呈禁用状态，不会执行清单中的能力。普通面板的显示与执行路径保持原行为。
+交付独立 `Keel.ExtensionPreview.exe` 和 `keel-ext preview`。预览程序只链接清单解析、模拟模型及原生面板绘制，不链接 AppState、增强包命令分发、文件操作或索引宿主。窗口保持隐藏，绘制入口强制清除命令与字段读取回调；因此按钮呈禁用状态，不会执行清单中的能力。普通面板的显示与执行路径保持原行为。
 
 本轮只构建受影响的预览程序与定向测试目标，未重建主程序或运行完整历史回归。Python CLI mock 检查 23 项、预览模型 20 项、原生面板组件 45 项、真实 CLI/预览程序端到端 40 项，共 128 项通过。组件检查包含传入操作回调仍不执行、没有新增可见窗口、不抢焦点。端到端检查包含六种图片组合、中文输出路径、三种模拟状态、视图标签、报告、拒绝已有目录（含空目录）、无面板/非法清单，以及测试用户配置目录保持不变。
 
@@ -373,7 +373,7 @@ Remove-Item Env:PULSE_TEST_DATA_DIR, Env:PULSE_TEST_EXTENSION_CAPTURE
 
 `empty` 模拟无选择；`loading` 模拟加载期间选择信息不可用，不模拟异步加载动画或实际目录变化。静态预览通过后，命令执行、取消、停用及实时状态仍按原应用内验收流程检查。本轮没有新增或手改生成文字资源，文字生成一致性及禁止字面量 Pick 检查通过。
 
-复现相关测试可构建运行 `pulse_extension_preview_model_test`、`pulse_extension_panel_test`，并运行 `python -m unittest discover -s tools/extensions -p test_pulse_ext.py`。真实图片按前述 `preview` 命令生成，每次使用新的输出目录；父目录需要已经存在。输出失败可能保留本次部分产物，工具不会清空已有目录。
+复现相关测试可构建运行 `keel_extension_preview_model_test`、`keel_extension_panel_test`，并运行 `python -m unittest discover -s tools/extensions -p test_keel_ext.py`。真实图片按前述 `preview` 命令生成，每次使用新的输出目录；父目录需要已经存在。输出失败可能保留本次部分产物，工具不会清空已有目录。
 
 
 ## AI 模板发现与校验（2026-11-03）
@@ -416,16 +416,16 @@ Remove-Item Env:PULSE_TEST_DATA_DIR, Env:PULSE_TEST_EXTENSION_CAPTURE
 
 构建日志：`build-extensions/extension-transfer-status-final-build.log`。定向日志：`build-extensions/transfer-status-{manifest,preview,contract,tools,ops}-test.log`、`transfer-status-{generator,template,cli}-test.log`；应用内过程为 `transfer-status-live-test.log`，详细断言在对应捕获目录的 `report.txt`。生成契约一致性、文字生成一致性及禁止字面量 Pick 检查通过。TypeScript 类型仍通过生成一致性检查，未冒称运行外部 TypeScript 编译器；Windows 8.1 未实机验证。
 
-本轮 MCP 首次执行遗漏 `--extensions-only`，意外运行了完整 MCP 程序，56 项通过、9 项失败；原日志 `transfer-status-mcp-test.log` 保留。定位发现旧验证的工具数量仍写死为 9／11，阻止了后续协议／拒绝访问断言。将预期准确更新为 12，保留工具顺序、完整名称、严格 Schema、身份拒绝及原有结果断言。针对这些已知失败复验后，完整 MCP 65 项、增强包定向 18 项通过；最终证据为 `extension-mcp-count-build.log`、`extension-mcp-count-full-test.log`、`extension-mcp-count-focused-test.log`。没有删除或放宽失败测试，也没有扩大到应用全量回归。以后增强包工具验证显式使用 `pulse_ai_mcp_test.exe --extensions-only`。
+本轮 MCP 首次执行遗漏 `--extensions-only`，意外运行了完整 MCP 程序，56 项通过、9 项失败；原日志 `transfer-status-mcp-test.log` 保留。定位发现旧验证的工具数量仍写死为 9／11，阻止了后续协议／拒绝访问断言。将预期准确更新为 12，保留工具顺序、完整名称、严格 Schema、身份拒绝及原有结果断言。针对这些已知失败复验后，完整 MCP 65 项、增强包定向 18 项通过；最终证据为 `extension-mcp-count-build.log`、`extension-mcp-count-full-test.log`、`extension-mcp-count-focused-test.log`。没有删除或放宽失败测试，也没有扩大到应用全量回归。以后增强包工具验证显式使用 `keel_ai_mcp_test.exe --extensions-only`。
 
 本次工作继续保留共享工作区其他任务的修改。包含共享 TSV 的差异检查在其他已有修改的空繁体字段上报告尾部制表符；该 TSV 格式允许空列，本次新增九行均含明确繁体值，未为清理报告改动别人的条目。
 
 
 ## 可独立使用的 SDK 交付物（2026-11-03）
 
-新增 `tools/extensions/bundle_sdk.py`，先检查生成契约、真实宿主发现以及九份模板的字节快照，再发布 SDK ZIP。输出目录必须不存在；完成的 ZIP 以不覆盖的方式发布，附带 SHA-256 和逐文件清单。归档固定时间戳与成员顺序，包含作者 CLI、Schema、TypeScript、九模板、离线文档、x64 原生预览器、LumaText DLL 及许可。Pulse 主程序另行提供，包记录验收宿主摘要；开发预览不称为签名或稳定平台。
+新增 `tools/extensions/bundle_sdk.py`，先检查生成契约、真实宿主发现以及九份模板的字节快照，再发布 SDK ZIP。输出目录必须不存在；完成的 ZIP 以不覆盖的方式发布，附带 SHA-256 和逐文件清单。归档固定时间戳与成员顺序，包含作者 CLI、Schema、TypeScript、九模板、离线文档、x64 原生预览器、LumaText DLL 及许可。Keel 主程序另行提供，包记录验收宿主摘要；开发预览不称为签名或稳定平台。
 
-打包输入采用明确清单，拒绝链接／重解析输入、超限文件、非 x64 预览二进制和缺失许可。归档验证在构造 ZIP 条目对象前限制目录数量和大小，并拒绝路径穿越、Windows 设备别名、大小写碰撞、未列出文件及摘要不符。离线公开文档链接必须完整；需要源码仓库的引用转成明确的文字参考，不伪装为 SDK 内可点击文件。作者入口为根目录 `pulse-ext.cmd`，从包内定位预览器和依赖，不需要源码检出。
+打包输入采用明确清单，拒绝链接／重解析输入、超限文件、非 x64 预览二进制和缺失许可。归档验证在构造 ZIP 条目对象前限制目录数量和大小，并拒绝路径穿越、Windows 设备别名、大小写碰撞、未列出文件及摘要不符。离线公开文档链接必须完整；需要源码仓库的引用转成明确的文字参考，不伪装为 SDK 内可点击文件。作者入口为根目录 `keel-ext.cmd`，从包内定位预览器和依赖，不需要源码检出。
 
 发布验收脚本 `live_sdk_check.py` 在新的中文／空格路径中解压，清除 Python 模块搜索路径干扰，并仅调用包内作者 CLI／预览器。对 `dist/extension-sdk-20261103-02` 的实测得到 72 项交付检查通过：九模板创建及真实校验、六张原生模拟预览、默认停用、重复安装、能力升级拒绝、显式升级、回退、卸载及 SDK 文件不变。实际安装的两个同名包另通过 25 项应用内检查，包含命令和工具栏按包路由、信息绑定、停用隔离和恢复；不是只验证窗口出现。CLI `run` 的独立会话另有 17 项通过，涵盖正常退出及损坏版本在 UI 前拒绝。主程序使用隔离夹具，不修改日常配置；已检查原生静态预览暗色 200% 和实际已安装面板暗色 150% 截图，未发现新增裁切或重叠。
 
@@ -435,13 +435,13 @@ Remove-Item Env:PULSE_TEST_DATA_DIR, Env:PULSE_TEST_EXTENSION_CAPTURE
 
 类型检查使用 `tools/extensions/typecheck/package-lock.json` 锁定依赖，已加入扩展契约 CI；公开文档变化也触发该工作流。本轮证据来自本机实际执行，尚未声称 GitHub 上的工作流已运行。
 
-最终交付归档固定为 `dist/extension-sdk-20261103-03/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 为 `afb08abcd23a74429632c05e2499e7ae33d2ae41870c9852b1562404fba9ed1d`。对这一确切归档重新完成 74 项交付检查（增加验收前后归档不变检查）、25 项应用内检查及 17 项独立会话检查；完成标志为 true。最终解压件再次通过 TypeScript 5.7.3 的九模板、宿主描述和十个非法用法断言。原始记录为 `bench_data/extension-sdk-delivery-20261103-03` 与 `bench_data/extension-sdk-types-20261103-02`。交付目录的 `acceptance/` 保存不含本机命令路径的报告与两张已检查的应用内截图，作为归档之外的验收附件，避免验收后修改被测 ZIP。此交付是开发预览 SDK 的作者闭环，不代表整个平台路线图全部完成。
+最终交付归档固定为 `dist/extension-sdk-20261103-03/Keel-Extension-SDK-v1-preview.zip`，SHA-256 为 `afb08abcd23a74429632c05e2499e7ae33d2ae41870c9852b1562404fba9ed1d`。对这一确切归档重新完成 74 项交付检查（增加验收前后归档不变检查）、25 项应用内检查及 17 项独立会话检查；完成标志为 true。最终解压件再次通过 TypeScript 5.7.3 的九模板、宿主描述和十个非法用法断言。原始记录为 `bench_data/extension-sdk-delivery-20261103-03` 与 `bench_data/extension-sdk-types-20261103-02`。交付目录的 `acceptance/` 保存不含本机命令路径的报告与两张已检查的应用内截图，作为归档之外的验收附件，避免验收后修改被测 ZIP。此交付是开发预览 SDK 的作者闭环，不代表整个平台路线图全部完成。
 
 ## 2026-11-03 UI 树共享控件修正交付
 
-此前独立 GDI 外观已撤掉，现复用 Pulse Painter、EditHost、FluentMenu、字体和滚动条辅助函数。当前是 15 种有界节点的开发预览，仍不等于完整 UI 框架。真实组件对应关系及缺口见 extensions-ui-component-mapping.md，作者契约见 extensions-ui-tree.md；MCP/CLI 通过统一发现中的 declarativeUiTree、uiComponents 和模板目录探测能力，不扩大执行权限。
+此前独立 GDI 外观已撤掉，现复用 Keel Painter、EditHost、FluentMenu、字体和滚动条辅助函数。当前是 15 种有界节点的开发预览，仍不等于完整 UI 框架。真实组件对应关系及缺口见 extensions-ui-component-mapping.md，作者契约见 extensions-ui-tree.md；MCP/CLI 通过统一发现中的 declarativeUiTree、uiComponents 和模板目录探测能力，不扩大执行权限。
 
-新交付物：dist/extension-sdk-ui-tree-20261103-01/Pulse-Extension-SDK-v1-preview.zip。其 acceptance/README.md 和 report.json 保存最终验收：原生树79、契约148、真实树窗口25、五类控件六组主题/DPI的RGB差异为零；独立解压SDK77、安装包窗口25、启动17；TypeScript严格编译10模板、20负例和真实host-api。包内UI树预览器另已实跑六张截图。最终ZIP摘要及逐文件清单验证通过，归档不再回写。
+新交付物：dist/extension-sdk-ui-tree-20261103-01/Keel-Extension-SDK-v1-preview.zip。其 acceptance/README.md 和 report.json 保存最终验收：原生树79、契约148、真实树窗口25、五类控件六组主题/DPI的RGB差异为零；独立解压SDK77、安装包窗口25、启动17；TypeScript严格编译10模板、20负例和真实host-api。包内UI树预览器另已实跑六张截图。最终ZIP摘要及逐文件清单验证通过，归档不再回写。
 
 上述计数是不同定向验证，不应相加成独立功能总数。仍未完成所有宿主控件开放、完整无障碍/IME人工验收、实际高对比度切换、GPU设备丢失注入、虚拟化列表及通用动态更新。历史九模板/旧SDK记录仅代表当时验收；当前模板目录为十项。
 ## 2026-11-03 声明式 UI 组件树完整适配
@@ -451,7 +451,7 @@ Remove-Item Env:PULSE_TEST_DATA_DIR, Env:PULSE_TEST_EXTENSION_CAPTURE
 本轮结果：原生解析315、共同契约150、树交互125、独立集成57、虚拟数据与恢复52、MSAA27、预览模型28、旧面板124；完整目录真实宿主79项/48图、原UI树真实宿主25项/8图；原五控件六组主题/DPI像素对照差异为零。详见 extensions-ui-delivery.md、extensions-ui-tree.md 和 extensions-ui-component-mapping.md。不同检查不相加为功能总数。
 
 P2的声明式组件树适配子项据上述证据完成；这不更改P0–P5中宿主业务能力、第三方脚本、签名分发等其他退出条件。接口明确的数据预算、原生资源封装及授权边界继续有效。最终SDK以验收归档及其acceptance旁附报告为准，已测试归档不回写。
-最终交付归档已验收：dist/extension-sdk-ui-framework-20261103-01/Pulse-Extension-SDK-v1-preview.zip，SHA-256 29dafc7219c9c99d02bf0788a779339bcef711dfceb8f2af3d78fc65978f09c9。固定ZIP独立解压工作流80项、SDK安装包真实窗口25项、启动17项通过；实际解压版TypeScript严格编译11模板33负例及host-api通过；包内完整目录预览器实跑六图。旁附acceptance/README.md及report.json包含日志和应用内截图。归档及解压文件再次逐项校验未变化，维护文档本条为验收后记录，不回写归档。
+最终交付归档已验收：dist/extension-sdk-ui-framework-20261103-01/Keel-Extension-SDK-v1-preview.zip，SHA-256 29dafc7219c9c99d02bf0788a779339bcef711dfceb8f2af3d78fc65978f09c9。固定ZIP独立解压工作流80项、SDK安装包真实窗口25项、启动17项通过；实际解压版TypeScript严格编译11模板33负例及host-api通过；包内完整目录预览器实跑六图。旁附acceptance/README.md及report.json包含日志和应用内截图。归档及解压文件再次逐项校验未变化，维护文档本条为验收后记录，不回写归档。
 
 ## 2026-11-04 资源、工作流与平台边界
 
@@ -463,7 +463,7 @@ P2的声明式组件树适配子项据上述证据完成；这不更改P0–P5�
 
 脚本隔离仍未获准开放：AppContainer第06轮10项通过但回环拒绝证据不充分，退出1。生产PKI、运行中信任撤销、市场/自动更新和完整人工兼容矩阵不在本轮已交付范围内。
 
-本轮固定归档：`dist/extension-sdk-platform-20261104-01/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `229c8a83e27016eb3dfae7b19d452d1398c3562ee999df1a8253ce37702c02db`。独立解压129项、安装窗口25项、启动17项通过；包内18模板、65项类型负例及实际host-api通过；四模板24张原生预览图。`acceptance/report.json` 保存文件摘要、检查结果和未完成项。本条为验收后记录，不回写固定ZIP；完整边界见平台交付记录。
+本轮固定归档：`dist/extension-sdk-platform-20261104-01/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `229c8a83e27016eb3dfae7b19d452d1398c3562ee999df1a8253ce37702c02db`。独立解压129项、安装窗口25项、启动17项通过；包内18模板、65项类型负例及实际host-api通过；四模板24张原生预览图。`acceptance/report.json` 保存文件摘要、检查结果和未完成项。本条为验收后记录，不回写固定ZIP；完整边界见平台交付记录。
 
 后续生命周期补齐：资源双包57项/6图、真实重载及回调释放16项、引用模型21项；工作流真实63项/15图、模型35项通过。契约指纹/compare-sdk与138动作机器开放政策已实现，分别有10项定向检查；共同原生契约169项通过。具体证据、历史边界及新固定归档验收分别见[平台记录](extensions-platform-delivery.md)、[兼容检查](extensions-compatibility.md)和[工作流维护](extensions-workflows.md)。持久诊断、完整产品授权、P4脚本门禁、生产分发及人工矩阵仍未完成。
 
@@ -471,9 +471,9 @@ P2的声明式组件树适配子项据上述证据完成；这不更改P0–P5�
 
 ## 2026-11-04 选择与排序固定交付
 
-最终开发预览归档：`dist/extension-sdk-capabilities-20261104-02/Pulse-Extension-SDK-v1-preview.zip`，SHA-256 `2fd718f96a70ea872015a677e6d5d58e58c5135ecf57aa308be719e91c8c0ba9`。63文件、19模板、14命令能力、8资源操作。独立解压作者链路145项、安装窗口25项、启动17项通过；19模板、73项类型负例和实际host-api严格编译通过。五模板30张原生预览图；新增选择排序模板的明暗主题及100/150/200%六图均已查看，预览不执行命令。
+最终开发预览归档：`dist/extension-sdk-capabilities-20261104-02/Keel-Extension-SDK-v1-preview.zip`，SHA-256 `2fd718f96a70ea872015a677e6d5d58e58c5135ecf57aa308be719e91c8c0ba9`。63文件、19模板、14命令能力、8资源操作。独立解压作者链路145项、安装窗口25项、启动17项通过；19模板、73项类型负例和实际host-api严格编译通过。五模板30张原生预览图；新增选择排序模板的明暗主题及100/150/200%六图均已查看，预览不执行命令。
 
-真实目录62项/6图已通过并逐图复核；导航13项/3图和文件工作流63项/15图回归通过。`acceptance/report.json` 保存实际宿主摘要、固定源码2789文件摘要、受控快照修复、原生定向结果、原始失败记录和所有证据文件摘要。归档及解压文件逐项一致，首轮旧帧截图不计最终通过。最终宿主位于 `build-extensions/frozen-selection-sort/build/pulse.exe`；共享导航改动仍由其他任务维护，不以本记录声称整个共享工作区已验证。
+真实目录62项/6图已通过并逐图复核；导航13项/3图和文件工作流63项/15图回归通过。`acceptance/report.json` 保存实际宿主摘要、固定源码2789文件摘要、受控快照修复、原生定向结果、原始失败记录和所有证据文件摘要。归档及解压文件逐项一致，首轮旧帧截图不计最终通过。最终宿主位于 `build-extensions/frozen-selection-sort/build/keel.exe`；共享导航改动仍由其他任务维护，不以本记录声称整个共享工作区已验证。
 
 本条为归档验收后的记录，不回写ZIP。UI框架/原生控件适配与本次四项内部能力已交付；完整人工输入法/辅助技术矩阵、其余内部能力、持久诊断、完整授权产品界面、脚本隔离及生产分发仍按实施方案的剩余项推进，不能把本次增量写成全部计划完成。
 

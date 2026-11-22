@@ -1,6 +1,6 @@
 ﻿#pragma once
 // Included by picker_places_snapshot.h; the v1 mapping remains byte-for-byte compatible.
-namespace pulse::picker_places {
+namespace keel::picker_places {
 namespace detail {
 constexpr ULONG_PTR kAddStarredMessage = 0x50535432;
 struct SharedRow {

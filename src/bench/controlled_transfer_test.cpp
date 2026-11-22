@@ -7,7 +7,7 @@
 #include <winioctl.h>
 #include <winternl.h>
 #include <cstring>
-using namespace pulse;
+using namespace keel;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* label) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); if (!ok) ++failures; }
@@ -116,7 +116,7 @@ struct Fixture {
     }
     bool NoStaging() const {
         for (const auto& item : std::filesystem::directory_iterator(root / "to"))
-            if (item.path().filename().wstring().starts_with(L".pulse-stage-")) return false;
+            if (item.path().filename().wstring().starts_with(L".keel-stage-")) return false;
         return true;
     }
 };

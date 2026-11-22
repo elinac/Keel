@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::index {
+namespace keel::index {
 // The pipe owns the lease; disconnect revokes it even if the engine has not
 // reached its safe point yet. Only the engine worker edits active resources.
 struct VolumePause {

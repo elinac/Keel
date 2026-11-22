@@ -3,9 +3,9 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
-// Tags: a saved combined tag view; query holds its pulse:tags: path.
+// Tags: a saved combined tag view; query holds its keel:tags: path.
 enum class SavedSearchMode { Name, Content, Duplicates, Tags };
 
 struct SavedSearch {
@@ -33,4 +33,4 @@ private:
     std::vector<SavedSearch> items_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

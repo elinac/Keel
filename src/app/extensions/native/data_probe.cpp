@@ -6,7 +6,7 @@
 #include <filesystem>
 #include <fstream>
 #include <set>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 bool Wait(const std::function<bool()> &ready) {
     const auto deadline = GetTickCount64() + 10000;
@@ -29,7 +29,7 @@ std::wstring Text(HWND window) {
 }
 }
 bool RunDataProbe(AppState &owner, const std::wstring &directory) {
-    if (!owner.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0)) return false;
+    if (!owner.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0)) return false;
     auto *ui = OwnerUi(owner.hwnd);
     if (!ui || !OwnerActive(owner.hwnd)) return false;
     const std::filesystem::path output(directory);

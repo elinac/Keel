@@ -3,13 +3,13 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 bool IsSeparator(wchar_t c) { return c == L'\\' || c == L'/'; }
 
 bool IsPlace(const std::wstring& path) {
-    return path.empty() || path.starts_with(L"pulse:") || path.starts_with(L"::");
+    return path.empty() || path.starts_with(L"keel:") || path.starts_with(L"::");
 }
 
 // "C:\" and "\\server\share": the top of a path.
@@ -110,4 +110,4 @@ std::wstring NormalizeWindowName(std::wstring_view typed) {
     return name;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

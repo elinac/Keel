@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cwctype>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 bool IsSeparator(wchar_t ch) { return ch == L'\\' || ch == L'/'; }
@@ -168,7 +168,7 @@ std::wstring NormalizePickerInput(std::wstring_view text) {
         trim();
     }
     if (picker_shell::IsParsingName(value)) return value;
-    // Pulse keeps long-path prefixes internally; the picker shows plain paths.
+    // Keel keeps long-path prefixes internally; the picker shows plain paths.
     if (value.rfind(L"\\\\?\\UNC\\", 0) == 0) value = L"\\\\" + value.substr(8);
     else if (value.rfind(L"\\\\?\\", 0) == 0) value = value.substr(4);
     if (value.find(L'%') != std::wstring::npos) {
@@ -276,4 +276,4 @@ std::wstring PickerHistory::Forward(std::wstring current) {
     return next;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -2,7 +2,7 @@
 #include <chrono>
 #include <cstdio>
 #include <thread>
-using namespace pulse;
+using namespace keel;
 static bool Wait(const std::shared_ptr<DeletePreflight>& request) {
     const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     while (!request->done.load() && std::chrono::steady_clock::now() < until)

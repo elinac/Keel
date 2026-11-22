@@ -12,9 +12,9 @@
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "d2d1.lib")
 
-using pulse::ui::ComPtr;
-using pulse::ui::D2DDeviceBinding;
-using pulse::ui::RepaintTargets;
+using keel::ui::ComPtr;
+using keel::ui::D2DDeviceBinding;
+using keel::ui::RepaintTargets;
 
 namespace {
 int g_failures = 0;
@@ -71,7 +71,7 @@ HWND TestWindow() {
     WNDCLASSW wc{};
     wc.lpfnWndProc = DefWindowProcW;
     wc.hInstance = GetModuleHandleW(nullptr);
-    wc.lpszClassName = L"PulseRenderCacheSharingTest";
+    wc.lpszClassName = L"KeelRenderCacheSharingTest";
     RegisterClassW(&wc);
     // Visible but off-screen: hidden windows never accumulate an update region.
     return CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP | WS_VISIBLE,

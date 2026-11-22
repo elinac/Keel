@@ -10,7 +10,7 @@
 #include <utility>
 #include <stdexcept>
 
-namespace pulse::dialog_bundle {
+namespace keel::dialog_bundle {
 namespace {
 namespace fs = std::filesystem;
 using json::Value;
@@ -164,11 +164,11 @@ void Enumerate(const BundleLease::State& s) {
         const auto relative=Lower(json::Utf8(item.path().lexically_relative(s.directory).generic_wstring()));
         // Installer transaction backups and unowned legacy data are never component
         // search paths. Keep them outside the installed component identity set.
-        if(s.installed && (attr&FILE_ATTRIBUTE_DIRECTORY) && (relative==".pulse-setup" || relative=="dialogbridge")) {
+        if(s.installed && (attr&FILE_ATTRIBUTE_DIRECTORY) && (relative==".keel-setup" || relative=="dialogbridge")) {
             it.disable_recursion_pending(); continue;
         }
         if(attr&FILE_ATTRIBUTE_DIRECTORY) { Require(relative=="licenses" || relative.starts_with("licenses/")); continue; }
-        if(s.installed && (relative=="uninstall.exe" || relative=="setup-defaults.ini" || relative==".pulse-files")) continue;
+        if(s.installed && (relative=="uninstall.exe" || relative=="setup-defaults.ini" || relative==".keel-files")) continue;
         Require(found.insert(relative).second && s.expected.contains(relative));
     } Require(found==s.expected);
     for(const auto& [path,old]:s.identities) { auto f=Open(path,false); BY_HANDLE_FILE_INFORMATION now{}; Win(GetFileInformationByHandle(f.h,&now)!=FALSE);
@@ -210,8 +210,8 @@ DWORD VerifyBundle(const std::wstring& directory, std::string_view expected_dige
         const auto& contract=At(manifest,"contract"); Keys(contract,{"manifest","picker_ui_abi","runtime_session","open_policy","save_policy","experimental","capability_certification"});
         Require(Int(At(contract,"manifest"))==1 && Int(At(contract,"picker_ui_abi"))==2 && Int(At(contract,"runtime_session"))==1 && Text(At(contract,"open_policy"))=="LocalOpenV1" && Text(At(contract,"save_policy"))=="LocalSaveV1",ERROR_REVISION_MISMATCH);
         Require(At(contract,"experimental").is_bool()&&At(contract,"experimental").as_bool()&&At(contract,"capability_certification").is_bool()&&!At(contract,"capability_certification").as_bool());
-        const auto& dynamic=At(manifest,"dynamic_helpers"); Keys(dynamic,{"Pulse.Preview.exe","pdfium.dll","pulse_elevated.exe"});
-        Require(Text(At(dynamic,"Pulse.Preview.exe"))=="src/ui/thumbnail_cache.cpp: module-relative preview worker" && Text(At(dynamic,"pdfium.dll"))=="src/preview_host/pdf_raster.cpp: dynamic PDF renderer" && Text(At(dynamic,"pulse_elevated.exe"))=="src/ops/elevated_transfer_client.cpp: explicit elevated operation helper");
+        const auto& dynamic=At(manifest,"dynamic_helpers"); Keys(dynamic,{"Keel.Preview.exe","pdfium.dll","keel_elevated.exe"});
+        Require(Text(At(dynamic,"Keel.Preview.exe"))=="src/ui/thumbnail_cache.cpp: module-relative preview worker" && Text(At(dynamic,"pdfium.dll"))=="src/preview_host/pdf_raster.cpp: dynamic PDF renderer" && Text(At(dynamic,"keel_elevated.exe"))=="src/ops/elevated_transfer_client.cpp: explicit elevated operation helper");
         Keep(*s,root/L"manifest.json",std::move(mf)); s->expected.insert("manifest.json");
         auto marker=Open(root/L"VERIFIED.json",false); auto mark=Parse(Read(marker.h,1024)); Keys(mark,{"manifest_sha256","integrity_only"});
         Require(Text(At(mark,"manifest_sha256"))==s->digest && At(mark,"integrity_only").is_bool()&&At(mark,"integrity_only").as_bool()); Keep(*s,root/L"VERIFIED.json",std::move(marker)); s->expected.insert("verified.json");
@@ -234,17 +234,17 @@ DWORD VerifyBundle(const std::wstring& directory, std::string_view expected_dige
                 dependencies.insert(normal.begin(),normal.end()); dependencies.insert(delay.begin(),delay.end()); binaries.insert(Lower(relative)); }
             Keep(*s,full,std::move(f));
         }
-        const std::string automatic=arch=="x64"?"pulsedialogauto64.dll":"pulsedialogauto32.dll";
-        const std::string wrong_automatic=arch=="x64"?"pulsedialogauto32.dll":"pulsedialogauto64.dll";
+        const std::string automatic=arch=="x64"?"keeldialogauto64.dll":"keeldialogauto32.dll";
+        const std::string wrong_automatic=arch=="x64"?"keeldialogauto32.dll":"keeldialogauto64.dll";
         Require(!binaries.contains(wrong_automatic));
-        Require(binaries.contains(automatic)==binaries.contains("pulsedialogautocontrol.exe"));
-        const std::string runtime=arch=="x64"?"PulseFileDialogRuntimeUiProof64R8.dll":"PulseFileDialogRuntimeUiProof32R8.dll";
-        for(const auto& name:std::vector<std::string>{"PulseDialogLauncher.exe",runtime,"pulse.exe","PulsePickerUiProof.dll","lumatext.dll","pulse_shell.exe","Pulse.Preview.exe","pdfium.dll","pulse_elevated.exe"}) Require(binaries.contains(Lower(name)),ERROR_MOD_NOT_FOUND);
+        Require(binaries.contains(automatic)==binaries.contains("keeldialogautocontrol.exe"));
+        const std::string runtime=arch=="x64"?"KeelFileDialogRuntimeUiProof64R8.dll":"KeelFileDialogRuntimeUiProof32R8.dll";
+        for(const auto& name:std::vector<std::string>{"KeelDialogLauncher.exe",runtime,"keel.exe","KeelPickerUiProof.dll","lumatext.dll","keel_shell.exe","Keel.Preview.exe","pdfium.dll","keel_elevated.exe"}) Require(binaries.contains(Lower(name)),ERROR_MOD_NOT_FOUND);
         for(const auto& dep:dependencies) { if(System(dep)) {Require(!binaries.contains(dep));systems.insert(dep);} else Require(binaries.contains(dep),ERROR_MOD_NOT_FOUND); }
         Require(systems==Strings(At(manifest,"system_dependencies")));
-        for(auto name:{"licenses/pulse/license","licenses/detours/license.md","licenses/ib-pinyin/license.txt","licenses/md4c/license.md","licenses/sqlite/readme.md","licenses/lzma/readme.pulse.md"}) Require(s->expected.contains(name),ERROR_FILE_NOT_FOUND);
+        for(auto name:{"licenses/keel/license","licenses/detours/license.md","licenses/ib-pinyin/license.txt","licenses/md4c/license.md","licenses/sqlite/readme.md","licenses/lzma/readme.keel.md"}) Require(s->expected.contains(name),ERROR_FILE_NOT_FOUND);
         for(auto group:{"licenses/lumatext/","licenses/pdfium/"}) Require(std::any_of(s->expected.begin(),s->expected.end(),[&](const auto& x){return x.starts_with(group);}),ERROR_FILE_NOT_FOUND);
-        s->launcher=(root/L"PulseDialogLauncher.exe").wstring(); s->host=(root/L"pulse.exe").wstring(); s->runtime=(root/json::Wide(runtime)).wstring(); s->ui=(root/L"PulsePickerUiProof.dll").wstring();
+        s->launcher=(root/L"KeelDialogLauncher.exe").wstring(); s->host=(root/L"keel.exe").wstring(); s->runtime=(root/json::Wide(runtime)).wstring(); s->ui=(root/L"KeelPickerUiProof.dll").wstring();
         Enumerate(*s); output.state_=std::move(s); return ERROR_SUCCESS;
     } catch(const Failure& f) {return f.error;} catch(const fs::filesystem_error& e) {return static_cast<DWORD>(e.code().value());} catch(...) {return ERROR_NOT_ENOUGH_MEMORY;}
 }

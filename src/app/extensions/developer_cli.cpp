@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <string>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 DeveloperCliResult Validation(bool valid, std::string code, std::string error, std::wstring_view path) {
     DeveloperCliResult result;

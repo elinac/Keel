@@ -7,7 +7,7 @@
 #include <cmath>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 inline constexpr float kFavoritesBarHeightDip = 34.0f;
 // Narrower than this (the toolbar's width, DIP): icons only.
@@ -74,4 +74,4 @@ inline FavoritesBarLayout MakeFavoritesBarLayout(const D2D1_RECT_F& band, float 
     return out;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

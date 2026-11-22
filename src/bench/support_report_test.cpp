@@ -11,7 +11,7 @@ namespace fs = std::filesystem;
 std::string Read(const fs::path& path) { std::ifstream f(path, std::ios::binary); return {std::istreambuf_iterator<char>(f), {}}; }
 void Write(const fs::path& path, const std::string& s) { std::ofstream f(path, std::ios::binary); f << s; }
 int wmain(int argc, wchar_t** argv) {
-    using namespace pulse::diagnostics;
+    using namespace keel::diagnostics;
     if (argc == 3) {
         ExportOptions options;
         options.source_root = argv[1]; options.support_report = true; options.include_dumps = false;
@@ -30,10 +30,10 @@ int wmain(int argc, wchar_t** argv) {
     check(rejected == 1 && safe.find("PRIVATE") == safe.npos && safe.find("\"operation\":91") != safe.npos && safe.find("18446744073709551615") != safe.npos, "sanitize strings and malformed records while preserving exact numeric correlation");
     check(runtime::Initialize((root / "source").wstring(), "test"), "initialize isolated logger");
     runtime::Event("index_write_failed", {{"operation", 7}, {"error", 5}}, runtime::Level::Error);
-    Write(root / "source" / "pulse_crash.log", "PRIVATE-LEGACY");
+    Write(root / "source" / "keel_crash.log", "PRIVATE-LEGACY");
     fs::create_directories(root / "source" / "Diagnostics" / "Crashes");
     Write(root / "source" / "Diagnostics" / "Crashes" / "secret.dmp", "PRIVATE-DUMP");
-    Write(root / "bin" / "pulse.exe", "abc");
+    Write(root / "bin" / "keel.exe", "abc");
     Write(root / "config.json", "{\"version\":1,\"generation\":22,\"index_path\":\"D:\\\\PRIVATE\",\"excluded_paths\":[\"PRIVATE\"]}");
     ExportOptions options; options.source_root = (root / "source").wstring(); options.destination = (root / "out").wstring();
     options.support_report = true; options.include_dumps = false; options.install_directory = (root / "bin").wstring(); options.configuration_file = (root / "config.json").wstring();
@@ -43,9 +43,9 @@ int wmain(int argc, wchar_t** argv) {
     check(report.find("index_write_failed") != report.npos && report.find("\"flush_completed\":true") != report.npos, "export immediately after failure flushes and includes failure evidence");
     check(report.find("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") != report.npos, "report identifies actual executable bytes with SHA256");
     check(report.find("PRIVATE") == report.npos && report.find("\"generation\":22") != report.npos, "configuration summary omits paths while retaining generation");
-    check(!fs::exists(root / "out" / "Crashes") && !fs::exists(root / "out" / "pulse_crash.log"), "ordinary feedback excludes dumps and legacy logs");
-    check(CreateSupportArchive((root / "out").wstring(), (root / "out" / "Pulse-diagnostics.zip").wstring(), &error), "create feedback ZIP from generated artifacts");
-    check(!CreateSupportArchive((root / "out").wstring(), (root / "out" / "Pulse-diagnostics.zip").wstring(), &error), "never overwrite an existing feedback ZIP");
+    check(!fs::exists(root / "out" / "Crashes") && !fs::exists(root / "out" / "keel_crash.log"), "ordinary feedback excludes dumps and legacy logs");
+    check(CreateSupportArchive((root / "out").wstring(), (root / "out" / "Keel-diagnostics.zip").wstring(), &error), "create feedback ZIP from generated artifacts");
+    check(!CreateSupportArchive((root / "out").wstring(), (root / "out" / "Keel-diagnostics.zip").wstring(), &error), "never overwrite an existing feedback ZIP");
     fs::create_directories(root / "empty-source"); fs::create_directories(root / "empty-out");
     options.source_root = (root / "empty-source").wstring(); options.destination = (root / "empty-out").wstring();
     check(Export(options, &error) && Read(root / "empty-out" / "support-report.json").find("\"evidence_available\":false") != std::string::npos, "missing runtime logs are reported as unavailable despite successful copying");
@@ -60,7 +60,7 @@ int wmain(int argc, wchar_t** argv) {
     check(Read(parent / "keep.txt") == "DO-NOT-EXPORT-OR-OVERWRITE" &&
         !fs::exists(fs::path(first.directory) / "keep.txt"), "unrelated destination files remain untouched and excluded");
     check(ExportSupportPackage(options, parent.wstring(), false, {}, second, error) && first.directory != second.directory &&
-        fs::exists(fs::path(first.directory) / "Pulse-diagnostics.zip"), "retry creates a distinct package without overwriting previous evidence");
+        fs::exists(fs::path(first.directory) / "Keel-diagnostics.zip"), "retry creates a distinct package without overwriting previous evidence");
     check(ExportSupportPackage(options, parent.wstring(), true,
         [](const std::wstring&, bool) { return false; }, partial, error) && partial.user_complete && !partial.service_complete &&
         Read(fs::path(partial.directory) / "feedback-summary.txt").find("permission declined") != std::string::npos,
@@ -71,7 +71,7 @@ int wmain(int argc, wchar_t** argv) {
     auto missing_options = options; missing_options.source_root = (root / "missing-source").wstring();
     PackageResult missing;
     check(!ExportSupportPackage(missing_options, parent.wstring(), false, {}, missing, error) &&
-        !missing.user_complete && !error.empty() && fs::exists(fs::path(missing.directory) / "Pulse-diagnostics.zip") &&
+        !missing.user_complete && !error.empty() && fs::exists(fs::path(missing.directory) / "Keel-diagnostics.zip") &&
         Read(fs::path(missing.directory) / "feedback-summary.txt").find("User export error:") != std::string::npos,
         "failed user export retains partial ZIP but reports failure with its original reason");
     const auto locked = root / "archive-locked";

@@ -7,7 +7,7 @@
 #include <atomic>
 #include <chrono>
 
-namespace pulse::index {
+namespace keel::index {
 namespace {
 
 std::atomic<ContentAgentLocator> g_content_agent_locator{nullptr};
@@ -150,7 +150,7 @@ void SetContentAgentLocator(ContentAgentLocator locator) noexcept {
     g_content_agent_locator.store(locator);
 }
 
-// Pulse.Content.exe beside the running exe (development builds, tests), else
+// Keel.Content.exe beside the running exe (development builds, tests), else
 // wherever the registered locator finds a verified pack; empty when neither.
 std::wstring ContentSearchClient::ExePath() {
     std::wstring path(32768, L'\0');
@@ -160,7 +160,7 @@ std::wstring ContentSearchClient::ExePath() {
         path.resize(length);
         const size_t slash = path.find_last_of(L"\\/");
         if (slash != std::wstring::npos) {
-            const std::wstring sibling = path.substr(0, slash + 1) + L"Pulse.Content.exe";
+            const std::wstring sibling = path.substr(0, slash + 1) + L"Keel.Content.exe";
             const DWORD attributes = GetFileAttributesW(sibling.c_str());
             if (attributes != INVALID_FILE_ATTRIBUTES && !(attributes & FILE_ATTRIBUTE_DIRECTORY)) return sibling;
         }
@@ -530,4 +530,4 @@ void ContentSearchClient::Run(ContentSearchRequest request, const std::shared_pt
         }
     }
 }
-} // namespace pulse::index
+} // namespace keel::index

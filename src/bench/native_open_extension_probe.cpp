@@ -235,7 +235,7 @@ int wmain(int argc,wchar_t** argv){
             if(h==INVALID_HANDLE_VALUE)throw 3;CloseHandle(h);files.push_back(file);
         }
         HDESK original=GetThreadDesktop(GetCurrentThreadId());
-        HDESK desktop=CreateDesktopW((L"PulseOpenExtension-"+Guid()).c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
+        HDESK desktop=CreateDesktopW((L"KeelOpenExtension-"+Guid()).c_str(),nullptr,nullptr,0,GENERIC_ALL,nullptr);
         if(!desktop || !SetThreadDesktop(desktop))throw 4;
         const HRESULT com=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);if(FAILED(com))throw 5;
         {

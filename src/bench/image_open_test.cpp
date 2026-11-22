@@ -3,7 +3,7 @@
 #include <fstream>
 #include <iostream>
 
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace {
 unsigned neighbor_calls = 0, shell_calls = 0;
 bool success = true;
@@ -54,7 +54,7 @@ int main() {
     std::filesystem::create_directories(root);
     const auto file = root / L"image.png";
     { std::ofstream out(file); out << "query fixture, no image decoding"; }
-    HWND owner = CreateWindowExW(0, L"STATIC", L"Pulse image query test", WS_OVERLAPPED,
+    HWND owner = CreateWindowExW(0, L"STATIC", L"Keel image query test", WS_OVERLAPPED,
         0, 0, 100, 100, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     const auto prepared = PrepareImageNeighborLaunch(file.wstring(), owner);
     std::cout << "prepare_hr=" << std::hex << static_cast<unsigned>(prepared.error) << std::dec

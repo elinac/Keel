@@ -11,8 +11,8 @@
 #include <functional>
 #include <limits>
 
-#ifdef PULSE_VIDEO_PREVIEW_TESTING
-namespace pulse::ui { extern void (*g_video_preview_open_for_test)(); }
+#ifdef KEEL_VIDEO_PREVIEW_TESTING
+namespace keel::ui { extern void (*g_video_preview_open_for_test)(); }
 static HANDLE slow_video_release = nullptr;
 static std::atomic<unsigned> slow_video_live{0};
 static void SlowVideoOpen() {
@@ -21,7 +21,7 @@ static void SlowVideoOpen() {
     --slow_video_live;
 }
 #endif
-using pulse::ui::VideoPreview;
+using keel::ui::VideoPreview;
 static int failures = 0;
 static int layout_messages = 0;
 static WNDPROC original_video_proc = nullptr;
@@ -50,13 +50,13 @@ bool Until(const std::function<bool()>& condition, unsigned ms = 10000) {
     return false;
 }
 int wmain(int argc, wchar_t** argv) {
-#ifdef PULSE_VIDEO_PREVIEW_TESTING
+#ifdef KEEL_VIDEO_PREVIEW_TESTING
     if (argc == 2 && wcscmp(argv[1], L"--resource-bounds") == 0) {
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         HWND owner = CreateWindowExW(WS_EX_TOOLWINDOW, L"STATIC", L"slow video fixture", WS_OVERLAPPEDWINDOW,
             -30000, -30000, 300, 300, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
         slow_video_release = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        pulse::ui::g_video_preview_open_for_test = SlowVideoOpen;
+        keel::ui::g_video_preview_open_for_test = SlowVideoOpen;
         const auto before = PreviewResourceMetrics::Capture("before");
         for (int batch = 0; batch < 2; ++batch) {
             for (int i = 0; i < 16; ++i) {
@@ -87,7 +87,7 @@ int wmain(int argc, wchar_t** argv) {
         Check(after.handles <= before.handles + 2 && after.threads <= before.threads,
             "video thread and handle counts return near baseline");
         Check(GetWindow(owner, GW_CHILD) == nullptr, "retired video HWNDs are destroyed after worker release");
-        pulse::ui::g_video_preview_open_for_test = nullptr;
+        keel::ui::g_video_preview_open_for_test = nullptr;
         DestroyWindow(owner); CloseHandle(slow_video_release); CoUninitialize();
         return failures ? 1 : 0;
     }
@@ -97,16 +97,16 @@ int wmain(int argc, wchar_t** argv) {
         bool enabled = false;
         TestLog() {
             wchar_t root[32768]{};
-            const DWORD length = GetEnvironmentVariableW(L"PULSE_TEST_PLAYBACK_LOG_ROOT", root, static_cast<DWORD>(std::size(root)));
+            const DWORD length = GetEnvironmentVariableW(L"KEEL_TEST_PLAYBACK_LOG_ROOT", root, static_cast<DWORD>(std::size(root)));
             if (length > 0 && length < std::size(root)) {
-                enabled = pulse::diagnostics::runtime::Initialize(root, "playback-test");
+                enabled = keel::diagnostics::runtime::Initialize(root, "playback-test");
                 Check(enabled, "isolated playback diagnostic log initializes");
             }
         }
         ~TestLog() {
             if (enabled) {
-                pulse::diagnostics::runtime::Flush();
-                pulse::diagnostics::runtime::Shutdown();
+                keel::diagnostics::runtime::Flush();
+                keel::diagnostics::runtime::Shutdown();
             }
         }
     } test_log;
@@ -116,7 +116,7 @@ int wmain(int argc, wchar_t** argv) {
     const bool cadence_only = argc == 3 && wcscmp(argv[2], L"--cadence-only") == 0;
     const bool open_only = argc == 3 && wcscmp(argv[2], L"--open-only") == 0;
     const bool end_seek_only = argc == 3 && wcscmp(argv[2], L"--end-seek-only") == 0;
-    using namespace pulse::ui::playback;
+    using namespace keel::ui::playback;
     if (!cadence_only && !open_only && !end_seek_only && !unsupported_audio_only && !tracks_only) {
         Check(FrameAt(0, 20) == 0 && FrameAt(1, 20) == 19, "GIF seek endpoints are valid frame indices");
         Check(FrameAt(.5, 11) == 5, "GIF seek maps progress to frame");
@@ -133,7 +133,7 @@ int wmain(int argc, wchar_t** argv) {
     if (argc != 2 && !cadence_only && !open_only && !end_seek_only && !unsupported_audio_only && !tracks_only) { std::puts("Video runtime tests require an isolated fixture path"); return 2; }
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     HWND window = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC",
-        L"Pulse playback regression fixture", WS_OVERLAPPEDWINDOW,
+        L"Keel playback regression fixture", WS_OVERLAPPEDWINDOW,
         80, 80, 480, 320, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
     ShowWindow(window, SW_SHOWNOACTIVATE);
     VideoPreview video;
@@ -164,7 +164,7 @@ int wmain(int argc, wchar_t** argv) {
     if (unsupported_audio_only) {
         Check(opened && FAILED(state.error) && !state.ready && !state.playing && state.unsupported_audio,
             "unsupported audio reports the system format limitation without offering playback");
-        video.Open(window, L"Z:\\__pulse_missing_fixture__\\missing.ogg");
+        video.Open(window, L"Z:\\__keel_missing_fixture__\\missing.ogg");
         Check(Until([&] { return FAILED(video.Snapshot().error); }), "missing audio returns an error");
         Check(!video.Snapshot().unsupported_audio, "missing audio is not mislabeled as a system format limitation");
         video.Reset();
@@ -341,7 +341,7 @@ int wmain(int argc, wchar_t** argv) {
     video.Reset();
     Check(!video.active(), "close clears media state immediately");
     for (int i = 0; i < 4; ++i) { video.Open(window, argv[1]); Pump(30); video.Reset(); }
-    video.Open(window, L"Z:\\__pulse_missing_fixture__\\missing.mp4");
+    video.Open(window, L"Z:\\__keel_missing_fixture__\\missing.mp4");
     Check(Until([&] { return FAILED(video.Snapshot().error); }), "missing media reports failure instead of spinning");
     Check(!video.Snapshot().ready, "old video cannot overwrite newer failed open");
     video.Reset();

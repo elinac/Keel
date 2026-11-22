@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pulse", type=Path, default=ROOT / "build/pulse.exe")
+    parser.add_argument("--keel", type=Path, default=ROOT / "build/keel.exe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.absolute()
@@ -24,7 +24,7 @@ def main():
     isolated = output / "isolated-data"
     isolated.mkdir()
     (isolated / "keep.txt").write_text("unchanged", encoding="utf-8")
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PULSE_")}
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KEEL_")}
     env["LOCALAPPDATA"] = str(isolated)
     checks = []
 
@@ -35,8 +35,8 @@ def main():
             raise AssertionError(message)
 
     def call(*arguments, expected=0):
-        completed = subprocess.run([sys.executable, str(ROOT / "tools/extensions/pulse_ext.py"),
-                                    "--pulse", str(args.pulse.absolute()), "--json", *map(str, arguments)],
+        completed = subprocess.run([sys.executable, str(ROOT / "tools/extensions/keel_ext.py"),
+                                    "--keel", str(args.keel.absolute()), "--json", *map(str, arguments)],
                                    env=env, capture_output=True, timeout=60,
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         result = json.loads(completed.stdout.decode("utf-8"))

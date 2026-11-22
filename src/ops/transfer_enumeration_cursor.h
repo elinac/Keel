@@ -4,7 +4,7 @@
 #include <vector>
 #include <string_view>
 #include <utility>
-namespace pulse::ops {
+namespace keel::ops {
 // Resumable pre-order enumeration: 64 entries initially, then up to 1024 per refill.
 // Refills may overlap copies; worker jobs own paths and retain only journal indices.
 // Only the unexecuted discovery batch is bounded;
@@ -44,9 +44,9 @@ public:
     void Close() { folders_.clear(); pending_descent_.clear(); pending_destination_.clear(); }
     // Returns false on EOF or error. Check Error; cancellation is owned by caller.
     bool Next(Item& item) {
-#ifdef PULSE_COPY_STREAM_TESTING
+#ifdef KEEL_COPY_STREAM_TESTING
         wchar_t inject[2]{};
-        if (++test_next_calls_ == 1100 && GetEnvironmentVariableW(L"PULSE_TEST_LATE_ENUM_FAILURE", inject, 2) == 1 && inject[0] == L'1') {
+        if (++test_next_calls_ == 1100 && GetEnvironmentVariableW(L"KEEL_TEST_LATE_ENUM_FAILURE", inject, 2) == 1 && inject[0] == L'1') {
             error_ = ERROR_ACCESS_DENIED;
             error_path_ = folders_.empty() ? std::wstring{} : folders_.back().source;
             Close();
@@ -109,7 +109,7 @@ private:
     }
     std::vector<Folder> folders_;
     std::wstring pending_descent_, pending_destination_, error_path_;
-#ifdef PULSE_COPY_STREAM_TESTING
+#ifdef KEEL_COPY_STREAM_TESTING
     size_t test_next_calls_ = 0;
 #endif
     DWORD error_ = ERROR_SUCCESS;

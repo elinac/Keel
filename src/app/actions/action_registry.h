@@ -13,14 +13,14 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 }
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 // The palette's command ids, clear of every MenuCmd range and kCmdGit*.
-inline constexpr int kPaletteAskAssistant = 39991;  // 交给 Pulse 助手
+inline constexpr int kPaletteAskAssistant = 39991;  // 交给 Keel 助手
 inline constexpr int kPaletteCmdBase = 40000;       // + action * stride + choice + 1
 inline constexpr int kPaletteStride = 32;
 inline constexpr int kPaletteMaxActions = 512;
@@ -75,4 +75,4 @@ std::vector<ui::FluentMenuItem> PaletteRows(const std::vector<ActionView>& views
 // The view's palette row (its choices renumbered to palette commands).
 ui::FluentMenuItem PaletteRow(const ActionView& view);
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

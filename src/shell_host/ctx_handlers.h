@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::shell {
+namespace keel::shell {
 
 struct CtxHandlerDesc {
     CLSID clsid{};
@@ -59,7 +59,7 @@ struct CtxHandlerSlot {
     // Destinations in the SendTo folder. Explorer's 发送到 lists them from
     // posted messages, so collection pumps until the flyout holds them all.
     int send_to_expected = 0;
-    // A phone item's menu (the shell's own). Pulse has no 固定到快速访问 row
+    // A phone item's menu (the shell's own). Keel has no 固定到快速访问 row
     // for it (its pins need a real path), so the native row stays.
     bool shell_namespace = false;
 };
@@ -164,4 +164,4 @@ std::vector<CtxItemOut> MergeNativeSendTo(const std::vector<CtxItemOut>& native,
 // the caller then falls back to the verb's own InvokeCommand.
 bool InvokeTaskbandPin(const std::vector<std::wstring>& paths, HRESULT& result);
 
-} // namespace pulse::shell
+} // namespace keel::shell

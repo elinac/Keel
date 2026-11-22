@@ -3,7 +3,7 @@
 #include "../common/utf8_file.h"
 #include <windows.h>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 // assistant.thinking (ai_providers.h ThinkLevel, kept apart so this file
@@ -92,7 +92,7 @@ bool SameText(std::wstring_view a, std::wstring_view b) {
 
 std::wstring AiDirectory() {
     const std::wstring root = LocalAppData();
-    return root.empty() ? std::wstring{} : root + L"\\Pulse\\ai";
+    return root.empty() ? std::wstring{} : root + L"\\Keel\\ai";
 }
 
 std::wstring SettingsPath() {
@@ -291,8 +291,8 @@ std::string SerializeSettings(const Settings& s) {
 bool SaveSettings(const Settings& settings) {
     const std::wstring dir = AiDirectory();
     if (dir.empty()) { SetLastError(ERROR_PATH_NOT_FOUND); return false; }
-    const std::wstring pulse_dir = dir.substr(0, dir.find_last_of(L'\\'));
-    CreateDirectoryW(pulse_dir.c_str(), nullptr);
+    const std::wstring keel_dir = dir.substr(0, dir.find_last_of(L'\\'));
+    CreateDirectoryW(keel_dir.c_str(), nullptr);
     CreateDirectoryW(dir.c_str(), nullptr);
     return WriteUtf8FileAtomic(SettingsPath(), json::Wide(SerializeSettings(settings)));
 }
@@ -337,4 +337,4 @@ bool IsAlwaysAllowed(const Settings& settings, PermissionClass cls, std::wstring
     return false;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

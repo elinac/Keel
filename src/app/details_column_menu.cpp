@@ -4,7 +4,7 @@
 #include "app_commands.h"
 #include "app_hosted_edit.h"
 
-namespace pulse {
+namespace keel {
 
 void ShowDetailsColumnMenu(AppState& s, POINT screen_pt, uint32_t visible, bool search) {
     if (!EnsureMenu(s)) return;
@@ -21,4 +21,4 @@ void ShowDetailsColumnMenu(AppState& s, POINT screen_pt, uint32_t visible, bool 
     InvalidateRect(s.hwnd, nullptr, FALSE);
 }
 
-} // namespace pulse
+} // namespace keel

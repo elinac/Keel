@@ -2,19 +2,19 @@
 #include "app_runtime.h"
 #include "window_identity_ui.h"
 
-namespace pulse {
+namespace keel {
 std::wstring TaskbarWindowTitle(const app::Tab* tab) {
-    if (!tab) return L"Pulse";
+    if (!tab) return L"Keel";
     const auto name = tab->virtual_title.empty()
         ? app::TabTitle(tab->current_path) : tab->virtual_title;
-    return name.empty() ? L"Pulse" : name + L" — Pulse";
+    return name.empty() ? L"Keel" : name + L" — Keel";
 }
 
 bool SyncTaskbarWindowTitle(AppState& s) {
     if (!s.hwnd) return false;
     // M7c: with two or more windows each is called by its name, so Alt+Tab
     // and the taskbar tell them apart.
-    const auto title = WindowIdentityShown(s) ? WindowDisplayName(s) + L" \u2014 Pulse" : TaskbarWindowTitle(ActiveTab(s));
+    const auto title = WindowIdentityShown(s) ? WindowDisplayName(s) + L" \u2014 Keel" : TaskbarWindowTitle(ActiveTab(s));
     const int length = GetWindowTextLengthW(s.hwnd);
     if (length == static_cast<int>(title.size())) {
         std::wstring current(static_cast<size_t>(length) + 1, L'\0');
@@ -24,4 +24,4 @@ bool SyncTaskbarWindowTitle(AppState& s) {
     }
     return SetWindowTextW(s.hwnd, title.c_str()) != FALSE;
 }
-} // namespace pulse
+} // namespace keel

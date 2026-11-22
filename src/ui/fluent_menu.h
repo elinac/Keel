@@ -31,7 +31,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct FluentMenuSwatch {
     int command = 0;
@@ -165,7 +165,7 @@ private:
 // The popup window. One instance per app, reused across invocations.
 class FluentMenu {
     friend struct FluentMenuTestPeer;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     friend struct P1MenuTestPeer;
 #endif
 public:
@@ -433,7 +433,7 @@ private:
         int hover = -1;
         int hover_swatch = -1;
         int x = 0, y = 0;
-        ::pulse::ui::motion::SpringRectMotion plate;
+        ::keel::ui::motion::SpringRectMotion plate;
         uint64_t plate_frame = 0;
         bool animating = false, fade = false;
         std::chrono::steady_clock::time_point anim_start;
@@ -463,9 +463,9 @@ private:
     bool morph_next_ = false;      // armed for the next TrackPopup
     bool morph_ = false;           // this open morphs from morph_from_
     D2D1_RECT_F morph_from_{};     // the button pill in surface px
-    ::pulse::ui::motion::SpringRectMotion plate_;
+    ::keel::ui::motion::SpringRectMotion plate_;
     uint64_t plate_frame_ = 0;
     uint64_t plate_context_ = 0;   // bumped per TrackPopup
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

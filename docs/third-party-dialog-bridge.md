@@ -1,11 +1,11 @@
 # 第三方文件对话框通用桥接
 ## 最新状态（2026-10-30，R7 打开与 R8 保存实际 Edge 验收通过）
 
-R6 的无窗口故障已在本机精确复现：初始文件名为空时，第一份快照 generation 为0，被桥接在初始 TypeChanged 阶段拒绝。R7 修复首次有效快照初始化，不放宽桥接校验或吞掉应用错误。空快照专项44/0，空文件名的真实COM、Pulse UI和键盘按钮回调21/0；用户已确认R7实际Edge中Pulse出现、选择结果回传和再次打开取消正常；日志也确认Accepted/S_OK与Cancelled/800704C7且UI_SHOWN=1。这是第三方打开阶段通过，不代表整体接管完成。
+R6 的无窗口故障已在本机精确复现：初始文件名为空时，第一份快照 generation 为0，被桥接在初始 TypeChanged 阶段拒绝。R7 修复首次有效快照初始化，不放宽桥接校验或吞掉应用错误。空快照专项44/0，空文件名的真实COM、Keel UI和键盘按钮回调21/0；用户已确认R7实际Edge中Keel出现、选择结果回传和再次打开取消正常；日志也确认Accepted/S_OK与Cancelled/800704C7且UI_SHOWN=1。这是第三方打开阶段通过，不代表整体接管完成。
 
 此前已修复自定义分组/按钮缺失、早期对象初始化竞态。本功能仍处于显式启动的新进程试验阶段；默认全局接管、已有进程及完整控件兼容尚未交付；保存现已接入实验组件，用户确认R8实际Edge保存和取消均正常；实验范围之外仍有未完成项。整体重构范围和成本见 `shell-integration-refactor.md`。以下保留分阶段原始证据与失败记录，不把历史检查当作最新实机验收。
 
-> 2026-10-29 基线纠正：当前实施目录为 `C:/Users/SS/.codex/worktrees/shell-integration-latest/pulse`，以 1.0.58 新基线及已核对的未提交改动为基础。下方“最新版实施状态”“实机 Edge 原生窗口回归”是当前证据；后续旧工作区历史测试不能用于认证新版。保留新版 Win+E 与选择器近期改动。
+> 2026-10-29 基线纠正：当前实施目录为 `C:/Users/SS/.codex/worktrees/shell-integration-latest/keel`，以 1.0.58 新基线及已核对的未提交改动为基础。下方“最新版实施状态”“实机 Edge 原生窗口回归”是当前证据；后续旧工作区历史测试不能用于认证新版。保留新版 Win+E 与选择器近期改动。
 
 日期：2026-10-28，实施记录持续更新至 2026-10-29。本文是实施设计与阶段记录；协议、专用管道、Save 界面、独立 Picker Host、调用器及自有 EXE 标准调用接入已实施并完成定向验证。已实现受控新进程及新子进程的装载，但已有进程统一启用、全入口覆盖和完整事件UI尚未完成，不能视为任意第三方兼容性验证结果。
 
@@ -13,28 +13,28 @@ R6 的无窗口故障已在本机精确复现：初始文件名为空时，第�
 
 R3 实机日志已确认具体触发，不再是装载猜测。会话 `{2033F5BC-969D-4DCF-BBB9-28E6461120FB}`、子进程记录 `{AD7900E9-286F-47B4-AFE8-253BBB927FD3}`：StartVisualGroup(10000)、AddPushButton(10086)、EndVisualGroup 均返回 S_OK，随后 native=1 回退原生。用户反馈仍原生属实，R3 是诊断版且未修复该能力。
 
-本次修复采用标准接口通用模型，不识别 Edge 进程名或硬编码控件编号：有序分组与按钮、标签及可见/禁用状态、同 STA 的 IFileDialogControlEvents::OnButtonClicked；Pulse UI 显示真实控件并支持状态更新。未知控件类型仍有明确回退；按钮事件开始后不得重弹原生。ABI 增加有界控件描述、事件 ID 和 UpdateControl，并校验组件大小与函数所属模块，旧新实验组件不能混装。
+本次修复采用标准接口通用模型，不识别 Edge 进程名或硬编码控件编号：有序分组与按钮、标签及可见/禁用状态、同 STA 的 IFileDialogControlEvents::OnButtonClicked；Keel UI 显示真实控件并支持状态更新。未知控件类型仍有明确回退；按钮事件开始后不得重弹原生。ABI 增加有界控件描述、事件 ID 和 UpdateControl，并校验组件大小与函数所属模块，旧新实验组件不能混装。
 
-验收要求：精确重现上述三调用，确认走 Pulse Show；按钮实际可见、可点击/键盘操作、回调身份与编号正确；回调内状态修改、退订、关闭无崩溃或第二个窗口；保持普通选择、取消和严格显示检查。构建或组件装载通过不代表 Edge 完成验收。本文后续历史记录保留，实际进度以本节及后续验收补记为准。
+验收要求：精确重现上述三调用，确认走 Keel Show；按钮实际可见、可点击/键盘操作、回调身份与编号正确；回调内状态修改、退订、关闭无崩溃或第二个窗口；保持普通选择、取消和严格显示检查。构建或组件装载通过不代表 Edge 完成验收。本文后续历史记录保留，实际进度以本节及后续验收补记为准。
 
 ## 最新版实施状态（2026-10-29）
 
-当前目录 `C:/Users/SS/.codex/worktrees/shell-integration-latest/pulse`。本节优先于下方旧基线历史。目标仍是未修改的第三方软件实际使用 Pulse 对话框；受控调用器验证不是最终交付。
+当前目录 `C:/Users/SS/.codex/worktrees/shell-integration-latest/keel`。本节优先于下方旧基线历史。目标仍是未修改的第三方软件实际使用 Keel 对话框；受控调用器验证不是最终交付。
 
-- 已迁移 IPC、标准接口包装、Pulse 独立选择器宿主及 Save 复核；保留新版选择器云盘识别、文件操作与扩展确认框，未覆盖新版 Win+E 规则。
+- 已迁移 IPC、标准接口包装、Keel 独立选择器宿主及 Save 复核；保留新版选择器云盘识别、文件操作与扩展确认框，未覆盖新版 Win+E 规则。
 - `picker_latest_build.log` 构建通过；`latest_wrapper_host.log` 实际宿主 Open/Save/Cancel 26 项通过，`latest_save_dialog.log` 保存确认界面 13 项通过，`latest_save_revalidation.log` 32 项通过，后台 Save 及桥接模型专项通过。
-- 正式 runtime/launcher 已构建并完成定向验证，区别于旧测试 Probe DLL。已接入 CoCreateInstance、CoCreateInstanceEx、CoGetClassObject；当前已验证的装载范围包括显式启动的同权限同架构主进程及受控CreateProcessW新子进程；已有进程及统一启用流程尚未接入。握手只证明配置/入口装载，不代表实际显示了 Pulse。
-- 普通本地单文件 Open 增加独立 LocalOpenV1 策略、成对必需能力、真实 GetFolder 初始目录解析及后台读取访问检查。它是有明确限制的 Pulse 策略，不称为 Windows 内部校验完全等价。默认 Save、事件、自定义控件及其他未实现契约仍回退；尚未完成真实第三方应用验收。
+- 正式 runtime/launcher 已构建并完成定向验证，区别于旧测试 Probe DLL。已接入 CoCreateInstance、CoCreateInstanceEx、CoGetClassObject；当前已验证的装载范围包括显式启动的同权限同架构主进程及受控CreateProcessW新子进程；已有进程及统一启用流程尚未接入。握手只证明配置/入口装载，不代表实际显示了 Keel。
+- 普通本地单文件 Open 增加独立 LocalOpenV1 策略、成对必需能力、真实 GetFolder 初始目录解析及后台读取访问检查。它是有明确限制的 Keel 策略，不称为 Windows 内部校验完全等价。默认 Save、事件、自定义控件及其他未实现契约仍回退；尚未完成真实第三方应用验收。
 - 正在检查新的请求字段与契约模块，并验证运行组件；不会以编译、握手或受控程序通过代替真实软件的打开、保存和取消验收。
 
 运行组件采用固定版本的 [Microsoft Detours v4.0.1](https://github.com/microsoft/Detours/releases/tag/v4.0.1)，许可证和归档校验值见 `third_party/detours/`。只用于用户指定新进程的标准接口接入；不提权、不批量附着、停用不结束用户应用，DLL 生命周期保留至进程退出。
 
 ## 外观与模糊问题：修复和定向验证（2026-10-29）
 
-用户指出测试窗口模糊、与主程序 Pulse 对话框不一致，此问题是交付缺陷。复用选择器源代码不代表运行环境或视觉一致，不能据此宣布接管完成。
+用户指出测试窗口模糊、与主程序 Keel 对话框不一致，此问题是交付缺陷。复用选择器源代码不代表运行环境或视觉一致，不能据此宣布接管完成。
 ### 当前验证结果
 
-本轮已统一144 DPI下的PMv2绘制、只读外观快照和输入字体比例；第三方宿主中的输入框沿用同一Pulse编辑位图，直接绘入主表面，保留原EDIT编辑/选区/光标/IME语义。主程序默认layered路径不变。字体DLL及Shell/Preview辅助组件均按代码所属模块目录定位，未改变CWD/PATH。
+本轮已统一144 DPI下的PMv2绘制、只读外观快照和输入字体比例；第三方宿主中的输入框沿用同一Keel编辑位图，直接绘入主表面，保留原EDIT编辑/选区/光标/IME语义。主程序默认layered路径不变。字体DLL及Shell/Preview辅助组件均按代码所属模块目录定位，未改变CWD/PATH。
 
 - `picker_failure_final_build.log`：主程序、proof UI DLL、测试程序构建通过；`picker_main_input_surfaces.log` 8项通过，含三类输入框Unicode编辑和输入文件名接受。
 - `picker_final_stdout.log` 正常路径25项通过，`picker_isolated_final_stdout.log` 独立EXE目录+不同CWD实际调用25项通过；原8秒准备、20秒驱动、30秒总预算未放宽。
@@ -49,12 +49,12 @@ R3 实机日志已确认具体触发，不再是装载猜测。会话 `{2033F5BC
 - 已确认并修正测试 UI 模块 Show 作用域的线程 DPI：`picker_scoped_dpi_test.log` 15 项通过，调用者/owner 原为 96 DPI，实际选择器为 144 DPI、PMv2；Show 返回恢复原线程上下文，原 owner 不变。此测试仅验证 DPI、窗口及取消，不证明输入/视觉通过；生产事件回调仍须恢复调用者上下文。
 - DPI 修复后 `READY children=0` 仍存在。`layered_child_probe_test.log` 记录无兼容 manifest 的自有进程不能直接创建 layered child；自有 class0 后设 layered 位也未保留。没有修改应用 manifest、系统窗口类或兼容设置。采样完成不等于视觉通过。
 - 已增加只读外观快照并接入主程序、独立宿主和 proof：统一主题、强调色、字体比例、渲染模式、语言、行高及列表样式；显式零列不再与默认列混淆。不调用 AppPrefs::Load。初轮合成配置/文件测试 `picker_appearance_test.log` 24 项通过；随后补充显式列断言，待重新运行。实际视觉待验收。
-- 保留 Pulse 的字体渲染与控件视觉；普通 GDI 输入框替代实验已撤回，未作为最终方案。已增加仅 proof 启用的 Pulse 自绘普通子窗口：保留同一位图、布局、选区、光标和编辑语义，仅调整位图输出目的地；失败明确返回错误。正在构建及补查失败处理，尚未声明输入或视觉通过。后续必须实际检查文字、输入、光标、选中、IME、缩放及取消。
+- 保留 Keel 的字体渲染与控件视觉；普通 GDI 输入框替代实验已撤回，未作为最终方案。已增加仅 proof 启用的 Keel 自绘普通子窗口：保留同一位图、布局、选区、光标和编辑语义，仅调整位图输出目的地；失败明确返回错误。正在构建及补查失败处理，尚未声明输入或视觉通过。后续必须实际检查文字、输入、光标、选中、IME、缩放及取消。
 
 此阶段未完成真实 Edge 打开/保存验收，生产事件能力门保持关闭。
 本轮实际结果补充：`picker_painted_full_test.log` 24 项通过，真实创建3个 EDIT、两次 Return 的 KeyUp、FileOk 否决保留同窗、再次接受及取消通过。`luma_binding_test.log` 三个独立进程场景（3/5/6项）及父汇总7项通过，仅证明模块目录与绑定规则。`picker_appearance_final_test.log` 24项通过。
 
-但 Computer Use 实际画面检查仍失败：144 DPI 下列表/工具栏显示 Pulse 样式，文件名字段却仍空白，Tab后可见焦点下划线，输入文字也未可见。不能以 child DC 呈现API成功或输入提交通过替代视觉通过。已记录为显示层缺陷，继续修复。`picker_visual_inspection_retry.log` 记录测试窗口正常取消退出；首次授权超时窗口由自有watchdog退出，未干预用户应用。
+但 Computer Use 实际画面检查仍失败：144 DPI 下列表/工具栏显示 Keel 样式，文件名字段却仍空白，Tab后可见焦点下划线，输入文字也未可见。不能以 child DC 呈现API成功或输入提交通过替代视觉通过。已记录为显示层缺陷，继续修复。`picker_visual_inspection_retry.log` 记录测试窗口正常取消退出；首次授权超时窗口由自有watchdog退出，未干预用户应用。
 
 独立调用目录验证 `picker_isolated_caller_test.log` 失败：复制自有测试 EXE 到独立目录并使用不同工作目录，DLL加载/ABI/Initialize成功，但READY未到，30秒自有watchdog退出99。根因尚未证明，不能以fake绑定测试通过覆盖该失败。
 主表面合成阶段：`picker_surface_build.log` 构建通过。`picker_surface_full_test.log` 输入测试失败：首帧约12.95秒、READY约16秒，超过原8秒准备时限，最后自有30秒watchdog退出99；未放宽自动输入验收时限。新阶段日志将阻塞缩小到首帧路径，但尚不能区分代码耗时、GPU等待与整机负载。
@@ -72,26 +72,26 @@ Computer Use实际截图已看到 `selection.txt`、Tab选区、中文“清晰�
 
 1. 标准 COM 入口覆盖与可区分的诊断：已增加 CoCreateInstanceEx/CoGetClassObject，沿用跨入口递归保护；初始化即记录入口及 ready 前计数。定向测试 runtime entry 17、activation Ex 36、class factory 49 项通过。增加入口不是此次浏览器子进程问题的充分修复。
 2. 受控新进程树：仅对本会话创建的新进程做精确身份绑定；不改变 sandbox/令牌/继承句柄，拒绝不支持的权限或架构，不附着用户其他已有进程。创建仅执行一次；额外挂起必须释放，调用者原挂起必须保留；注入中途失败必须有可验证回滚，不能假称恢复原生。父级停用必须传递到后代。当前实现已完成定向构建：`bench_data/child-tree-20261029-171742/parent-report.log` 22 项通过并确认父测试进程退出，覆盖真实新子进程、A/W/NULL 环境、扩展启动句柄属性、挂起、权限旁路、父级停用和父退出；`runtime_child_rollback_test.log` 5 项通过，真实装载后故障恢复为无 DLL 原生启动。仅覆盖普通 CreateProcessW、同架构 native PE；拒绝签名/动态代码策略限制与查询失败，未覆盖其他令牌启动入口。仍未构成浏览器事件 UI 验收。
-3. 跨进程 owner：当前客户端要求调用线程拥有 HWND，不能处理 browser HWND 经 IPC 传入 utility 的模式。已支持调用者已管理模态且窗口已禁用的情形，验证进程身份并保持原禁用状态；不能跨进程无限等待 EnableWindow。`cross_process_owner_test.log` 39 项本机测试通过，覆盖独立子进程窗口、取消、宿主崩溃、销毁、占用标记和原禁用状态。测试使用自有协议宿主，不等于浏览器 Pulse UI 验收。
-4. 事件与窗口接口：[AutoClose](https://raw.githubusercontent.com/chromium/chromium/main/ui/shell_dialogs/auto_close_dialog_event_handler_win.cc) 依赖 IOleWindow/GetWindow 与关闭行为；[SafeAccept](https://raw.githubusercontent.com/chromium/chromium/main/ui/shell_dialogs/safe_accept_file_dialog_event_handler_win.cc) 可在 OnFileOk 返回 S_FALSE。必须实现否决后保持同一 Pulse 窗口、取消及重入；不得忽略 Advise 直接强行接管。SafeAccept 还依赖 Show 线程的 GetKeyState/WH_GETMESSAGE，纯回调 IPC 不能转移真实输入队列。因此有事件的通用路径转向原 Show STA 中运行 Pulse UI 的独立 UI 模块；无事件路径继续隔离宿主。正在验证依赖与同线程 UI 可行性，生产事件门仍关闭。
+3. 跨进程 owner：当前客户端要求调用线程拥有 HWND，不能处理 browser HWND 经 IPC 传入 utility 的模式。已支持调用者已管理模态且窗口已禁用的情形，验证进程身份并保持原禁用状态；不能跨进程无限等待 EnableWindow。`cross_process_owner_test.log` 39 项本机测试通过，覆盖独立子进程窗口、取消、宿主崩溃、销毁、占用标记和原禁用状态。测试使用自有协议宿主，不等于浏览器 Keel UI 验收。
+4. 事件与窗口接口：[AutoClose](https://raw.githubusercontent.com/chromium/chromium/main/ui/shell_dialogs/auto_close_dialog_event_handler_win.cc) 依赖 IOleWindow/GetWindow 与关闭行为；[SafeAccept](https://raw.githubusercontent.com/chromium/chromium/main/ui/shell_dialogs/safe_accept_file_dialog_event_handler_win.cc) 可在 OnFileOk 返回 S_FALSE。必须实现否决后保持同一 Keel 窗口、取消及重入；不得忽略 Advise 直接强行接管。SafeAccept 还依赖 Show 线程的 GetKeyState/WH_GETMESSAGE，纯回调 IPC 不能转移真实输入队列。因此有事件的通用路径转向原 Show STA 中运行 Keel UI 的独立 UI 模块；无事件路径继续隔离宿主。正在验证依赖与同线程 UI 可行性，生产事件门仍关闭。
 
-后续复测：扩展路径形式经同目录身份核对后转为普通本地 Shell 路径，`open-normalized-20261029-174614` 的真实窗口取消用例 14 项通过；`child-open-confirmed-20261029-174725` 父→子→宿主串联为父 23 项、子窗口 14 项通过，确认显示 PulseFolderPickerWindow、仅一个宿主、正确取消、owner 恢复和宿主退出。使用独立测试桌面，未宣称用户桌面外观或浏览器事件验收。原失败日志保留。
+后续复测：扩展路径形式经同目录身份核对后转为普通本地 Shell 路径，`open-normalized-20261029-174614` 的真实窗口取消用例 14 项通过；`child-open-confirmed-20261029-174725` 父→子→宿主串联为父 23 项、子窗口 14 项通过，确认显示 KeelFolderPickerWindow、仅一个宿主、正确取消、owner 恢复和宿主退出。使用独立测试桌面，未宣称用户桌面外观或浏览器事件验收。原失败日志保留。
 
-补充未通过证据：`bench_data/child-open-20261029-172859` 的原始 CoCreateInstance 已进入包装，但自有测试配置阶段失败，未执行 Show；父测试 23 项中 1 项失败，不能标记真实 Pulse 窗口链路通过。保存独立模型 `save_access_policy_test.log` 为 38 项中 1 项失败：父目录在探测阶段实际重命名成功，与原有测试假设不同；模型本次返回 PATH_NOT_FOUND、未创建探测文件，仍需验证目录替换竞争，尚不开放生产 Save 策略。
-后续定向结果：原生文件类型索引采样确认 SetFileTypeIndex(0)=S_OK，紧随 GetFileTypeIndex 返回 1。包装器保留原 setter 值/HRESULT，单独记录 getter 证据；修复后 contract 88 项、wrapper 112 项通过（`index_save_pulse_file_dialog_*_test.log`）。保存 guard 增加真实目录读取权限并在创建前复核身份，`save_guard_diagnostic_test.log` 39 项通过：进行中的替换被 ERROR_SHARING_VIOLATION 阻止，释放 guard 后实际替换成功，旧确认不能复用。此策略更严格的权限前提仍需保留，生产 Save 未开放。
+补充未通过证据：`bench_data/child-open-20261029-172859` 的原始 CoCreateInstance 已进入包装，但自有测试配置阶段失败，未执行 Show；父测试 23 项中 1 项失败，不能标记真实 Keel 窗口链路通过。保存独立模型 `save_access_policy_test.log` 为 38 项中 1 项失败：父目录在探测阶段实际重命名成功，与原有测试假设不同；模型本次返回 PATH_NOT_FOUND、未创建探测文件，仍需验证目录替换竞争，尚不开放生产 Save 策略。
+后续定向结果：原生文件类型索引采样确认 SetFileTypeIndex(0)=S_OK，紧随 GetFileTypeIndex 返回 1。包装器保留原 setter 值/HRESULT，单独记录 getter 证据；修复后 contract 88 项、wrapper 112 项通过（`index_save_keel_file_dialog_*_test.log`）。保存 guard 增加真实目录读取权限并在创建前复核身份，`save_guard_diagnostic_test.log` 39 项通过：进行中的替换被 ERROR_SHARING_VIOLATION 阻止，释放 guard 后实际替换成功，旧确认不能复用。此策略更严格的权限前提仍需保留，生产 Save 未开放。
 
 进程内 UI 模块已完成链接，实际运行 `picker_inprocess_diagnostic_test.log` 在 LoadLibrary 返回 ERROR_INVALID_ORDINAL (182)，尚未进入导出接口或显示 UI；不能标记原线程事件 proof 通过。
-默认 Save、事件能力和第三方进程树最终验收仍未完成。下一次实机验收必须确认 Pulse 外观、正确返回文件、取消不重复弹窗与应用窗口恢复；在这些条件完成前不得标记全面接管完成。
+默认 Save、事件能力和第三方进程树最终验收仍未完成。下一次实机验收必须确认 Keel 外观、正确返回文件、取消不重复弹窗与应用窗口恢复；在这些条件完成前不得标记全面接管完成。
 
 ### 事件路径调整及代价
 
 原线程事件不能简单通过“选择完成后再回调”补齐：OnFileOk 的 S_FALSE 必须保留同一个窗口；依赖 Show 线程键盘消息的调用方还要求真实输入在该线程处理。代理 HWND 或 AttachThreadInput 不能直接视为等价替代。
 
-因此验证两条后端：无事件的已支持契约继续使用独立宿主；事件契约拟由匹配架构的独立 Pulse UI 模块在调用方 Show STA 执行。复用同一选择器、后台枚举和视觉组件，使用版本化 C ABI、调用方缓冲区及真实 HWND，避免跨 CRT 分配/释放。模块显式初始化并保持加载至进程退出；不得在 DllMain 初始化图形、COM 或文件系统。
+因此验证两条后端：无事件的已支持契约继续使用独立宿主；事件契约拟由匹配架构的独立 Keel UI 模块在调用方 Show STA 执行。复用同一选择器、后台枚举和视觉组件，使用版本化 C ABI、调用方缓冲区及真实 HWND，避免跨 CRT 分配/释放。模块显式初始化并保持加载至进程退出；不得在 DllMain 初始化图形、COM 或文件系统。
 
 该选择有实际成本：UI 缺陷可能影响调用应用，隔离性低于独立宿主；每个使用 UI 的进程都有自己的资源缓存与模块占用；需要分别验证位数、资源/辅助进程路径、线程语言与激活上下文恢复、多线程并发及可重入回调。具体内存与启动耗时待测，不以主程序指标推算。已有签名或进程安全策略拒绝加载时保留原生，不降低应用安全策略。
 
-当前 `PulsePickerUiProof` 仅为验证目标：单初始化 STA、同线程 owner、单文件、Ready/FileOk 与取消；不能据此声称完整 IFileDialogEvents 支持。目录/选择/过滤器事件、回调查询状态、Close HRESULT、跨进程 owner、辅助程序定位及生产启用仍需逐项接入。此前完整产品化预算仍为基线估算，不是此验证目标完成后的剩余工期承诺。
+当前 `KeelPickerUiProof` 仅为验证目标：单初始化 STA、同线程 owner、单文件、Ready/FileOk 与取消；不能据此声称完整 IFileDialogEvents 支持。目录/选择/过滤器事件、回调查询状态、Close HRESULT、跨进程 owner、辅助程序定位及生产启用仍需逐项接入。此前完整产品化预算仍为基线估算，不是此验证目标完成后的剩余工期承诺。
 
 ## 产品边界
 
@@ -122,7 +122,7 @@ Computer Use实际截图已看到 `selection.txt`、Tab选区、中文“清晰�
 
 ## 现代 COM 契约
 
-将 SetOptions、目录、文件名、过滤器、默认扩展名、places、标题及结果查询转换为明确状态；不要将所有 FOS 位机械传给现有 picker。Show 前协商必需能力，未知选项或未支持语义原生回退。现代 API 的文件类型索引从 1 开始，现有 Pulse picker 从 0 开始，边界转换必须测试。
+将 SetOptions、目录、文件名、过滤器、默认扩展名、places、标题及结果查询转换为明确状态；不要将所有 FOS 位机械传给现有 picker。Show 前协商必需能力，未知选项或未支持语义原生回退。现代 API 的文件类型索引从 1 开始，现有 Keel picker 从 0 开始，边界转换必须测试。
 
 IFileDialogEvents、IFileDialogCustomize、IFileDialogControlEvents 需要显式能力：OnFileOk 可否决，目录/过滤器变更及覆盖、共享冲突事件存在行为约束。回调必须在调用方正确 apartment 执行，不能把 COM 指针通过管道传入 host。Show 等待期间需处理消息和回调重入；回调期间 Close、销毁、再次打开以及应用退出必须定义状态转换。
 
@@ -154,7 +154,7 @@ Save 增量必须单独覆盖：合法新文件名、父目录存在、过滤器
 
 ## 可以立即独立实施的模型与 codec 工作包
 
-目标目录：src/ipc/picker_protocol.h/.cpp；独立测试 src/bench/picker_protocol_test.cpp 与 CMake 目标 pulse_picker_protocol_test。不依赖 UI、注入、注册表或 COM 初始化，不更改现有 picker 行为。
+目标目录：src/ipc/picker_protocol.h/.cpp；独立测试 src/bench/picker_protocol_test.cpp 与 CMake 目标 keel_picker_protocol_test。不依赖 UI、注入、注册表或 COM 初始化，不更改现有 picker 行为。
 
 请求包含 version、request_id、operation（OpenFiles/PickFolder/SaveFile）、required_capabilities、initial_directory、filename、filters、filter_index、selection/options；响应包含同 ID、终态（Accepted/Cancelled/Unsupported/Failed）、错误来源与数值、paths、filter_index。Cancel 单独消息。连接元数据中的调用方身份由传输层获取，不接受载荷自报身份作为授权。
 
@@ -193,7 +193,7 @@ Save 增量必须单独覆盖：合法新文件名、父目录存在、过滤器
 | 展示 | 主题、DPI、窄布局、焦点、加载错误与快速切换 |
 | 运维 | 关闭后旁路、版本不匹配、升级活动调用、卸载残留和原生可用 |
 
-现有 pulse_file_picker_model_test 和 pulse_file_picker_view_test 仅验证可复用组件，不替代上述桥接验收。涉及文件操作才运行对应 operations 测试。真实第三方验证须记录应用版本、所走接口和具体限制；编译成功不是功能验证。
+现有 keel_file_picker_model_test 和 keel_file_picker_view_test 仅验证可复用组件，不替代上述桥接验收。涉及文件操作才运行对应 operations 测试。真实第三方验证须记录应用版本、所走接口和具体限制；编译成功不是功能验证。
 
 ## 依据
 
@@ -201,7 +201,7 @@ Save 增量必须单独覆盖：合法新文件名、父目录存在、过滤器
 - [IFileSaveDialog](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ifilesavedialog)：保存额外属性方法。
 - 本仓库 folder_picker_model.h、folder_picker_dialog.h/.cpp、folder_picker_loader.cpp 及 app_commands.cpp 的 PickAliasFile：现有能力与 Save 缺口。
 
-实施记录：协议 codec 812 项、专用管道 69 项、桥接映射 24 项、真实宿主与调用器组合 103 项、调用器独立 23 项、Save UI 8 项、传统契约模型 45 项、现代设置模型 49 项、真实 Shell 结果 26 项通过。显式 COM 包装层 52 项，以及包装层→真实宿主→Shell 结果的 Open/Save/Cancel 专项 26 项通过；原生回退事件/自定义控件 77 项通过，真实控件点击验证功能断言通过，但原生历史清理仍失败。传统 W 显式适配 25 项及真实宿主专项 29 项通过。创建适配 61 项、自有 x64 EXE 静态导入接入/卸载 37 项通过。包装层生产校验门禁仍关闭，Pulse 侧尚不支持完整事件和自定义控件。宿主首轮超时由测试过早提交引起，等待条件修正后保留原断言通过。未执行第三方注入或真实应用全局接管。最新详细结果见 [主方案实施记录](shell-integration-refactor.md)。
+实施记录：协议 codec 812 项、专用管道 69 项、桥接映射 24 项、真实宿主与调用器组合 103 项、调用器独立 23 项、Save UI 8 项、传统契约模型 45 项、现代设置模型 49 项、真实 Shell 结果 26 项通过。显式 COM 包装层 52 项，以及包装层→真实宿主→Shell 结果的 Open/Save/Cancel 专项 26 项通过；原生回退事件/自定义控件 77 项通过，真实控件点击验证功能断言通过，但原生历史清理仍失败。传统 W 显式适配 25 项及真实宿主专项 29 项通过。创建适配 61 项、自有 x64 EXE 静态导入接入/卸载 37 项通过。包装层生产校验门禁仍关闭，Keel 侧尚不支持完整事件和自定义控件。宿主首轮超时由测试过早提交引起，等待条件修正后保留原断言通过。未执行第三方注入或真实应用全局接管。最新详细结果见 [主方案实施记录](shell-integration-refactor.md)。
 
 Shell 长路径结果可能由 Windows 表示为 8.3 路径；验收比较真实文件身份，新 Save 则比较已存在父目录的身份与叶名，不强迫系统 Shell 对象返回某种字符串拼写。UNC 结果尚未实测。
 
@@ -227,7 +227,7 @@ UTF-8 ACP 验证使用独立测试进程的 `activeCodePage=UTF-8` 清单，不�
 
 代码核查确认，当前 Open 主要验证文件属性、过滤器和快捷方式路径，尚未执行与原生等价的共享锁及访问权限检查；Save 检查父目录、目标属性、只读与覆盖确认，但不能据此证明写入权限或创建可行性。原生对照中使用的 `NOVALIDATE`、`NODEREFERENCELINKS`、`NOTESTFILECREATE` 与当前现代契约白名单并不相同，因此不能拿这些对照直接为默认 Open/Save 放行。
 
-先把原始有效 FOS 选项、操作类别和必须完成的校验传给验证策略，保留生产默认关闭。随后按同一组选项比较原生与 Pulse：普通/缺失目标、独占锁、仅可读属性但不可读内容、自定义扩展名输入与快捷方式。不得凭初始目录批准整个对话框，因为用户随后可导航到其他目录。
+先把原始有效 FOS 选项、操作类别和必须完成的校验传给验证策略，保留生产默认关闭。随后按同一组选项比较原生与 Keel：普通/缺失目标、独占锁、仅可读属性但不可读内容、自定义扩展名输入与快捷方式。不得凭初始目录批准整个对话框，因为用户随后可导航到其他目录。
 
 默认 Open、显式跳过校验的 Open、Save 应分别验收；事件、自定义控件、虚拟项等仍按能力旁路。Save 的写入/创建校验尤其不能靠创建再删除用户目标文件来冒充无副作用验证。微软对选项含义的定义见 [FILEOPENDIALOGOPTIONS](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/ne-shobjidl_core-_fileopendialogoptions)。这些是通用接口语义工作量，已包含在前述契约与兼容验证预算中，不另按应用数量重复计费。
 
@@ -259,7 +259,7 @@ UTF-8 ACP 验证使用独立测试进程的 `activeCodePage=UTF-8` 清单，不�
 
 日志 `bench_data/native_open_sharing_initial.log`：功能失败 0，历史清理失败 8（ClearClientData 均 E_FAIL），总退出码 1。ACL 和保护标志精确恢复，最终独占读取核对内容不变、无遗留探测句柄，测试文件已删除，保留 GUID 与恢复记录。没有改动用户既有文件或系统关联。原生失败证据为提示加未接受，不宣称完全匹配错误文本或内部行为。
 
-受控 x64 DLL 已重新构建，并新增 `--dll-filters`，真实 DLL 包装→Pulse 宿主过滤器接受/取消专项 30 项通过，日志 `bench_data/advisory_dll_host_x64.log`。这补充显式 wrapper 证据，不改变 DLL 非发布与生产门禁关闭的状态；x86 对应链路尚待本轮验证。
+受控 x64 DLL 已重新构建，并新增 `--dll-filters`，真实 DLL 包装→Keel 宿主过滤器接受/取消专项 30 项通过，日志 `bench_data/advisory_dll_host_x64.log`。这补充显式 wrapper 证据，不改变 DLL 非发布与生产门禁关闭的状态；x86 对应链路尚待本轮验证。
 
 x86 协议异常后续已定位并修正：反汇编证实当前工具链在测试嵌套表达式处错误传参，拆开表达式、保留全部断言后 x86/x64 完整协议各 970 项通过。未改生产 codec。详细证据和最初失败记录见主方案“x86 协议异常定位与修正”。
 
@@ -271,7 +271,7 @@ x86 协议异常后续已定位并修正：反汇编证实当前工具链在测�
 
 日志 `bench_data/native_open_novalidate_initial.log`：功能失败 0，历史清理失败 5（E_FAIL），总退出码 1。ACL/保护标志已精确恢复，四个夹具内容不变且已删除。这是显式 NOVALIDATE 加 FILEMUSTEXIST/PATHMUSTEXIST 的本机证据，不推广到所有 NOVALIDATE 组合。
 
-后续按该接口配置增加独立协议能力和验证类别，以保留“调用方明确跳过访问检查”的意图，不能把默认 Open 请求误归类。生产门禁仍默认关闭，待实际 Pulse 宿主完成相同夹具对照再评估范围。
+后续按该接口配置增加独立协议能力和验证类别，以保留“调用方明确跳过访问检查”的意图，不能把默认 Open 请求误归类。生产门禁仍默认关闭，待实际 Keel 宿主完成相同夹具对照再评估范围。
 
 ### 显式 NOVALIDATE 映射与真实宿主验证
 
@@ -293,7 +293,7 @@ x86 协议异常后续已定位并修正：反汇编证实当前工具链在测�
 
 已接入后台身份快照与确认后复核，默认接管门禁保持关闭。独立 `save_revalidation_model_fixed.log` 32 项通过；首次失败是测试误将 `..` 的既有 Unsupported 分类期望为 InvalidName，现分别精确验证 `..`→ERROR_NOT_SUPPORTED 和非法叶名→ERROR_INVALID_NAME，均要求 Failed 且无快照，没有放宽为任意错误。后台 picker `--save` 专项 `save_picker_model_initial.log` 通过，包含替换重确认、只读无输出及旧代际失效。
 
-真实 `pulse.exe --picker-dialog-test --save` 的 `save_picker_dialog_initial.log` 仍有 3 失败：初始文件名、新目标默认扩展名返回、嵌套确认中的取消；普通覆盖、替换再确认、只读拒绝及确认中改名失效通过。正在增加控件值/发送错误和取消阶段诊断，未将整体界面验收计通过。
+真实 `keel.exe --picker-dialog-test --save` 的 `save_picker_dialog_initial.log` 仍有 3 失败：初始文件名、新目标默认扩展名返回、嵌套确认中的取消；普通覆盖、替换再确认、只读拒绝及确认中改名失效通过。正在增加控件值/发送错误和取消阶段诊断，未将整体界面验收计通过。
 
 原生 `--save-validation` 首轮日志 `native_save_validation_initial.log` 在第二例既有普通目标的模态取消中 watchdog 退出 99。新目标曾正常返回，Show 前后均未留下目标文件（未监测中途创建）；ClearClientData 仍 E_FAIL。此轮未执行到 ACL 用例，不能声称完成五例。已窄修仅测试拥有的模态取消，正重跑；隐藏模态被取消不等同可见拒绝证据，12 秒退出保护及原判据保留。
 
@@ -321,27 +321,27 @@ x86 协议异常后续已定位并修正：反汇编证实当前工具链在测�
 
 ### 2026-10-29 父窗口保护与标准事件接线（进行中）
 
-抽取 `src/common/picker_owner_guard`，IPC 客户端和进程内 Pulse UI 共享身份与占用检查。只恢复本次 guard 实际执行的同线程禁用；调用方原本禁用的窗口和外部窗口不由 Pulse 启用。UI 关闭不再将 owner 交给无条件启用它的公共隐藏函数；监视、回调后和返回前复查窗口身份，失效取消。
+抽取 `src/common/picker_owner_guard`，IPC 客户端和进程内 Keel UI 共享身份与占用检查。只恢复本次 guard 实际执行的同线程禁用；调用方原本禁用的窗口和外部窗口不由 Keel 启用。UI 关闭不再将 owner 交给无条件启用它的公共隐藏函数；监视、回调后和返回前复查窗口身份，失效取消。
 
 定向构建 `picker_owner_events_build.log` 成功；`picker_owner_client.log` 39 项/0 失败。`picker_owner_inprocess.log` 中外部 disabled owner 的接受、Close 取消和子进程正常清理通过，但第三例 fixture ready 后整个测试触发 30 秒 watchdog，退出 99；整组未通过，不将后续场景计入通过。正在拆分独立场景，保持各进程原时限与断言。
 
 `native_events_observation.log` 原生事件对照退出 99（45 秒 watchdog）。已采集 TypeChange、FolderChanging、FolderChange 和 SelectionChange 的实际 HWND/Show STA/getter 结果，尚未完成 FileOk veto/接受及 Close HRESULT 检查。探针计时及重入诊断需补齐；不能以事件间隔推断产品根因。生产标准事件接管资格保持关闭。
 
-v2 接口和实现仍在进行：真实 Pulse HWND、同调用 STA 的事件、可重入状态查询、候选代际校验、精确 Close HRESULT。设计声明不是已交付能力。Edge 实机完整接管、Save 和未实现能力仍未验收完成。
+v2 接口和实现仍在进行：真实 Keel HWND、同调用 STA 的事件、可重入状态查询、候选代际校验、精确 Close HRESULT。设计声明不是已交付能力。Edge 实机完整接管、Save 和未实现能力仍未验收完成。
 
 父窗口专项补测：仅测试增加单case筛选及阶段时间记录，未放宽30秒进程watchdog。`picker_owner_destroy.log` 15/0、`picker_owner_reenable.log` 16/0、`picker_owner_fileok-reenable.log` 16/0、`picker_owner_original-disabled.log` 12/0，均退出0，包含原断言、无陈旧HWND、资源/自有子进程/夹具清理。前一整组的接受/取消通过记录与最终99仍保留，不将整组改记通过；旧日志不足以断定超时根因。公共client39/0与这些实际UI用例完成当前owner修复的定向行为验证；后续v2共享UI变更需另验。
 
-原生事件诊断第二轮：`native_events_diagnostic_build.log` 构建通过；`native_events_diagnostic.log` 中 FileOk 首次 S_FALSE、同 HWND 再次 S_OK、精确文件结果及 Show S_OK 已实际通过，回调内 GetResult 成功。ClearClientData 返回 E_FAIL。第二个 Close 场景在实际窗口上调用自定义 HRESULT 与20秒超时取消均返回 S_OK，但 Show 未退出，最终45秒 watchdog 99；记录缓冲溢出数量也明确保留。整组仍未通过，不归因于产品或放宽时限。Pulse v2 的 Close 以微软文档规定的原样 HRESULT 和无结果语义实现并独立测试：https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifiledialog-close 。
+原生事件诊断第二轮：`native_events_diagnostic_build.log` 构建通过；`native_events_diagnostic.log` 中 FileOk 首次 S_FALSE、同 HWND 再次 S_OK、精确文件结果及 Show S_OK 已实际通过，回调内 GetResult 成功。ClearClientData 返回 E_FAIL。第二个 Close 场景在实际窗口上调用自定义 HRESULT 与20秒超时取消均返回 S_OK，但 Show 未退出，最终45秒 watchdog 99；记录缓冲溢出数量也明确保留。整组仍未通过，不归因于产品或放宽时限。Keel v2 的 Close 以微软文档规定的原样 HRESULT 和无结果语义实现并独立测试：https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifiledialog-close 。
 
 ### v2 进程内事件基础实现（待运行验收）
 
-新增独立 `picker_ui_bootstrap_v2.cpp` 与内部环境边界，共享现有 Pulse UI/外观/模块初始化。API 提供非复用会话 token、真实窗口查询、一致状态快照、目录否决/选择/类型/确认通知和精确 Close HRESULT；回调暂时退出 UI 的 DPI/激活上下文并恢复调用者环境。会话在整个 Show（含 owner/字体恢复析构）保持 busy，避免同步 WM_ENABLE 重入销毁；UI 异常退出新增幂等窗口与异步结果清理。
+新增独立 `picker_ui_bootstrap_v2.cpp` 与内部环境边界，共享现有 Keel UI/外观/模块初始化。API 提供非复用会话 token、真实窗口查询、一致状态快照、目录否决/选择/类型/确认通知和精确 Close HRESULT；回调暂时退出 UI 的 DPI/激活上下文并恢复调用者环境。会话在整个 Show（含 owner/字体恢复析构）保持 busy，避免同步 WM_ENABLE 重入销毁；UI 异常退出新增幂等窗口与异步结果清理。
 
 排队事件若已经落后于当前状态代际，明确 ERROR_RETRY 终止，不能把历史通知配上最新快照或倒退查询。该限制意味着复杂重入仍未声称完全兼容。能力广告保持0，生产标准事件门保持关闭。首批独立测试 ready-close/close-ok/query/reentrant-owner 及真实键盘确认测试正在构建、验收；声明和代码落盘均不等于验收通过。
 
 ### 实际第三方测试入口（2026-10-29）
 
-新增显式启动器专用 `PulseFileDialogRuntimeUiProof64.dll`，通过 `PULSE_DIALOG_UI_PROOF` 构建开关接入v2 provider；普通runtime不启用该provider，不改全局注册。真实pulse.exe同目录的UI模块由已验证装载器保持文件/模块身份。`test-thirdparty-edge-ui.cmd` 使用实际安装的Edge及独立测试profile，打开本地文件选择页，不要求结束日常Edge，也不关闭浏览器安全机制。
+新增显式启动器专用 `KeelFileDialogRuntimeUiProof64.dll`，通过 `KEEL_DIALOG_UI_PROOF` 构建开关接入v2 provider；普通runtime不启用该provider，不改全局注册。真实keel.exe同目录的UI模块由已验证装载器保持文件/模块身份。`test-thirdparty-edge-ui.cmd` 使用实际安装的Edge及独立测试profile，打开本地文件选择页，不要求结束日常Edge，也不关闭浏览器安全机制。
 
 `inprocess_wrapper_confirm.log` 316项/0失败；`thirdparty_ui_provider_test.log` 21项/0失败；原wrapper112/0、events77/0。首次新wrapper测试141/22失败来自WRL ComPtr重载取地址清空sink，已改std::addressof并保留所有原断言。`picker_v2_input_initial_events.log` 22/0，真实两次SendInput/KeyUp、FileOk否决同窗、候选/结果/DPI/清理通过。实际桌面v2 core四例均0失败，初始化事件后query42项通过。隐藏桌面首次失败的原始Present值确认为DXGI_STATUS_OCCLUDED(0x087A0001)，保留失败记录，未降低产品严格绘制判据。
 
@@ -353,7 +353,7 @@ v2 接口和实现仍在进行：真实 Pulse HWND、同调用 STA 的事件、�
 
 用户反馈首轮仍原生。会话 `{DC190330-7D1D-4546-A5A4-1D5174168B2D}` 子进程日志证明 activation 与UI模块装载S_OK、合同Prepared、options=0x1848、events=3，但native=1，随后原生回退。旧日志没有具体触发IID，不能倒推确切调用。
 
-修正COM纯QueryInterface的路由副作用：不支持的查询仍返回E_NOINTERFACE，不永久强制原生；Customize只查询不强制原生，实际方法仍走原回退。增加原因/IID诊断，observer异常不影响行为。R2使用独立DLL文件名 `PulseFileDialogRuntimeUiProof64R2.dll` 和独立Edge profile，不覆盖首轮已装载模块或结束日常浏览器。
+修正COM纯QueryInterface的路由副作用：不支持的查询仍返回E_NOINTERFACE，不永久强制原生；Customize只查询不强制原生，实际方法仍走原回退。增加原因/IID诊断，observer异常不影响行为。R2使用独立DLL文件名 `KeelFileDialogRuntimeUiProof64R2.dll` 和独立Edge profile，不覆盖首轮已装载模块或结束日常浏览器。
 
 `thirdparty_r2_build.log` 构建通过；`inprocess_wrapper_r2.log` 369/0、`wrapper_r2.log` 112/0、`events_r2.log` 77/0。此证据不等于Edge实机通过，R2仍待用户触发“选择文件”确认；旧回退日志保留。
 
@@ -368,7 +368,7 @@ R3 定向构建 thirdparty_r3_build.log 成功；inprocess_wrapper_r3.log 371 �
 2026-10-30 原生控件状态对照：`native_customize_state_probe.cpp` 只创建独立COM对象，不Show、不改用户历史。构建成功；`native_customize_state.log` 退出0记录GetControlState为自身状态：禁用/隐藏组不重写子按钮own flags，恢复组不能覆盖单独禁用的按钮。重复ID、嵌套StartVisualGroup和多余EndVisualGroup返回E_UNEXPECTED，无效控件getter返回E_INVALIDARG。此证据仅说明getter和设置结果，不冒充可见UI或完整兼容认证。
 ### R4 通用分组按钮接线与本机验证（2026-10-30）
 
-已实现标准 StartVisualGroup/AddPushButton/EndVisualGroup 的有序控件模型与真实 Pulse 自绘区域，不按 Edge 名称或其控件ID特判。支持自身可见/启用状态、组有效状态、文字更新和真实按钮事件；初始实现界限16项、单行标签256 UTF-16单位，超出表达范围在显示前回退。仍不声称覆盖所有 Customize 控件或 Save。
+已实现标准 StartVisualGroup/AddPushButton/EndVisualGroup 的有序控件模型与真实 Keel 自绘区域，不按 Edge 名称或其控件ID特判。支持自身可见/启用状态、组有效状态、文字更新和真实按钮事件；初始实现界限16项、单行标签256 UTF-16单位，超出表达范围在显示前回退。仍不声称覆盖所有 Customize 控件或 Save。
 
 审查发现并修复两个一致性问题：Show内更新必须同步原生镜像，否则Show后getter/第二次Show读旧状态；UI快照发布失败必须回滚并终止，不能留下返回失败而界面已改变的状态。后者异常分配路径尚未故障注入，不能用普通更新通过代替该路径运行证据。
 
@@ -380,7 +380,7 @@ Computer Use自有custom-inspect截图尝试返回“foreground window did not r
 
 最终 custom_button_ui_update_final.log 43/0；两处事务返修只读复审未发现新阻断。custom_button_visual_inspection.log 在无法取得有效Computer Use截图后到达独立180秒人工模式watchdog，退出99，保留自有夹具，未记作视觉或点击通过。
 
-R4实际Edge会话：{03E12A88-CD4E-44CB-96B1-7816D749FA67}。专用runtime为PulseFileDialogRuntimeUiProof64R4.dll、独立edge-profile-r4，2026-10-30启动握手status0/coverageF。当前等待用户实际选择/取消；握手不代表接管认证。
+R4实际Edge会话：{03E12A88-CD4E-44CB-96B1-7816D749FA67}。专用runtime为KeelFileDialogRuntimeUiProof64R4.dll、独立edge-profile-r4，2026-10-30启动握手status0/coverageF。当前等待用户实际选择/取消；握手不代表接管认证。
 
 ### R4 实机再次失败：发现早期激活竞态（2026-10-30）
 
@@ -392,7 +392,7 @@ R4实际Edge会话：{03E12A88-CD4E-44CB-96B1-7816D749FA67}。专用runtime为Pu
 三个既有COM入口在初始化尚未发布时保留真实native对象、原生设置结果及受支持控件/订阅状态；首次Show单次解析，已校验未停用才绑定Services。未ready/异常时固定原生，不等待、不后续升级；提前类工厂按值保存resolver。未知QI仍保持现有E_NOINTERFACE边界，不宣称完全原生透明。新增early-wrapper-created、resolve-ready、resolve-not-ready-native及disabled阶段诊断；没有可信目录前只计数，初始化后汇总，不读取未验证路径写日志。
 
 R5定向构建early_dialog_r5_build.log成功：early_dialog_r5_inprocess.log 678/0、旧wrapper112/0、runtime入口17/0、factory49/0。用明确发布状态控制五类顺序，未使用sleep制造通过。early_dialog_r5_live.log 21/0补充真实UI+COM：提前setter/控件/Advise期间resolver调用0次，发布后首次Show调用1次，真实键盘按钮产生两sink回调及精确Close，无native replay、无结果，自有夹具清理。独立窄审未发现本轮阻断；实际Edge仍待本轮触发，不能把这些检查当作实机Edge通过。
-R5实际Edge会话 {A9002DB2-8DF6-4B83-ABD7-54E1F2CE77CA}，独立edge-profile-r5及PulseFileDialogRuntimeUiProof64R5.dll，启动握手成功，实际选择/取消结果待验证。
+R5实际Edge会话 {A9002DB2-8DF6-4B83-ABD7-54E1F2CE77CA}，独立edge-profile-r5及KeelFileDialogRuntimeUiProof64R5.dll，启动握手成功，实际选择/取消结果待验证。
 
 ### R5 点击无窗口，进入显示阶段取证
 
@@ -417,15 +417,15 @@ empty_name_com_after_fix.log已有真实窗口/TYPE回调，但原driver空文�
 proof/env门控焦点诊断不记录文字、路径，不修改焦点行为。原生TypeChanged错误探针只完成新增模式和构建，未运行，也未据此改变产品策略。R7实际Edge仍需核对新增Observe/sink/getter细分日志与用户所见。
 ### R7 实际 Edge 打开、结果回传、取消验收通过
 
-用户明确反馈“Pulse 出现，选择和取消都正常”。实机会话 `{015E33F1-DA7A-445F-AEB2-7A3B37CD279F}`：子会话 EFFBE7D7-739F-43B8-90D1-D79686394F55 记录 FileOk S_OK及 api.Show hr=0/status=Accepted1/flags=UI_SHOWN1；再次打开的18B86BAD-9F3E-444E-A776-0AEA64ADE08E记录hr=800704C7/status=Cancelled2/flags1。两次合同native=0，符合用户看到的真实Pulse流程。
+用户明确反馈“Keel 出现，选择和取消都正常”。实机会话 `{015E33F1-DA7A-445F-AEB2-7A3B37CD279F}`：子会话 EFFBE7D7-739F-43B8-90D1-D79686394F55 记录 FileOk S_OK及 api.Show hr=0/status=Accepted1/flags=UI_SHOWN1；再次打开的18B86BAD-9F3E-444E-A776-0AEA64ADE08E记录hr=800704C7/status=Cancelled2/flags1。两次合同native=0，符合用户看到的真实Keel流程。
 
-阶段结论：实际安装Edge、隔离profile下单文件打开/结果回传/取消通过。尚未验证任意应用、现有进程统一接入、Save、多选、全部自定义控件或所有 DPI/主题；不能从本阶段推导全面接管完成。接下来推进标准 IFileSaveDialog 的进程内Pulse事件与现有保存校验/覆盖复核接线，完成本机定向验证后再实际第三方验收，保留当前已通过Open路径。
+阶段结论：实际安装Edge、隔离profile下单文件打开/结果回传/取消通过。尚未验证任意应用、现有进程统一接入、Save、多选、全部自定义控件或所有 DPI/主题；不能从本阶段推导全面接管完成。接下来推进标准 IFileSaveDialog 的进程内Keel事件与现有保存校验/覆盖复核接线，完成本机定向验证后再实际第三方验收，保留当前已通过Open路径。
 
 ## Save 阶段：原生事件对照（2026-10-30）
 
-R7 的实际 Edge Open 已由用户确认：Pulse 显示、选择回传、再次取消正常；这不是 Save 或全局接管验收。
+R7 的实际 Edge Open 已由用户确认：Keel 显示、选择回传、再次取消正常；这不是 Save 或全局接管验收。
 
-新增 `pulse_native_save_events_probe`，只操作自有窗口和唯一测试夹具，不控制浏览器。三个独立运行分别记录于 `bench_data/save_events_new_veto.log`、`save_events_overwrite_accept.log`、`save_events_overwrite_refuse.log`：
+新增 `keel_native_save_events_probe`，只操作自有窗口和唯一测试夹具，不控制浏览器。三个独立运行分别记录于 `bench_data/save_events_new_veto.log`、`save_events_overwrite_accept.log`、`save_events_overwrite_refuse.log`：
 
 - 新目标：第一次 FileOk 返回 S_FALSE 后保留同一窗口，第二次 S_OK 后 GetResult 返回精确路径，目标始终未创建。
 - 现有目标 ACCEPT：OnOverwrite 先于 FileOk；成功后内容、文件身份和最后写入时间不变。
@@ -433,14 +433,14 @@ R7 的实际 Edge Open 已由用户确认：Pulse 显示、选择回传、再次
 
 三项均 `functional_failures=0 cleanup_failures=2`，进程退出码为 1。清理失败分别是专属 GUID 的 ClearClientData 返回 E_FAIL，以及 CloseDesktop 失败；保留 journal 和失败记录，不能称为全部通过。此证据仅涵盖单订阅者、当前系统，不推断多订阅者响应合并或全部扩展名规则。
 
-实施采用独立 LocalSaveV1、显式 in-process proof 开关；普通 runtime 和 DefaultSave 不获准。复用 Pulse 保存界面，独立承载 DEFAULT/ACCEPT/REFUSE 覆盖响应，并在 FileOk 回调后后台重新检查目标身份和访问。已有访问模型对新目标会短暂创建并删除探测对象，有文件系统副作用，不能称为 Windows 校验完全等价。实际第三方 Save 尚待实施和验收。
+实施采用独立 LocalSaveV1、显式 in-process proof 开关；普通 runtime 和 DefaultSave 不获准。复用 Keel 保存界面，独立承载 DEFAULT/ACCEPT/REFUSE 覆盖响应，并在 FileOk 回调后后台重新检查目标身份和访问。已有访问模型对新目标会短暂创建并删除探测对象，有文件系统副作用，不能称为 Windows 校验完全等价。实际第三方 Save 尚待实施和验收。
 
 
 ### Save 实现与本机验证（R8 准备阶段）
 
 新增独立 LocalSaveV1、in-process API Save 字段和覆盖响应回调。普通 runtime 不调用实验 Save 门禁，未配置 provider 时不发送 Save IPC。Runtime 策略43/0、合同93/0、初版 wrapper805/0；补多订阅者仲裁后 wrapper1114/0。Save worker --save 定向检查通过，主程序/proof UI/runtime/相关测试构建通过。以上不代表真实 Edge Save 已验收。
 
-实际 COM + Pulse 窗口：新目标默认扩展名24/0，覆盖 ACCEPT23/0（SendInput）；自有窗口消息模式 REFUSE→Escape20/0、FileOk veto重试23/0、FileOk Close21/0、Overwrite Close20/0、FileOk替换目标25/0。替换例真实序列 Overwrite1→FileOk1→Overwrite2→FileOk2，最终保留测试创建的替换文件身份/内容及原文件备份。消息模式明确不是物理键盘UX验证，也不控制浏览器。新文件访问探测有短暂创建/删除，断言仅证明回调及返回时目标不存在，不能说从未创建。
+实际 COM + Keel 窗口：新目标默认扩展名24/0，覆盖 ACCEPT23/0（SendInput）；自有窗口消息模式 REFUSE→Escape20/0、FileOk veto重试23/0、FileOk Close21/0、Overwrite Close20/0、FileOk替换目标25/0。替换例真实序列 Overwrite1→FileOk1→Overwrite2→FileOk2，最终保留测试创建的替换文件身份/内容及原文件备份。消息模式明确不是物理键盘UX验证，也不控制浏览器。新文件访问探测有短暂创建/删除，断言仅证明回调及返回时目标不存在，不能说从未创建。
 
 原生多订阅者：save_multi_accept_refuse.log、save_multi_refuse_accept.log、save_multi_notimpl_accept.log 三项功能0/清理2；首S_OK响应决定，E_NOTIMPL继续，FileOk按顺序通知。实现使用强引用快照+cookie/order复查，回调中新订阅不参加当前Overwrite。默认响应模态对照三次仍失败（save_multi_default_accept*.log）：WM_CLOSE未关闭；实际按钮ID都是0，未猜测按钮或强点，45秒自身watchdog结束，不能称默认覆盖模态验收通过。
 
@@ -455,7 +455,7 @@ Open 空文件名回归：save_open_initial_empty_interactive.log44/0。非交�
 
 原物理键盘模式现通过：save_live_refuse_focus_fixed.log22/0（Overwrite REFUSE后真实Escape取消）；save_live_veto_focus_fixed.log25/0（真实Return、FileOk S_FALSE、同窗再次Return接受）。初始失败日志保留。未因本次改动重复全部历史测试。
 
-R8 入口 test-thirdparty-edge-save.cmd（原test-thirdparty-edge-ui.cmd同步指向同一R8内容），独立edge-profile-r8及版本化PulseFileDialogRuntimeUiProof64R8.dll。页面仍为本地无上传测试，Ctrl+S触发真实Edge保存，目标限定建议路径bench_data/thirdparty-edge-ui/save-results-r8/pulse-r8.html。准备/启动不等于通过；需要用户实际看到Pulse并核对保存文件和取消，未进行浏览器自动化绕过。
+R8 入口 test-thirdparty-edge-save.cmd（原test-thirdparty-edge-ui.cmd同步指向同一R8内容），独立edge-profile-r8及版本化KeelFileDialogRuntimeUiProof64R8.dll。页面仍为本地无上传测试，Ctrl+S触发真实Edge保存，目标限定建议路径bench_data/thirdparty-edge-ui/save-results-r8/keel-r8.html。准备/启动不等于通过；需要用户实际看到Keel并核对保存文件和取消，未进行浏览器自动化绕过。
 
 
 ### R8 实际 Edge 保存与取消验收通过
@@ -466,9 +466,9 @@ R8 入口 test-thirdparty-edge-save.cmd（原test-thirdparty-edge-ui.cmd同步�
 
 ### 日常启用切片：当前代码缺口（2026-10-30）
 
-R7/R8 通过并不意味着普通快捷方式已受管。`dialog_launcher/main.cpp::Launch` 可创建并绑定新目标进程，仍需显式 host/runtime/cwd/control-root；已有实例没有 attach 入口。单实例应用把新启动请求交给旧进程时，必须报告未连接，不能把 launcher 返回或 ready 当作对话框已采用 Pulse。
+R7/R8 通过并不意味着普通快捷方式已受管。`dialog_launcher/main.cpp::Launch` 可创建并绑定新目标进程，仍需显式 host/runtime/cwd/control-root；已有实例没有 attach 入口。单实例应用把新启动请求交给旧进程时，必须报告未连接，不能把 launcher 返回或 ready 当作对话框已采用 Keel。
 
-下一可交付切片是通用受管启动、连接状态和会话停用，不做逐应用名称放行：复用标准接口契约，区分启动成功、运行时连接、实际采用 Pulse 三种证据。先提供可重复启动配置/明确的快捷入口，再接设置页。根会话停用已有 CLI 和父链检查，可令后续 Show 回到原生；正在完成的操作继续收尾，PIN 的 DLL 不热卸载。
+下一可交付切片是通用受管启动、连接状态和会话停用，不做逐应用名称放行：复用标准接口契约，区分启动成功、运行时连接、实际采用 Keel 三种证据。先提供可重复启动配置/明确的快捷入口，再接设置页。根会话停用已有 CLI 和父链检查，可令后续 Show 回到原生；正在完成的操作继续收尾，PIN 的 DLL 不热卸载。
 
 代价不能只算一个开关：需要把当前 proof provider 整理为有明确能力声明的发布组件、版本化并存以避免覆盖已加载 DLL、PE 位数选择与 x86 真实进程内 UI 验证、单实例转交失败反馈、子进程与停用/更新闭环。当前 x86 caller 到 x64 host 历史证据不等于 x86 进程内 UI 通过。已有进程任意接管、所有创建进程 API、受保护/沙箱进程以及未知控件仍是独立兼容范围；不把它们隐藏在“全局开启”按钮背后。原始总预算见总方案，尚不能据此给出已验证的剩余工期。
 
@@ -490,11 +490,11 @@ managed_launch_profile_build.log 定向构建成功，managed_launch_profile_tes
 
 ### 固定版本包与 R9 实际 Edge
 
-新增 tools/pack_dialog_experiment，16项纯文件回归通过（代理执行）；root实际pack得到bench_data/dialog-bundles/20261030-r8-x64，34文件静态依赖/SHA256核验成功（dialog_bundle_pack.log）。包含实验runtime/UI及明确的preview/shell/elevated动态helper、LumaText/PDFium和分发许可；不是完整安装器，也不认证所有独立Pulse功能。只创建新目录，保留旧组件。
+新增 tools/pack_dialog_experiment，16项纯文件回归通过（代理执行）；root实际pack得到bench_data/dialog-bundles/20261030-r8-x64，34文件静态依赖/SHA256核验成功（dialog_bundle_pack.log）。包含实验runtime/UI及明确的preview/shell/elevated动态helper、LumaText/PDFium和分发许可；不是完整安装器，也不认证所有独立Keel功能。只创建新目录，保留旧组件。
 
-从不同caller/CWD加载：dialog_bundle_save_veto.log23/0，真实Save COM+UI否决后重试、精确返回结果；dialog_bundle_open.log22检查/3失败，窗口已进入Pulse但Windows前台激活被拒，物理键盘没有派发按钮回调。失败保留。dialog_bundle_open_empty.log44/0验证包内Open空初始文件名、真实UI_SHOWN与取消/清理；不代替物理键盘UX。dialog_bundle_post_ui_verify.log再次确认加载后包文件未改变。
+从不同caller/CWD加载：dialog_bundle_save_veto.log23/0，真实Save COM+UI否决后重试、精确返回结果；dialog_bundle_open.log22检查/3失败，窗口已进入Keel但Windows前台激活被拒，物理键盘没有派发按钮回调。失败保留。dialog_bundle_open_empty.log44/0验证包内Open空初始文件名、真实UI_SHOWN与取消/清理；不代替物理键盘UX。dialog_bundle_post_ui_verify.log再次确认加载后包文件未改变。
 
-R9通过可重复profile从固定包启动实际Edge，独立edge-profile，入口test-thirdparty-edge-r9.cmd；session {29AD9CC3-6D49-4EE2-8AC7-7001921FAF23}。用户反馈“打开、保存和取消都正常”。直接日志证据：子会话E7749074-2F67-40E7-934D-C8D76E36A86B的Open options0x1848/category5/native0，子会话052DEAB4-77EC-4EC3-9D09-84CD7C1929BF的Save options0x880A/category6/native0；均返回800704C7/status2/flags1，证明两类Pulse界面显示并取消。当前R9日志没有Accepted回执，专用save-results未发现新文件，因此用户整体反馈与可直接核查证据分开记录，不额外宣称本轮已取到保存落盘证据。此前R7/R8选择/保存成功仍有原会话证据。
+R9通过可重复profile从固定包启动实际Edge，独立edge-profile，入口test-thirdparty-edge-r9.cmd；session {29AD9CC3-6D49-4EE2-8AC7-7001921FAF23}。用户反馈“打开、保存和取消都正常”。直接日志证据：子会话E7749074-2F67-40E7-934D-C8D76E36A86B的Open options0x1848/category5/native0，子会话052DEAB4-77EC-4EC3-9D09-84CD7C1929BF的Save options0x880A/category6/native0；均返回800704C7/status2/flags1，证明两类Keel界面显示并取消。当前R9日志没有Accepted回执，专用save-results未发现新文件，因此用户整体反馈与可直接核查证据分开记录，不额外宣称本轮已取到保存落盘证据。此前R7/R8选择/保存成功仍有原会话证据。
 
 R9浏览器可继续占用固定包，后续开发不覆盖该目录。下一包补启动器对完整包的自动校验，再接用户可操作的启用/状态/停用入口；当前profile只绑定三文件，包清单尚不是runtime自动授权。
 
@@ -522,15 +522,15 @@ R11 包 dialog_bundle_r11_pack.log 验证34文件，未覆盖在用R9。dialog_m
 
 最终定向复验：dialog_management_cleanup_build.log 构建成功，dialog_management_live_final.log 39检查/0失败（退出0），完整包/应用校验均error=0。测试补入Windows路径格式诊断及仅针对共享/锁冲突的5秒非修改删除访问预检，释放后重新核对所有目录身份和重解析点才清理；不终止应用或启动器，不修改旧失败证据。既往清理失败未记录具体错误码，不回溯宣称已实测某个错误码。
 
-实机界面验收发现另一个运行条件：启动build/pulse.exe后，Computer Use返回的窗口属于C:\Program Files\Pulse\pulse.exe，说明请求已转交安装版实例。已请用户正常退出安装版（含托盘），等待后再验收最新管理卡；未关闭用户实例，也未把旧界面算作新版本通过。
+实机界面验收发现另一个运行条件：启动build/keel.exe后，Computer Use返回的窗口属于C:\Program Files\Keel\keel.exe，说明请求已转交安装版实例。已请用户正常退出安装版（含托盘），等待后再验收最新管理卡；未关闭用户实例，也未把旧界面算作新版本通过。
 
 ### 实机管理卡验收（2026-10-30，继续）
 
-用户确认退出安装版后，Computer Use launch_app仍返回安装版进程；正常关闭该窗口后确认无pulse.exe，改用确切build路径启动，核实PID34828属于shell-integration-latest。隐藏启动未立即提供可操作窗口，显式--new-window后出现两个最新版窗口。本轮不据此宣称冷启动窗口数量正常。
+用户确认退出安装版后，Computer Use launch_app仍返回安装版进程；正常关闭该窗口后确认无keel.exe，改用确切build路径启动，核实PID34828属于shell-integration-latest。隐藏启动未立即提供可操作窗口，显式--new-window后出现两个最新版窗口。本轮不据此宣称冷启动窗口数量正常。
 
-实际设置页可进入第三方管理卡，使用Pulse文件夹选择器选R12组件包，回到UI显示“组件包已验证”；使用Pulse文件选择器选C:\Windows\System32\notepad.exe，启动按钮启用；再次选择应用并Escape取消，配置不变。两窗口情况下，选择器确认及取消后另一列表窗口出现在前景，需重新激活管理窗，正在核查owner焦点恢复。
+实际设置页可进入第三方管理卡，使用Keel文件夹选择器选R12组件包，回到UI显示“组件包已验证”；使用Keel文件选择器选C:\Windows\System32\notepad.exe，启动按钮启用；再次选择应用并Escape取消，配置不变。两窗口情况下，选择器确认及取消后另一列表窗口出现在前景，需重新激活管理窗，正在核查owner焦点恢复。
 
-实际点击“使用Pulse启动”失败，UI显示31，无记事本窗口；专属operation {6C3682FB-7537-421B-B133-C98B0713D30D}，control {AD3BC4DA-4CE9-45DC-9C7E-2A7533ACC64F}的launcher.log：create=1 error=0、pid=42812 binding=0、pre_resume_abort=1 error=0。当前只能确认启动后绑定失败，不能由error=0猜测具体根因；正在补分阶段诊断。管理卡实际启动链路尚未验收通过。
+实际点击“使用Keel启动”失败，UI显示31，无记事本窗口；专属operation {6C3682FB-7537-421B-B133-C98B0713D30D}，control {AD3BC4DA-4CE9-45DC-9C7E-2A7533ACC64F}的launcher.log：create=1 error=0、pid=42812 binding=0、pre_resume_abort=1 error=0。当前只能确认启动后绑定失败，不能由error=0猜测具体根因；正在补分阶段诊断。管理卡实际启动链路尚未验收通过。
 
 记事本绑定分阶段诊断：R13中created/allowed_process通过，process_identity失败；PID、创建时间及映像查询均正常，仅canonical_match=0。R14补充路径后确认 expected=\\?\C:\Windows\System32\notepad.exe，而 actual=C:\Program Files\WindowsApps\Microsoft.WindowsNotepad_11.2607.14.0_x64__8wekyb3d8bbwe\Notepad\Notepad.exe。证据：dialog_management_notepad_identity.log及management-notepad-{a1544e38-337b-43f1-83e6-ba51d6dfb1dd}内launcher.log。这是系统转发到另一个程序，不是所检查的System32/Windows硬链接别名；未放宽身份校验、未宣称该入口受支持。R13/R14仅增强诊断，不修改既有包。
 
@@ -538,7 +538,7 @@ R11 包 dialog_bundle_r11_pack.log 验证34文件，未覆盖在用R9。dialog_m
 
 ### 焦点修复最终验证与记事本子进程调查
 
-picker_owner_focus_build.log首轮在最终链接因测试进程34828仍占用pulse.exe失败；仅在核对本轮自有进程路径及创建时间后结束该残留实例，picker_owner_focus_relink.log链接成功。picker_owner_component_build.log选择器DLL构建成功。picker_owner_client_test.log 39/0、picker_owner_original_disabled.log 12/0、picker_owner_inprocess_cancel.log 15/0，均退出0。
+picker_owner_focus_build.log首轮在最终链接因测试进程34828仍占用keel.exe失败；仅在核对本轮自有进程路径及创建时间后结束该残留实例，picker_owner_focus_relink.log链接成功。picker_owner_component_build.log选择器DLL构建成功。picker_owner_client_test.log 39/0、picker_owner_original_disabled.log 12/0、picker_owner_inprocess_cancel.log 15/0，均退出0。
 
 默认独立桌面的picker_owner_focus_test.log没有真实前台窗口，前景先决条件失败，未记通过。新增显式--owner-focus --interactive后，picker_owner_interactive_build.log构建成功，picker_owner_focus_interactive.log在当前桌面只使用自有窗口，三个场景全部通过：双窗口确认返回精确路径且激活原owner、取消空结果且激活原owner、主动切换另一窗口后取消不抢回；共13个PASS、退出0。默认隔离桌面缺前景现明确退出4/未验证，不弱化断言。
 
@@ -594,7 +594,7 @@ R16包34文件验证通过。实际fixture management-notepad-r16-{d5828d13-f858
 
 ### R19已启动待用户Open验收
 
-combo driver焦点前置修复后，notepad_ui_combo_focus_fixed.log 47/0；产品没有为通过测试放宽检查。主程序notepad_main_build.log构建通过。真实保存回归首轮误传DLL路径未进入流程（保留日志），纠正为pulse.exe路径后notepad_save_new_corrected.log22/0、notepad_save_close_corrected.log21/0。仅证明原单文件保存通道未回归，不证明记事本SaveMetadata已支持。
+combo driver焦点前置修复后，notepad_ui_combo_focus_fixed.log 47/0；产品没有为通过测试放宽检查。主程序notepad_main_build.log构建通过。真实保存回归首轮误传DLL路径未进入流程（保留日志），纠正为keel.exe路径后notepad_save_new_corrected.log22/0、notepad_save_close_corrected.log21/0。仅证明原单文件保存通道未回归，不证明记事本SaveMetadata已支持。
 
 R19不可变版本包34文件校验通过。实际父49108/窗口子50420再次成功AsUser注入并独立初始化。fixture=bench_data/management-notepad-r19-{e6d4f5db-37b6-4d25-a54e-78250d14c02e}；用户待验Ctrl+O接受与取消，尚未记为实机通过。
 
@@ -606,15 +606,15 @@ R21日志确认Open顺序Title→DefaultExtension=txt→FileTypes→Options0x1A4
 
 原生Open扩展probe观测：both/exact-only返回stem，extension-only返回stem.txt，explicit返回stem.md，multi返回one.txt和two.txt；无exact的type-change/all-type也返回stem.txt（SetFileTypeIndex程序设置，不是用户菜单切换，不能据此推断后者）。全部Show S_OK，但ClearClientData=E_FAIL和私有桌面清理失败导致退出1，保留所有夹具及日志，不称测试全通过。来源native_open_ext_*.log。实现需exact存在优先，仅不存在时补名，访问失败不得换打开另一个文件；列表选中路径永不补名。
 
-### R22用户确认Open显示Pulse，Save仍原生
+### R22用户确认Open显示Keel，Save仍原生
 
-用户明确反馈“打开的是pulse，保存还是原生”。子进程日志同时确认Pulse UI已显示、回调正常，最后status=Cancelled/hr=0x800704C7；这证明实际记事本Open显示与取消路径，不代表选中文件后的内容读取已验收。
+用户明确反馈“打开的是keel，保存还是原生”。子进程日志同时确认Keel UI已显示、回调正常，最后status=Cancelled/hr=0x800704C7；这证明实际记事本Open显示与取消路径，不代表选中文件后的内容读取已验收。
 
 Save新的属性诊断为SetCollectedProperties(append=FALSE)，列表存在且GetCount=S_OK/count=1，不能按空列表绕过。仍reason21 SaveMetadata回退。下一步读取属性描述名称/键/类型（不读值）确定通用支持边界，修复后自行操作实机验收。证据fixture management-notepad-r22-{1b294480-6530-4e19-a672-33fe620c9785}。
 
 ### 实际Save属性已确认及原生对照
 
-R23c实际descriptor匹配System.Security.EncryptionOwners，PROPERTYKEY={5F5AFF6A-37E5-4780-97EA-80C7565CF535}/34，vt=4127，typeflags=0x8000001B；appendFALSE/count1。不是空列表，也不是可编辑任意metadata。no-Show oracle只证明schema；GetProperties未Show返回E_UNEXPECTED，不能拿它替代Pulse已Show后的语义。
+R23c实际descriptor匹配System.Security.EncryptionOwners，PROPERTYKEY={5F5AFF6A-37E5-4780-97EA-80C7565CF535}/34，vt=4127，typeflags=0x8000001B；appendFALSE/count1。不是空列表，也不是可编辑任意metadata。no-Show oracle只证明schema；GetProperties未Show返回E_UNEXPECTED，不能拿它替代Keel已Show后的语义。
 
 notepad_encryption_save_oracle.log真实native Save对自有不存在new.txt，options0x0200884A，Show S_OK，FileOk/postShow GetProperties均S_OK且真实IPropertyStore count0；目标始终未创建。functional_failures=0，但ClearClientData=E_FAIL使cleanup_failures=1和总exit1，保留失败事实。实现方向为精确已支持只读收集契约、目标及全部祖先非encrypted、返回标准空store；不开放任意metadata写入或忽略企业/加密语义。
 
@@ -630,7 +630,7 @@ notepad_encryption_save_oracle.log真实native Save对自有不存在new.txt，o
 
 本轮补充 CoCreateInstanceEx 的通用可观测性，未增加任何应用名称分支。现在记录创建上下文、请求接口数量、Open/Save 类型，以及聚合、服务端设置、线程模型、未知接口、输入/输出状态、原生返回结果、对象身份、包装失败和最终包装成功的独立原因。未知接口记录 IID，不采集聊天内容、文件路径或账户信息。诊断回调抛异常不会改变原生调用次数或返回对象。
 
-定向构建 pulse_file_dialog_activation_ex_test / pulse_file_dialog_ui_proof_runtime 成功；activation_ex_diagnostics_test.log 为 58 项、0 失败，包括观察器异常、原生指针/HRESULT 保留和成功包装身份。未运行无关全量测试。此改动用于查清此前 Word 的断点，不宣称 Word 接管已修好。
+定向构建 keel_file_dialog_activation_ex_test / keel_file_dialog_ui_proof_runtime 成功；activation_ex_diagnostics_test.log 为 58 项、0 失败，包括观察器异常、原生指针/HRESULT 保留和成功包装身份。未运行无关全量测试。此改动用于查清此前 Word 的断点，不宣称 Word 接管已修好。
 
 新固定包 20261030-r25-x64：34 个文件校验通过，仅代表组件包完整。微信 4.1.15.56、QQ 9.9.19.34606 均为 x64；两份绑定该包的启动配置保存并检查成功。用户先退出微信，由本任务启动新进程；QQ 原有实例保留。选择文件与另存为体验结果待用户实测，不发送消息或文件作为自动测试。
 
@@ -648,9 +648,9 @@ R26 x64 新包 34 文件校验及微信启动配置检查通过。用户正常�
 
 ## R27：微信显示后崩溃与激活上下文栈修复（2026-10-30）
 
-用户提供截图及本机 Weixin_8786387b-4ed7-43ba-9a26-508eb2a2e063.dmp；未上传转储。R26 微信实测判失败，不能因已弹 Pulse 就记通过。R26 日志现在确认过滤为单字符 `*`，Open 进入 Pulse，类型/目录回调返回后发生异常。
+用户提供截图及本机 Weixin_8786387b-4ed7-43ba-9a26-508eb2a2e063.dmp；未上传转储。R26 微信实测判失败，不能因已弹 Keel 就记通过。R26 日志现在确认过滤为单字符 `*`，Open 进入 Keel，类型/目录回调返回后发生异常。
 
-本机直接解析 minidump：异常 0xC015000F（STATUS_SXS_EARLY_DEACTIVATION），线程 2872，异常地址 ntdll+0xcb338，栈内候选返回地址包括 PulsePickerUiProof+0xa317 等。此处是模块范围解析和栈内地址扫描，不冒充有符号展开的完整调用栈。微软 DeactivateActCtx 文档说明：撤销不在栈顶但仍存在的 cookie 会抛出此异常。
+本机直接解析 minidump：异常 0xC015000F（STATUS_SXS_EARLY_DEACTIVATION），线程 2872，异常地址 ntdll+0xcb338，栈内候选返回地址包括 KeelPickerUiProof+0xa317 等。此处是模块范围解析和栈内地址扫描，不冒充有符号展开的完整调用栈。微软 DeactivateActCtx 文档说明：撤销不在栈顶但仍存在的 cookie 会抛出此异常。
 
 代码缺陷：v2 CallbackContext::Invoke 在事件回调前撤销 Show 的外层激活帧；嵌套窗口消息可能已自动压入额外帧，导致提前撤销异常。独立回归通过相同嵌套结构复现旧方法的精确异常码。修复保留并引用调用方激活上下文，回调时在栈顶临时叠加它，返回时只撤销本次回调的帧；Show 外层与窗口消息自动帧保持原顺序。不使用 FORCE_EARLY_DEACTIVATION，不吞掉该系统异常继续运行。
 
@@ -666,11 +666,11 @@ R26 x64 新包 34 文件校验及微信启动配置检查通过。用户正常�
 
 当前源码的 x86 启动器、运行时、UI DLL 及测试目标构建成功。激活栈回归 cad_x86_activation_test.log 为 15/0。但实际 UI ready-close 返回 0x80070032（ERROR_NOT_SUPPORTED），24 项中 3 项失败；未显示 UI，停止后续 multi-accept 与 CADReader 启动，保留 cad_x86_ready-close.log。
 
-源码证据：Compositor::CustomEditEnabled 依赖 LumaTextAvailable；PULSE_WITH_LUMATEXT=OFF 时渲染实现的 Init 返回 false。Pulse 进程内选择器要求自绘输入框，不允许退化为原生输入框，因此窗口创建拒绝。本机 LumaText 与 LumaTextSystem 源码均在 CMake 顶层明确限制 Windows x64。不能把旧 x86 显式桥接测试当成最新自绘 UI 已支持 x86，也不能将关闭 LumaText 的构建成功当成 UI 可用。
+源码证据：Compositor::CustomEditEnabled 依赖 LumaTextAvailable；KEEL_WITH_LUMATEXT=OFF 时渲染实现的 Init 返回 false。Keel 进程内选择器要求自绘输入框，不允许退化为原生输入框，因此窗口创建拒绝。本机 LumaText 与 LumaTextSystem 源码均在 CMake 顶层明确限制 Windows x64。不能把旧 x86 显式桥接测试当成最新自绘 UI 已支持 x86，也不能将关闭 LumaText 的构建成功当成 UI 可用。
 
 CADReader 导入 QtCore4/QtGui4；QtGui4 同时导入传统 GetOpenFileNameW/GetSaveFileNameW 和 CoCreateInstance，仅能确定可能路径，尚未证明实际选用哪条。现有 CADReader 26024 未关闭，未注入本轮新组件。
 
-下一技术前提：补齐并验证 32 位自绘文字组件，或设计 32 位接入到独立 64 位 Pulse UI 的事件/结果桥。后者必须处理同步 COM 回调、宿主窗口/焦点和取消生命周期，不能直接复用当前要求同进程窗口的 v2 事件契约。上述两条均未实现；本轮不擅自修改独立 LumaText 项目、不删除其架构限制，也不放宽选择器自绘门禁。
+下一技术前提：补齐并验证 32 位自绘文字组件，或设计 32 位接入到独立 64 位 Keel UI 的事件/结果桥。后者必须处理同步 COM 回调、宿主窗口/焦点和取消生命周期，不能直接复用当前要求同进程窗口的 v2 事件契约。上述两条均未实现；本轮不擅自修改独立 LumaText 项目、不删除其架构限制，也不放宽选择器自绘门禁。
 
 ## AutoCAD 2027 R27 接入准备（2026-10-30）
 
@@ -692,13 +692,13 @@ R28 实机启动结果：新 acad.exe PID 53144（父启动器 17064）独立握
 
 ## AutoCAD 实际选择窗口：未接管，传统入口诊断补充
 
-用户在 R28 最新会话输入 `~` 后提供“选择文件”截图：AutoCAD 风格的目录浏览、右侧预览及初始视图控件；明确不是 Pulse，记为打开未接管。该会话主进程日志未出现 COM 文件对话框目标激活记录，不能据截图断言它必定调用某个 API。源码检查确认现有安装钩子只覆盖 COM 创建和进程创建，GetOpenFileName/GetSaveFileName 的 W/A 只有显式适配器，未自动接入。
+用户在 R28 最新会话输入 `~` 后提供“选择文件”截图：AutoCAD 风格的目录浏览、右侧预览及初始视图控件；明确不是 Keel，记为打开未接管。该会话主进程日志未出现 COM 文件对话框目标激活记录，不能据截图断言它必定调用某个 API。源码检查确认现有安装钩子只覆盖 COM 创建和进程创建，GetOpenFileName/GetSaveFileName 的 W/A 只有显式适配器，未自动接入。
 
 补充 proof runtime 四个传统入口的只观察钩子：有界记录结构大小、Flags、hook/template/custom-data 是否存在；不记录字符串或指针数据，不调用传入 hook，不改返回值、缓冲区或取消语义。原接口仍执行一次；记录异常隔离，原调用前恢复 LastError，返回后不再调用诊断。该观察不计入替换能力 coverage。观察器运行时及独立测试构建通过；legacy_observer_test.log 44/0 覆盖 W/A、成功/失败、空/短结构及观察器异常。尚未部署给当前 AutoCAD，不宣称已证实其传统入口或已经接管。
 
-下一步需要采集实际入口/扩展标记再选择传统标准契约或自定义模板兼容路径；已有适配器明确拒绝 hook/template/custom-data，不能删除这些条件强行使用 Pulse。右侧业务预览与初始视图如果属于应用模板，需保持其通知/校验/结果语义，不能静默丢弃。用户暂不需要反复打开同一 R28 对话框。
+下一步需要采集实际入口/扩展标记再选择传统标准契约或自定义模板兼容路径；已有适配器明确拒绝 hook/template/custom-data，不能删除这些条件强行使用 Keel。右侧业务预览与初始视图如果属于应用模板，需保持其通知/校验/结果语义，不能静默丢弃。用户暂不需要反复打开同一 R28 对话框。
 
-R29 传统入口观察部署：用户确认关闭上一轮后，新包 20261030-r29-x64（34 文件完整性检查）及原快捷方式参数配置通过验证。新 AutoCAD PID 21460、父启动器 44364，会话 {D23DA02D-0C81-4149-BDD6-7B5909D74B0A}；主界面 Drawing1.dwg 已出现，日志明确 legacy-observers-installed-native-only=4。仅开启被动记录，传统选择窗口依旧由应用原接口处理；待用户打开/取消采集真实入口与扩展标记，不作为 Pulse 接管验收。
+R29 传统入口观察部署：用户确认关闭上一轮后，新包 20261030-r29-x64（34 文件完整性检查）及原快捷方式参数配置通过验证。新 AutoCAD PID 21460、父启动器 44364，会话 {D23DA02D-0C81-4149-BDD6-7B5909D74B0A}；主界面 Drawing1.dwg 已出现，日志明确 legacy-observers-installed-native-only=4。仅开启被动记录，传统选择窗口依旧由应用原接口处理；待用户打开/取消采集真实入口与扩展标记，不作为 Keel 接管验收。
 
 ### R29 用户操作后日志核对
 
@@ -718,7 +718,7 @@ R30 保留输入参数原样传给原接口，仅取消输入 hr 必须为 S_OK 
 
 R30 实际记录 ex-seeded-result hr=00000001、ex-wrapper-published，证实预置 HRESULT 的修复已生效。仍回退的首个原因是 SetClientGuid（reason=Persistence）；完整记录另有三次 AddPlace、EnableOpenDropDown、AddMenu、MakeProminent，以及最终 options=0x20001B00。这是标准接口组合尚未支持，并非又一个创建入口漏接。
 
-本轮补充范围：Pulse 自有应用/GUID 目录记忆（不读写 Windows 私有历史）；文件系统侧栏位置；菜单与主按钮下拉；显式传递 FOS_NOVALIDATE 的跳过访问预检要求，仍检查所请求的路径/文件存在与结果有效性；保留已废弃 DEFAULTNOMINIMODE 位但不令其阻断扩展式 Pulse 窗口。文档依据：[ClientGuid](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifiledialog-setclientguid)、[FDAP](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/ne-shobjidl_core-fdap)、[Options](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/ne-shobjidl_core-_fileopendialogoptions)。
+本轮补充范围：Keel 自有应用/GUID 目录记忆（不读写 Windows 私有历史）；文件系统侧栏位置；菜单与主按钮下拉；显式传递 FOS_NOVALIDATE 的跳过访问预检要求，仍检查所请求的路径/文件存在与结果有效性；保留已废弃 DEFAULTNOMINIMODE 位但不令其阻断扩展式 Keel 窗口。文档依据：[ClientGuid](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifiledialog-setclientguid)、[FDAP](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/ne-shobjidl_core-fdap)、[Options](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/ne-shobjidl_core-_fileopendialogoptions)。
 
 已通过：契约110/0，调用方校验wrapper47/0，菜单wrapper42/0，目录记忆/快捷位置/接受取消组合80/0，view测试20张布局图无失败。菜单测试第一次使用尚未包含selector的旧测试程序，意外运行原默认1160项（0失败）；不把它作为新菜单通过证据，后续正确selector为42/0。真实UI测试另发现测试驱动时序问题，仍在修复验证中；此段不代表Word已经通过。受限范围保留：虚拟Shell位置、UNC侧栏、运行中结构增删、任意元数据等尚未覆盖。
 
@@ -732,16 +732,16 @@ R33连接标准ComputerFolder和选择器已有的This PC磁盘视图。以Shell
 
 定向模型Computer枚举→磁盘→真实文件检查通过；实际COM包装的Computer导航与缺能力回退31/0。实际UI导航及Word验收仍待完成。Word测试启动改用官方/w独立实例参数，避免已关闭窗口后残留进程复用旧组件：[Microsoft Office命令行参数](https://support.microsoft.com/en-us/office/lifecycle/command-line-switches-for-microsoft-office-products)。
 
-R33 实际UI Computer导航48/0（word_computer_ui_test.log），截图picker-computer-42944.png确认磁盘视图显示正常、虚拟根不能提交。独立包34文件完整性验证通过。已创建Pulse-Word-R33.rtf测试文档并以/w启动独立Word实例；本段仍不等同Word打开/另存为验收通过。
+R33 实际UI Computer导航48/0（word_computer_ui_test.log），截图picker-computer-42944.png确认磁盘视图显示正常、虚拟根不能提交。独立包34文件完整性验证通过。已创建Keel-Word-R33.rtf测试文档并以/w启动独立Word实例；本段仍不等同Word打开/另存为验收通过。
 
 
 ### R33 用户反馈与 R34 保存补充（2026-10-30，进行中）
 
-用户对独立 `Pulse-Word-R33.rtf` 窗口反馈“打开正常了，另存为还是原生”。打开窗口接入和取消已获用户确认；不将其扩展为实际文件读取或保存通过。
+用户对独立 `Keel-Word-R33.rtf` 窗口反馈“打开正常了，另存为还是原生”。打开窗口接入和取消已获用户确认；不将其扩展为实际文件读取或保存通过。
 
 R33 保存日志显示 `SetCollectedProperties(append=FALSE)` 包含8项属性，以及 radio/check/edit 控件；最终 options 为 `0x20000102`。R34 补充通用属性快照/编辑、控件同步和明确的调用方保存校验能力，无 Word 进程名专用分支。未实测前不标记 Word 另存为完成。
 
-属性接口依据：[GetProperties](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifilesavedialog-getproperties)、[ApplyProperties](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifilesavedialog-applyproperties)。展示期间可读取属性，取消后不暴露成功结果；应用主动调用 ApplyProperties 时仍调用系统实现，不由 Pulse 擅自写入文档。
+属性接口依据：[GetProperties](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifilesavedialog-getproperties)、[ApplyProperties](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifilesavedialog-applyproperties)。展示期间可读取属性，取消后不暴露成功结果；应用主动调用 ApplyProperties 时仍调用系统实现，不由 Keel 擅自写入文档。
 
 
 R34 定向验证进展：属性模型通过（含 Word 八项真实描述、只读 EncryptionOwners 拒绝、取消恢复）；COM 属性桥接104/0（含 Word `0x20000102` 保存选项）、值控件桥接57/0、合同116/0、运行策略56/0、保存重验证34/0。真实 UI 属性增删48/0；初版 `property-edit` 和 `value-controls` 在编辑回调关闭时触发看门狗，仍在修复，不能将这些失败算为通过。新属性布局已检查截图，删除按钮与输入同行、另有小型新增按钮。
@@ -756,7 +756,7 @@ Word 实际另存为仍需 R34 独立实例人工验收；上述检查证明本�
 
 ### R34 实测回退与 R35 属性显示转换（2026-10-30）
 
-用户确认 R34 另存为仍为原生。实际日志 `compat-word-r34/{CB2AFAED-1C93-4F94-9812-332752784F0D}/runtime-decisions.tsv`：`properties-capture=S_OK`、8项显式收集列表，随后 `properties-collection-capture=E_NOTIMPL`，在显示 Pulse 前回退。该日志未记录每个原始值类型，不能声称已证实是某一特定字段或 VT_NULL。
+用户确认 R34 另存为仍为原生。实际日志 `compat-word-r34/{CB2AFAED-1C93-4F94-9812-332752784F0D}/runtime-decisions.tsv`：`properties-capture=S_OK`、8项显式收集列表，随后 `properties-collection-capture=E_NOTIMPL`，在显示 Keel 前回退。该日志未记录每个原始值类型，不能声称已证实是某一特定字段或 VT_NULL。
 
 旧模型要求每个值类型已与属性描述完全相同，未覆盖 Windows 允许的非规范输入。新增回归先复现 NULL 标题和单字符串作者的失败（`word_r35_properties_before.log`），再通过 Windows `PSCoerceToCanonicalValue` 转换私有显示副本；只接受 S_OK、禁止截断，原始 store 不因显示转换而变化。已经规范的向量仍逐项保持，不重新拆分分号。未编辑类型、显式编辑和取消恢复均已验证；完整属性桥接161/0（含 Word 保存选项、非规范值、成功及取消）。模型测试全部通过，仅构建受影响目标，不重跑无关 UI。
 
@@ -771,35 +771,35 @@ Word 实际另存为仍需 R34 独立实例人工验收；上述检查证明本�
 
 另修复 EndVisualGroup 后 AddPushButton/AddComboBox 的 parent_id 残留：has_parent=false 时归零；真实UI配置及回调检查65/0。未证明这是 Word 本次回退的原因。
 
-R36 在完整配置校验失败时才进行只读分段探测（基础、标签、筛选器、位置、控件前缀、单属性），仅记录部分名、编号、计数、HRESULT。探测配置绝不用于 Show，原校验失败仍回退。R36 是修复加定位版本，Word另存为尚未通过，不保证用户下一次看到Pulse。
+R36 在完整配置校验失败时才进行只读分段探测（基础、标签、筛选器、位置、控件前缀、单属性），仅记录部分名、编号、计数、HRESULT。探测配置绝不用于 Show，原校验失败仍回退。R36 是修复加定位版本，Word另存为尚未通过，不保证用户下一次看到Keel。
 
 
 ### R36 Word 实际保存通过（2026-10-30）
 
 用户反馈“可以了”。本机日志与文件交叉确认：session `{445EFDEB-C107-4E1D-876F-105E0A7F97EF}` 的属性收集、合同和 UI Prepare 均成功；`inprocess-api-show-return hr=0 status=1 flags=1`，FileOk/GetResult均S_OK，没有这次显示前的原生回退。用户实际执行了保存（不是原计划的仅取消）。
 
-自有 `bench_data/compat-word-r36/Pulse-Word-R36.rtf` 从初始117字节变为41855字节，RTF头有效，`Pulse Word R36 test.` 与 `Save As configuration diagnosis.` 两段正文均保留。此证据确认实际文件写出和正文保留，不声称重新打开/复杂内容完整性已验证。
+自有 `bench_data/compat-word-r36/Keel-Word-R36.rtf` 从初始117字节变为41855字节，RTF头有效，`Keel Word R36 test.` 与 `Save As configuration diagnosis.` 两段正文均保留。此证据确认实际文件写出和正文保留，不声称重新打开/复杂内容完整性已验证。
 
 范围：Word R33打开窗口接入与取消用户确认；R36另存为界面接入、接受和RTF写出通过。R36取消尚无日志记录，已单独询问用户；DOCX/其他格式切换、编辑属性写回、所有第三方应用均不由此自动视为通过。没有再次扩大构建或重跑历史测试。
 
 
 ### R36 Word 取消补测通过（2026-10-30）
 
-用户对重新打开的 R36 测试窗口反馈“正常”。session `{1253D65C-560B-4545-B761-ABC5784FE7B6}` 日志确认合同及UI Prepare成功，`inprocess-api-show-return hr=0x800704C7 status=2 flags=1`：Pulse已显示并正常返回ERROR_CANCELLED，没有原生回退。
+用户对重新打开的 R36 测试窗口反馈“正常”。session `{1253D65C-560B-4545-B761-ABC5784FE7B6}` 日志确认合同及UI Prepare成功，`inprocess-api-show-return hr=0x800704C7 status=2 flags=1`：Keel已显示并正常返回ERROR_CANCELLED，没有原生回退。
 
-本轮验收收口：Word打开窗口与取消（R33用户确认）、另存为Pulse界面与RTF实际写出（R36用户反馈及文件证据）、另存为取消（R36用户反馈及日志）通过。其他文件格式、复杂文档及编辑属性写回仍不在本轮已验收范围。此轮仅补人工取消验收和文档记录，未重新构建或运行无关测试。
+本轮验收收口：Word打开窗口与取消（R33用户确认）、另存为Keel界面与RTF实际写出（R36用户反馈及文件证据）、另存为取消（R36用户反馈及日志）通过。其他文件格式、复杂文档及编辑属性写回仍不在本轮已验收范围。此轮仅补人工取消验收和文档记录，未重新构建或运行无关测试。
 
 
 ### QQ R36 实测准备（2026-10-30）
 
-用户要求继续其他软件，选择此前未验收的 QQ 9.9.19.34606 x64。用户正常退出后确认QQ进程清空，通过固定 `20261030-r36-x64` 包启动，主进程12688、session `{6AFADC96-4266-47D8-937A-DF6BBB45BDC2}`；历史初始化握手成功。控制目录 `bench_data/compat-qq-r36`，独立测试文件 `pulse-qq-sample.txt`。已请用户分别验证选择文件/另存为及取消，不自动发送文件。启动成功不计为接口兼容通过，实际结果待反馈。本阶段没有修改代码或重新构建。
+用户要求继续其他软件，选择此前未验收的 QQ 9.9.19.34606 x64。用户正常退出后确认QQ进程清空，通过固定 `20261030-r36-x64` 包启动，主进程12688、session `{6AFADC96-4266-47D8-937A-DF6BBB45BDC2}`；历史初始化握手成功。控制目录 `bench_data/compat-qq-r36`，独立测试文件 `keel-qq-sample.txt`。已请用户分别验证选择文件/另存为及取消，不自动发送文件。启动成功不计为接口兼容通过，实际结果待反馈。本阶段没有修改代码或重新构建。
 
 
 ### QQ R36 回退与 R37 默认目录接口（2026-10-30）
 
 用户截图确认QQ选择文件仍原生。R36主进程日志明确进入CoCreateInstance包装，SetDefaultFolder S_OK被旧代码直接标为unsupported；最终options0x1A48，DefaultDirectoryPolicy回退。不是本次对话框漏接子进程。
 
-R37保留原生SetDefaultFolder调用及结果，记录为独立setter，不设置explicit_folder；仅LocalOpenV1/LocalSaveV1且已有Show前native GetFolder解析证据才允许。最终目录仍由原生GetFolder与已有Pulse目录记忆逻辑决定，显式SetFolder优先，不把默认目录强行当显式目录。无QQ进程名分支。
+R37保留原生SetDefaultFolder调用及结果，记录为独立setter，不设置explicit_folder；仅LocalOpenV1/LocalSaveV1且已有Show前native GetFolder解析证据才允许。最终目录仍由原生GetFolder与已有Keel目录记忆逻辑决定，显式SetFolder优先，不把默认目录强行当显式目录。无QQ进程名分支。
 
 定向验证：真实COM＋真实UI ValidateConfig默认目录/已记忆目录/先显式后默认三种场景40/0，取消不写记忆；合同回归116/0。参考：[SetDefaultFolder](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifiledialog-setdefaultfolder)、[GetFolder](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifiledialog-getfolder)。仅构建受影响目标。
 
@@ -821,11 +821,11 @@ R37固定包34文件完整性检查通过。确认QQ旧进程已退出后，创�
 - 不可变包 `bench_data/dialog-bundles/20261030-r38-x64`，34个文件完整性校验通过（不是应用兼容认证）。QQ从该包重新启动，control root=`bench_data/compat-qq-r38`；实际选择文件/取消和另存为仍待用户验收。
 - Windows约束参考：[GetMsgProc](https://learn.microsoft.com/en-us/windows/win32/winmsg/getmsgproc)、[UnhookWindowsHookEx并发回调](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-unhookwindowshookex)、[SendMessageTimeout同输入队列不受超时约束](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendmessagetimeoutw)。
 
-R38实际QQ反馈更新：用户确认“可以了”。会话 `{0BE6C278-7F3A-4264-9AAD-3E0B6D493D64}` 的同进程跨线程owner进入成功，真实Show返回 `0x800704C7 / status=2 / flags=1`，确认Pulse已显示且取消完成。QQ实际选中文件返回、另存为仍单独待验收；未发送任何文件。取消后的ClearClientData仍返回E_FAIL，此项不计为已支持，不影响本轮显示取消证据。
+R38实际QQ反馈更新：用户确认“可以了”。会话 `{0BE6C278-7F3A-4264-9AAD-3E0B6D493D64}` 的同进程跨线程owner进入成功，真实Show返回 `0x800704C7 / status=2 / flags=1`，确认Keel已显示且取消完成。QQ实际选中文件返回、另存为仍单独待验收；未发送任何文件。取消后的ClearClientData仍返回E_FAIL，此项不计为已支持，不影响本轮显示取消证据。
 
 ### R38 QQ 另存为视觉问题（待修复验收）
 
-用户确认可弹出，但先出现透明窗口，再换位显示Pulse；不能据此判定另存为体验通过。当前实现首次ShowWindow早于首帧Render，初始化回调又可获取真实HWND并请求显示/定位。R39正在补隐藏状态下完成布局及首帧提交、限制初始化提前显示，同时保留宿主定位请求。取消日志不代表消除了透明首帧或跳位；需单独画面与实际QQ验收。
+用户确认可弹出，但先出现透明窗口，再换位显示Keel；不能据此判定另存为体验通过。当前实现首次ShowWindow早于首帧Render，初始化回调又可获取真实HWND并请求显示/定位。R39正在补隐藏状态下完成布局及首帧提交、限制初始化提前显示，同时保留宿主定位请求。取消日志不代表消除了透明首帧或跳位；需单独画面与实际QQ验收。
 
 ### R39 首次显示顺序修复（2026-10-30）
 
@@ -843,17 +843,17 @@ R38实际QQ反馈更新：用户确认“可以了”。会话 `{0BE6C278-7F3A-4
 
 - loader为嵌入式对话框新增轻量folder-commit消息：后台真实打开目录并检查属性成功后发布generation/path，完整枚举仍在后台执行；Computer按既有虚拟目录语义处理，不伪造磁盘路径。最终listing不重复发送FolderChanged。
 - 隐藏初始化消息泵等待有效commit及宿主重定向回调完成，再布局/绘制/首显。5秒截止，仅作用于嵌入模式；处理中响应取消、关闭、owner失效及WM_QUIT。验证失败保留原默认目录尝试策略，最终失败明确返回错误且不报告UI_SHOWN。慢枚举不阻碍首显；已显示后枚举失败沿用原错误可取消页面。代价是一次额外后台目录打开检查，初始验证超过截止会失败；真实慢设备5秒超时未作可控实测，不能写成已验证。
-- 新`startup-folder-visibility`模拟QQ首次FolderChanged内才显示和定位：不可变R39为54项/7失败，R40为54项/0失败。初始回调Close 33/0、窗口取消31/0、真实目录占用失败32/0、Computer导航49/0、跨线程双文件接受48/0。首显前实际GPU截图`bench_data/picker-v2-45520-216343750-startup.png`已查看，包含完整Pulse保存界面与文件名。
+- 新`startup-folder-visibility`模拟QQ首次FolderChanged内才显示和定位：不可变R39为54项/7失败，R40为54项/0失败。初始回调Close 33/0、窗口取消31/0、真实目录占用失败32/0、Computer导航49/0、跨线程双文件接受48/0。首显前实际GPU截图`bench_data/picker-v2-45520-216343750-startup.png`已查看，包含完整Keel保存界面与文件名。
 - wrapper增加宿主每次回调前后窗口RECT/可见性/扩展样式诊断，用于判断实际QQ是否移动窗口；不记录文件内容或聊天文字。受影响UI、runtime和测试目标构建成功。
 - 包`bench_data/dialog-bundles/20261030-r40-x64`34文件完整性校验通过；QQ已通过`bench_data/compat-qq-r40`重新启动。以上仅为本机工程证据，QQ透明闪现/换位视觉验收仍待反馈。
 
 R40 QQ实测更新：用户确认透明闪现/换位“解决了”。会话 `{6D472BE9-ED74-4CAE-8C3D-61F99E01ACF4}` 首个FolderChanged回调前后均visible=0，矩形由(451,868,1951,1828)变为(1170,600,2670,1560)，实证QQ在此回调定位窗口且现在完成于隐藏阶段。Show返回ERROR_CANCELLED / status=2 / flags=1。因此本轮另存为显示、无透明换位及取消通过；实际写出文件尚未单独验收。
 
-下一应用Excel：复用不可变R40通用包，无Excel专属代码改动。创建隔离`bench_data/compat-excel-r40/Pulse-Excel-R40.xlsx`（包完整性及XML解析通过），通过EXCEL.EXE /x启动独立实例。control root=`bench_data/compat-excel-r40`，实际打开、另存为、取消待用户测试。
+下一应用Excel：复用不可变R40通用包，无Excel专属代码改动。创建隔离`bench_data/compat-excel-r40/Keel-Excel-R40.xlsx`（包完整性及XML解析通过），通过EXCEL.EXE /x启动独立实例。control root=`bench_data/compat-excel-r40`，实际打开、另存为、取消待用户测试。
 
-### Excel R40：保存已显示Pulse，打开筛选缺口
+### Excel R40：保存已显示Keel，打开筛选缺口
 
-用户反馈“打开有问题，保存正常”，截图为系统打开窗口。会话 `{493225CF-8FC5-4D0F-AECC-171CA0E3E528}` 显示Save进入Pulse，Show返回ERROR_CANCELLED/status2/flags1；Open options=0x20001B00，在SetFileTypes(call6)因UnsupportedFilter(reason12)回退，尚未尝试显示Pulse。截图包含`*.xl*`，当前contract/UI只接受固定扩展名，因此需补通用扩展名通配符匹配；不能删除过滤或把Excel整次请求强制放行。后续追加filter-shape诊断只记录语法数量，不记录文件名/标签。
+用户反馈“打开有问题，保存正常”，截图为系统打开窗口。会话 `{493225CF-8FC5-4D0F-AECC-171CA0E3E528}` 显示Save进入Keel，Show返回ERROR_CANCELLED/status2/flags1；Open options=0x20001B00，在SetFileTypes(call6)因UnsupportedFilter(reason12)回退，尚未尝试显示Keel。截图包含`*.xl*`，当前contract/UI只接受固定扩展名，因此需补通用扩展名通配符匹配；不能删除过滤或把Excel整次请求强制放行。后续追加filter-shape诊断只记录语法数量，不记录文件名/标签。
 
 Excel R41原生筛选对照：前三阶段使用同一原生Open，调用方默认txt，依次实际选择*.md、*.xl*;*.xlsx、*.*，每阶段均由OnTypeChange/GetFileTypeIndex以及FileOk结果确认。最终日志`bench_data/excel_r41_native_sequence3.log`观察到literal.md、wildcard.txt、all.txt。因此本机Common Item Dialog在通配项使用caller默认txt，不保留上个literal md，也不猜后续xlsx。前两轮驱动没有真正切换类型，不能用于语义结论。第三轮整体仍有2项清理失败（ClearClientData=E_FAIL、CloseDesktop失败），保留fixture并明确区分，不能称完整测试通过。产品按实际观察只扩Open扩展名星号语法，Save及未验证问号语义保持原限制。
 
@@ -861,8 +861,8 @@ Excel R41原生筛选对照：前三阶段使用同一原生Open，调用方默�
 
 共享解析器接入 contract 与 UI，支持 *.xl* 等扩展名星号以及分号组合，保留完整过滤表达式；仍拒绝路径、文件名前缀及未验证的问号语义。默认扩展名遵循本机原生对照：固定项使用首个固定扩展名，星号项使用调用方原始默认扩展名。Save 规则不变，没有 Excel 专用分支。增加只含语法计数的 filter-shape 与自定义控件拒绝原因日志。
 
-定向验证：contract --extension-masks 17/0；model --extension-masks 退出0；实际 Pulse UI open-mask-sequence 70/0，确认 literal.md → wildcard.txt → all.txt。日志为 bench_data/excel_r41_contract_masks.log、excel_r41_model_masks.log、excel_r41_ui_masks.log。原生对照清理限制见上文，不计为完整通过。R41 包34文件完整性校验通过，不代表应用兼容性认证。
+定向验证：contract --extension-masks 17/0；model --extension-masks 退出0；实际 Keel UI open-mask-sequence 70/0，确认 literal.md → wildcard.txt → all.txt。日志为 bench_data/excel_r41_contract_masks.log、excel_r41_model_masks.log、excel_r41_ui_masks.log。原生对照清理限制见上文，不计为完整通过。R41 包34文件完整性校验通过，不代表应用兼容性认证。
 
-已从无 Excel 进程状态启动独立 Pulse-Excel-R41.xlsx，control root=bench_data/compat-excel-r41。实际 Excel 打开及取消待用户验收；R40 保存显示正常的用户反馈仍保留，未推定实际文件写出成功。
+已从无 Excel 进程状态启动独立 Keel-Excel-R41.xlsx，control root=bench_data/compat-excel-r41。实际 Excel 打开及取消待用户验收；R40 保存显示正常的用户反馈仍保留，未推定实际文件写出成功。
 
 R41 Excel 用户验收更新：用户针对打开及再次打开取消的测试请求回复‘可以了’，本轮打开回退问题确认解决。保存保留此前正常反馈；未额外核验实际文件内容和保存写出。

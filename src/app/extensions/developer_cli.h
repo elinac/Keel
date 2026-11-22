@@ -2,7 +2,7 @@
 #include "../../common/json_value.h"
 #include <optional>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 struct DeveloperCliResult {
     json::Value output;
     int exit_code = 0;

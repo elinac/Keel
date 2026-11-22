@@ -3,18 +3,18 @@
 #include "../ipc/ai_tool_protocol.h"
 #include <chrono>
 
-namespace pulse::ai_host {
+namespace keel::ai_host {
 namespace proto = ipc::ai;
 namespace {
 
 constexpr char kNotRunning[] =
-    "Pulse is not running, or AI clients are not allowed to connect (Pulse > Settings > AI & MCP). "
-    "Start Pulse or turn the option on, then try again.";
+    "Keel is not running, or AI clients are not allowed to connect (Keel > Settings > AI & MCP). "
+    "Start Keel or turn the option on, then try again.";
 constexpr char kRefused[] =
-    "Pulse refused the connection. The AI pack must match the running Pulse: update it in Pulse under "
-    "Settings > Enhancement packs, and configure the pulse.exe of the Pulse you run.";
-constexpr char kNotPulse[] =
-    "The program serving Pulse's tools is not the Pulse that started Pulse.AI, so the connection was refused.";
+    "Keel refused the connection. The AI pack must match the running Keel: update it in Keel under "
+    "Settings > Enhancement packs, and configure the keel.exe of the Keel you run.";
+constexpr char kNotKeel[] =
+    "The program serving Keel's tools is not the Keel that started Keel.AI, so the connection was refused.";
 
 class Handle {
 public:
@@ -55,7 +55,7 @@ bool ServerRuns(ULONG pid, const std::wstring& image) {
            running.nFileIndexHigh == expected.nFileIndexHigh && running.nFileIndexLow == expected.nFileIndexLow;
 }
 
-enum class Server { Pulse, Other, Gone };
+enum class Server { Keel, Other, Gone };
 
 // Who serves the pipe. Gone: the server already dropped us, as the broker
 // does with a peer it rejects (before reading anything).
@@ -67,7 +67,7 @@ Server CheckServer(HANDLE pipe, const std::wstring& image) {
         return error == ERROR_PIPE_NOT_CONNECTED || error == ERROR_BROKEN_PIPE || error == ERROR_NO_DATA
             ? Server::Gone : Server::Other;
     }
-    return ServerRuns(pid, image) ? Server::Pulse : Server::Other;
+    return ServerRuns(pid, image) ? Server::Keel : Server::Other;
 }
 
 } // namespace
@@ -114,7 +114,7 @@ std::shared_ptr<BrokerClient::Connection> BrokerClient::Connect(BrokerReply& fai
     {
         std::lock_guard lock(mu_);
         if (shutdown_) {
-            failure = BrokerReply::Fail("pulse_not_running", "Pulse.AI is shutting down.", true);
+            failure = BrokerReply::Fail("keel_not_running", "Keel.AI is shutting down.", true);
             return nullptr;
         }
         if (connection_ && !connection_->closed) return connection_;
@@ -122,7 +122,7 @@ std::shared_ptr<BrokerClient::Connection> BrokerClient::Connect(BrokerReply& fai
         version = client_version_;
     }
     if (pipe_name_.empty()) {
-        failure = BrokerReply::Fail("pulse_not_running", kNotRunning, true);
+        failure = BrokerReply::Fail("keel_not_running", kNotRunning, true);
         return nullptr;
     }
     HANDLE pipe = INVALID_HANDLE_VALUE;
@@ -134,16 +134,16 @@ std::shared_ptr<BrokerClient::Connection> BrokerClient::Connect(BrokerReply& fai
         const DWORD error = GetLastError();
         if (error == ERROR_PIPE_BUSY && attempt == 0 && WaitNamedPipeW(pipe_name_.c_str(), 2000)) continue;
         failure = error == ERROR_PIPE_BUSY
-            ? BrokerReply::Fail("busy", "Pulse is busy with other AI clients; try again shortly.", true)
-            : BrokerReply::Fail("pulse_not_running", kNotRunning, true);
+            ? BrokerReply::Fail("busy", "Keel is busy with other AI clients; try again shortly.", true)
+            : BrokerReply::Fail("keel_not_running", kNotRunning, true);
         return nullptr;
     }
     auto connection = std::make_shared<Connection>();
     connection->pipe = pipe;
     switch (CheckServer(pipe, server_image_)) {
-        case Server::Pulse: break;
+        case Server::Keel: break;
         case Server::Gone: failure = BrokerReply::Fail("pack_outdated", kRefused); return nullptr;
-        case Server::Other: failure = BrokerReply::Fail("access_denied", kNotPulse); return nullptr;
+        case Server::Other: failure = BrokerReply::Fail("access_denied", kNotKeel); return nullptr;
     }
     if (!proto::WriteFrame(pipe, proto::MakeHello(name, version, pack_version_),
                            GetTickCount64() + proto::kHelloTimeoutMs, [this] { return stopping_.load(); })) {
@@ -152,7 +152,7 @@ std::shared_ptr<BrokerClient::Connection> BrokerClient::Connect(BrokerReply& fai
     }
     std::lock_guard lock(mu_);
     if (shutdown_) {
-        failure = BrokerReply::Fail("pulse_not_running", "Pulse.AI is shutting down.", true);
+        failure = BrokerReply::Fail("keel_not_running", "Keel.AI is shutting down.", true);
         return nullptr;
     }
     connection_ = connection;
@@ -204,8 +204,8 @@ void BrokerClient::Read(std::shared_ptr<Connection> c) {
     {
         std::lock_guard lock(mu_);
         if (c->refused) reason = c->refusal;
-        else if (stopping_) reason = BrokerReply::Fail("pulse_not_running", "Pulse.AI is shutting down.", true);
-        else if (c->any_frame) reason = BrokerReply::Fail("pulse_not_running", "Pulse closed the connection.", true);
+        else if (stopping_) reason = BrokerReply::Fail("keel_not_running", "Keel.AI is shutting down.", true);
+        else if (c->any_frame) reason = BrokerReply::Fail("keel_not_running", "Keel closed the connection.", true);
         else reason = BrokerReply::Fail("pack_outdated", kRefused);
     }
     Drop(*c, reason);
@@ -244,7 +244,7 @@ BrokerReply BrokerClient::Call(const std::string& tool, const json::Value& args,
     int64_t id = 0;
     {
         std::lock_guard lock(mu_);
-        if (c->closed) return BrokerReply::Fail("pulse_not_running", "Pulse closed the connection.", true);
+        if (c->closed) return BrokerReply::Fail("keel_not_running", "Keel closed the connection.", true);
         id = ++next_id_;
         c->pending[id] = &p;
     }
@@ -256,7 +256,7 @@ BrokerReply BrokerClient::Call(const std::string& tool, const json::Value& args,
         cv_.wait_for(lock, std::chrono::seconds(2), [&] { return p.done; });
         if (p.done) return p.reply;
         c->pending.erase(id);
-        return c->any_frame ? BrokerReply::Fail("pulse_not_running", "Pulse closed the connection.", true)
+        return c->any_frame ? BrokerReply::Fail("keel_not_running", "Keel closed the connection.", true)
                             : BrokerReply::Fail("pack_outdated", kRefused);
     }
     bool reported = false;
@@ -297,8 +297,8 @@ void BrokerClient::Shutdown() {
     stopping_ = true;
     if (c) {
         CancelIoEx(c->pipe, nullptr);
-        Drop(*c, BrokerReply::Fail("pulse_not_running", "Pulse.AI is shutting down.", true));
+        Drop(*c, BrokerReply::Fail("keel_not_running", "Keel.AI is shutting down.", true));
     }
 }
 
-} // namespace pulse::ai_host
+} // namespace keel::ai_host

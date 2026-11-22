@@ -1,4 +1,4 @@
-# Pulse · P2 回收站元数据安全实机回归
+# Keel · P2 回收站元数据安全实机回归
 
 日期：2026-10-06。项目：`<repo>`。
 
@@ -81,7 +81,7 @@ src/bench/recycle_metadata_test.cpp
 
 测试编译包含真实 host 实现，但不调用 `wWinMain`，也**不调用会进入真实回收站 legacy 搜索的 `RestoreOneFromRecycle`**。测试调用的是生产完成 SID／根验证后使用的最终单条还原步骤。短读注入宏只属于测试 target。
 
-**没有访问或修改真实回收站，没有执行真实管理员／双账户验收，没有修改服务配置、关闭用户原有 Pulse 实例、创建提交或推送仓库。**
+**没有访问或修改真实回收站，没有执行真实管理员／双账户验收，没有修改服务配置、关闭用户原有 Keel 实例、创建提交或推送仓库。**
 
 限制：这不是校验和或防篡改格式，也不是读写并发下的原子快照。语法完整但内容本来就错误的索引不能据此识别；v1 固定字段 NUL 后允许填充，不能声称检测所有提前终止的 v1 路径。未以本轮测试证明所有 GUI、第三方 COM、网络 I/O 或长路径实际还原情况。
 
@@ -89,7 +89,7 @@ src/bench/recycle_metadata_test.cpp
 
 Windows 报告：`docs/review-p2-recycle-2026-10-06.md`。
 
-本地增量补丁：`pulse-review/p2-recycle.patch`。这是在此前已修复 M04 的工作树基础上的本批差异；**不要重复应用到已经修改好的 Windows 工作树**。
+本地增量补丁：`keel-review/p2-recycle.patch`。这是在此前已修复 M04 的工作树基础上的本批差异；**不要重复应用到已经修改好的 Windows 工作树**。
 
 Windows 证据（均已下载）：
 
@@ -101,8 +101,8 @@ Windows 证据（均已下载）：
 
 检查点 SHA-256：
 
-- `build_st/pulse.exe`：`9818DCB3D856FBE751815C70D7E01318068CCE5862E260B4229C05638AD0A101`
-- `build_st/pulse_shell.exe`：`E85DCB33C1907720C1B2DCD0A0CE7920A4F3C246B2CE9FA1FAD63C7FE012BE38`
-- `build_st/pulse_recycle_metadata_test.exe`：`37C60E22EF76E5036A7C7C0FA04B3E4E5C2AC6496962E1467634344873B5AD5B`
+- `build_st/keel.exe`：`9818DCB3D856FBE751815C70D7E01318068CCE5862E260B4229C05638AD0A101`
+- `build_st/keel_shell.exe`：`E85DCB33C1907720C1B2DCD0A0CE7920A4F3C246B2CE9FA1FAD63C7FE012BE38`
+- `build_st/keel_recycle_metadata_test.exe`：`37C60E22EF76E5036A7C7C0FA04B3E4E5C2AC6496962E1467634344873B5AD5B`
 
 M03 的其他问题和其他模块尚未全部处理。本报告只关闭 M03-003 的本次定向修复验收，不代表整份 121 项审查全部完成。

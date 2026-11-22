@@ -3,7 +3,7 @@
 #include "../ipc/picker_legacy_model.h"
 #include <functional>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 struct LegacyAnsiDialogServices {
     // These three original entry points must remain non-null.
     decltype(&GetOpenFileNameA) open_native = &GetOpenFileNameA;

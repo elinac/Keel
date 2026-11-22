@@ -6,7 +6,7 @@
 #include <wrl/client.h>
 #include <vector>
 
-namespace pulse::setup {
+namespace keel::setup {
 HRESULT LaunchFromDesktop(const std::wstring& executable, const std::wstring& arguments,
                           const std::wstring& directory) {
     using Microsoft::WRL::ComPtr;

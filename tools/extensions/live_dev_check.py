@@ -1,6 +1,6 @@
 """Opt-in Windows real CLI dev reload check, using only a new isolated fixture.
 
-Closes only the Pulse window belonging to the child of the CLI process it starts.
+Closes only the Keel window belonging to the child of the CLI process it starts.
 The application's separate dev probe supplies screenshots and disabled-state tests.
 """
 import argparse
@@ -16,7 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def child_process(parent, names=("pulse.exe",)):
+def child_process(parent, names=("keel.exe",)):
     class Entry(ctypes.Structure):
         _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD),
                     ("th32ProcessID", wintypes.DWORD), ("th32DefaultHeapID", ctypes.c_size_t),
@@ -60,7 +60,7 @@ def close_window(pid):
         user.GetWindowThreadProcessId(window, ctypes.byref(owner))
         name = ctypes.create_unicode_buffer(256)
         user.GetClassNameW(window, name, len(name))
-        if owner.value == pid and name.value == "PulseMainWindow":
+        if owner.value == pid and name.value == "KeelMainWindow":
             user.PostMessageW(window, 0x0010, 0, 0)
         return True
     user.EnumWindows(visit, 0)
@@ -68,7 +68,7 @@ def close_window(pid):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pulse", type=Path, default=ROOT / "build/pulse.exe")
+    parser.add_argument("--keel", type=Path, default=ROOT / "build/keel.exe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if sys.platform != "win32":
@@ -79,9 +79,9 @@ def main():
     data = json.loads((ROOT / "examples/extensions/view-panel/manifest.json").read_text(encoding="utf-8"))
     manifest.write_text(json.dumps(data, ensure_ascii=True), encoding="utf-8")
     profile = output / "profile"
-    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PULSE_")}
-    process = subprocess.Popen([sys.executable, str(ROOT / "tools/extensions/pulse_ext.py"), "--pulse",
-                                str(args.pulse.absolute()), "--json", "dev", str(manifest), "--profile", str(profile)],
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("KEEL_")}
+    process = subprocess.Popen([sys.executable, str(ROOT / "tools/extensions/keel_ext.py"), "--keel",
+                                str(args.keel.absolute()), "--json", "dev", str(manifest), "--profile", str(profile)],
                                env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     status_path = profile / "extension-dev-status.json"
     checks = []
@@ -111,7 +111,7 @@ def main():
     try:
         initial = wait_status(lambda state: state["status"] == "active")
         child = child_process(process.pid)
-        check(child is not None, "CLI starts its own identifiable Pulse child")
+        check(child is not None, "CLI starts its own identifiable Keel child")
         check(initial["enabled"], "initial development manifest is active")
         data["name"] = "Live reloaded package"
         manifest.write_text(json.dumps(data, ensure_ascii=True), encoding="utf-8")
@@ -141,7 +141,7 @@ def main():
             except subprocess.TimeoutExpired:
                 process.terminate()
                 process.communicate(timeout=5)
-        (output / "checks.json").write_text(json.dumps({"checks": checks, "pulsePid": child,
+        (output / "checks.json").write_text(json.dumps({"checks": checks, "keelPid": child,
                                                        "cliPid": process.pid}, indent=2) + "\n", encoding="utf-8")
     print(str(len(checks)) + " checks passed; evidence: " + str(output))
 

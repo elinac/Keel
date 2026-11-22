@@ -3,10 +3,10 @@
 #include "../common/json_utils.h"
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
-constexpr std::wstring_view kThisPcSortKey = L"pulse:this-pc";
+constexpr std::wstring_view kThisPcSortKey = L"keel:this-pc";
 
 std::wstring SortPrefKey(const std::wstring& path) {
     // This PC uses an empty navigation path, but needs its own persisted key.
@@ -142,4 +142,4 @@ void FolderSortPrefs::ReadJson(const std::wstring& input) {
             SetFolderMode(path, mode);
 }
 
-} // namespace pulse::app
+} // namespace keel::app

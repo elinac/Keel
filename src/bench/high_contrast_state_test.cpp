@@ -19,7 +19,7 @@ int main() {
         std::printf("[%s] %s\n", pass ? "PASS" : "FAIL", label);
         if (!pass) ++failures;
     };
-    pulse::ui::HighContrastState state(Query);
+    keel::ui::HighContrastState state(Query);
     check(!state.Read() && calls == 1, "initial system snapshot");
     slow = true;
     const auto start = GetTickCount64();
@@ -41,7 +41,7 @@ int main() {
     fail = false;
     check(state.Refresh() && !state.Read(), "settings refresh disables high contrast");
     fail = true;
-    pulse::ui::HighContrastState unavailable(Query);
+    keel::ui::HighContrastState unavailable(Query);
     check(!unavailable.Read(), "initial failure uses existing false fallback");
     fail = false;
     value = true;

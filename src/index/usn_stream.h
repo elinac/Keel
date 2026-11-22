@@ -9,7 +9,7 @@
 #include <string>
 #pragma comment(lib, "cfgmgr32.lib")
 
-namespace pulse::index {
+namespace keel::index {
 // The collector owns its handle/cursor. Applying records, merging the index
 // and writing cache files never hold its queue lock or delay the next read.
 class UsnStream {

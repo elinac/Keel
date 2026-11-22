@@ -3,7 +3,7 @@
 #include "json_utils.h"
 #include "utf8_file.h"
 #include "preview_packs.h"
-#include "pulse_version.h"
+#include "keel_version.h"
 #include <windows.h>
 #include <bcrypt.h>
 #include <algorithm>
@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::diagnostics {
+namespace keel::diagnostics {
 namespace {
 namespace fs = std::filesystem;
 std::string PathJson(const std::wstring& value);
@@ -128,7 +128,7 @@ std::string Version(const fs::path& path) {
 std::string Service() {
     DWORD error = 0; SERVICE_STATUS_PROCESS status{}; DWORD got = 0;
     SC_HANDLE manager = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
-    SC_HANDLE service = manager ? OpenServiceW(manager, L"PulseIndex", SERVICE_QUERY_STATUS) : nullptr;
+    SC_HANDLE service = manager ? OpenServiceW(manager, L"KeelIndex", SERVICE_QUERY_STATUS) : nullptr;
     if (!service || !QueryServiceStatusEx(service, SC_STATUS_PROCESS_INFO, reinterpret_cast<LPBYTE>(&status), sizeof(status), &got)) error = GetLastError();
     if (service) CloseServiceHandle(service);
     if (manager) CloseServiceHandle(manager);
@@ -243,7 +243,7 @@ std::string DialogInstallation(const ExportOptions& options) {
     for (int arch = 0; arch != 2; ++arch) {
         if (arch) out += ',';
         const REGSAM view = arch ? KEY_WOW64_32KEY : KEY_WOW64_64KEY;
-        const wchar_t* key = arch ? L"Software\\Pulse\\DialogAuto32" : L"Software\\Pulse\\DialogAuto";
+        const wchar_t* key = arch ? L"Software\\Keel\\DialogAuto32" : L"Software\\Keel\\DialogAuto";
         HKEY handle = nullptr; const LSTATUS opened = RegOpenKeyExW(HKEY_CURRENT_USER, key, 0, KEY_QUERY_VALUE | view, &handle);
         wchar_t value[32768]{}; DWORD bytes = sizeof(value), enabled = 0, number_bytes = sizeof(enabled);
         const LSTATUS read = opened ? opened : RegGetValueW(handle, nullptr, L"DllPath", RRF_RT_REG_SZ, nullptr, value, &bytes);
@@ -274,7 +274,7 @@ std::string DialogInstallation(const ExportOptions& options) {
     out += "],\"components\":["; bool first = true;
     if (length && length < 32768) { out += ComponentEvidence(module); first = false; }
     std::sort(directories.begin(), directories.end()); directories.erase(std::unique(directories.begin(), directories.end()), directories.end());
-    for (const auto& directory : directories) for (const auto* name : {L"pulse.exe", L"PulseDialogAuto64.dll", L"PulseDialogAuto32.dll", L"PulseFileDialogRuntimeUiProof64R8.dll", L"PulseFileDialogRuntimeUiProof32R8.dll", L"PulsePickerUiProof.dll", L"PulseDialogLauncher.exe"}) {
+    for (const auto& directory : directories) for (const auto* name : {L"keel.exe", L"KeelDialogAuto64.dll", L"KeelDialogAuto32.dll", L"KeelFileDialogRuntimeUiProof64R8.dll", L"KeelFileDialogRuntimeUiProof32R8.dll", L"KeelPickerUiProof.dll", L"KeelDialogLauncher.exe"}) {
         if (!first) out += ','; first = false; out += ComponentEvidence(directory / name);
     }
     return out + "]}";
@@ -283,7 +283,7 @@ std::string DialogInstallation(const ExportOptions& options) {
 
 bool WriteSupportReport(const ExportOptions& options, bool copied, bool flushed, const runtime::Health& health, std::wstring* error) {
     try {
-        std::string report = "{\"schema\":2,\"version\":\"" PULSE_VERSION_STRING_A "\",\"copy_complete\":" + std::string(copied ? "true" : "false") +
+        std::string report = "{\"schema\":2,\"version\":\"" KEEL_VERSION_STRING_A "\",\"copy_complete\":" + std::string(copied ? "true" : "false") +
             ",\"live_logger_scope\":\"exporting_process_only\",\"flush_completed\":" + (flushed ? "true" : "false") +
             ",\"logger\":{\"enabled\":" + (health.enabled ? "true" : "false") + ",\"initialization_error\":" + std::to_string(health.initialization_error) +
             ",\"write_errors\":" + std::to_string(health.write_errors) + ",\"last_write_error\":" + std::to_string(health.last_write_error) +
@@ -305,11 +305,11 @@ bool WriteSupportReport(const ExportOptions& options, bool copied, bool flushed,
         report += ",\"fixed_drives\":" + (options.collect_environment ? Drives() : "[]");
         report += ",\"binaries\":["; bool first = true;
         std::vector<std::pair<std::wstring, fs::path>> binaries;
-        if (!options.install_directory.empty()) for (const wchar_t* name : {L"pulse.exe", L"Pulse.Index.exe", L"Pulse.Preview.exe", L"pulse_shell.exe", L"pulse_hotkey_broker.exe"})
+        if (!options.install_directory.empty()) for (const wchar_t* name : {L"keel.exe", L"Keel.Index.exe", L"Keel.Preview.exe", L"keel_shell.exe", L"keel_hotkey_broker.exe"})
             binaries.emplace_back(name, fs::path(options.install_directory) / name);
         // The content enhancement pack, when this user installed it.
         const std::wstring content_pack = packs::InstalledPackDirectory(packs::PacksRoot().empty() ? std::wstring{} : packs::PacksRoot() + L"\\content");
-        if (!content_pack.empty()) for (const wchar_t* name : {L"Pulse.Content.exe", L"Pulse.Document.exe"})
+        if (!content_pack.empty()) for (const wchar_t* name : {L"Keel.Content.exe", L"Keel.Document.exe"})
             binaries.emplace_back(std::wstring(L"packs/content/") + name, fs::path(content_pack) / name);
         for (const auto& [name, path] : binaries) {
             const bool got = ReadPlain(path, contents, read_error);
@@ -375,7 +375,7 @@ bool WriteSupportReport(const ExportOptions& options, bool copied, bool flushed,
         report += "],\"failure_patterns\":" + std::to_string(pattern_count);
         report += ",\"runtime_records\":" + std::to_string(parsed) + ",\"evidence_available\":" + (parsed ? "true" : "false") +
             ",\"limitations\":[\"Missing events do not establish success.\",\"Other processes are not synchronously flushed.\",\"Events are bounded by retention and may be incomplete.\"]}\n";
-        std::string summary = "Pulse support report\r\n\r\nFiles copied: " + std::string(copied ? "yes" : "partial") +
+        std::string summary = "Keel support report\r\n\r\nFiles copied: " + std::string(copied ? "yes" : "partial") +
             "\r\nRuntime records: " + std::to_string(parsed) + "\r\nFailure patterns: " + std::to_string(pattern_count) +
             "\r\nExporter logger enabled: " + (health.enabled ? "yes" : "no") + "\r\nExporter flush completed: " + (flushed ? "yes" : "no") +
             "\r\nDropped events: " + std::to_string(health.dropped_events) + "\r\nWrite errors: " + std::to_string(health.write_errors) +

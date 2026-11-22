@@ -7,7 +7,7 @@
 #include <optional>
 #include <thread>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 enum class CatalogServiceState { Idle, Loading, Online, Offline, Failed, Cancelled };
 struct CatalogServiceSnapshot {
     CatalogServiceState state = CatalogServiceState::Idle;
@@ -43,7 +43,7 @@ public:
     // generation without scheduling work; a stopped service cannot restart.
     void Stop();
 
-#ifdef PULSE_EXTENSION_CATALOG_SERVICE_TESTING
+#ifdef KEEL_EXTENSION_CATALOG_SERVICE_TESTING
     using FetchOperation = std::function<CatalogFetchStatus(const std::filesystem::path&,
         const std::atomic<bool>&, CatalogSnapshot&, std::string&)>;
     explicit CatalogService(FetchOperation fetch);
@@ -69,4 +69,4 @@ private:
     Operation fetch_;
     std::thread worker_;
 };
-} // namespace pulse::extensions::store
+} // namespace keel::extensions::store

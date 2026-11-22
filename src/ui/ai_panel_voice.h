@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct AiVoiceMenuView {
     std::wstring heading;            // 语音识别
@@ -50,4 +50,4 @@ struct AiPanelView::VoiceGeom {
     uint64_t shown_at = 0;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

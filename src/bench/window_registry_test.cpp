@@ -24,14 +24,14 @@ struct FakeAppWindow {
     FakeCore& core;
     int id = 0;
 };
-struct FakeCore { pulse::app::BasicWindowRegistry<FakeAppWindow> windows; };
+struct FakeCore { keel::app::BasicWindowRegistry<FakeAppWindow> windows; };
 std::vector<int> Visited(FakeAppWindow& from) {
     std::vector<int> ids;
-    pulse::app::ForEachWindowSharingCore(from, [&](FakeAppWindow& w) { ids.push_back(w.id); });
+    keel::app::ForEachWindowSharingCore(from, [&](FakeAppWindow& w) { ids.push_back(w.id); });
     return ids;
 }
 HWND H(int n) { return reinterpret_cast<HWND>(static_cast<INT_PTR>(0x1000 + n)); }
-std::vector<int> Order(const pulse::app::BasicWindowRegistry<FakeWindow>& r) {
+std::vector<int> Order(const keel::app::BasicWindowRegistry<FakeWindow>& r) {
     std::vector<int> ids;
     r.ForEach([&](HWND, FakeWindow& w) { ids.push_back(w.id); });
     return ids;
@@ -39,7 +39,7 @@ std::vector<int> Order(const pulse::app::BasicWindowRegistry<FakeWindow>& r) {
 }  // namespace
 
 int main() {
-    pulse::app::BasicWindowRegistry<FakeWindow> registry;
+    keel::app::BasicWindowRegistry<FakeWindow> registry;
     FakeWindow a{1}, b{2}, c{3};
     Check(registry.Empty() && !registry.MostRecent() && !registry.MostRecentHwnd(), "a new registry is empty");
 
@@ -89,7 +89,7 @@ int main() {
 
     // M3f window lifecycle. Mirrors WM_DESTROY: IsLastWindow is read before
     // the window leaves the registry; only the last one tears the core down.
-    pulse::app::BasicWindowRegistry<FakeWindow> life;
+    keel::app::BasicWindowRegistry<FakeWindow> life;
     Check(life.IsLastWindow(H(1)) && life.IsLastWindow(nullptr), "an unregistered window is the last one");
     life.Add(H(1), &a);
     Check(life.IsLastWindow(H(1)), "the only window is the last one");
@@ -118,11 +118,11 @@ int main() {
     life.Remove(H(2));
     Check(!first_last && life.MostRecent() == &a, "closing one of two windows keeps the services running");
     Check(life.IsLastWindow(H(1)), "the remaining window becomes the last one");
-    Check(life.ExitOrder() == std::vector<HWND>{H(1)} && pulse::app::BasicWindowRegistry<FakeWindow>{}.ExitOrder().empty(),
+    Check(life.ExitOrder() == std::vector<HWND>{H(1)} && keel::app::BasicWindowRegistry<FakeWindow>{}.ExitOrder().empty(),
           "exit order of one window, and of none");
 
     // M4a hand-over and current window.
-    pulse::app::BasicWindowRegistry<FakeWindow> over;
+    keel::app::BasicWindowRegistry<FakeWindow> over;
     Check(over.MostRecentExcept(H(1)) == nullptr, "no window takes over in an empty registry");
     over.Add(H(1), &a);
     Check(over.MostRecentExcept(H(1)) == nullptr, "the last window has nobody to hand over to");
@@ -132,33 +132,33 @@ int main() {
           "the most recent other window takes over");
     FakeCore shared;
     FakeAppWindow first{H(21), shared, 1}, second{H(22), shared, 2};
-    Check(&pulse::app::CurrentWindow(first) == &first, "without registered windows a callback acts for its own window");
+    Check(&keel::app::CurrentWindow(first) == &first, "without registered windows a callback acts for its own window");
     shared.windows.Add(first.hwnd, &first);
     shared.windows.Add(second.hwnd, &second);
-    Check(&pulse::app::CurrentWindow(first) == &second, "a callback bound by the first window acts for the most recent one");
+    Check(&keel::app::CurrentWindow(first) == &second, "a callback bound by the first window acts for the most recent one");
     shared.windows.Remove(second.hwnd);
     shared.windows.Remove(first.hwnd);
     shared.windows.Add(second.hwnd, &second);
-    Check(&pulse::app::CurrentWindow(first) == &second, "after the first window closed, its callbacks reach a live window");
+    Check(&keel::app::CurrentWindow(first) == &second, "after the first window closed, its callbacks reach a live window");
 
     {
         FakeCore routed;
         FakeAppWindow older{H(51), routed, 1}, recent{H(52), routed, 2}, stray{H(53), routed, 3};
         const auto is = [](int id) { return [id](FakeAppWindow& w) { return w.id == id; }; };
-        Check(&pulse::app::FindWindowSharingCore(recent, is(1)) == &recent,
+        Check(&keel::app::FindWindowSharingCore(recent, is(1)) == &recent,
               "an unregistered window only finds itself");
         routed.windows.Add(older.hwnd, &older);
         routed.windows.Add(recent.hwnd, &recent);
-        Check(&pulse::app::FindWindowSharingCore(recent, is(1)) == &older,
+        Check(&keel::app::FindWindowSharingCore(recent, is(1)) == &older,
               "a result received by the most recent window finds the older window it is for");
-        Check(&pulse::app::FindWindowSharingCore(recent, is(9)) == &recent,
+        Check(&keel::app::FindWindowSharingCore(recent, is(9)) == &recent,
               "a result no window claims stays with the window that received it");
         int calls = 0;
-        pulse::app::FindWindowSharingCore(recent, [&](FakeAppWindow&) { ++calls; return true; });
-        Check(calls == 1 && &pulse::app::FindWindowSharingCore(older, [](FakeAppWindow&) { return true; }) == &recent,
+        keel::app::FindWindowSharingCore(recent, [&](FakeAppWindow&) { ++calls; return true; });
+        Check(calls == 1 && &keel::app::FindWindowSharingCore(older, [](FakeAppWindow&) { return true; }) == &recent,
               "the most recent matching window wins and the search stops there");
         routed.windows.Add(stray.hwnd, &older);
-        Check(&pulse::app::FindWindowSharingCore(stray, is(1)) == &stray,
+        Check(&keel::app::FindWindowSharingCore(stray, is(1)) == &stray,
               "a window whose handle is registered under another state does not search the core");
         routed.windows.Remove(stray.hwnd);
         routed.windows.Remove(older.hwnd);

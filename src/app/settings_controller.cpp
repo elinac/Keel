@@ -27,7 +27,7 @@
 #include <string>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -71,14 +71,14 @@ std::wstring IntegrationLogPath() {
     wchar_t base[MAX_PATH]{};
     const DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", base, MAX_PATH);
     if (!length || length >= MAX_PATH) return {};
-    std::wstring dir = std::wstring(base) + L"\\Pulse";
+    std::wstring dir = std::wstring(base) + L"\\Keel";
     CreateDirectoryW(dir.c_str(), nullptr);
     dir += L"\\logs";
     CreateDirectoryW(dir.c_str(), nullptr);
     return dir + L"\\integration.log";
 }
 
-// One UTF-8 line per failed item in %LOCALAPPDATA%\Pulse\logs\integration.log.
+// One UTF-8 line per failed item in %LOCALAPPDATA%\Keel\logs\integration.log.
 void LogIntegrationFailure(const wchar_t* item, bool on, const ShellIntegrationFailure& failure) {
     const std::wstring path = IntegrationLogPath();
     if (path.empty()) return;
@@ -662,11 +662,11 @@ bool SettingsController::StartUiTask(SettingsTask task) {
     return StartTask(std::move(task), [network, diagnostics_export, settings_transfer](
                                       const SettingsTask& value, std::wstring& error) {
         if (IsSettingsTransferTask(value.kind)) return settings_transfer(value, error);
-        // Local index settings run Pulse.Index.exe elevated. Report a missing
+        // Local index settings run Keel.Index.exe elevated. Report a missing
         // executable here (localized via ServiceText) instead of a shell dialog.
         if (!IsNetworkTask(value.kind) && value.kind != SettingsTaskKind::DiagnosticsExport &&
             GetFileAttributesW(index::IndexClient::ExePath().c_str()) == INVALID_FILE_ATTRIBUTES) {
-            error = L"找不到 Pulse.Index.exe";
+            error = L"找不到 Keel.Index.exe";
             return false;
         }
         switch (value.kind) {
@@ -919,9 +919,9 @@ void SettingsController::NewTabOpen(int index) {
         SaveAndApply(SettingsEffect::None);
 }
 
-void SettingsController::OpenPulseIcon(int index) {
+void SettingsController::OpenKeelIcon(int index) {
     static constexpr int values[] = {0, 1, 2};
-    if (prefs_ && SelectValue(index, values, prefs_->open_pulse_icon))
+    if (prefs_ && SelectValue(index, values, prefs_->open_keel_icon))
         SaveAndApply(SettingsEffect::None);
 }
 
@@ -1213,7 +1213,7 @@ std::wstring SettingsController::GlobalSearchHotkeyText() const {
 }
 
 bool SettingsController::IntegrationCanRestore() const noexcept {
-    return prefs_ && (prefs_->integration_enabled || prefs_->open_folders_in_pulse ||
+    return prefs_ && (prefs_->integration_enabled || prefs_->open_folders_in_keel ||
         prefs_->take_over_win_e || prefs_->take_over_this_pc || prefs_->take_over_recycle_bin ||
         prefs_->integration_residual ||
         IntegrationCanRetry());
@@ -1224,11 +1224,11 @@ int SettingsController::IntegrationState() const noexcept {
     if (IntegrationCanRetry()) return 3;
     const auto& p = *prefs_;
     if (p.integration_incomplete) return 2;
-    const bool active = p.open_folders_in_pulse || p.take_over_win_e || p.take_over_this_pc ||
+    const bool active = p.open_folders_in_keel || p.take_over_win_e || p.take_over_this_pc ||
         p.take_over_recycle_bin || p.integration_residual;
     if (!p.integration_enabled) return active ? 2 : 0;
     // Compatibility supplements direct folder opening; it never replaces it.
-    if (p.open_folders_in_pulse != p.integration_folders ||
+    if (p.open_folders_in_keel != p.integration_folders ||
         p.take_over_win_e != p.integration_win_e || p.take_over_this_pc != p.integration_this_pc ||
         p.take_over_recycle_bin != p.integration_recycle_bin)
         return 2;
@@ -1242,7 +1242,7 @@ std::wstring SettingsController::IntegrationSummary() const {
         std::wstring message;
         if (!integration_error_.empty())
             message = std::wstring(l10n::Get(l10n::StringId::CouldNotApply).c_str()) + integration_error_ +
-                l10n::Get(l10n::StringId::DetailsLOCALAPPDATAPulseLogsIntegrationLog).c_str();
+                l10n::Get(l10n::StringId::DetailsLOCALAPPDATAKeelLogsIntegrationLog).c_str();
         if (integration_save_failed_) {
             if (!message.empty()) message += L" ";
             message += l10n::Get(l10n::StringId::YourChoicesCouldNotBeSavedAndMayRevertAfterARestart).c_str();
@@ -1454,7 +1454,7 @@ void SettingsController::ToggleUi(int index) {
         global_search_error_.clear();
         Apply(SettingsEffect::GlobalSearch);
     } else if (index >= 60 && index < 63) {
-        // Pulse menu presets (精简 / 标准 / 完整).
+        // Keel menu presets (精简 / 标准 / 完整).
         const auto row_bits = BuiltinMenuBit(BuiltinMenuItem::RowStar) |
             BuiltinMenuBit(BuiltinMenuItem::RowNewTab) | BuiltinMenuBit(BuiltinMenuItem::RowMore);
         context_->builtin_hidden = (context_->builtin_hidden & row_bits) |
@@ -1464,7 +1464,7 @@ void SettingsController::ToggleUi(int index) {
     } else if (index >= 64 && index < 67) {
         context_tab_ = index - 64;
     } else if (index == 67) {
-        // The card's 恢复默认 resets Pulse's own rows only: shown and order.
+        // The card's 恢复默认 resets Keel's own rows only: shown and order.
         context_->builtin_hidden = 0;
         context_->ResetBuiltinOrder();
         context_->Save();
@@ -1483,7 +1483,7 @@ void SettingsController::ToggleUi(int index) {
     } else if (index >= 100) {
         const size_t item = static_cast<size_t>(index - 100);
         if (item >= context_->seen.size()) {
-            // Rows after the seen catalog are Pulse's own commands, in
+            // Rows after the seen catalog are Keel's own commands, in
             // BuiltinMenuItem order (app_runtime builds them the same way).
             const size_t builtin = item - context_->seen.size();
             if (builtin >= static_cast<size_t>(kBuiltinMenuItemCount)) return;
@@ -1609,7 +1609,7 @@ void SettingsController::NetworkAction(int action, bool pin_after_add) {
     std::wstring path = roots.empty() ? std::wstring{} : roots.back().path;
     if (!ui_.pick_folder(path, l10n::Get(l10n::StringId::SettingsPickServer).c_str()) ||
         path.empty()) return;
-    if (pulse::fs::IsWslPath(path)) {
+    if (keel::fs::IsWslPath(path)) {
         SetError(l10n::Get(l10n::StringId::NetworkIndexNoWsl).c_str());
         return;
     }
@@ -1686,7 +1686,7 @@ SettingsController::ThumbCacheState SettingsController::ThumbCache(void* notify)
         job.notify = notify;
         const uint64_t now = GetTickCount64();
         // The count is kept up to date in process; a recount only catches
-        // what other Pulse processes wrote meanwhile.
+        // what other Keel processes wrote meanwhile.
         count = !job.busy && job.state.phase != ThumbCacheState::Cleared &&
                 (!job.checked || now - job.checked >= 10000);
         if (count) job.checked = now;
@@ -1782,4 +1782,4 @@ void SettingsController::Stop() {
     if (thumb_cache.joinable()) thumb_cache.join();
 }
 
-} // namespace pulse::app
+} // namespace keel::app

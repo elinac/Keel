@@ -3,7 +3,7 @@
 #include "picker_protocol.h"
 #include <memory>
 
-namespace pulse::ipc::picker::remote {
+namespace keel::ipc::picker::remote {
 constexpr uint32_t kMaxFrame = 4 * 1024 * 1024;
 enum class Kind : uint32_t {
     ValidateConfig = 1,
@@ -107,60 +107,60 @@ struct Message {
 };
 bool Encode(const Message &, std::vector<uint8_t> &);
 bool Decode(std::span<const uint8_t>, Message &);
-bool FromAbi(const PulsePickerUiV2Config &, Config &);
-bool FromAbi(const PulsePickerUiV2Control &, Control &);
-bool FromAbi(const PulsePickerUiV2Event &, Event &);
-bool FromAbi(const PulsePickerUiV2OverwriteEvent &, Event &);
-bool FromAbi(const PulsePickerUiV2Snapshot &, Snapshot &);
-bool FromAbi(const PulsePickerUiV2Result &, Result &);
-HRESULT CopyToAbi(const Snapshot &, PulsePickerUiV2Snapshot &);
-HRESULT CopyToAbi(const Result &, PulsePickerUiV2Result &);
+bool FromAbi(const KeelPickerUiV2Config &, Config &);
+bool FromAbi(const KeelPickerUiV2Control &, Control &);
+bool FromAbi(const KeelPickerUiV2Event &, Event &);
+bool FromAbi(const KeelPickerUiV2OverwriteEvent &, Event &);
+bool FromAbi(const KeelPickerUiV2Snapshot &, Snapshot &);
+bool FromAbi(const KeelPickerUiV2Result &, Result &);
+HRESULT CopyToAbi(const Snapshot &, KeelPickerUiV2Snapshot &);
+HRESULT CopyToAbi(const Result &, KeelPickerUiV2Result &);
 class OwnedControl {
     Control value_;
-    std::vector<PulsePickerUiV2ControlItem> items_;
-    PulsePickerUiV2Control abi_{};
+    std::vector<KeelPickerUiV2ControlItem> items_;
+    KeelPickerUiV2Control abi_{};
 
   public:
     explicit OwnedControl(const Control &);
     OwnedControl(const OwnedControl &) = delete;
     OwnedControl &operator=(const OwnedControl &) = delete;
-    const PulsePickerUiV2Control &Get() const { return abi_; }
+    const KeelPickerUiV2Control &Get() const { return abi_; }
 };
 class OwnedConfig {
     Config value_;
-    std::vector<PulsePickerUiV2Filter> filters_;
+    std::vector<KeelPickerUiV2Filter> filters_;
     std::vector<std::unique_ptr<OwnedControl>> owned_controls_;
-    std::vector<PulsePickerUiV2Control> controls_;
-    std::vector<PulsePickerUiV2Place> places_;
-    std::vector<std::vector<PulsePickerUiV2Text>> values_;
-    std::vector<PulsePickerUiV2Property> properties_;
-    PulsePickerUiV2Config abi_{};
+    std::vector<KeelPickerUiV2Control> controls_;
+    std::vector<KeelPickerUiV2Place> places_;
+    std::vector<std::vector<KeelPickerUiV2Text>> values_;
+    std::vector<KeelPickerUiV2Property> properties_;
+    KeelPickerUiV2Config abi_{};
 
   public:
     explicit OwnedConfig(const Config &);
     OwnedConfig(const OwnedConfig &) = delete;
     OwnedConfig &operator=(const OwnedConfig &) = delete;
-    const PulsePickerUiV2Config &Get() const { return abi_; }
+    const KeelPickerUiV2Config &Get() const { return abi_; }
 };
 class OwnedEvent {
     Event value_;
-    std::vector<PulsePickerUiV2Text> values_;
-    PulsePickerUiV2Event abi_{};
+    std::vector<KeelPickerUiV2Text> values_;
+    KeelPickerUiV2Event abi_{};
 
   public:
     explicit OwnedEvent(const Event &);
     OwnedEvent(const OwnedEvent &) = delete;
     OwnedEvent &operator=(const OwnedEvent &) = delete;
-    const PulsePickerUiV2Event &Get() const { return abi_; }
+    const KeelPickerUiV2Event &Get() const { return abi_; }
 };
 class OwnedOverwriteEvent {
     Event value_;
-    PulsePickerUiV2OverwriteEvent abi_{};
+    KeelPickerUiV2OverwriteEvent abi_{};
 
   public:
     explicit OwnedOverwriteEvent(const Event &);
     OwnedOverwriteEvent(const OwnedOverwriteEvent &) = delete;
     OwnedOverwriteEvent &operator=(const OwnedOverwriteEvent &) = delete;
-    const PulsePickerUiV2OverwriteEvent &Get() const { return abi_; }
+    const KeelPickerUiV2OverwriteEvent &Get() const { return abi_; }
 };
-} // namespace pulse::ipc::picker::remote
+} // namespace keel::ipc::picker::remote

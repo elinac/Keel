@@ -6,7 +6,7 @@
 #include "../common/runtime_log.h"
 #include <algorithm>
 
-namespace pulse::ops {
+namespace keel::ops {
 void OpsManager::RunAuthorizedTransfer(const OpRequest& req, uint64_t task_id) {
     SetStatus([&](OpStatus& status) {
         status.can_pause = true;
@@ -21,7 +21,7 @@ void OpsManager::RunAuthorizedTransfer(const OpRequest& req, uint64_t task_id) {
     std::wstring detailed_error;
     bool received_progress = false;
     ElevatedTransferCallbacks callbacks;
-    callbacks.verify_copies = verify_copies_.load();
+    callbacks.verify_copies = verify_copies_.load() && req.type == OpType::Copy;
     callbacks.paused = [&] { return transfer_pause_.load(); };
     callbacks.authorization = [&](bool awaiting) {
         SetStatus([&](OpStatus& status) {

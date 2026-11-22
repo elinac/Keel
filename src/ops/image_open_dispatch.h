@@ -4,7 +4,7 @@
 #include "../common/preview_extensions.h"
 #include <cwctype>
 
-namespace pulse::ops {
+namespace keel::ops {
 struct ImageOpenResult {
     ShellItemResult shell;
     bool neighbor_attempted = false;

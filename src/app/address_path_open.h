@@ -6,7 +6,7 @@
 #include <string>
 #include <thread>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace app { struct Tab; }
 

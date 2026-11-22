@@ -11,7 +11,7 @@
 #include <atomic>
 #include <thread>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 namespace wire = ipc::picker;
 wire::Message Failure(const wire::Message& request, DWORD error, wire::ErrorSource source) {
@@ -84,7 +84,7 @@ int Serve(wire::Channel& channel, HANDLE parent_process, DWORD pid, uint64_t own
         // As the in-process provider: a local save whose starting target does
         // not resolve is declined before any UI, so the caller may stay native.
         ui::SaveTargetRequest target;
-        target.directory = spec.initial_path; target.filename = spec.filename.empty() ? L"pulse-validation" : spec.filename;
+        target.directory = spec.initial_path; target.filename = spec.filename.empty() ? L"keel-validation" : spec.filename;
         target.filters = spec.filters; target.filter_index = spec.filter_index; target.default_extension = spec.default_extension;
         target.native_save_defaults = spec.native_save_defaults;
         target.no_test_file_create = spec.no_test_file_create;
@@ -161,13 +161,13 @@ std::wstring DirectoryOf(const std::wstring& path) {
     const auto slash = path.find_last_of(L"\\/");
     return slash == std::wstring::npos ? std::wstring() : path.substr(0, slash);
 }
-// The pulse.exe next to the registered interception DLL, when the pulse.exe
+// The keel.exe next to the registered interception DLL, when the keel.exe
 // route is on; empty otherwise. That is the executable clients will expect.
 std::wstring RegisteredStandbyExecutable() {
     if (!dialog_auto::PreferOutOfProcess()) return {};
     const auto status = dialog_auto::Inspect();
     if (!status.enabled || status.conflict || status.error || status.dll_path.empty()) return {};
-    return DirectoryOf(status.dll_path) + L"\\pulse.exe";
+    return DirectoryOf(status.dll_path) + L"\\keel.exe";
 }
 bool LaunchStandby(const std::wstring& executable) {
     if (executable.empty() || GetFileAttributesW(executable.c_str()) == INVALID_FILE_ATTRIBUTES) return false;
@@ -184,10 +184,10 @@ int RunPickerStandbyMode() {
     const auto self = OwnExecutable();
     if (self.empty()) return 2;
     const auto current = [&] {
-#ifdef PULSE_WITH_TEST_HOOKS
+#ifdef KEEL_WITH_TEST_HOOKS
         // Isolated tests run a standby without registering interception in
         // the user's HKCU. Lifetime only: clients still verify this process.
-        if (GetEnvironmentVariableW(L"PULSE_PICKER_STANDBY_TEST", nullptr, 0) > 0) return true;
+        if (GetEnvironmentVariableW(L"KEEL_PICKER_STANDBY_TEST", nullptr, 0) > 0) return true;
 #endif
         const auto registered = RegisteredStandbyExecutable();
         return !registered.empty() && CompareStringOrdinal(registered.c_str(), -1, self.c_str(), -1, TRUE) == CSTR_EQUAL;
@@ -228,4 +228,4 @@ void SeedPickerStandbyAsync() {
         if (!existing) LaunchStandby(executable);
     }).detach();
 }
-} // namespace pulse::app
+} // namespace keel::app

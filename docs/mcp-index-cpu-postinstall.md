@@ -6,11 +6,11 @@
 
 - 观测时间为本机 15:32:54 至 15:35:59，12 个约 15 秒区间，总有效时长 184.264 秒。
 - 用 Win32_Process 的 KernelModeTime 与 UserModeTime 累计差计算 CPU 时间；整机 CPU 百分比除以 6 个逻辑处理器。
-- 已安装 pulse.exe 和 Pulse.Index.exe 的 SHA-256 均与工作区 build 中对应产物一致，版本 1.0.32。
-- PulseIndex 服务处于 Running，PID 27152。网络代理 PID 11304，命令行带 --network-agent。
-- 全程未发现 pulse.exe 主程序进程，开始和结束的主窗口列表均为空。因此本次是主程序完全退出场景，不是隐藏驻留或最小化场景。
+- 已安装 keel.exe 和 Keel.Index.exe 的 SHA-256 均与工作区 build 中对应产物一致，版本 1.0.32。
+- KeelIndex 服务处于 Running，PID 27152。网络代理 PID 11304，命令行带 --network-agent。
+- 全程未发现 keel.exe 主程序进程，开始和结束的主窗口列表均为空。因此本次是主程序完全退出场景，不是隐藏驻留或最小化场景。
 - 只读观察；未启动或停止用户进程、未重启服务、未改设置、未编译或运行测试。
-- 原始采样 JSON 保存在本机临时目录的 pulse-cpu-observation-20260918-19600.json，不纳入 docs。
+- 原始采样 JSON 保存在本机临时目录的 keel-cpu-observation-20260918-19600.json，不纳入 docs。
 
 ## 结果
 

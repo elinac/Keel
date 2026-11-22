@@ -12,7 +12,7 @@
 #include <cwctype>
 #include <string>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -39,7 +39,7 @@ const wchar_t* KindName(fs::DeviceKind kind) {
 
 // Isolated test instances: the published list as text, for end-to-end checks.
 void WriteTestDeviceList(const std::vector<fs::DeviceInfo>& devices, uint64_t revision) {
-    const std::wstring dir = EnvValue(L"PULSE_TEST_DATA_DIR");
+    const std::wstring dir = EnvValue(L"KEEL_TEST_DATA_DIR");
     if (dir.empty()) return;
     std::wstring text = L"revision=" + std::to_wstring(revision) + L"\n";
     for (const auto& device : devices) {
@@ -87,8 +87,8 @@ void DeviceRegistry::Start(HWND notify) {
         started_ = true;
         notify_ = notify;
         // Tests only: a local folder per phone instead of the shell.
-        if (!EnvValue(L"PULSE_TEST_DATA_DIR").empty()) {
-            fake_root_ = EnvValue(L"PULSE_TEST_FAKE_DEVICE");
+        if (!EnvValue(L"KEEL_TEST_DATA_DIR").empty()) {
+            fake_root_ = EnvValue(L"KEEL_TEST_FAKE_DEVICE");
             test_source_ = !fake_root_.empty();
         }
         DEV_BROADCAST_DEVICEINTERFACE_W filter{};
@@ -179,7 +179,7 @@ void DeviceRegistry::Publish(std::vector<fs::DeviceInfo> devices) {
         poll = test_source_;
     }
     if (changed) {
-        if (test_source_ || !EnvValue(L"PULSE_TEST_DATA_DIR").empty()) WriteTestDeviceList(devices, revision);
+        if (test_source_ || !EnvValue(L"KEEL_TEST_DATA_DIR").empty()) WriteTestDeviceList(devices, revision);
         if (notify) PostMessageW(notify, WM_DEVICES_CHANGED, 0, 0);
     }
     if (recheck) ScheduleRefresh(kLockedRecheckMs);
@@ -338,4 +338,4 @@ uint64_t DeviceRegistry::Revision() const {
     return revision_;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

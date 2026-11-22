@@ -1,7 +1,7 @@
 #include "index_engine.h"
 #include <algorithm>
 
-namespace pulse::index {
+namespace keel::index {
 
 namespace {
 bool EqualsNoCase(std::wstring_view a, std::wstring_view b) {
@@ -88,4 +88,4 @@ void Engine::RefreshSubtreeVisibilityLocked(int32_t root, DeltaLog* delta) {
     }
 }
 
-} // namespace pulse::index
+} // namespace keel::index

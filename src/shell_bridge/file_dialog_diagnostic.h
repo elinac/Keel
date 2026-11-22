@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 struct SetterDiagnostic {
     enum class Kind { Unknown, Extension, Chunk, Filter, Shape, Prominent, Text } kind = Kind::Unknown;
     std::array<uint64_t, 10> values{};

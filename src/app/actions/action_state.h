@@ -21,17 +21,17 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 }
 
-namespace pulse::app {
+namespace keel::app {
 struct Pane;
 struct LayoutTab;
 struct Tab;
 }
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 // The focused pane lists up to this many selected paths; other panes names.
 inline constexpr size_t kStateFocusedPaths = 200;
@@ -144,4 +144,4 @@ bool ParseByteSize(std::wstring_view text, uint64_t& out);
 // Case-insensitive * and ? match of a whole name.
 bool WildcardMatch(std::wstring_view name, std::wstring_view pattern);
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

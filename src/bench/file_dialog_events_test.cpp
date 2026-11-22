@@ -8,7 +8,7 @@
 #include <thread>
 #include <wrl/client.h>
 
-using namespace pulse::shell_bridge;
+using namespace keel::shell_bridge;
 using Microsoft::WRL::ComPtr;
 namespace {
 int checks = 0, failures = 0;
@@ -112,16 +112,16 @@ ComPtr<IFileDialog> Wrapper(int& native_shows, int* bridge_shows = nullptr) {
     FileDialogBridgeServices services;
     services.validation_verified = [](const auto&) { return true; };
     services.show_native = [&](IFileDialog*, HWND) { ++native_shows; return HRESULT_FROM_WIN32(ERROR_CANCELLED); };
-    services.run_bridge = [bridge_shows](const auto& request, HWND, HANDLE) -> pulse::ipc::picker::Message {
+    services.run_bridge = [bridge_shows](const auto& request, HWND, HANDLE) -> keel::ipc::picker::Message {
         if (bridge_shows) ++*bridge_shows;
-        pulse::ipc::picker::Response response;
-        response.operation = std::get<pulse::ipc::picker::Request>(request.body).operation;
-        response.status = pulse::ipc::picker::Status::Cancelled;
+        keel::ipc::picker::Response response;
+        response.operation = std::get<keel::ipc::picker::Request>(request.body).operation;
+        response.status = keel::ipc::picker::Status::Cancelled;
         return {request.request_id, response};
     };
     ComPtr<IFileDialog> wrapper;
-    Stage("factory CreatePulseFileDialog");
-    Check(SUCCEEDED(CreatePulseFileDialog(DialogFactory::Open, services, IID_PPV_ARGS(&wrapper))), "create event-capable wrapper");
+    Stage("factory CreateKeelFileDialog");
+    Check(SUCCEEDED(CreateKeelFileDialog(DialogFactory::Open, services, IID_PPV_ARGS(&wrapper))), "create event-capable wrapper");
     ComPtr<IShellItem> folder;
     const auto path = std::filesystem::absolute(L"bench_data").wstring();
     Stage("configure native folder and options");

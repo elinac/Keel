@@ -1,7 +1,7 @@
 // content_pack_test - the content enhancement pack end to end: assets and
-// catalog from pulse_pack_catalog, installed by InstallPack from a fake
-// server, then the launch-time verification pulse.exe runs before every
-// Pulse.Content.exe start (version, size, SHA-256, files held open).
+// catalog from keel_pack_catalog, installed by InstallPack from a fake
+// server, then the launch-time verification keel.exe runs before every
+// Keel.Content.exe start (version, size, SHA-256, files held open).
 #include "../app/content_pack.h"
 #include "../app/pack_installer.h"
 #include "../common/preview_packs.h"
@@ -13,8 +13,8 @@
 #include <string>
 #include <vector>
 
-using namespace pulse;
-using namespace pulse::app;
+using namespace keel;
+using namespace keel::app;
 
 namespace {
 int g_failed = 0, g_passed = 0;
@@ -87,14 +87,14 @@ DWORD Run(std::wstring command) {
 int main() {
     wchar_t tmp[MAX_PATH];
     GetTempPathW(MAX_PATH, tmp);
-    const std::wstring root = std::wstring(tmp) + L"pulse_content_pack_test_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring root = std::wstring(tmp) + L"keel_content_pack_test_" + std::to_wstring(GetCurrentProcessId());
     RemovePackTree(root);
     const std::wstring src = root + L"\\src", out = root + L"\\out", packs_root = root + L"\\packs";
     packs::CreateDirectoryChain(src);
     packs::CreateDirectoryChain(packs_root);
 
     // Two stand-in executables: noise and runs, so LZMS has work to do.
-    const wchar_t* names[] = {L"Pulse.Content.exe", L"Pulse.Document.exe"};
+    const wchar_t* names[] = {L"Keel.Content.exe", L"Keel.Document.exe"};
     std::vector<std::vector<uint8_t>> plain(2);
     uint32_t x = 777;
     for (size_t f = 0; f < 2; ++f) {
@@ -106,14 +106,14 @@ int main() {
         WriteAll(src + L"\\" + names[f], plain[f]);
     }
 
-    // --- pulse_pack_catalog: assets, catalog header, manifest.
+    // --- keel_pack_catalog: assets, catalog header, manifest.
     const std::wstring base_url = L"https://packs.example.invalid/v9.8.7/";
     const std::wstring header = out + L"\\catalog.h";
-    const DWORD code = Run(L"\"" + ModuleDirectory() + L"\\pulse_pack_catalog.exe\" --key content --symbol Content "
+    const DWORD code = Run(L"\"" + ModuleDirectory() + L"\\keel_pack_catalog.exe\" --key content --symbol Content "
                            L"--version 9.8.7 --channel windows --base-url " + base_url + L" --out-dir \"" + out +
-                           L"\" --header \"" + header + L"\" \"" + src + L"\\Pulse.Content.exe\" \"" + src +
-                           L"\\Pulse.Document.exe\"");
-    Check(code == 0, "pulse_pack_catalog packs both files");
+                           L"\" --header \"" + header + L"\" \"" + src + L"\\Keel.Content.exe\" \"" + src +
+                           L"\\Keel.Document.exe\"");
+    Check(code == 0, "keel_pack_catalog packs both files");
     std::string catalog, manifest;
     {
         auto h = ReadAll(header), m = ReadAll(out + L"\\content-pack-assets.json");
@@ -144,8 +144,8 @@ int main() {
     Check(catalog_ok, "catalog header pins size, SHA-256 and asset of each file");
     Check(manifest.find("\"channel\": \"windows\"") != std::string::npos && manifest.find("\"version\": \"9.8.7\"") != std::string::npos,
           "manifest records channel and version");
-    Check(Run(L"\"" + ModuleDirectory() + L"\\pulse_pack_catalog.exe\" --key ../x --symbol S --version 1 --channel c "
-              L"--base-url https://a/ --out-dir \"" + out + L"\" --header \"" + header + L"\" \"" + src + L"\\Pulse.Content.exe\"") == 2,
+    Check(Run(L"\"" + ModuleDirectory() + L"\\keel_pack_catalog.exe\" --key ../x --symbol S --version 1 --channel c "
+              L"--base-url https://a/ --out-dir \"" + out + L"\" --header \"" + header + L"\" \"" + src + L"\\Keel.Content.exe\"") == 2,
           "catalog tool refuses unsafe keys");
 
     const PackRelease release{L"content", L"9.8.7", base_url.c_str(), files.data(), files.size()};
@@ -173,7 +173,7 @@ int main() {
     const ContentPackCheck ready = CheckContentPack(release, packs_root, &held);
     Check(ready.state == ContentPackState::Ready && held.size() == 2 &&
           ready.directory == packs_root + L"\\content\\9.8.7", "installed pack verifies as Ready and is held");
-    const std::wstring document = ready.directory + L"\\Pulse.Document.exe";
+    const std::wstring document = ready.directory + L"\\Keel.Document.exe";
     HANDLE writer = CreateFileW(document.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
                                 OPEN_EXISTING, 0, nullptr);
     const DWORD write_error = GetLastError();

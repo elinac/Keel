@@ -5,7 +5,7 @@
 #include <functional>
 #include <optional>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct SaveObjectIdentity {
     ULONGLONG volume = 0;
@@ -59,5 +59,5 @@ SaveRevalidationResult CaptureSaveConfirmation(const SaveTargetRequest& request,
 SaveRevalidationResult RevalidateSaveConfirmation(const SaveConfirmationSnapshot& snapshot,
     const std::function<bool()>& cancelled = {});
 
-} // namespace pulse::ui
+} // namespace keel::ui
 

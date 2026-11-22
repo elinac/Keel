@@ -1,6 +1,6 @@
 #pragma once
 
-namespace pulse::app {
+namespace keel::app {
 struct WinEChord {
     enum class Action { Pass, Submit, Swallow };
     bool down = false;

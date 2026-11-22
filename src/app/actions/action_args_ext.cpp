@@ -1,6 +1,6 @@
 #include "../drive_eject_ui.h"
 // action_args_ext.cpp - The P4b runners of action_args.h: actions whose
-// effect leaves Pulse (Git, shell menu items, other programs) or touches the
+// effect leaves Keel (Git, shell menu items, other programs) or touches the
 // system (cloud files, drives), with the words of their confirm cards, and
 // the lock text of the actions only the user does.
 //
@@ -34,7 +34,7 @@
 #include <memory>
 #include <utility>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 namespace {
 
@@ -219,8 +219,8 @@ ArgRun GitRemote(AppState& s, bool push) {
     SetLine(r, Fill(Text(push ? I::AiGitPushStarted : I::AiGitPullStarted), L"{branch}", branch), branch);
     r.data = StatusData(root, st.get());
     r.data.set("started", true);
-    r.data.set("note", "Git runs in the background; Pulse shows the outcome in a notification. "
-                       "git.refresh reads the status again later. Pulse cannot undo it.");
+    r.data.set("note", "Git runs in the background; Keel shows the outcome in a notification. "
+                       "git.refresh reads the status again later. Keel cannot undo it.");
     return r;
 }
 
@@ -385,7 +385,7 @@ ArgRun ShellVerbs(AppState& s, const json::Value&) {
     r.sub = Fill(Fill(Text(I::AiShellVerbsSub), L"{n}", Num(n)), L"{names}", names);
     r.data = json::Value::Object();
     r.data.set("items", RowNames(rows, 60));
-    r.data.set("note", "shell.run_verb {verb} runs one of these (Pulse asks the user first); a submenu row is "
+    r.data.set("note", "shell.run_verb {verb} runs one of these (Keel asks the user first); a submenu row is "
                        "\"Parent ▸ Item\".");
     return r;
 }
@@ -426,7 +426,7 @@ ArgRun ShellRunVerb(AppState& s, const json::Value& args) {
     SetLine(r, Fill(Text(I::AiShellRan), L"{verb}", label), label);
     r.data = json::Value::Object();
     r.data.set("ran", U8(label));
-    r.data.set("note", "the item's program works outside Pulse; Pulse cannot tell what it changed or undo it");
+    r.data.set("note", "the item's program works outside Keel; Keel cannot tell what it changed or undo it");
     return r;
 }
 
@@ -503,7 +503,7 @@ ArgRun OpenWith(AppState& s, const json::Value& args) {
     SetLine(r, Fill(Fill(Text(I::AiOpenWithDone), L"{app}", name), L"{target}", t.label), name);
     r.data = json::Value::Object();
     r.data.set("app", U8(name));
-    r.data.set("note", "the program runs outside Pulse; Pulse cannot undo what it does");
+    r.data.set("note", "the program runs outside Keel; Keel cannot undo what it does");
     return r;
 }
 
@@ -656,7 +656,7 @@ ArgRun DriveVerb(AppState& s, const json::Value& args, bool eject) {
     r.arg = letter;
     SetLine(r, Fill(Text(eject ? I::AiDriveEjecting : I::AiDriveDisconnecting), L"{drive}", letter), letter);
     r.data = json::Value::Object();
-    r.data.set("note", "Windows finishes it in the background; Pulse reports a failure (a program using the drive)");
+    r.data.set("note", "Windows finishes it in the background; Keel reports a failure (a program using the drive)");
     return r;
 }
 
@@ -779,4 +779,4 @@ ArgLock LockFor(AppState& s, std::string_view id, const json::Value& args) {
     return k;
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

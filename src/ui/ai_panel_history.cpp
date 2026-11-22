@@ -12,7 +12,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 using namespace ai_draw;
 namespace {
 
@@ -265,4 +265,4 @@ void AiPanelView::HistoryRevealRow(int row) {
     else if (bottom > hist_scroll_ + list_h) hist_scroll_ = bottom - list_h;
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

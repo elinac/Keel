@@ -5,7 +5,7 @@
 #include <cstring>
 #include <limits>
 
-namespace pulse::index {
+namespace keel::index {
 struct EngineTestAccess {
     static bool RoundTrip(const std::wstring& path, size_t count) {
         Engine engine;
@@ -47,7 +47,7 @@ struct EngineTestAccess {
 }
 int main() {
     namespace fs = std::filesystem;
-    using namespace pulse::index;
+    using namespace keel::index;
     const auto parent = fs::absolute(L"bench_data").lexically_normal();
     const auto root = parent / (L"index-capacity-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     fs::create_directories(parent);

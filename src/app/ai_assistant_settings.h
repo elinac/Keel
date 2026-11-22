@@ -1,5 +1,5 @@
 // ai_assistant_settings.h - Settings > AI 助手 (kSettingsPageAssistant): where
-// Pulse 助手's model service is chosen and set up. Tiles to pick a service,
+// Keel 助手's model service is chosen and set up. Tiles to pick a service,
 // its key and address with 连接 (which reads its models), then the default
 // model, 思考, key, address and the other services whose keys are kept. The
 // page hosts its own EDITs (key, address, typed model name); keys go straight
@@ -9,7 +9,7 @@
 
 #include <cstdint>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ui { struct WindowViewModel; }
 
@@ -34,4 +34,4 @@ void AssistantSettingsDpiChanged(AppState& s);
 void ShowAssistantVoiceSettings(AppState& s);
 void AssistantSettingsDestroy(AppState& s);
 
-} // namespace pulse
+} // namespace keel

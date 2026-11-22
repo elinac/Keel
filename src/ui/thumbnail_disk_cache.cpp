@@ -8,7 +8,7 @@
 #include <shlobj.h>
 #include <wincodec.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
 constexpr uint32_t kMagic = 0x31435450;  // "PTC1"
@@ -262,13 +262,13 @@ ThumbnailDiskCache& ThumbnailDiskCache::Shared() {
 const std::wstring& ThumbnailDiskCache::Root() {
     std::call_once(root_once_, [this] {
         wchar_t value[MAX_PATH]{};
-        const DWORD forced = GetEnvironmentVariableW(L"PULSE_TEST_THUMB_CACHE", value, MAX_PATH);
+        const DWORD forced = GetEnvironmentVariableW(L"KEEL_TEST_THUMB_CACHE", value, MAX_PATH);
         if (forced > 0 && forced < MAX_PATH) {
             if (_wcsicmp(value, L"off") != 0) root_ = value;
             return;
         }
         const DWORD length = GetEnvironmentVariableW(L"LOCALAPPDATA", value, MAX_PATH);
-        if (length > 0 && length < MAX_PATH) root_ = std::wstring(value) + L"\\Pulse\\thumbs";
+        if (length > 0 && length < MAX_PATH) root_ = std::wstring(value) + L"\\Keel\\thumbs";
     });
     return root_;
 }
@@ -437,7 +437,7 @@ void ThumbnailDiskCache::TrimLocked() {
     ForEachEntry(root_, [&](const std::wstring& path, const WIN32_FIND_DATAW& data) {
         const uint64_t written = FileTimeValue(data.ftLastWriteTime);
         // A write that never finished (crash, power loss); recent ones may
-        // still be on their way in from another Pulse process.
+        // still be on their way in from another Keel process.
         if (IsTemporary(path)) {
             if (now > written + 600ull * 10000000ull) DeleteFileW(path.c_str());
             return;
@@ -473,4 +473,4 @@ uint64_t ThumbnailDiskCache::BytesOnDisk() {
     return bytes_;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

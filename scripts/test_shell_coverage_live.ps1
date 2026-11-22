@@ -1,13 +1,13 @@
 ﻿# Real Shell coverage; snapshots/restores registration and uses an isolated profile.
 # Shared safety helpers are copied from test_shell_entry_live.ps1; that script is not executed.
 param(
- [string]$Pulse = (Join-Path $PSScriptRoot '..\build\pulse.exe'),
+ [string]$Keel = (Join-Path $PSScriptRoot '..\build\keel.exe'),
  [string]$Driver = (Join-Path $PSScriptRoot '..\bench_data\shell_entry_live_driver.exe'),
- [string]$Launcher = (Join-Path $PSScriptRoot '..\build\pulse_launcher.exe'),
+ [string]$Launcher = (Join-Path $PSScriptRoot '..\build\keel_launcher.exe'),
  [switch]$WarmOnly
 )
 $ErrorActionPreference = 'Stop'
-$Pulse = (Resolve-Path -LiteralPath $Pulse).Path
+$Keel = (Resolve-Path -LiteralPath $Keel).Path
 $Driver = (Resolve-Path -LiteralPath $Driver).Path
 $repo = Split-Path $PSScriptRoot -Parent
 $run = Join-Path $repo ('bench_data\shell-entry-live-coverage-' + [guid]::NewGuid().ToString())
@@ -30,19 +30,19 @@ public static class ShellEntryWindows {
  [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int key);
  [DllImport("user32.dll")] public static extern bool EnableWindow(IntPtr h, bool enabled);
  [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
- public static long[] Pulse(uint pid) {
+ public static long[] Keel(uint pid) {
   var result=new List<long>();
   EnumWindows((h,p)=>{uint owner;GetWindowThreadProcessId(h,out owner);var s=new StringBuilder(256);GetClassName(h,s,256);
-   if(s.ToString()=="PulseMainWindow" && (pid==0 || owner==pid))result.Add(h.ToInt64());return true;},IntPtr.Zero);
+   if(s.ToString()=="KeelMainWindow" && (pid==0 || owner==pid))result.Add(h.ToInt64());return true;},IntPtr.Zero);
   return result.ToArray();
  }
 }
 '@
-if (@([ShellEntryWindows]::Pulse(0)).Count) { throw 'A preexisting Pulse window exists; refusing to disturb the user instance.' }
+if (@([ShellEntryWindows]::Keel(0)).Count) { throw 'A preexisting Keel window exists; refusing to disturb the user instance.' }
 $keys = @('Software\Classes\Directory','Software\Classes\Drive',
  'Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}',
  'Software\Classes\CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}',
- 'Software\Classes\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}', 'Software\Pulse')
+ 'Software\Classes\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}', 'Software\Keel')
 $hive = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser,[Microsoft.Win32.RegistryView]::Registry64)
 function Read-Tree([string]$Path) {
  $key=$hive.OpenSubKey($Path)
@@ -104,7 +104,7 @@ function Restore-Registry {
 $script:expectedRegistry=$before
 $script:foldersEnabled=0
 function User-Preferences {
- $root=Join-Path $env:LOCALAPPDATA 'Pulse'
+ $root=Join-Path $env:LOCALAPPDATA 'Keel'
  @(foreach($name in @('app.json','session.json','session-v2.json','places.json')) {
   $file=Join-Path $root $name
   [pscustomobject]@{Name=$name;Hash=$(if(Test-Path -LiteralPath $file){(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash}else{'ABSENT'})}
@@ -114,7 +114,7 @@ $prefsBefore=ConvertTo-Json -InputObject @(User-Preferences) -Compress
 $preferenceBackup=Join-Path $run 'user-preferences-backup'
 [void][IO.Directory]::CreateDirectory($preferenceBackup)
 foreach($item in @(User-Preferences)) {
- if($item.Hash -ne 'ABSENT') {Copy-Item -LiteralPath (Join-Path (Join-Path $env:LOCALAPPDATA 'Pulse') $item.Name) -Destination (Join-Path $preferenceBackup $item.Name)}
+ if($item.Hash -ne 'ABSENT') {Copy-Item -LiteralPath (Join-Path (Join-Path $env:LOCALAPPDATA 'Keel') $item.Name) -Destination (Join-Path $preferenceBackup $item.Name)}
 }
 [IO.File]::WriteAllText((Join-Path $preferenceBackup 'manifest.json'),$prefsBefore)
 function Native-Windows {
@@ -167,7 +167,7 @@ function Wait-For([scriptblock]$Condition,[int]$Seconds=20) {
 }
 function WinE-Events {
  if(!$process){return @()}
- $directory=Join-Path $env:LOCALAPPDATA 'Pulse\Diagnostics\Runtime'
+ $directory=Join-Path $env:LOCALAPPDATA 'Keel\Diagnostics\Runtime'
  @(foreach($file in @(Get-ChildItem -LiteralPath $directory -Filter ("*-"+$process.Id+'.jsonl') -ErrorAction SilentlyContinue)) {
   foreach($line in @(Get-Content -LiteralPath $file.FullName -ErrorAction SilentlyContinue)) {
    try{$event=$line|ConvertFrom-Json;if($event.pid -eq $process.Id -and $event.event -in @('win_e_chord','win_e_delivery')){$event}}catch{}
@@ -192,9 +192,9 @@ function Normalize-Path([string]$Path) {
  elseif($Path.StartsWith('\\?\')){$Path=$Path.Substring(4)}
  return $Path.TrimEnd('\')
 }
-function Open-PulsePath([string]$Target,[string]$Expected,[string]$Label) {
+function Open-KeelPath([string]$Target,[string]$Expected,[string]$Label) {
  Invoke-Driver -Arguments @('shell',$Target)
- Check (Wait-For { Presented-Path $Expected }) "${Label}: true ShellExecute reaches loaded, presented Pulse target"
+ Check (Wait-For { Presented-Path $Expected }) "${Label}: true ShellExecute reaches loaded, presented Keel target"
  Copy-Item -LiteralPath (Join-Path $run 'live-state.tsv') -Destination (Join-Path $run ($Label+'.tsv'))
 }
 function Open-Native([string]$Target,[string]$Expected,[string]$Label) {
@@ -206,20 +206,20 @@ function Open-Native([string]$Target,[string]$Expected,[string]$Label) {
  Check $ok "${Label}: true ShellExecute remains in native Explorer"
  if($script:found){ [void]$nativeOwned.Add($script:found.Hwnd); $script:found.Com.Quit() }
  $stateAfter=State
- Check ($stateAfter.Tabs -eq $stateBefore.Tabs -and $stateAfter.Windows.Count -eq $stateBefore.Windows.Count) "${Label}: no extra Pulse page/window"
+ Check ($stateAfter.Tabs -eq $stateBefore.Tabs -and $stateAfter.Windows.Count -eq $stateBefore.Windows.Count) "${Label}: no extra Keel page/window"
 }
 $process=$null
 $disabledOwned=@()
 $oldEnv=@{}
-foreach($name in @('PULSE_TEST_DATA_DIR','PULSE_TEST_LIVE_SHELL_ENTRY','PULSE_TEST_WIN_E_HOTKEY')) { $oldEnv[$name]=[Environment]::GetEnvironmentVariable($name,'Process') }
-function Stop-OwnedPulse {
+foreach($name in @('KEEL_TEST_DATA_DIR','KEEL_TEST_LIVE_SHELL_ENTRY','KEEL_TEST_WIN_E_HOTKEY')) { $oldEnv[$name]=[Environment]::GetEnvironmentVariable($name,'Process') }
+function Stop-OwnedKeel {
  if(!$script:process){return}
  $parentId=$script:process.Id
- $indexPath=Join-Path (Split-Path $Pulse -Parent) 'Pulse.Index.exe'
+ $indexPath=Join-Path (Split-Path $Keel -Parent) 'Keel.Index.exe'
  $children=@(Get-CimInstance Win32_Process -Filter "ParentProcessId=$parentId" | Where-Object {$_.ExecutablePath -ieq $indexPath -and $_.CommandLine -match '(?:^| )--network-agent(?: |$)'})
- $owned=@([ShellEntryWindows]::Pulse([uint32]$script:process.Id))
+ $owned=@([ShellEntryWindows]::Keel([uint32]$script:process.Id))
  if($owned.Count){[void][ShellEntryWindows]::PostMessage([IntPtr]$owned[0],0x8048,[IntPtr]::Zero,[IntPtr]::Zero)}
- if(!$script:process.WaitForExit(15000)){throw 'Owned Pulse did not exit; retaining process for cleanup'}
+ if(!$script:process.WaitForExit(15000)){throw 'Owned Keel did not exit; retaining process for cleanup'}
  foreach($child in $children){
   $current=Get-CimInstance Win32_Process -Filter ("ProcessId="+$child.ProcessId)
   if($current -and $current.CreationDate -eq $child.CreationDate -and $current.ParentProcessId -eq $parentId -and $current.ExecutablePath -ieq $indexPath){
@@ -229,10 +229,10 @@ function Stop-OwnedPulse {
  }
  $script:process=$null
 }
-function Start-OwnedPulse {
+function Start-OwnedKeel {
  Remove-Item -LiteralPath (Join-Path $run 'live-state.tsv') -ErrorAction SilentlyContinue
- $script:process=Start-Process -FilePath $Pulse -ArgumentList ('"'+(Join-Path $run 'baseline')+'"') -PassThru -WindowStyle Normal
- if(!(Wait-For {Presented-Path (Join-Path $run 'baseline')})){throw 'Pulse baseline did not present'}
+ $script:process=Start-Process -FilePath $Keel -ArgumentList ('"'+(Join-Path $run 'baseline')+'"') -PassThru -WindowStyle Normal
+ if(!(Wait-For {Presented-Path (Join-Path $run 'baseline')})){throw 'Keel baseline did not present'}
 }
 function Capture-Case([string]$Label,[string]$Target,[string[]]$Arguments,[bool]$ExpectedCapture=$true) {
  $old=@(Native-Windows).Hwnd
@@ -240,7 +240,7 @@ function Capture-Case([string]$Label,[string]$Target,[string[]]$Arguments,[bool]
  Invoke-Driver -Arguments $Arguments -AllowFailure
  $captured=Wait-For {Presented-Path $Target} 12
  if($captured -and $ExpectedCapture){
-  Check (Wait-For {@(Native-Windows|Where-Object {$_.Path -ieq $Target}).Count -eq 0} 5) "$Label native source closes after Pulse presentation"
+  Check (Wait-For {@(Native-Windows|Where-Object {$_.Path -ieq $Target}).Count -eq 0} 5) "$Label native source closes after Keel presentation"
  }
  $native=@(Native-Windows)
  $native|Select-Object Hwnd,Path|ConvertTo-Json -Depth 4|Set-Content -LiteralPath (Join-Path $run ($Label+'-native.json'))
@@ -253,7 +253,7 @@ function Capture-Case([string]$Label,[string]$Target,[string[]]$Arguments,[bool]
   $pidLine=[IO.File]::ReadAllLines($stateFile)|Where-Object {$_.StartsWith("PID`t")}
   if($pidLine){
    $probePid=[int]$pidLine.Split("`t")[1]
-   $events=@(foreach($logFile in @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Pulse\Diagnostics\Runtime') -Filter ("*-"+$probePid+'.jsonl') -ErrorAction SilentlyContinue)){
+   $events=@(foreach($logFile in @(Get-ChildItem -LiteralPath (Join-Path $env:LOCALAPPDATA 'Keel\Diagnostics\Runtime') -Filter ("*-"+$probePid+'.jsonl') -ErrorAction SilentlyContinue)){
     foreach($line in @(Get-Content -LiteralPath $logFile.FullName)){
      try{$event=$line|ConvertFrom-Json;if([DateTime]::Parse($event.utc).ToUniversalTime() -ge $began -and $event.event -in @('external_open','explorer_candidate','explorer_handoff','explorer_candidate_link','shell_registry_bridge')){$line}}catch{}
     }
@@ -266,9 +266,9 @@ function Capture-Case([string]$Label,[string]$Target,[string[]]$Arguments,[bool]
  if($captured -and $Label -match 'select') {
   $state=State
   $selected=@([IO.File]::ReadAllLines($stateFile)|Where-Object {$_ -eq ("SELECTED`t"+$state.Presented+"`tselected.txt")}).Count -gt 0
-  Check $selected "$Label selected.txt is actually selected in the presented Pulse page"
+  Check $selected "$Label selected.txt is actually selected in the presented Keel page"
  }
- if($ExpectedCapture){Check $captured "$Label real target loaded and presented in Pulse"}
+ if($ExpectedCapture){Check $captured "$Label real target loaded and presented in Keel"}
  else{Log "[OBSERVED] $Label preexisting native reuse: captured=$captured (not counted as takeover success)";Check ($targetNative.Count -gt 0) "$Label preexisting native window remains available"}
  foreach($window in $native){if($nativeOwned.Contains($window.Hwnd) -and $window.Hwnd -notin $nativeBefore.Hwnd){$window.Com.Quit()}}
 }
@@ -277,11 +277,11 @@ try {
  $preferences=@{startup_open=1;home_folder=(Join-Path $run 'baseline');new_window_shows=1;external_open=1;open_this_pc=1;open_win_e=1;keep_running_on_close=$false;integration_enabled=$false;integration_folders=$false;integration_win_e=$false;integration_this_pc=$false;integration_recycle_bin=$false;integration_folders_compat=$false;take_over_explorer_windows=$false;auto_check_updates=$false}
  [IO.File]::WriteAllText((Join-Path $run 'app.json'),($preferences|ConvertTo-Json))
  [IO.File]::WriteAllText((Join-Path $run 'live-control.txt'),'1 1 1 1 0')
- $env:PULSE_TEST_DATA_DIR=$run;$env:PULSE_TEST_LIVE_SHELL_ENTRY='1';$env:PULSE_TEST_WIN_E_HOTKEY='1'
- Start-OwnedPulse
+ $env:KEEL_TEST_DATA_DIR=$run;$env:KEEL_TEST_LIVE_SHELL_ENTRY='1';$env:KEEL_TEST_WIN_E_HOTKEY='1'
+ Start-OwnedKeel
  $script:expectedRegistry=Snapshot
  Set-Mode 1 1 1
- Invoke-Driver -Arguments @('apply','folders','on',$Pulse)
+ Invoke-Driver -Arguments @('apply','folders','on',$Keel)
  foreach($route in @('shell','native','native-select','select')) {
   $target=Join-Path $run ('warm-'+$route+' 中文 空格,目录')
   [void][IO.Directory]::CreateDirectory($target)
@@ -295,7 +295,7 @@ try {
   Capture-Case ('warm-'+$route+' 中文 空格,目录') $target $arguments
  }
  # Contrast SH API behavior with verb registration disabled but the watcher active.
- Invoke-Driver -Arguments @('apply','folders','off',$Pulse)
+ Invoke-Driver -Arguments @('apply','folders','off',$Keel)
  Set-Mode 1 1 1
  $target=Join-Path $run 'observer-only-select 中文 空格,目录'
  [void][IO.Directory]::CreateDirectory($target)
@@ -304,7 +304,7 @@ try {
  if(!$WarmOnly) {
  # A window that existed before observer activation must remain owned by Explorer.
  Set-Mode 1 0 0
- Invoke-Driver -Arguments @('apply','folders','off',$Pulse)
+ Invoke-Driver -Arguments @('apply','folders','off',$Keel)
  $target=Join-Path $run 'preexisting-select';[void][IO.Directory]::CreateDirectory($target)
  $file=Join-Path $target 'selected.txt';[IO.File]::WriteAllText($file,'fixture')
  $old=@(Native-Windows).Hwnd
@@ -312,12 +312,12 @@ try {
  if(!(Wait-For {@(Native-Windows|Where-Object {$_.Hwnd -notin $old -and $_.Path -ieq $target}).Count -gt 0})){throw 'Could not establish owned native fixture'}
  foreach($window in @(Native-Windows|Where-Object {$_.Hwnd -notin $old -and $_.Path -ieq $target})){[void]$nativeOwned.Add($window.Hwnd)}
  Set-Mode 1 1 1
- Invoke-Driver -Arguments @('apply','folders','on',$Pulse)
+ Invoke-Driver -Arguments @('apply','folders','on',$Keel)
  Capture-Case 'preexisting-select' $target @('select',$file) $false
- Stop-OwnedPulse
- $relay=Join-Path $run 'pulse_coverage_relay.exe'
+ Stop-OwnedKeel
+ $relay=Join-Path $run 'keel_coverage_relay.exe'
  Copy-Item -LiteralPath $Driver -Destination $relay
- [IO.File]::WriteAllText((Join-Path $run 'relay.ini'),("[relay]`r`npulse="+$Pulse+"`r`n"),[Text.Encoding]::Unicode)
+ [IO.File]::WriteAllText((Join-Path $run 'relay.ini'),("[relay]`r`nkeel="+$Keel+"`r`n"),[Text.Encoding]::Unicode)
  Invoke-Driver -Arguments @('apply','folders','on',$relay)
  foreach($route in @('shell','native','native-select','select')) {
   $target=Join-Path $run ('cold-'+$route+' 中文 空格,目录');[void][IO.Directory]::CreateDirectory($target)
@@ -333,11 +333,11 @@ try {
   Capture-Case ('cold-'+$route+' 中文 空格,目录') $target $arguments
   $pidFile=Join-Path $run 'relay-pid.txt'
   if(Test-Path -LiteralPath $pidFile){$script:process=Get-Process -Id ([int][IO.File]::ReadAllText($pidFile)) -ErrorAction SilentlyContinue}
-  Stop-OwnedPulse
+  Stop-OwnedKeel
  }
  if(Test-Path -LiteralPath $Launcher){
   $broken=Join-Path $run 'broken-bundle';[void][IO.Directory]::CreateDirectory($broken)
-  $brokenLauncher=Join-Path $broken 'pulse.exe';Copy-Item -LiteralPath $Launcher -Destination $brokenLauncher
+  $brokenLauncher=Join-Path $broken 'keel.exe';Copy-Item -LiteralPath $Launcher -Destination $brokenLauncher
   $target=Join-Path $run 'broken-launcher 中文 空格,目录';[void][IO.Directory]::CreateDirectory($target)
   Invoke-Driver -Arguments @('apply','folders','on',$brokenLauncher)
   $old=@(Native-Windows).Hwnd
@@ -358,7 +358,7 @@ finally {
    $pidFile=Join-Path $run 'relay-pid.txt'
    if(Test-Path -LiteralPath $pidFile){$script:process=Get-Process -Id ([int][IO.File]::ReadAllText($pidFile)) -ErrorAction SilentlyContinue}
   }
-  Stop-OwnedPulse
+  Stop-OwnedKeel
   foreach($window in @(Native-Windows)){if($nativeOwned.Contains($window.Hwnd) -and $window.Hwnd -notin $nativeBefore.Hwnd){$window.Com.Quit()}}
  } catch {Log ('[CLEANUP-ERROR] '+$_.Exception.Message);$failures++}
  finally {

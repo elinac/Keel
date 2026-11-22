@@ -1,13 +1,13 @@
-// tag_rules.h — 自动规则 (pulse_tag_redesign P2): "when a file appears in
+// tag_rules.h — 自动规则 (keel_tag_redesign P2): "when a file appears in
 // [folder] and [its name contains / its extension is] → [ask / tag it]
 // [tag]". Asking is the default (a snack offers 加上); rules only run while
-// Pulse does. Saved in <data dir>\tag_rules.json.
+// Keel does. Saved in <data dir>\tag_rules.json.
 #pragma once
 #include "app_runtime.h"
 
 #include <vector>
 
-namespace pulse {
+namespace keel {
 // (Re)loads the rules and watches their folders; hits go to `target`.
 void StartTagRules(HWND target);
 void StopTagRules();

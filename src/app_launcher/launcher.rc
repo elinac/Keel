@@ -2,4 +2,4 @@
 #pragma code_page(65001)
 #include "../common/strings.rcinc"
 101 ICON "../app/pulse.ico"
-1 RT_MANIFEST "../app/pulse.manifest"
+1 RT_MANIFEST "../app/keel.manifest"

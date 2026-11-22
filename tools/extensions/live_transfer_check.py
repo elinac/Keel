@@ -11,14 +11,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pulse", type=Path, default=ROOT / "build-extensions/pulse.exe")
+    parser.add_argument("--keel", type=Path, default=ROOT / "build-extensions/keel.exe")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     output = args.output.absolute()
     output.mkdir(exist_ok=False, parents=True)
-    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("PULSE_")}
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("KEEL_")}
     env["LOCALAPPDATA"] = str(output / "local-app-data")
-    pulse = args.pulse.absolute()
+    keel = args.keel.absolute()
     checks = []
 
     def check(ok, label):
@@ -28,8 +28,8 @@ def main():
             raise AssertionError(label)
 
     def cli(*arguments, expected=0):
-        result = subprocess.run([sys.executable, str(ROOT / "tools/extensions/pulse_ext.py"),
-            "--pulse", str(pulse), "--json", *map(str, arguments)], env=env,
+        result = subprocess.run([sys.executable, str(ROOT / "tools/extensions/keel_ext.py"),
+            "--keel", str(keel), "--json", *map(str, arguments)], env=env,
             capture_output=True, timeout=90, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         parsed = json.loads(result.stdout.decode("utf-8"))
         check(result.returncode == expected and parsed["ok"] == (expected == 0),
@@ -58,10 +58,10 @@ def main():
         for index in range(100):
             (output / "source" / ("boundary-%03d.txt" % index)).write_bytes(b"selection boundary fixture\n")
         (output / "target" / "conflict.txt").write_bytes(b"existing destination must survive\n")
-        env.update(PULSE_TEST_DATA_DIR=str(output), PULSE_TEST_EXTENSION_CAPTURE=str(output / "capture"),
-                   PULSE_TEST_EXTENSION_TRANSFER="1")
+        env.update(KEEL_TEST_DATA_DIR=str(output), KEEL_TEST_EXTENSION_CAPTURE=str(output / "capture"),
+                   KEEL_TEST_EXTENSION_TRANSFER="1")
         with (output / "process.log").open("wb") as log:
-            process = subprocess.Popen([str(pulse), "--test-instance", "--extension-manifest", str(manifest),
+            process = subprocess.Popen([str(keel), "--test-instance", "--extension-manifest", str(manifest),
                                         str(output / "source")], env=env, stdout=log, stderr=subprocess.STDOUT)
             (output / "process.json").write_text(json.dumps({"pid": process.pid}) + "\n", encoding="utf-8")
             print("Native probe PID " + str(process.pid), flush=True)

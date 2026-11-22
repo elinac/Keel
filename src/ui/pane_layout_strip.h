@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 // HTML: 26x22 buttons, 1 DIP gap, 1 DIP horizontal padding;
 // the divider occupies 1 + 4 + 4 DIP, with one extra flex gap.
 inline D2D1_RECT_F PaneLayoutButtonBounds(D2D1_RECT_F strip, int index, float scale) {

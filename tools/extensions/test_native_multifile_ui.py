@@ -11,16 +11,16 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--sample-build', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--preview-fixtures', type=Path)
     parser.add_argument('--task-fixtures', type=Path)
     parser.add_argument('--settings-fixtures', action='store_true')
     args = parser.parse_args()
-    pulse, source, output = args.pulse.resolve(), args.sample_build.resolve(), args.output.resolve()
+    keel, source, output = args.keel.resolve(), args.sample_build.resolve(), args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    cli = [sys.executable, str(ROOT/'tools/extensions/pulse_ext.py'), '--pulse', str(pulse), '--json']
+    cli = [sys.executable, str(ROOT/'tools/extensions/keel_ext.py'), '--keel', str(keel), '--json']
     store = output/'profile/extensions'
     def run(arguments, expected=0, env=None):
         result = subprocess.run([str(x) for x in arguments], capture_output=True, timeout=120, env=env)
@@ -30,11 +30,11 @@ def main():
         return json.loads(text) if text.startswith('{') else text
     def author(label, update=False):
         folder = output/label; folder.mkdir()
-        for name in ('pulse_archive.dll', '7z.dll', 'License.txt', 'NOTICE.txt'): shutil.copy2(source/name, folder/name)
+        for name in ('keel_archive.dll', '7z.dll', 'License.txt', 'NOTICE.txt'): shutil.copy2(source/name, folder/name)
         if update:
             with (folder/'NOTICE.txt').open('ab') as stream: stream.write(b'\nPackage revision test.\n')
         manifest = folder/'manifest.json'
-        run(cli+['native-manifest', ROOT/'sdk/native/samples/archive/manifest.json', '--library', folder/'pulse_archive.dll',
+        run(cli+['native-manifest', ROOT/'sdk/native/samples/archive/manifest.json', '--library', folder/'keel_archive.dll',
                  '--file', folder/'7z.dll', '--file', folder/'License.txt', '--file', folder/'NOTICE.txt', '--output', manifest])
         package = folder/'archive.pulse-ext'
         run(cli+['pack', manifest, '--output', package]); run(cli+['verify', package])
@@ -55,14 +55,14 @@ def main():
             (fixture/'corrupt.7z').write_bytes(b'7z\xbc\xaf\x27\x1c\x00\x04corrupt archive fixture')
         temporary = profile/'temporary'; temporary.mkdir(exist_ok=True)
         (fixture/'notes.txt').write_text('ordinary file')
-        env = {k:v for k,v in os.environ.items() if not k.upper().startswith('PULSE_')}
-        env.update(PULSE_TEST_DATA_DIR=str(profile), PULSE_TEST_EXTENSION_CAPTURE=str(capture), PULSE_TEST_NATIVE_PACKAGES='1', PULSE_TEST_NATIVE_CASE='archive',
+        env = {k:v for k,v in os.environ.items() if not k.upper().startswith('KEEL_')}
+        env.update(KEEL_TEST_DATA_DIR=str(profile), KEEL_TEST_EXTENSION_CAPTURE=str(capture), KEEL_TEST_NATIVE_PACKAGES='1', KEEL_TEST_NATIVE_CASE='archive',
                    LOCALAPPDATA=str(profile/'local-app-data'), TEMP=str(temporary), TMP=str(temporary))
         if args.settings_fixtures:
-            env['PULSE_TEST_NATIVE_SETTINGS'] = '1'
-            if label != 'installed': env['PULSE_TEST_SETTINGS_RESTART'] = '1'
+            env['KEEL_TEST_NATIVE_SETTINGS'] = '1'
+            if label != 'installed': env['KEEL_TEST_SETTINGS_RESTART'] = '1'
         try:
-            run([pulse, '--test-instance', fixture], env=env)
+            run([keel, '--test-instance', fixture], env=env)
         except RuntimeError as error:
             evidence = capture/'report.txt'
             if evidence.exists(): raise RuntimeError(evidence.read_text(encoding='utf-8')) from error

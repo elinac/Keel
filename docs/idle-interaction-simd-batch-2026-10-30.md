@@ -1,12 +1,12 @@
 # 闲置内存、预览交互与SIMD（2026-10-30）
 
-基线：用户指定的pulse58-integrated-fixes/pulse，1.0.58整合版。保留已有未提交功能、logo及前序优化。
+基线：用户指定的keel58-integrated-fixes/keel，1.0.58整合版。保留已有未提交功能、logo及前序优化。
 
 ## 1. 闲置解码进程回收
 
 缩略图最多4个解码进程，旧版空队列后仍全部常驻。现在额外进程连续闲置30秒后由所属工作线程回收，保留主通道热进程和全部已完成图片缓存。冷备用通道只有在主通道忙且有待处理请求时才恢复，避免首个恢复请求随机落到冷进程。忙碌标记和慢格式并发名额通过同一退出清理路径释放，不在UI线程停止进程，不调用EmptyWorkingSet伪造内存下降。
 
-真实隔离BMP（1024×1024）加载，统计测试创建的Pulse.Preview进程：
+真实隔离BMP（1024×1024）加载，统计测试创建的Keel.Preview进程：
 
 |状态|进程数|私有提交字节|私有常驻字节|
 |---|---:|---:|---:|
@@ -44,10 +44,10 @@ x64使用SSE2同时处理4个像素，透明/不透明块有快路，未对齐�
 
 ## 验证
 
-- pulse、pulse_thumbnail_cache_unit_test、pulse_preview及pulse_image_preview_integrity_test受影响目标构建成功。
+- keel、keel_thumbnail_cache_unit_test、keel_preview及keel_image_preview_integrity_test受影响目标构建成功。
 - --idle 11项通过，真实IPC解码、进程内存、缓存保留、单次/连续恢复、退出及隔离文件清理。
 - --volume 1项、--queue 10项、缓存与真实软件绘制26项通过。
-- 导航6项通过。独立测试命令：开发者环境下cl /std:c++20 /EHsc /W4 /utf-8 /Fe:build/pulse_quick_preview_navigation_test.exe src/bench/quick_preview_navigation_test.cpp。
+- 导航6项通过。独立测试命令：开发者环境下cl /std:c++20 /EHsc /W4 /utf-8 /Fe:build/keel_quick_preview_navigation_test.exe src/bench/quick_preview_navigation_test.cpp。
 - SIMD独立/O2 /W4 /WX编译通过，全部alpha/目标通道组合、随机数据、0..15地址偏移、0..259长度、边界guard及重复合成逐字节一致。测试src/bench/pbgra_blend_test.cpp（支持--correctness）。
 - --apng-only真实17×2两帧PNG：非零首帧，下一帧alpha0/128/255，向量块及行尾逐BGRA像素一致；原APNG帧数/截断/静态回退验证保留。
 - 新增APNG测试第一次失败记录保留：请求128像素被已有cap<=kGridThumbnailEdge规则路由到静态网格首帧；改为1024的预览请求后仍输出原17×2尺寸，全部原像素断言通过。未修改产品路由或弱化断言。
@@ -59,6 +59,6 @@ x64使用SSE2同时处理4个像素，透明/不透明块有快路，未对齐�
 
 复核发现Reset原有running_写入/notify未持有等待同一mutex，存在谓词检查与进入wait之间的丢通知窗口。本批把停止标记更新置于mutex内，再notify。该判断来自代码并发分析，没有宣称旧版已现场复现挂死。
 
-最终重新构建pulse及缓存测试，重跑 --idle 和 --volume 通过。--idle新增备用进程恢复断言后为12项：连续请求后进程确实由1恢复4，Reset后0；并非仅验证请求最终完成。仍未测并发吞吐是否与旧版完全相同。
+最终重新构建keel及缓存测试，重跑 --idle 和 --volume 通过。--idle新增备用进程恢复断言后为12项：连续请求后进程确实由1恢复4，Reset后0；并非仅验证请求最终完成。仍未测并发吞吐是否与旧版完全相同。
 
 最终运行加载后：4进程，私有提交11,223,040B、私有常驻8,028,160B；闲置后：1进程，私有提交2,789,376B、私有常驻2,002,944B。私有常驻下降5.75 MiB；与前次5.16 MiB一起如实保留。warm31ms、闲置恢复16ms；轮询计时不能用于证明提速。最终日志build/idle_after_final.log、idle_final_build.log；此前样本不删除。

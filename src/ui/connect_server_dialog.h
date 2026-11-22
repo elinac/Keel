@@ -15,7 +15,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct ConnectServerSuggestion {
     std::wstring path;  // what the row fills in (\\host or \\host\share)
@@ -87,4 +87,4 @@ struct ConnectServerDialogResult {
 ConnectServerDialogResult ShowConnectServerDialog(HWND owner, const ConnectServerDialogSpec& spec,
                                                   bool dark, D2D1_COLOR_F accent);
 
-} // namespace pulse::ui
+} // namespace keel::ui

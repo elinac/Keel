@@ -5,9 +5,9 @@
 #include <string>
 
 namespace {
-using pulse::app::ai::ToolOutcome;
-using pulse::json::Value;
-using Tool = ToolOutcome (*)(const pulse::app::ai::ToolCall&);
+using keel::app::ai::ToolOutcome;
+using keel::json::Value;
+using Tool = ToolOutcome (*)(const keel::app::ai::ToolCall&);
 int failures = 0;
 void Check(bool ok, const char* label) {
     std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);
@@ -31,7 +31,7 @@ void Reject(Tool tool, const Value& args, const char* label) {
 }
 
 int main() {
-    using namespace pulse::extensions;
+    using namespace keel::extensions;
     const auto empty = Value::Object();
     auto described = Call(DescribeExtensionApiTool, empty);
     const auto* templates = described.data.find("templates");

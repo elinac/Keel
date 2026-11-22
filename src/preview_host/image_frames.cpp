@@ -5,7 +5,7 @@
 #include <array>
 #include <cstring>
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 uint32_t Be32(const uint8_t* p) {
@@ -146,7 +146,7 @@ bool ParseApng(const std::vector<uint8_t>& file, ApngInfo& info) {
 
 std::wstring MakeImageFramesPayload(std::wstring_view type, uint32_t loaded, uint32_t declared,
                                    uint32_t selected, std::wstring_view reason) {
-    std::wstring result = L"PULSEIMAGE\t1\nT\t" + std::wstring(type) + L"\nF\t" + std::to_wstring(loaded) +
+    std::wstring result = L"KEELIMAGE\t1\nT\t" + std::wstring(type) + L"\nF\t" + std::to_wstring(loaded) +
         L"\t" + std::to_wstring(declared) + L"\t" + std::to_wstring(selected) + L"\n";
     if (!reason.empty()) result += L"W\t" + std::wstring(reason) + L"\n";
     return result;
@@ -247,7 +247,7 @@ size_t DefaultIconEntry(const std::vector<IconEntry>& entries) {
 }
 
 std::wstring MakeIconSizesPayload(const std::vector<IconEntry>& entries, size_t selected) {
-    std::wstring s = L"PULSEICO\t1\nS\t" + std::to_wstring(selected) + L"\n";
+    std::wstring s = L"KEELICO\t1\nS\t" + std::to_wstring(selected) + L"\n";
     for (const IconEntry& e : entries) {
         s += L"E\t" + std::to_wstring(e.width) + L"\t" + std::to_wstring(e.height) + L"\t" +
              std::to_wstring(e.bits) + L"\t" + (e.png ? L"1" : L"0") + L"\n";
@@ -255,4 +255,4 @@ std::wstring MakeIconSizesPayload(const std::vector<IconEntry>& entries, size_t 
     return s;
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

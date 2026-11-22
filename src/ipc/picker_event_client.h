@@ -3,7 +3,7 @@
 #include "picker_transport.h"
 #include <functional>
 
-namespace pulse::ipc::picker {
+namespace keel::ipc::picker {
 
 class PickerEventContext;
 using PickerEventCallback = std::function<uint32_t(PickerEventContext&, const SessionEvent&)>;
@@ -40,4 +40,4 @@ private:
     int quit_code_ = 0;
 };
 
-} // namespace pulse::ipc::picker
+} // namespace keel::ipc::picker

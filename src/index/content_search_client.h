@@ -9,9 +9,9 @@
 #include <optional>
 #include <thread>
 #include <map>
-namespace pulse::index {
-// Finds Pulse.Content.exe when it is not beside the running exe: in releases
-// it comes with the content enhancement pack, which pulse.exe verifies. An
+namespace keel::index {
+// Finds Keel.Content.exe when it is not beside the running exe: in releases
+// it comes with the content enhancement pack, which keel.exe verifies. An
 // empty path means the pack is missing, outdated or failed verification, and
 // the search fails with ERROR_FILE_NOT_FOUND.
 using ContentAgentLocator = std::wstring (*)();
@@ -91,4 +91,4 @@ private:
     std::mutex updates_mu_;
     std::deque<ContentSearchUpdate> updates_;
 };
-} // namespace pulse::index
+} // namespace keel::index

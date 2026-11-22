@@ -1,11 +1,11 @@
 #pragma once
-// Minimal Service Control Manager helpers for the PulseIndex service.
+// Minimal Service Control Manager helpers for the KeelIndex service.
 
 #include <windows.h>
 
 #include <string>
 
-namespace pulse::setup {
+namespace keel::setup {
 
 bool ServiceExists(const wchar_t* name);
 DWORD ReadServiceStatus(const wchar_t* name, SERVICE_STATUS_PROCESS& status);
@@ -20,4 +20,4 @@ DWORD SwitchServiceRuntime(const wchar_t* name, const std::wstring& executable, 
 bool WaitUntilServiceGone(const wchar_t* name, unsigned timeout_ms);
 std::wstring ServiceBinaryPath(const wchar_t* name);
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

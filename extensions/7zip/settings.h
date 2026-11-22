@@ -2,10 +2,10 @@
 // change saves at once; the menu commands read these values so common work
 // runs in one step without dialogs.
 #pragma once
-#include <pulse/sdk.hpp>
-#include <pulse/resources.h>
-#include <pulse/settings_pages.h>
-#include <pulse/staging.h>
+#include <keel/sdk.hpp>
+#include <keel/resources.h>
+#include <keel/settings_pages.h>
+#include <keel/staging.h>
 #include <functional>
 #include <memory>
 #include <string>
@@ -16,7 +16,7 @@ public:
     Settings();
     ~Settings();
     // `changed` runs on the UI thread after values load or change.
-    PulseStatus Initialize(const pulse::sdk::Host&, PulseStagingV1, std::function<void()> changed);
+    KeelStatus Initialize(const keel::sdk::Host&, KeelStagingV1, std::function<void()> changed);
     bool Ready() const;
     ExtractMode Mode() const;
     // UTF-8 fixed extraction folder; empty = next to the archive.

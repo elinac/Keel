@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace split_tree_detail {
 inline void AppendShape(const SplitContainer& node, std::wstring& out) {
     if (node.is_leaf) {
@@ -88,7 +88,7 @@ inline LayoutPreset PresetOfTree(const SplitContainer& root) {
 }
 
 // The preset with `count` panes (2 side by side, 3, 4): what a custom tree
-// is saved as where only presets are known (pinned workspaces, older Pulse).
+// is saved as where only presets are known (pinned workspaces, older Keel).
 inline LayoutPreset PresetForPaneCount(size_t count) {
     switch (count) {
     case 0:
@@ -98,4 +98,4 @@ inline LayoutPreset PresetForPaneCount(size_t count) {
     default: return LayoutPreset::FourGrid;
     }
 }
-}  // namespace pulse::app
+}  // namespace keel::app

@@ -1,4 +1,4 @@
-// ai_panel_icons.h — Line icons of the Pulse 助手 panel.
+// ai_panel_icons.h — Line icons of the Keel 助手 panel.
 //
 // The design's 24x24 path data, drawn with D2D
 // path geometries (1.6 stroke, round caps and joins) so the panel matches the
@@ -7,7 +7,7 @@
 #include <d2d1_1.h>
 #include <cstdint>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 enum class AiIcon : uint8_t {
     Spark,
@@ -122,4 +122,4 @@ void DrawAiIcon(ID2D1DeviceContext* dc, AiIcon icon, const D2D1_RECT_F& box, D2D
 // Drops the cached geometries (device or factory change).
 void ReleaseAiIcons();
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -1,11 +1,11 @@
 // ops_manager_ftp_stub.cpp - the elevated host links ops_manager.cpp but never
-// receives pulse:ftp: requests (FTP runs in the main process, ops_manager_ftp_transfer.cpp).
+// receives keel:ftp: requests (FTP runs in the main process, ops_manager_ftp_transfer.cpp).
 // These answer the references so a stray request fails visibly instead of hanging.
 #include "../ops/ops_manager.h"
 
 #include "../common/localization.h"
 
-namespace pulse::ops {
+namespace keel::ops {
 
 void OpsManager::RunFtpTransfer(const OpRequest&, uint64_t) {
     SetStatus([&](OpStatus& st) {
@@ -22,4 +22,4 @@ void OpsManager::RunFtpItemOp(const OpRequest& req, uint64_t task_id) {
     RunFtpTransfer(req, task_id);
 }
 
-} // namespace pulse::ops
+} // namespace keel::ops

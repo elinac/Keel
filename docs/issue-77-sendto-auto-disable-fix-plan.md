@@ -1,7 +1,7 @@
 # Issue #77 回归分析与修复计划：发送到被「慢扩展自动禁用」机制静默永久禁用
 
 > 关联：jimmgreen/pulse#77（OPEN）。原始 bug（发送到无子菜单、点击无反应）已由 8b92775（v1.0.51）修复并保留在 v1.0.52。
-> 追加反馈（clcm8629，Windows 10 专业版 22H2，OS 内部版本 19045.7725，Pulse 1.0.52 x64）：
+> 追加反馈（clcm8629，Windows 10 专业版 22H2，OS 内部版本 19045.7725，Keel 1.0.52 x64）：
 > 「前两三个版本短暂能正常使用，但这几次更新后右键直接不显示『发送到(N)』了」，
 > 且设置里「分享」分组开关是开着的，资源管理器原生菜单发送到正常。
 > 状态：**已实现（2026-10-05）**，未提交。实现 = §2.1 方案 A + 方案 B（双侧）+ §2.2 迁移 + §2.3 设置页口径；
@@ -96,7 +96,7 @@ context_menu.json，跨重启、跨版本升级生效。** 这解释了「短暂
 
 ## 3. 测试与验证
 
-### 自动化（现有目标：pulse_ctx_handlers_test、selftest_1b2、app_controllers_test）
+### 自动化（现有目标：keel_ctx_handlers_test、selftest_1b2、app_controllers_test）
 
 1. `ctx_handlers_test`：SendTo fixture（`--sendto` 已支持）在 native 查询**不带**
    CMF_SYNCCASCADEMENU 时仍能收集到 sendto 子项（覆盖方案 A 的行为边界）。
@@ -135,7 +135,7 @@ context_menu.json，跨重启、跨版本升级生效。** 这解释了「短暂
 
 - 报告者菜单里「分享」也不见（r4 截图）：Win10 上 packaged Share verb 是否被
   `AddPackagedHandlers` 枚举到需单独核查，可能独立于本回归。
-- 回复 issue 时请报告者删（或备份后重置）`%LOCALAPPDATA%\Pulse\context_menu.json`
+- 回复 issue 时请报告者删（或备份后重置）`%LOCALAPPDATA%\Keel\context_menu.json`
   验证发送到是否立刻恢复 —— 可现场确证根因，再让其等修复版本。
 
 ## 7. 实现记录（2026-10-05）
@@ -157,12 +157,12 @@ context_menu.json，跨重启、跨版本升级生效。** 这解释了「短暂
 
 验证结果：
 
-- `pulse_ctx_handlers_test`：全 PASS，含 `--sendto` 真 Shell fixture —— **去掉 CMF_SYNCCASCADEMENU 后
+- `keel_ctx_handlers_test`：全 PASS，含 `--sendto` 真 Shell fixture —— **去掉 CMF_SYNCCASCADEMENU 后
   实装 SendTo 仍收集到 1 个可用目的地**（方案 A 行为边界实测通过）。
-- `pulse_localization_test`：PASS（三种语言块键一致性）。
-- `pulse.exe --selftest`：新增 5 条 #77 用例全 PASS；22 个 FAIL 全部是
+- `keel_localization_test`：PASS（三种语言块键一致性）。
+- `keel.exe --selftest`：新增 5 条 #77 用例全 PASS；22 个 FAIL 全部是
   search history / advanced search / advanced edit 的真实弹窗键盘交互用例，
   与本次改动无关，属沙箱无交互桌面的环境限制（与 CI 诊断日志基线一致）。
-- `pulse` + `pulse_shell` Release 构建通过。
+- `keel` + `keel_shell` Release 构建通过。
 
 遗留：手测矩阵（Win10 22H2 + Win11 连续右键、升级场景）待真机验证；§2.4 待单列 issue。

@@ -1,7 +1,7 @@
 #include "window_arrange.h"
 #include <algorithm>
 #include <cmath>
-namespace pulse::app {
+namespace keel::app {
 std::vector<RECT> CalculateWindowArrangement(WindowArrangeLayout layout, RECT w, size_t n, int gap, int mw, int mh,
                                              int cascade_step, const std::vector<SIZE>& original_sizes) {
     std::vector<RECT> out;
@@ -93,4 +93,4 @@ std::vector<RECT> CalculateWindowArrangement(WindowArrangeLayout layout, RECT w,
         return {};
     return out;
 }
-} // namespace pulse::app
+} // namespace keel::app

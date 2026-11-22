@@ -1,6 +1,6 @@
 // dup_finder.h - 查找重复文件 without the assistant (task 46): compares a folder
 // and its subfolders with the local engine of flow E (ai_dup_scan.h) and lists
-// the groups in a 重复文件 tab (pulse:ai-list:<id>) with what each keeps and why.
+// the groups in a 重复文件 tab (keel:ai-list:<id>) with what each keeps and why.
 // Moving the extra copies to the Recycle Bin asks every time and can be undone.
 // UI thread only, except the scan itself.
 #pragma once
@@ -10,14 +10,14 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ops { struct FinishedTask; }
 namespace ui { enum class PaneBannerAction : int; }
 namespace json { class Value; }
 }
 
-namespace pulse::app::dup {
+namespace keel::app::dup {
 
 // Default smallest file compared (flow E's): empty and tiny files are noise.
 constexpr uint64_t kDefaultMinBytes = 1024;
@@ -55,4 +55,4 @@ void ReapplyRules(AppState& s);
 bool OwnsTask(uint64_t task_id);
 void NoteFinished(AppState& s, const ops::FinishedTask& done);
 
-}  // namespace pulse::app::dup
+}  // namespace keel::app::dup

@@ -38,8 +38,8 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace pulse::ui {
-#if defined(PULSE_TEST_BATCH_RENAME_PRESENT)
+namespace keel::ui {
+#if defined(KEEL_TEST_BATCH_RENAME_PRESENT)
 void BatchRenameShownForTest(HWND hwnd);
 float BatchRenameScaleForTest();
 #endif
@@ -48,7 +48,7 @@ namespace {
 namespace rn = app::rename;
 using l10n::StringId;
 
-constexpr wchar_t kClass[] = L"PulseBatchRenameWindow";
+constexpr wchar_t kClass[] = L"KeelBatchRenameWindow";
 constexpr float kDlgW = 1064.0f;
 constexpr float kDlgH = 672.0f;
 constexpr float kTitleH = 52.0f;
@@ -407,8 +407,8 @@ public:
         dark_ = dark;
         accent_ = accent;
         options_ = options;
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(owner ? owner : GetDesktopWindow())) / 96.0f;
-#if defined(PULSE_TEST_BATCH_RENAME_PRESENT)
+        scale_ = static_cast<float>(keel::compat::WindowDpi(owner ? owner : GetDesktopWindow())) / 96.0f;
+#if defined(KEEL_TEST_BATCH_RENAME_PRESENT)
         scale_ = BatchRenameScaleForTest();
 #endif
         result_ = {};
@@ -421,7 +421,7 @@ public:
             folder_label_ = sources_.empty() ? std::wstring() : sources_.front().folder;
             opts_.policy = rn::Policy::Block;
         } else LoadSources();
-#ifndef PULSE_TEST_BATCH_RENAME_PRESENT
+#ifndef KEEL_TEST_BATCH_RENAME_PRESENT
         if (!options_.proposed_names) store_ = rn::LoadPresets();
 #endif
         // A fresh dialog opens with the cleanup most people start from (the
@@ -465,11 +465,11 @@ public:
                                 WS_POPUP | WS_THICKFRAME | WS_SYSMENU, CW_USEDEFAULT, CW_USEDEFAULT, width, height,
                                 owner, nullptr, wc.hInstance, this);
         if (!hwnd_) return result_;
-        pulse::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
+        keel::ui::CenterOwnedWindow(hwnd_, owner_, width, height);
         if (owner_) EnableWindow(owner_, FALSE);
         ShowWindow(hwnd_, SW_SHOW);
         UpdateWindow(hwnd_);   // first frame places the step fields
-#if defined(PULSE_TEST_BATCH_RENAME_PRESENT)
+#if defined(KEEL_TEST_BATCH_RENAME_PRESENT)
         BatchRenameShownForTest(hwnd_);
 #endif
         SetForegroundWindow(hwnd_);
@@ -508,7 +508,7 @@ private:
             selected[rn::Lower(ParentOf(p))].insert(rn::Lower(FileNameOf(p)));
         }
         folder_label_ = sources_.empty() ? std::wstring() : sources_.front().folder;
-        c_lang_ = pulse::l10n::effective_language() == pulse::l10n::Language::EnUS ? 1 : 0;
+        c_lang_ = keel::l10n::effective_language() == keel::l10n::Language::EnUS ? 1 : 0;
         // Names already in each folder that are not part of the selection.
         existing_.clear();
         folder_samples_.clear();
@@ -957,9 +957,9 @@ private:
         ask.format = static_cast<rn::NameFormat>(c_format_);
         if (ask.format == rn::NameFormat::LikeFolder && folder_samples_.empty()) ask.format = rn::NameFormat::DateTypeSubject;
         ask.language = static_cast<rn::NameLanguage>(c_lang_);
-        switch (pulse::l10n::effective_language()) {
-        case pulse::l10n::Language::EnUS: ask.reason_language = "English"; break;
-        case pulse::l10n::Language::ZhTW: ask.reason_language = "Traditional Chinese (Taiwan)"; break;
+        switch (keel::l10n::effective_language()) {
+        case keel::l10n::Language::EnUS: ask.reason_language = "English"; break;
+        case keel::l10n::Language::ZhTW: ask.reason_language = "Traditional Chinese (Taiwan)"; break;
         default: ask.reason_language = "Simplified Chinese"; break;
         }
         ask.folder_names = folder_samples_;
@@ -1162,7 +1162,7 @@ private:
     }
 
     void SaveStore() {
-#ifndef PULSE_TEST_BATCH_RENAME_PRESENT
+#ifndef KEEL_TEST_BATCH_RENAME_PRESENT
         rn::SavePresets(store_);
 #endif
     }
@@ -1329,8 +1329,8 @@ private:
     // fields, the AI bar, dropdowns and menus stay solid.
     void GlassPal() {
         if (!glass_) return;
-        pal_.glass = pulse::ui::GlassCard(dark_);
-        pal_.glass_pane = pulse::ui::GlassSheet(dark_);
+        pal_.glass = keel::ui::GlassCard(dark_);
+        pal_.glass_pane = keel::ui::GlassSheet(dark_);
         pal_.glass_sheet = pal_.glass_pane;
     }
     D2D1_COLOR_F FieldBack(const Field& f) const { return f.step_id == kAiField ? pal_.card : pal_.field; }
@@ -1657,9 +1657,9 @@ private:
         const Theme theme = high_contrast ? MakeHighContrastTheme() : MakeTheme(dark_, accent_);
         pal_ = MakePal(dark_, theme.accent);
         GlassPal();
-        pulse::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, glass_, scale_);
+        keel::ui::BeginSurface(compositor_, painter_, theme, dark_, high_contrast, glass_, scale_);
         dc_ = compositor_.Dc();
-        if (FAILED(dc_->CreateSolidColorBrush(pal_.text, &brush_))) { pulse::ui::EndSurface(compositor_); return; }
+        if (FAILED(dc_->CreateSolidColorBrush(pal_.text, &brush_))) { keel::ui::EndSurface(compositor_); return; }
         hits_.clear();
         anim_active_ = false;
         now_ = GetTickCount64();
@@ -1686,7 +1686,7 @@ private:
 
         brush_->Release();
         brush_ = nullptr;
-        pulse::ui::EndSurface(compositor_);
+        keel::ui::EndSurface(compositor_);
         PlaceFields();
         if (pending_row_focus_) {
             Field* f = FindField(kRowField, c_edit_);
@@ -2970,7 +2970,7 @@ private:
         if (tall && !c.basis.empty()) {
             const D2D1_RECT_F br = D2D1::RectF(oc.left, r.top + X(32), sc.right, r.top + X(50));
             const float lw = Text(S(StringId::BrCmBasis), Fmt::T115, br, pal_.text3);
-            const bool en = pulse::l10n::effective_language() == pulse::l10n::Language::EnUS;
+            const bool en = keel::l10n::effective_language() == keel::l10n::Language::EnUS;
             const std::wstring q = c.st == CSt::Ok ? (en ? L"\u201C" + c.basis + L"\u201D" : L"\u300C" + c.basis + L"\u300D") : c.basis;
             Text(Ellipsize(q, Fmt::T115, br.right - br.left - lw - X(4)), Fmt::T115,
                  D2D1::RectF(br.left + lw + X(2), br.top, br.right, br.bottom), c.st == CSt::Fail ? pal_.amber : pal_.text2);
@@ -3469,11 +3469,11 @@ private:
     LRESULT Handle(UINT message, WPARAM wparam, LPARAM lparam) {
         switch (message) {
         case WM_CREATE: {
-            scale_ = static_cast<float>(pulse::compat::WindowDpi(hwnd_)) / 96.0f;
-#if defined(PULSE_TEST_BATCH_RENAME_PRESENT)
+            scale_ = static_cast<float>(keel::compat::WindowDpi(hwnd_)) / 96.0f;
+#if defined(KEEL_TEST_BATCH_RENAME_PRESENT)
             scale_ = BatchRenameScaleForTest();
 #endif
-            glass_ = pulse::ui::ApplyBackdrop(hwnd_, dark_) && pulse::ui::IsAcrylicBackdrop(hwnd_);
+            glass_ = keel::ui::ApplyBackdrop(hwnd_, dark_) && keel::ui::IsAcrylicBackdrop(hwnd_);
             if (!compositor_.Init(hwnd_)) return -1;
             compositor_.RecreateTextFormats(scale_);
             painter_.SetCompositor(&compositor_);
@@ -3497,7 +3497,7 @@ private:
             return 0;
         }
         case WM_NCHITTEST: {
-            const LRESULT hit = pulse::ui::BorderlessHitTest(hwnd_, lparam, X(kTitleH), D2D1::RectF(0, 0, 0, 0));
+            const LRESULT hit = keel::ui::BorderlessHitTest(hwnd_, lparam, X(kTitleH), D2D1::RectF(0, 0, 0, 0));
             if (hit == HTCAPTION) {
                 POINT pt{GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam)};
                 ScreenToClient(hwnd_, &pt);
@@ -3522,7 +3522,7 @@ private:
         case WM_DPICHANGED: {
             // Moved to a monitor with another scale: rebuild text and edit
             // fonts, then take the size Windows suggests (same DIP size).
-#if !defined(PULSE_TEST_BATCH_RENAME_PRESENT)
+#if !defined(KEEL_TEST_BATCH_RENAME_PRESENT)
             scale_ = static_cast<float>(HIWORD(wparam)) / 96.0f;
             compositor_.RecreateTextFormats(scale_);
             painter_.SetScale(scale_);
@@ -3818,4 +3818,4 @@ BatchRenameDialogResult ShowBatchRenameDialog(HWND owner, const std::vector<std:
     return result;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

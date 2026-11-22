@@ -9,7 +9,7 @@
 #include <wincodec.h>
 #include <wrl/client.h>
 using Microsoft::WRL::ComPtr;
-using namespace pulse;
+using namespace keel;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* name) {

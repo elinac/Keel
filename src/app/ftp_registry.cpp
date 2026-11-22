@@ -1,4 +1,4 @@
-// ftp_registry.cpp - pulse:ftp: connections and listings (ftp_registry.h).
+// ftp_registry.cpp - keel:ftp: connections and listings (ftp_registry.h).
 #include "ftp_registry.h"
 
 #include "../common/utf8_file.h"
@@ -10,7 +10,7 @@
 #include <thread>
 #include <windows.h>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 // Session APIs take an atomic_bool; callers often only have a predicate. Mirror the
@@ -86,13 +86,13 @@ FtpConnection SeedFor(const ServerAddress& address) {
     return seed;
 }
 
-// Under PULSE_TEST_FAKE_FTP the connect dialog's probe is scripted (no network):
-// PULSE_TEST_FAKE_FTP_PROBE = ok (default) | auth | cert (untrusted until kFakePin is pinned).
+// Under KEEL_TEST_FAKE_FTP the connect dialog's probe is scripted (no network):
+// KEEL_TEST_FAKE_FTP_PROBE = ok (default) | auth | cert (untrusted until kFakePin is pinned).
 constexpr wchar_t kFakePin[] = L"AbCdEfGhIjKlMnOpQrStUvWxYz0123456789+/AbCdE=";
 
 net::FtpProbeResult FakeProbe(const FtpConnection& conn) {
     net::FtpProbeResult result;
-    const std::wstring mode = EnvValue(L"PULSE_TEST_FAKE_FTP_PROBE");
+    const std::wstring mode = EnvValue(L"KEEL_TEST_FAKE_FTP_PROBE");
     if (mode == L"auth") {
         result.error = net::FtpError::AuthFailed;
         result.server_reply = L"530 Login incorrect.";
@@ -133,14 +133,14 @@ void FtpRegistry::SetConfigPathForTest(const std::wstring& path) {
 std::wstring FtpRegistry::ConfigPath() const {
     if (!config_path_override_.empty()) return config_path_override_;
     // Isolated test instances keep every file under their own data folder.
-    if (const std::wstring test_dir = EnvValue(L"PULSE_TEST_DATA_DIR"); !test_dir.empty())
+    if (const std::wstring test_dir = EnvValue(L"KEEL_TEST_DATA_DIR"); !test_dir.empty())
         return test_dir + L"\\ftp_connections.json";
     PWSTR local = nullptr;
     std::wstring path;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local)) && local) {
         path = local;
         CoTaskMemFree(local);
-        path += L"\\Pulse\\ftp_connections.json";
+        path += L"\\Keel\\ftp_connections.json";
     }
     return path;
 }
@@ -162,7 +162,7 @@ void FtpRegistry::SaveUnlocked() {
 
 void FtpRegistry::Start() {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (fake_root_.empty()) fake_root_ = EnvValue(L"PULSE_TEST_FAKE_FTP");
+    if (fake_root_.empty()) fake_root_ = EnvValue(L"KEEL_TEST_FAKE_FTP");
     LoadUnlocked();
 }
 
@@ -208,15 +208,15 @@ void FtpRegistry::SetSessionForTest(net::FtpSession* session) {
     test_session_ = session;
 }
 
-net::FtpSession* FtpRegistry::SessionForPath(const std::wstring& pulse_path) {
+net::FtpSession* FtpRegistry::SessionForPath(const std::wstring& keel_path) {
     if (test_session_) return test_session_;
-    if (fake_root_.empty()) fake_root_ = EnvValue(L"PULSE_TEST_FAKE_FTP");
+    if (fake_root_.empty()) fake_root_ = EnvValue(L"KEEL_TEST_FAKE_FTP");
     if (!fake_root_.empty()) {
         if (!fake_session_) fake_session_ = net::MakeFakeFtpSession(fake_root_);
         return fake_session_.get();
     }
 
-    const auto parsed = fs::ParseFtpPath(pulse_path);
+    const auto parsed = fs::ParseFtpPath(keel_path);
     if (!parsed) return nullptr;
     LoadUnlocked();
 
@@ -243,7 +243,7 @@ net::FtpSession* FtpRegistry::SessionForPath(const std::wstring& pulse_path) {
 bool FtpRegistry::PasswordFor(const FtpConnection& conn, std::wstring& user, std::wstring& password) {
     if (conn.anonymous) {
         user = conn.user.empty() ? L"anonymous" : conn.user;
-        password = L"pulse@localhost";
+        password = L"keel@localhost";
         return true;
     }
     const auto known = session_passwords_.find(conn.id);
@@ -268,9 +268,9 @@ void FtpRegistry::RetireSessionUnlocked(const std::wstring& id) {
     curl_sessions_.erase(it);
 }
 
-void FtpRegistry::NoteResult(const std::wstring& pulse_path, net::FtpError error) {
+void FtpRegistry::NoteResult(const std::wstring& keel_path, net::FtpError error) {
     if (error == net::FtpError::Cancelled) return;
-    const auto parsed = fs::ParseFtpPath(pulse_path);
+    const auto parsed = fs::ParseFtpPath(keel_path);
     if (!parsed) return;
     std::lock_guard<std::mutex> lock(mutex_);
     if (!connections_.FindById(parsed->id)) return;
@@ -314,12 +314,12 @@ bool FtpRegistry::HasSavedPassword(const std::wstring& id) {
     return connections_.LoadPassword(id, user, password) && !password.empty();
 }
 
-FtpOpenState FtpRegistry::OpenState(const std::wstring& pulse_path, FtpConnection* connection) {
+FtpOpenState FtpRegistry::OpenState(const std::wstring& keel_path, FtpConnection* connection) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (test_session_) return FtpOpenState::Ready;
-    if (fake_root_.empty()) fake_root_ = EnvValue(L"PULSE_TEST_FAKE_FTP");
+    if (fake_root_.empty()) fake_root_ = EnvValue(L"KEEL_TEST_FAKE_FTP");
     if (!fake_root_.empty()) return FtpOpenState::Ready;
-    const auto parsed = fs::ParseFtpPath(pulse_path);
+    const auto parsed = fs::ParseFtpPath(keel_path);
     if (!parsed) return FtpOpenState::Ready;
     LoadUnlocked();
     const FtpConnection* conn = connections_.FindById(parsed->id);
@@ -405,10 +405,10 @@ net::FtpProbeResult FtpRegistry::TestConnection(const FtpConnection& connection,
     std::wstring secret = password;
     {
         std::lock_guard<std::mutex> lock(mutex_);
-        if (fake_root_.empty()) fake_root_ = EnvValue(L"PULSE_TEST_FAKE_FTP");
+        if (fake_root_.empty()) fake_root_ = EnvValue(L"KEEL_TEST_FAKE_FTP");
         if (!fake_root_.empty()) return FakeProbe(conn);
         if (conn.anonymous) {
-            secret = L"pulse@localhost";
+            secret = L"keel@localhost";
         } else if (secret.empty()) {
             conn.id = FtpConnections::IdFor(conn.host, conn.port, conn.security, IdentityUser(conn));
             LoadUnlocked();
@@ -586,4 +586,29 @@ net::FtpError FtpRegistry::MakeDirectory(const std::wstring& path, const std::fu
     return Quote(path, {"MKD " + utf8}, reply, cancelled);
 }
 
-} // namespace pulse::app
+} // namespace keel::app
+
+namespace keel {
+
+std::wstring FtpAddressBarText(const std::wstring& keel_path) {
+    const auto parsed = fs::ParseFtpPath(keel_path);
+    if (!parsed) return {};
+    const auto conn = app::FtpRegistry::Instance().Find(parsed->id);
+    if (!conn) return {};
+    std::wstring url = conn->security == app::FtpSecurity::None ? L"ftp://" : L"ftps://";
+    if (!conn->anonymous && !conn->user.empty()) url += conn->user + L"@";
+    url += conn->host;
+    const uint16_t def = conn->security == app::FtpSecurity::Implicit ? 990 : 21;
+    if (conn->port && conn->port != def) url += L":" + std::to_wstring(conn->port);
+    if (parsed->parts.empty()) {
+        url += L"/";
+        return url;
+    }
+    for (const auto& part : parsed->parts) {
+        url += L'/';
+        url += part;
+    }
+    return url;
+}
+
+} // namespace keel

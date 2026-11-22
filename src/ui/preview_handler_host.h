@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Hosts the system IPreviewHandler (Explorer Alt+P) in a WS_POPUP overlay.
 // All third-party COM calls and the overlay HWND live on a dedicated STA.
@@ -51,12 +51,12 @@ public:
 
     State state() const;
     uint64_t NextDeadline() const;
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
     void PrimeStalledOpenForTest();
 #endif
     static bool CanHost(const std::wstring& path);
 
-#ifdef PULSE_PREVIEW_HANDLER_TESTING
+#ifdef KEEL_PREVIEW_HANDLER_TESTING
     // The overlay HWND the apartment owns, or null while it has none. Tests use
     // it to measure how quickly the preview follows a moving owner.
     HWND overlay_window_for_test() const;
@@ -96,4 +96,4 @@ private:
     std::map<std::wstring, std::shared_future<void>> suspended_volumes_;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

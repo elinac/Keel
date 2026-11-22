@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-namespace pulse::app {
+namespace keel::app {
 
 bool StepWindowSwitcher(WindowSwitcherState& state, const std::vector<HWND>& mru, int dir) {
     if (!state.IsOpen()) {
@@ -68,4 +68,4 @@ bool IsWindowSwitcherScanCode(LPARAM key_lparam) noexcept {
     return scan == 0x29 && !extended;
 }
 
-}  // namespace pulse::app
+}  // namespace keel::app

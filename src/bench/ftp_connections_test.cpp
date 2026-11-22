@@ -12,9 +12,9 @@ void Check(bool ok, const char* what) {
     else { ++g_failures; std::printf("FAIL: %s\n", what); }
 }
 
-using pulse::app::FtpConnection;
-using pulse::app::FtpConnections;
-using pulse::app::FtpSecurity;
+using keel::app::FtpConnection;
+using keel::app::FtpConnections;
+using keel::app::FtpSecurity;
 
 void IdForTests() {
     const std::wstring a = FtpConnections::IdFor(L"NAS.Local", 21, FtpSecurity::None, L"alice");

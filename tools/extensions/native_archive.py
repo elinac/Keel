@@ -25,7 +25,7 @@ class PackageSnapshot(NamedTuple):
 
 def metadata_for(data, manifest):
     native = package_store.native_declaration(manifest)
-    metadata = {"format": "pulse-extension-local", "formatVersion": 2 if native else 1,
+    metadata = {"format": "keel-extension-local", "formatVersion": 2 if native else 1,
                 "apiVersion": manifest["apiVersion"], "id": manifest["id"],
                 "manifestSha256": hashlib.sha256(data).hexdigest()}
     if native:

@@ -22,22 +22,22 @@ void Verify(const std::filesystem::path& fixture) {
     const auto own_address = +[] {};
     const void* address = reinterpret_cast<const void*>(own_address);
     wchar_t directory[32768]{};
-    const DWORD own = pulse::module_location::DirectoryFromAddress(address, directory, ARRAYSIZE(directory));
+    const DWORD own = keel::module_location::DirectoryFromAddress(address, directory, ARRAYSIZE(directory));
     Check(own == ERROR_SUCCESS && SameDirectory(directory, std::filesystem::path(Image()).parent_path()),
         "EXE-owned code resolves its EXE directory");
-    Check(pulse::module_location::DirectoryFromAddress(nullptr, directory, ARRAYSIZE(directory)) == ERROR_INVALID_PARAMETER && !directory[0],
+    Check(keel::module_location::DirectoryFromAddress(nullptr, directory, ARRAYSIZE(directory)) == ERROR_INVALID_PARAMETER && !directory[0],
         "null code address is rejected without stale output");
-    Check(pulse::module_location::DirectoryFromAddress(address, nullptr, 8) == ERROR_INVALID_PARAMETER,
+    Check(keel::module_location::DirectoryFromAddress(address, nullptr, 8) == ERROR_INVALID_PARAMETER,
         "null output buffer is rejected");
     wchar_t tiny[2]{L'x', 0};
-    Check(pulse::module_location::DirectoryFromAddress(address, tiny, 0) == ERROR_INVALID_PARAMETER,
+    Check(keel::module_location::DirectoryFromAddress(address, tiny, 0) == ERROR_INVALID_PARAMETER,
         "zero capacity is rejected");
-    Check(pulse::module_location::DirectoryFromAddress(address, tiny, ARRAYSIZE(tiny)) == ERROR_INSUFFICIENT_BUFFER && !tiny[0],
+    Check(keel::module_location::DirectoryFromAddress(address, tiny, ARRAYSIZE(tiny)) == ERROR_INSUFFICIENT_BUFFER && !tiny[0],
         "truncated module path is rejected instead of used as a helper root");
     const auto module = LoadLibraryExW(fixture.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
     Check(module != nullptr, "load owned fixture DLL from separate directory");
     using Query = DWORD (WINAPI*)(wchar_t*, DWORD);
-    const auto query = module ? reinterpret_cast<Query>(GetProcAddress(module, "PulseModuleDirectory")) : nullptr;
+    const auto query = module ? reinterpret_cast<Query>(GetProcAddress(module, "KeelModuleDirectory")) : nullptr;
     const DWORD queried = query ? query(directory, ARRAYSIZE(directory)) : ERROR_PROC_NOT_FOUND;
     Check(queried == ERROR_SUCCESS && SameDirectory(directory, fixture.parent_path()) &&
         !SameDirectory(directory, std::filesystem::path(Image()).parent_path()),

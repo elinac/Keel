@@ -14,9 +14,9 @@
 #pragma comment(lib, "bcrypt.lib")
 #endif
 
-namespace pulse::index {
+namespace keel::index {
 namespace {
-#ifdef PULSE_PDFIUM_SHA256
+#ifdef KEEL_PDFIUM_SHA256
 bool FileSha256Is(HANDLE file, const wchar_t* expected) {
     BCRYPT_ALG_HANDLE algorithm = nullptr; BCRYPT_HASH_HANDLE hash = nullptr;
     if (!BCRYPT_SUCCESS(BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0))) return false;
@@ -41,13 +41,13 @@ bool FileSha256Is(HANDLE file, const wchar_t* expected) {
     return true;
 }
 
-// From the content enhancement pack (%LOCALAPPDATA%) Pulse.Document.exe uses
-// the pdfium.dll of the install directory pulse.exe names in PULSE_PDFIUM_DIR,
+// From the content enhancement pack (%LOCALAPPDATA%) Keel.Document.exe uses
+// the pdfium.dll of the install directory keel.exe names in KEEL_PDFIUM_DIR,
 // and only the exact build this version ships: the variable is inherited, so
 // it is never trusted for anything else. The file stays open without write
 // sharing from hashing until it is mapped.
 HMODULE LoadInstallPdfium() {
-    wchar_t dir[32768]{}; const DWORD n = GetEnvironmentVariableW(L"PULSE_PDFIUM_DIR", dir, ARRAYSIZE(dir));
+    wchar_t dir[32768]{}; const DWORD n = GetEnvironmentVariableW(L"KEEL_PDFIUM_DIR", dir, ARRAYSIZE(dir));
     if (!n || n >= ARRAYSIZE(dir)) return nullptr;
     std::wstring dll(dir, n);
     if (dll.back() != L'\\' && dll.back() != L'/') dll += L'\\';
@@ -56,7 +56,7 @@ HMODULE LoadInstallPdfium() {
                                     FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
     if (file == INVALID_HANDLE_VALUE) return nullptr;
     HMODULE module = nullptr;
-    if (FileSha256Is(file, PULSE_PDFIUM_SHA256))
+    if (FileSha256Is(file, KEEL_PDFIUM_SHA256))
         module = LoadLibraryExW(dll.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
     CloseHandle(file);
     return module;
@@ -81,7 +81,7 @@ struct Api {
         dll.resize(slash + 1); dll += L"pdfium.dll";
         if (GetFileAttributesW(dll.c_str()) != INVALID_FILE_ATTRIBUTES)
             module = LoadLibraryExW(dll.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-#ifdef PULSE_PDFIUM_SHA256
+#ifdef KEEL_PDFIUM_SHA256
         else
             module = LoadInstallPdfium();
 #endif

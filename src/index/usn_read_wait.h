@@ -1,7 +1,7 @@
 #pragma once
 #include <windows.h>
 
-namespace pulse::index {
+namespace keel::index {
 enum class UsnReadWait { Completed, Stopped, Failed, Removing };
 // The OVERLAPPED and reusable read buffer must remain alive until completion,
 // including cancellation and a failed wait. Also exercised with an isolated pipe.

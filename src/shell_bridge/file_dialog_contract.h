@@ -5,7 +5,7 @@
 #include <shobjidl_core.h>
 #include <optional>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 enum class DialogFactory { Open, Save };
 enum class Setting {
     Options, FileTypes, FileTypeIndex, Folder, DefaultFolder, FileName, DefaultExtension,
@@ -93,9 +93,9 @@ ContractDecision PrepareFileDialogContract(DialogFactory factory, std::span<cons
                                           const ipc::picker::RequestId& id, AccessPolicy policy = AccessPolicy::None,
                                           const PreparationContext& context = {});
 // The out-of-process request for a prepared decision: decision.request plus
-// local-save access and caller labels (pulse.exe applies them exactly as the
+// local-save access and caller labels (keel.exe applies them exactly as the
 // in-process provider does). nullopt when the decision relies on something the
-// pulse.exe host does not carry yet (native extended options, share-aware
+// keel.exe host does not carry yet (native extended options, share-aware
 // saves, Open default extension, missing-file Open), so the caller keeps its
 // in-process or native route.
 std::optional<ipc::picker::Message> BridgeRequestFor(const ContractDecision& decision);

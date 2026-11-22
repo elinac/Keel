@@ -2,7 +2,7 @@
 #include <d2d1_1.h>
 #include <dwrite.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct VisibleTextRunDiagnostic {
     UINT32 utf16_first = 0;
     UINT32 utf16_second = 0;

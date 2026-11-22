@@ -11,7 +11,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 struct SeenMenuItem {
     std::wstring key;
@@ -36,7 +36,7 @@ struct ContextMenuPrefs {
     // Load saves the cleaned file once.
     bool migrated = false;
 
-    // Every group Explorer's classic menu shows is on by default, so Pulse's
+    // Every group Explorer's classic menu shows is on by default, so Keel's
     // menu is never shorter than Explorer's; the settings page and the menu
     // presets turn groups off; explicit per-item disables remain authoritative.
     bool software = true;
@@ -54,7 +54,7 @@ struct ContextMenuPrefs {
     std::unordered_map<std::wstring, bool> item_enabled;
     std::vector<SeenMenuItem> seen;
     std::unordered_map<std::wstring, SlowComExt> slow_ext;
-    // Pulse's own menu rows / row buttons the user turned off (BuiltinMenuBit).
+    // Keel's own menu rows / row buttons the user turned off (BuiltinMenuBit).
     uint64_t builtin_hidden = 0;
     // Their order per BuiltinMenuSurface; empty = table order.
     BuiltinMenuOrder builtin_order[static_cast<size_t>(BuiltinMenuSurface::Count)];
@@ -73,7 +73,7 @@ struct ContextMenuPrefs {
     bool RowEnabled(const std::wstring& key, ipc::CtxMenuCategory c, bool from_com) const;
     void SetItemEnabled(const std::wstring& key, bool on);
     bool HandlerEnabled(const std::wstring& clsid) const;
-    // Settings > 系统右键菜单 (只在 Pulse 隐藏): whether Pulse shows the entry with
+    // Settings > 系统右键菜单 (只在 Keel 隐藏): whether Keel shows the entry with
     // catalog key `key`. Seen rows follow RowEnabled; unseen ones show unless
     // switched off. HiddenCatalogKeys: every key that is off, sorted.
     bool CatalogItemVisible(const std::wstring& key) const;
@@ -107,4 +107,4 @@ private:
     void CoalesceCompressCatalog();
 };
 
-} // namespace pulse::app
+} // namespace keel::app

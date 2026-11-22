@@ -1,10 +1,10 @@
-// broker_client.h - Pulse.AI.exe's side of the tool broker pipe
+// broker_client.h - Keel.AI.exe's side of the tool broker pipe
 // (ai_tool_protocol.h).
 //
-// Connects lazily on the first call and again after Pulse restarts, so the
-// MCP server keeps answering discovery and tools/list while Pulse is closed.
+// Connects lazily on the first call and again after Keel restarts, so the
+// MCP server keeps answering discovery and tools/list while Keel is closed.
 // Before saying hello it checks the other end: the pipe's server process
-// must run the very pulse.exe that launched us (same file, same session).
+// must run the very keel.exe that launched us (same file, same session).
 // One reader thread routes results and progress to the waiting calls.
 #pragma once
 #include "../common/json_value.h"
@@ -19,12 +19,12 @@
 #include <string>
 #include <thread>
 
-namespace pulse::ai_host {
+namespace keel::ai_host {
 
 struct BrokerReply {
     bool ok = false;
     json::Value data;          // ok
-    std::string code;          // !ok: the plan's error codes (pulse_not_running, user_denied, ...)
+    std::string code;          // !ok: the plan's error codes (keel_not_running, user_denied, ...)
     std::string message;
     bool retryable = false;
     static BrokerReply Fail(std::string code, std::string message, bool retryable = false) {
@@ -38,7 +38,7 @@ struct BrokerReply {
 
 class BrokerClient {
 public:
-    // `server_image`: the pulse.exe that must own the pipe.
+    // `server_image`: the keel.exe that must own the pipe.
     BrokerClient(std::wstring pipe_name, std::wstring server_image, std::string pack_version);
     ~BrokerClient();
     BrokerClient(const BrokerClient&) = delete;
@@ -50,11 +50,11 @@ public:
     // Runs one tool. Blocks until the answer, a lost connection or Shutdown.
     // When `cancelled` turns true a cancel is sent and the call returns at the
     // latest a few seconds later. `on_waiting_user` runs (on this thread) when
-    // Pulse starts asking the user.
+    // Keel starts asking the user.
     BrokerReply Call(const std::string& tool, const json::Value& args, const std::atomic<bool>& cancelled,
                      const std::function<void()>& on_waiting_user);
 
-    // Ends every call and the connection; Call returns pulse_not_running after this.
+    // Ends every call and the connection; Call returns keel_not_running after this.
     void Shutdown();
 
 private:
@@ -80,4 +80,4 @@ private:
     std::vector<std::thread> readers_;
 };
 
-} // namespace pulse::ai_host
+} // namespace keel::ai_host

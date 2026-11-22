@@ -2,7 +2,7 @@
 
 #include <vector>
 
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 
 struct ScHandle {
@@ -101,4 +101,4 @@ std::wstring ServiceBinaryPath(const wchar_t* name) {
     return config->lpBinaryPathName;
 }
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

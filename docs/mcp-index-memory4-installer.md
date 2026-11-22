@@ -1,23 +1,23 @@
 # memory4 名字池整理修复版：安装与部署
 
-日期：2026-09-18。用户在获知升级会关闭 Pulse 及相关进程、短暂中断索引后要求继续；本轮执行了原有安装器的就地升级流程。
+日期：2026-09-18。用户在获知升级会关闭 Keel 及相关进程、短暂中断索引后要求继续；本轮执行了原有安装器的就地升级流程。
 
 ## 产物
 
-- 安装包：dist/PulseSetup-1.0.32-memory4.exe。
-- 完整路径：<repo>/dist/PulseSetup-1.0.32-memory4.exe。
+- 安装包：dist/KeelSetup-1.0.32-memory4.exe。
+- 完整路径：<repo>/dist/KeelSetup-1.0.32-memory4.exe。
 - 大小：7,881,762 B。
 - SHA-256：B05A45F16C9F4F79BC012836F7F104DDF7311C6D25578F78E75326935E0098AA。
-- 清单：dist/PulseSetup-1.0.32-memory4.manifest.json。
+- 清单：dist/KeelSetup-1.0.32-memory4.manifest.json。
 - 产品版本仍是 1.0.32，memory4 仅为安装包变体名称；没有改 AppId 或升级路径。构建标识仍为 20260916T002441Z-62B651EE，因此版本核验以文件 SHA-256 为准。
 
 ## 打包与安装核验
 
-仅构建 pulse 与 pulse_index 两个生产目标，退出 0；主程序因索引头文件依赖进行了增量重编译。本轮未修改生产源码或重复运行上一轮已经通过的 79 个相关检查。
+仅构建 keel 与 keel_index 两个生产目标，退出 0；主程序因索引头文件依赖进行了增量重编译。本轮未修改生产源码或重复运行上一轮已经通过的 79 个相关检查。
 
-Release / PULSE_WITH_SELFTEST=OFF。主程序通过 scripts/check_release_payload.ps1 检查，索引程序包含 name_pool_compact、deleted_ratio、reclaimed_chars 诊断标记。直接使用既有 installer/PulseSetup.iss 与 Inno Setup 6.7.3，采用独立 memory4 输出文件名。打包前后七个主要输入哈希一致，原版、memory、memory2、memory3 四个 1.0.32 安装包哈希均未改变。
+Release / KEEL_WITH_SELFTEST=OFF。主程序通过 scripts/check_release_payload.ps1 检查，索引程序包含 name_pool_compact、deleted_ratio、reclaimed_chars 诊断标记。直接使用既有 installer/KeelSetup.iss 与 Inno Setup 6.7.3，采用独立 memory4 输出文件名。打包前后七个主要输入哈希一致，原版、memory、memory2、memory3 四个 1.0.32 安装包哈希均未改变。
 
-安装前校验新包哈希，再以 Windows RunAs 请求本地 UAC 提权，未绕过 UAC。安装参数为 /VERYSILENT /SUPPRESSMSGBOXES /NORESTART，并保存安装日志。原安装器会强制关闭 Pulse、停止服务、静默卸载旧程序，再安装新程序；静默升级路径不清理用户数据。
+安装前校验新包哈希，再以 Windows RunAs 请求本地 UAC 提权，未绕过 UAC。安装参数为 /VERYSILENT /SUPPRESSMSGBOXES /NORESTART，并保存安装日志。原安装器会强制关闭 Keel、停止服务、静默卸载旧程序，再安装新程序；静默升级路径不清理用户数据。
 
 安装器日志时间：20:21:56.792–20:26:10.062 +08:00，安装退出 0，无需重启 Windows。文件安装耗时较长，本轮未对耗时原因作无证据归因。
 
@@ -25,12 +25,12 @@ Release / PULSE_WITH_SELFTEST=OFF。主程序通过 scripts/check_release_payloa
 
 | 文件 | SHA-256 |
 |---|---|
-| pulse.exe | 4B90B5B254A6495BACEA1BF959172A3B4745619EC1D1282F2C7B37FD5150D46B |
-| Pulse.Index.exe | 027ED55E5ABDF381934153D460D33FFA46C7E1261CD467D5DE684F48348762E9 |
+| keel.exe | 4B90B5B254A6495BACEA1BF959172A3B4745619EC1D1282F2C7B37FD5150D46B |
+| Keel.Index.exe | 027ED55E5ABDF381934153D460D33FFA46C7E1261CD467D5DE684F48348762E9 |
 
-其余五个文件的哈希见清单，均与升级前相同。安装目录仍为 C:/Program Files/Pulse，索引目录仍为 C:/ProgramData/Pulse/Index；安装任务仍是 indexservice,startup,desktopicon。
+其余五个文件的哈希见清单，均与升级前相同。安装目录仍为 C:/Program Files/Keel，索引目录仍为 C:/ProgramData/Keel/Index；安装任务仍是 indexservice,startup,desktopicon。
 
-- PulseIndex：Running，PID 12900，启动时间 20:26:06.390 +08:00。
+- KeelIndex：Running，PID 12900，启动时间 20:26:06.390 +08:00。
 - 主程序：PID 28080，启动时间 20:26:10.534，以 Hidden 窗口启动方式恢复；未修改用户偏好。
 - 网络代理：PID 26304。
 - Shell：PID 36760。
@@ -39,7 +39,7 @@ Release / PULSE_WITH_SELFTEST=OFF。主程序通过 scripts/check_release_payloa
 
 ## 初始查询检查与观察
 
-安装后现有索引返回 2,910,355 项。运行已有 build/pulse_index_perf.exe，对五种查询各做五次读取：
+安装后现有索引返回 2,910,355 项。运行已有 build/keel_index_perf.exe，对五种查询各做五次读取：
 
 | 查询 | p50 ms | 探针 p95 ms | 命中数 | 探针预算 |
 |---|---:|---:|---:|---|

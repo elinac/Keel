@@ -7,7 +7,7 @@
 
 #include "keymap.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 struct KeyRoute {
     enum Kind : uint8_t { Pass, Swallow, Rewrite } kind = Pass;
@@ -38,4 +38,4 @@ private:
     bool active_ = false;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

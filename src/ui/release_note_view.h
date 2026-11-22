@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // One embedded release note (docs/releases/<version>.md), pre-split for painting.
 struct ReleaseNoteView {
@@ -18,4 +18,4 @@ struct ReleaseNoteView {
     std::vector<std::wstring> tag_labels;  // parallel: that tag as the note writes it
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -3,7 +3,7 @@
 #include <string>
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 struct FileClickIdentity {
     const void* pane = nullptr;
     const void* tab = nullptr;

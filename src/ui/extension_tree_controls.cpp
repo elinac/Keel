@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <charconv>
 #include <commctrl.h>
-namespace pulse::ui {
+namespace keel::ui {
 using extensions::UiNode;
 using extensions::UiNodeType;
 namespace {
@@ -187,7 +187,7 @@ bool DrawExtensionControl(const UiNode &node, const ExtensionControlVisual &valu
         RECT edit{};
         GetClientRect(value.window, &edit);
         MapWindowPoints(value.window, value.host, reinterpret_cast<POINT *>(&edit), 2);
-        return DrawPulsePaintedChildEdit(compositor, compositor.TextFormat(), ColorFromRef(EditTextColor(value.dark)),
+        return DrawKeelPaintedChildEdit(compositor, compositor.TextFormat(), ColorFromRef(EditTextColor(value.dark)),
                                          ColorFromRef(EditBackColor(value.dark)), value.window,
                                          {static_cast<float>(edit.left), static_cast<float>(edit.top),
                                           static_cast<float>(edit.right), static_cast<float>(edit.bottom)});
@@ -422,7 +422,7 @@ bool DrawExtensionControl(const UiNode &node, const ExtensionControlVisual &valu
         RECT edit{};
         GetClientRect(value.window, &edit);
         MapWindowPoints(value.window, value.host, reinterpret_cast<POINT *>(&edit), 2);
-        return DrawPulsePaintedChildEdit(compositor, compositor.TextFormat(), ColorFromRef(EditTextColor(value.dark)),
+        return DrawKeelPaintedChildEdit(compositor, compositor.TextFormat(), ColorFromRef(EditTextColor(value.dark)),
                                          ColorFromRef(EditBackColor(value.dark)), value.window,
                                          {static_cast<float>(edit.left), static_cast<float>(edit.top),
                                           static_cast<float>(edit.right), static_cast<float>(edit.bottom)});
@@ -448,4 +448,4 @@ bool DrawExtensionControl(const UiNode &node, const ExtensionControlVisual &valu
     }
     return true;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

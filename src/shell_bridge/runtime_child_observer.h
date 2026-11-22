@@ -3,8 +3,8 @@
 // Explicit experimental runtime only. A/WithToken/WithLogon are transparent
 // observers. AsUser shares W's routing transaction after strict token eligibility;
 // token/security/credentials are never replaced. Original APIs are called once.
-#if defined(PULSE_DIALOG_UI_PROOF)
-namespace pulse::shell_bridge::runtime {
+#if defined(KEEL_DIALOG_UI_PROOF)
+namespace keel::shell_bridge::runtime {
 enum class AsUserTokenReason : DWORD {
     None, Impersonation, Query, NotPrimary, User, Session, Authentication, Integrity,
     Elevated, Restricted, AppContainer, UiAccess, Groups, Privileges, Owner,

@@ -1,4 +1,4 @@
-#ifdef PULSE_WITH_SELFTEST
+#ifdef KEEL_WITH_SELFTEST
 #include "name_highlight_ui_test.h"
 #include "../common/windows_compat.h"
 #include "../ui/lumatext_renderer.h"
@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct FilenameRenderTest {
     static bool BenchmarkDetailsList() {
         const std::filesystem::path root = L"bench_data/filename-render";
@@ -37,7 +37,7 @@ struct FilenameRenderTest {
         compositor.RecreateTextFormats(scale);
         renderer.SetScale(scale);
         PaneViewModel vm;
-        vm.path = L"C:\\PulseBench";
+        vm.path = L"C:\\KeelBench";
         vm.view_mode = ViewMode::Details;
         vm.entries.reserve(16);
         for (int i = 0; i < 16; ++i) {
@@ -155,7 +155,7 @@ struct FilenameRenderTest {
             }
             for (int frame = 0; frame < 12; ++frame) {
                 window.pane.hover_index = frame % 12;
-                if (frame == 6) window.pane.path = L"C:\\PulseBenchSecond";
+                if (frame == 6) window.pane.path = L"C:\\KeelBenchSecond";
                 if (frame == 0 || frame == 6) {
                     renderer.SetFrameDamage(nullptr);
                     dc->BeginDraw();
@@ -400,7 +400,7 @@ struct FilenameRenderTest {
     }
 };
 }
-namespace pulse::app {
+namespace keel::app {
 bool RunFilenameRenderTest() {
     const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(hr)) return false;

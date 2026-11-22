@@ -13,7 +13,7 @@
 #include <vector>
 #include <utility>
 
-namespace pulse::extensions::authorization {
+namespace keel::extensions::authorization {
 
 // Host-only shared production entropy source; false means callers must fail closed.
 bool SecureRandomBytes(std::span<uint8_t> output);

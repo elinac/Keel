@@ -7,11 +7,11 @@
 #include <iostream>
 
 int wmain(int argc, wchar_t** argv) {
-    namespace automatic = pulse::dialog_auto;
-    namespace log = pulse::diagnostics::runtime;
+    namespace automatic = keel::dialog_auto;
+    namespace log = keel::diagnostics::runtime;
     PWSTR local = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &local))) {
-        log::Initialize(std::wstring(local) + L"\\Pulse", "dialog_auto_control");
+        log::Initialize(std::wstring(local) + L"\\Keel", "dialog_auto_control");
         CoTaskMemFree(local);
     }
     DWORD error = ERROR_INVALID_PARAMETER;
@@ -20,12 +20,12 @@ int wmain(int argc, wchar_t** argv) {
     } else if (argc == 2 && std::wstring_view(argv[1]) == L"--status") {
         error = automatic::Inspect().error;
     } else if (argc == 3 && std::wstring_view(argv[1]) == L"--enable") {
-        pulse::dialog_bundle::BundleLease bundle;
-        error = pulse::dialog_bundle::VerifyBundle(argv[2], {}, bundle);
-        if (!error) error = pulse::dialog_bundle::RecheckDirectory(bundle);
+        keel::dialog_bundle::BundleLease bundle;
+        error = keel::dialog_bundle::VerifyBundle(argv[2], {}, bundle);
+        if (!error) error = keel::dialog_bundle::RecheckDirectory(bundle);
         if (!error) error = automatic::Enable((std::filesystem::path(bundle.Directory()) / automatic::DllName).wstring());
     } else {
-        std::wcerr << L"Usage: PulseDialogAutoControl --status | --disable | --enable ABSOLUTE_BUNDLE\n";
+        std::wcerr << L"Usage: KeelDialogAutoControl --status | --disable | --enable ABSOLUTE_BUNDLE\n";
     }
     const auto status = automatic::Inspect();
     std::wcout << L"error=" << error << L" enabled=" << status.enabled

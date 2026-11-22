@@ -1,8 +1,8 @@
-#define PULSE_ELEVATED_TEST_CLIENT 1
+#define KEEL_ELEVATED_TEST_CLIENT 1
 #include "../app/app_internal.h"
 #include "../ui/ui_renderer.h"
 #include <cstdio>
-namespace pulse::ops {
+namespace keel::ops {
 struct OpsManagerReviewTestAccess {
     static void Status(OpsManager& manager, const OpStatus& status) {
         manager.SetStatus([&](OpStatus& value) { value = status; });
@@ -10,7 +10,7 @@ struct OpsManagerReviewTestAccess {
 };
 }
 int main() {
-    using namespace pulse;
+    using namespace keel;
     OleInitialize(nullptr);
     int failures = 0;
     auto check = [&](bool ok, const char* name) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); failures += !ok; };

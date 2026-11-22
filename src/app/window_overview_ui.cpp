@@ -22,7 +22,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 constexpr size_t kCardChips = 10;  // more tabs: "还有 N 个标签页", which goes to the window
@@ -204,7 +204,7 @@ bool Drop(AppState& s, const ui::OverviewHit& over) {
             init.path = FolderOf(*src->window_tabs.items[tab]);  // only if the tab cannot move
             init.adopt_from = src;
             init.adopt_index = tab;
-            OpenPulseWindow(*src, init);
+            OpenKeelWindow(*src, init);
         });
         break;
     }
@@ -435,4 +435,4 @@ bool WindowOverviewMessage(AppState& s, HWND hwnd, UINT msg, WPARAM wParam, LPAR
     }
 }
 
-}  // namespace pulse
+}  // namespace keel

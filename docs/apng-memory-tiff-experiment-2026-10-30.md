@@ -1,6 +1,6 @@
 # APNG内存优化与TIFF SIMD实验（2026-10-30）
 
-基线为用户指定的pulse58-integrated-fixes/pulse，版本1.0.58，保留前序SSE2、闲置进程回收、logo及其他未提交修改。
+基线为用户指定的keel58-integrated-fixes/keel，版本1.0.58，保留前序SSE2、闲置进程回收、logo及其他未提交修改。
 
 ## 本批交付
 
@@ -26,13 +26,13 @@
 
 ## 验证
 
-- pulse_preview及pulse_image_preview_integrity_test受影响目标构建通过，最终无新编译警告。
+- keel_preview及keel_image_preview_integrity_test受影响目标构建通过，最终无新编译警告。
 - --apng-memory-only：20项通过（旧新均通过），包括逐像素、内存采样成功、隔离文件清理。
 - --apng-only：15项通过，含真实17×2透明/半透明/不透明像素、帧数、截断及静态回退。
 - 初次新增测试变量small与Windows宏重名导致编译失败，已改名且保留像素断言；成功构建后才运行上述对照。
 - 源码差异检查通过。未做全软件性能对比、人工UI视觉回归或无关全套测试；未执行安装。
 - 日志：build/apng_memory_before.log、apng_memory_after.log、apng_memory_regression.log、apng_memory_after_build.log。
-- 修改前源码和测试：build/apng_memory_before；原解码程序：build/Pulse.Preview_apng_memory_before.exe。
+- 修改前源码和测试：build/apng_memory_before；原解码程序：build/Keel.Preview_apng_memory_before.exe。
 
 ## 未交付的TIFF实验
 

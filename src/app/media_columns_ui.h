@@ -3,9 +3,9 @@
 // asking media_props for the values, the cell texts, sorting by them.
 #include <cstdint>
 
-namespace pulse { struct AppState; }
+namespace keel { struct AppState; }
 
-namespace pulse::app {
+namespace keel::app {
 
 struct Tab;
 
@@ -18,13 +18,13 @@ void SetMediaColumnsEnabled(bool on) noexcept;
 // setting is off): the group wheel offers that kind's media groups.
 int MediaFolderKindFor(const Tab& tab);
 
-}  // namespace pulse::app
+}  // namespace keel::app
 
-namespace pulse {
+namespace keel {
 
 // New values came in (media::Revision moved): re-sorts listings ordered or
 // grouped by a media value, paced like the folder-size re-sort (#58). True
 // while one is still waiting (motion, a press, the pace).
 bool ResortForMediaProps(AppState& s);
 
-}  // namespace pulse
+}  // namespace keel

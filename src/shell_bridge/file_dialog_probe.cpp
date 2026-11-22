@@ -2,7 +2,7 @@
 
 // The cancellation seam and exports exist exclusively in the explicitly
 // named test-probe DLL target, never as a production configuration option.
-#if defined(PULSE_BRIDGE_PROBE_DLL)
+#if defined(KEEL_BRIDGE_PROBE_DLL)
 #include "file_dialog_iat.h"
 #include "../ipc/picker_client.h"
 
@@ -16,22 +16,22 @@
 #include <string>
 
 namespace {
-using namespace pulse::shell_bridge;
-namespace wire = pulse::ipc::picker;
+using namespace keel::shell_bridge;
+namespace wire = keel::ipc::picker;
 #if defined(_M_IX86)
 constexpr uint32_t kMachine = IMAGE_FILE_MACHINE_I386;
-static_assert(sizeof(PulseBridgeProbeConfig) == 48 && sizeof(PulseBridgeProbeApi) == 36);
-static_assert(sizeof(PulseBridgeProbeFixture) == 36 && sizeof(PulseBridgeProbeFixtureApi) == 28);
+static_assert(sizeof(KeelBridgeProbeConfig) == 48 && sizeof(KeelBridgeProbeApi) == 36);
+static_assert(sizeof(KeelBridgeProbeFixture) == 36 && sizeof(KeelBridgeProbeFixtureApi) == 28);
 #elif defined(_M_X64)
 constexpr uint32_t kMachine = IMAGE_FILE_MACHINE_AMD64;
-static_assert(sizeof(PulseBridgeProbeConfig) == 56 && sizeof(PulseBridgeProbeApi) == 56);
-static_assert(sizeof(PulseBridgeProbeFixture) == 40 && sizeof(PulseBridgeProbeFixtureApi) == 40);
+static_assert(sizeof(KeelBridgeProbeConfig) == 56 && sizeof(KeelBridgeProbeApi) == 56);
+static_assert(sizeof(KeelBridgeProbeFixture) == 40 && sizeof(KeelBridgeProbeFixtureApi) == 40);
 #else
 #error The bridge probe supports only x86 and x64.
 #endif
-static_assert(sizeof(PulseBridgeProbeState) == 56 && sizeof(WCHAR) == 2);
-static_assert(sizeof(PulseBridgeProbeFixtureState) == 160);
-static_assert(PULSE_BRIDGE_PROBE_MAX_FIXTURE_BYTES == wire::kMaxMessageBytes);
+static_assert(sizeof(KeelBridgeProbeState) == 56 && sizeof(WCHAR) == 2);
+static_assert(sizeof(KeelBridgeProbeFixtureState) == 160);
+static_assert(KEEL_BRIDGE_PROBE_MAX_FIXTURE_BYTES == wire::kMaxMessageBytes);
 struct ShowBarrier {
     HANDLE entered = nullptr, resume = nullptr;
     DWORD timeout = 0;
@@ -75,13 +75,13 @@ template<size_t N> bool Zero(const uint32_t (&values)[N]) {
     for (auto value : values) if (value) return false;
     return true;
 }
-HRESULT Header(uint32_t version, uint32_t machine, uint32_t expected_version = PULSE_BRIDGE_PROBE_ABI_VERSION) {
+HRESULT Header(uint32_t version, uint32_t machine, uint32_t expected_version = KEEL_BRIDGE_PROBE_ABI_VERSION) {
     if (version != expected_version) return HRESULT_FROM_WIN32(ERROR_REVISION_MISMATCH);
     if (machine != kMachine) return HRESULT_FROM_WIN32(ERROR_EXE_MACHINE_TYPE_MISMATCH);
     return S_OK;
 }
-HRESULT CopyPath(const PulseBridgeProbeConfig& config, std::wstring& path) {
-    if (config.host_path_units > PULSE_BRIDGE_PROBE_MAX_PATH_UNITS || (config.host_path_units && !config.host_path)) return E_INVALIDARG;
+HRESULT CopyPath(const KeelBridgeProbeConfig& config, std::wstring& path) {
+    if (config.host_path_units > KEEL_BRIDGE_PROBE_MAX_PATH_UNITS || (config.host_path_units && !config.host_path)) return E_INVALIDARG;
     path.resize(config.host_path_units);
     if (config.host_path_units) {
         SIZE_T copied = 0;
@@ -160,12 +160,12 @@ wire::Message RunFixture(const std::shared_ptr<FixtureProfile>& profile, const s
     RecordTerminal(*profile, response);
     return response;
 }
-HRESULT WINAPI Install(const PulseBridgeProbeConfig* config) noexcept {
+HRESULT WINAPI Install(const KeelBridgeProbeConfig* config) noexcept {
     if (!config) return Remember(E_POINTER);
     if (config->size != sizeof(*config)) return Remember(E_INVALIDARG);
     const auto header = Header(config->version, config->machine);
     if (FAILED(header)) return Remember(header);
-    if (!Zero(config->reserved) || (config->flags & ~PULSE_BRIDGE_PROBE_ENABLE)) return Remember(E_INVALIDARG);
+    if (!Zero(config->reserved) || (config->flags & ~KEEL_BRIDGE_PROBE_ENABLE)) return Remember(E_INVALIDARG);
     if (!config->target_exe || config->target_exe != GetModuleHandleW(nullptr)) return Remember(E_ACCESSDENIED);
     try {
         std::wstring path;
@@ -180,7 +180,7 @@ HRESULT WINAPI Install(const PulseBridgeProbeConfig* config) noexcept {
             const auto* state = published_state.load();
             if (state) profile = state->selected_fixture;
         }
-        const bool enabled = (config->flags & PULSE_BRIDGE_PROBE_ENABLE) != 0;
+        const bool enabled = (config->flags & KEEL_BRIDGE_PROBE_ENABLE) != 0;
         if (enabled && profile && (path.empty() || !std::filesystem::path(path).is_absolute())) return Remember(E_INVALIDARG);
         if (profile) {
             services.validation_verified = [profile](const ContractDecision& decision) {
@@ -220,7 +220,7 @@ HRESULT WINAPI Deactivate() noexcept {
     } catch (const std::bad_alloc&) { return Remember(E_OUTOFMEMORY); }
     catch (...) { return Remember(E_FAIL); }
 }
-HRESULT WINAPI GetState(PulseBridgeProbeState* output) noexcept {
+HRESULT WINAPI GetState(KeelBridgeProbeState* output) noexcept {
     if (!output) return E_POINTER;
     if (output->size != sizeof(*output)) return E_INVALIDARG;
     const auto header = Header(output->version, output->machine);
@@ -230,12 +230,12 @@ HRESULT WINAPI GetState(PulseBridgeProbeState* output) noexcept {
         AdministrationLock lock;
         const auto* state = published_state.load();
         const auto iat = QueryFileDialogIatState();
-        PulseBridgeProbeState result{};
-        result.size = sizeof(result); result.version = PULSE_BRIDGE_PROBE_ABI_VERSION; result.machine = kMachine;
-        if (iat.installed) result.flags |= PULSE_BRIDGE_PROBE_INSTALLED;
-        if (iat.owner_pinned) result.flags |= PULSE_BRIDGE_PROBE_PINNED;
-        if (iat.protection_restored) result.flags |= PULSE_BRIDGE_PROBE_PROTECTION_RESTORED;
-        if (state && state->enabled && iat.installed) result.flags |= PULSE_BRIDGE_PROBE_ENABLED;
+        KeelBridgeProbeState result{};
+        result.size = sizeof(result); result.version = KEEL_BRIDGE_PROBE_ABI_VERSION; result.machine = kMachine;
+        if (iat.installed) result.flags |= KEEL_BRIDGE_PROBE_INSTALLED;
+        if (iat.owner_pinned) result.flags |= KEEL_BRIDGE_PROBE_PINNED;
+        if (iat.protection_restored) result.flags |= KEEL_BRIDGE_PROBE_PROTECTION_RESTORED;
+        if (state && state->enabled && iat.installed) result.flags |= KEEL_BRIDGE_PROBE_ENABLED;
         result.last_status = last_status.load();
         result.last_probe_error = last_probe_error.load();
         result.native_show_calls = native_shows.load(); result.active_native_shows = active_shows.load();
@@ -279,10 +279,10 @@ HRESULT WINAPI SetShowBarrier(HANDLE entered, HANDLE resume, uint32_t timeout) n
     } catch (const std::bad_alloc&) { return E_OUTOFMEMORY; }
     catch (...) { return E_FAIL; }
 }
-HRESULT WINAPI SetFixture(const PulseBridgeProbeFixture* fixture) noexcept {
+HRESULT WINAPI SetFixture(const KeelBridgeProbeFixture* fixture) noexcept {
     if (!fixture) return E_POINTER;
     if (fixture->size != sizeof(*fixture)) return E_INVALIDARG;
-    const auto header = Header(fixture->version, fixture->machine, PULSE_BRIDGE_PROBE_FIXTURE_VERSION);
+    const auto header = Header(fixture->version, fixture->machine, KEEL_BRIDGE_PROBE_FIXTURE_VERSION);
     if (FAILED(header)) return header;
     if (fixture->flags || !Zero(fixture->reserved)) return E_INVALIDARG;
     // Publication is permanent and only follows a confirmed DLL PIN.
@@ -322,10 +322,10 @@ HRESULT WINAPI ClearFixture() noexcept {
     retired = std::move(state->selected_fixture);
     return S_OK;
 }
-HRESULT WINAPI GetFixtureState(PulseBridgeProbeFixtureState* output) noexcept {
+HRESULT WINAPI GetFixtureState(KeelBridgeProbeFixtureState* output) noexcept {
     if (!output) return E_POINTER;
     if (output->size != sizeof(*output)) return E_INVALIDARG;
-    const auto header = Header(output->version, output->machine, PULSE_BRIDGE_PROBE_FIXTURE_VERSION);
+    const auto header = Header(output->version, output->machine, KEEL_BRIDGE_PROBE_FIXTURE_VERSION);
     if (FAILED(header)) return header;
     if (output->reserved0 || !Zero(output->reserved)) return E_INVALIDARG;
     std::shared_ptr<FixtureProfile> profile;
@@ -334,10 +334,10 @@ HRESULT WINAPI GetFixtureState(PulseBridgeProbeFixtureState* output) noexcept {
         const auto* state = published_state.load();
         if (state) profile = state->selected_fixture;
     }
-    PulseBridgeProbeFixtureState result{};
-    result.size = sizeof(result); result.version = PULSE_BRIDGE_PROBE_FIXTURE_VERSION; result.machine = kMachine;
+    KeelBridgeProbeFixtureState result{};
+    result.size = sizeof(result); result.version = KEEL_BRIDGE_PROBE_FIXTURE_VERSION; result.machine = kMachine;
     if (profile) {
-        result.flags = PULSE_BRIDGE_PROBE_FIXTURE_PRESENT; result.generation = profile->generation;
+        result.flags = KEEL_BRIDGE_PROBE_FIXTURE_PRESENT; result.generation = profile->generation;
         result.validation_calls = profile->validations.load(); result.validation_matches = profile->matches.load();
         result.bridge_calls = profile->bridges.load(); result.active_bridge_calls = profile->active.load();
         result.accepted = profile->accepted.load(); result.cancelled = profile->cancelled.load();
@@ -353,22 +353,22 @@ HRESULT WINAPI GetFixtureState(PulseBridgeProbeFixtureState* output) noexcept {
 }
 }
 
-extern "C" HRESULT WINAPI PulseBridgeProbeGetApi(uint32_t version, uint32_t api_size, PulseBridgeProbeApi* output) noexcept {
+extern "C" HRESULT WINAPI KeelBridgeProbeGetApi(uint32_t version, uint32_t api_size, KeelBridgeProbeApi* output) noexcept {
     if (!output) return E_POINTER;
-    if (version != PULSE_BRIDGE_PROBE_ABI_VERSION) return HRESULT_FROM_WIN32(ERROR_REVISION_MISMATCH);
+    if (version != KEEL_BRIDGE_PROBE_ABI_VERSION) return HRESULT_FROM_WIN32(ERROR_REVISION_MISMATCH);
     if (api_size != sizeof(*output)) return E_INVALIDARG;
-    PulseBridgeProbeApi api{};
-    api.size = sizeof(api); api.version = PULSE_BRIDGE_PROBE_ABI_VERSION; api.machine = kMachine;
+    KeelBridgeProbeApi api{};
+    api.size = sizeof(api); api.version = KEEL_BRIDGE_PROBE_ABI_VERSION; api.machine = kMachine;
     api.install = Install; api.deactivate = Deactivate; api.get_state = GetState;
     api.copy_host_path = CopyHostPath; api.set_show_barrier = SetShowBarrier;
     *output = api; return S_OK;
 }
-extern "C" HRESULT WINAPI PulseBridgeProbeGetFixtureApi(uint32_t version, uint32_t api_size, PulseBridgeProbeFixtureApi* output) noexcept {
+extern "C" HRESULT WINAPI KeelBridgeProbeGetFixtureApi(uint32_t version, uint32_t api_size, KeelBridgeProbeFixtureApi* output) noexcept {
     if (!output) return E_POINTER;
-    if (version != PULSE_BRIDGE_PROBE_FIXTURE_VERSION) return HRESULT_FROM_WIN32(ERROR_REVISION_MISMATCH);
+    if (version != KEEL_BRIDGE_PROBE_FIXTURE_VERSION) return HRESULT_FROM_WIN32(ERROR_REVISION_MISMATCH);
     if (api_size != sizeof(*output)) return E_INVALIDARG;
-    PulseBridgeProbeFixtureApi api{};
-    api.size = sizeof(api); api.version = PULSE_BRIDGE_PROBE_FIXTURE_VERSION; api.machine = kMachine;
+    KeelBridgeProbeFixtureApi api{};
+    api.size = sizeof(api); api.version = KEEL_BRIDGE_PROBE_FIXTURE_VERSION; api.machine = kMachine;
     api.set_fixture = SetFixture; api.clear_fixture = ClearFixture; api.get_state = GetFixtureState;
     *output = api; return S_OK;
 }

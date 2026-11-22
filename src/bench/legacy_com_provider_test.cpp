@@ -78,7 +78,7 @@ int ReadOnlyOracle(bool readonly = true) {
     std::printf("readonly cleanup=%u\n",clean);return clean?0:1;
 }
 int DiagnosticTest() {
-    using namespace pulse::shell_bridge;
+    using namespace keel::shell_bridge;
     unsigned failures=0;
     const auto check=[&](bool ok,const char* label){std::printf("[%s] %s\n",ok?"PASS":"FAIL",label);if(!ok)++failures;};
     wchar_t file[8]{}; OPENFILENAMEW input{};input.lStructSize=sizeof(input);input.lpstrFile=file;input.nMaxFile=8;
@@ -113,9 +113,9 @@ int main(int argc, char** argv) {
     if(argc==2&&std::string(argv[1])=="--readonly")return ReadOnlyOracle();
     if(argc==2&&std::string(argv[1])=="--writable")return ReadOnlyOracle(false);
     const bool adapter = argc == 2 && std::string(argv[1]) == "--adapter";
-    const pulse::shell_bridge::LegacyDialogFactory factory = [](bool save, IFileDialog** output) {
+    const keel::shell_bridge::LegacyDialogFactory factory = [](bool save, IFileDialog** output) {
         IUnknown* native = nullptr;
-        HRESULT hr = pulse::shell_bridge::CreateSystemLegacyDialog(save, &native);
+        HRESULT hr = keel::shell_bridge::CreateSystemLegacyDialog(save, &native);
         if (SUCCEEDED(hr)) { hr = native->QueryInterface(IID_PPV_ARGS(output)); native->Release(); }
         return hr;
     };
@@ -127,9 +127,9 @@ int main(int argc, char** argv) {
         const DWORD thread=GetCurrentThreadId();std::atomic<bool> done=false;
         std::thread driver([&]{for(unsigned i=0;i<120&&!done;++i){Sleep(100);if(i<5)continue;EnumThreadWindows(thread,[](HWND w,LPARAM cancel)->BOOL{wchar_t cls[32]{};GetClassNameW(w,cls,32);if(std::wstring(cls)==L"#32770"&&IsWindowVisible(w))PostMessageW(w,WM_COMMAND,cancel?IDCANCEL:IDOK,0);return TRUE;},i>100?1:0);}});
         BOOL ok=FALSE;DWORD flags=OFN_EXPLORER|OFN_HIDEREADONLY|OFN_NOCHANGEDIR|OFN_DONTADDTORECENT|OFN_PATHMUSTEXIST|OFN_OVERWRITEPROMPT;
-        if(ansi){char name[1024]{};strcpy_s(name,explicit_name?"export.html":"export");auto dir=root.string();OPENFILENAMEA o{};o.lStructSize=sizeof(o);o.lpstrFile=name;o.nMaxFile=1024;o.lpstrInitialDir=dir.c_str();o.lpstrDefExt="html";o.lpstrFilter=filter?"HTML\0*.html\0\0":"All\0*.*\0\0";o.Flags=flags;if (adapter) { if (!pulse::shell_bridge::RunLegacyComDialog(&o,true,factory,ok)) ++failures; } else ok=GetSaveFileNameA(&o);
+        if(ansi){char name[1024]{};strcpy_s(name,explicit_name?"export.html":"export");auto dir=root.string();OPENFILENAMEA o{};o.lStructSize=sizeof(o);o.lpstrFile=name;o.nMaxFile=1024;o.lpstrInitialDir=dir.c_str();o.lpstrDefExt="html";o.lpstrFilter=filter?"HTML\0*.html\0\0":"All\0*.*\0\0";o.Flags=flags;if (adapter) { if (!keel::shell_bridge::RunLegacyComDialog(&o,true,factory,ok)) ++failures; } else ok=GetSaveFileNameA(&o);
             if (std::filesystem::path(name) != root/L"export.html" || (o.Flags & OFN_EXTENSIONDIFFERENT)) ++failures;std::printf("A filter=%u explicit=%u ok=%u error=%lu flags=%lx path=%s\n",filter,explicit_name,ok,CommDlgExtendedError(),o.Flags,name);}
-        else{wchar_t name[1024]{};wcscpy_s(name,explicit_name?L"export.html":L"export");OPENFILENAMEW o{};o.lStructSize=sizeof(o);o.lpstrFile=name;o.nMaxFile=1024;o.lpstrInitialDir=root.c_str();o.lpstrDefExt=L"html";o.lpstrFilter=filter?L"HTML\0*.html\0\0":L"All\0*.*\0\0";o.Flags=flags;if (adapter) { if (!pulse::shell_bridge::RunLegacyComDialog(&o,true,factory,ok)) ++failures; } else ok=GetSaveFileNameW(&o);
+        else{wchar_t name[1024]{};wcscpy_s(name,explicit_name?L"export.html":L"export");OPENFILENAMEW o{};o.lStructSize=sizeof(o);o.lpstrFile=name;o.nMaxFile=1024;o.lpstrInitialDir=root.c_str();o.lpstrDefExt=L"html";o.lpstrFilter=filter?L"HTML\0*.html\0\0":L"All\0*.*\0\0";o.Flags=flags;if (adapter) { if (!keel::shell_bridge::RunLegacyComDialog(&o,true,factory,ok)) ++failures; } else ok=GetSaveFileNameW(&o);
             if (std::filesystem::path(name) != root/L"export.html" || (o.Flags & OFN_EXTENSIONDIFFERENT)) ++failures;std::printf("W filter=%u explicit=%u ok=%u error=%lu flags=%lx path=%ls\n",filter,explicit_name,ok,CommDlgExtendedError(),o.Flags,name);}
         done=true;driver.join();if(!ok)++failures;
     }

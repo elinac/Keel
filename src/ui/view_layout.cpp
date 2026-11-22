@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cwctype>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 // Icon grid density (DIP). The thumbnail sets the column width, not the name.
@@ -801,4 +801,4 @@ int ViewLayout::PageDelta() const noexcept {
     return rows * metrics_.columns;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

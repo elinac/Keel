@@ -7,7 +7,7 @@
 // 模型服务 is one card in three stages: tiles to pick a service from, the
 // picked service with its key field and 连接, and the service in use with its
 // default model, 思考, key, address and the other services whose keys are kept.
-// Then 语音输入, and a pointer to AI 与 MCP (outside apps using Pulse).
+// Then 语音输入, and a pointer to AI 与 MCP (outside apps using Keel).
 
 namespace asst_text {
 inline const std::wstring& T(l10n::StringId id) { return l10n::Get(id); }
@@ -440,7 +440,7 @@ inline float LayoutSettingsAssistant(SettingsLayout& l, const WindowViewModel& v
         o.hist_card = D2D1::RectF(left, top, right, y);
     }
 
-    // 让其他 AI 应用使用 Pulse: AI 与 MCP lives on its own page under 增强包.
+    // 让其他 AI 应用使用 Keel: AI 与 MCP lives on its own page under 增强包.
     o.mcp_section = section(false);
     {
         const float top = y;

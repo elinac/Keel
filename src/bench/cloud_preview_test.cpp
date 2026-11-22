@@ -1,6 +1,6 @@
 // cloud_preview_test - the preview host never reads a cloud placeholder's
 // content: no decode, no text, no properties, no folder thumbnail; a grid tile
-// may only come from Explorer's thumbnail cache. Drives Pulse.Preview.exe over
+// may only come from Explorer's thumbnail cache. Drives Keel.Preview.exe over
 // its real pipe with placeholder attributes on ordinary files (the host acts on
 // the attributes the listing sends, so any decoder that read the file would
 // show up as a picture or text here).
@@ -24,7 +24,7 @@ constexpr DWORD kRecallOnData = 0x00400000;
 constexpr DWORD kRecallOnOpen = 0x00040000;
 
 struct Reply {
-    pulse::ipc::PreviewResponse head{};
+    keel::ipc::PreviewResponse head{};
     std::wstring text, error;
     bool mapped = false;
 };
@@ -42,11 +42,11 @@ struct Host {
     }
     bool Start(const std::filesystem::path& logs) {
         wchar_t self[32768]{}; GetModuleFileNameW(nullptr, self, 32768);
-        const auto exe = std::filesystem::path(self).parent_path() / L"Pulse.Preview.exe";
+        const auto exe = std::filesystem::path(self).parent_path() / L"Keel.Preview.exe";
         auto command = L"\"" + exe.wstring() + L"\" " + std::to_wstring(GetCurrentProcessId()) + L" \"\" \"" + logs.wstring() + L"\"";
         STARTUPINFOW start{sizeof(start)};
         if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &start, &child)) return false;
-        const auto name = pulse::ipc::PreviewPipeName(GetCurrentProcessId());
+        const auto name = keel::ipc::PreviewPipeName(GetCurrentProcessId());
         const auto end = GetTickCount64() + 5000;
         while (GetTickCount64() < end) {
             pipe = CreateFileW(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
@@ -71,18 +71,18 @@ struct Host {
     }
     // false = transport failure, or a properties payload (which this bench
     // never expects for a placeholder) the connection cannot skip.
-    bool Request(const std::wstring& path, uint32_t id, pulse::ipc::PreviewRequestKind kind, DWORD attrs,
+    bool Request(const std::wstring& path, uint32_t id, keel::ipc::PreviewRequestKind kind, DWORD attrs,
                  uint32_t flags, uint32_t pixels, Reply& reply) {
-        pulse::ipc::PreviewRequest request{};
+        keel::ipc::PreviewRequest request{};
         request.request_id = id; request.generation = id; request.kind = kind;
         request.path_chars = static_cast<uint32_t>(path.size());
         request.attrs = attrs; request.flags = flags; request.pixel_size = pixels;
-        if (!pulse::ipc::WriteAll(pipe, &request, sizeof(request)) ||
-            !pulse::ipc::WriteAll(pipe, path.data(), request.path_chars * static_cast<DWORD>(sizeof(wchar_t)))) return false;
+        if (!keel::ipc::WriteAll(pipe, &request, sizeof(request)) ||
+            !keel::ipc::WriteAll(pipe, path.data(), request.path_chars * static_cast<DWORD>(sizeof(wchar_t)))) return false;
         const auto end = GetTickCount64() + 8000;
         reply = {};
         auto& r = reply.head;
-        if (!Read(&r, sizeof(r), end) || r.magic != pulse::ipc::kPreviewMagic || r.request_id != id ||
+        if (!Read(&r, sizeof(r), end) || r.magic != keel::ipc::kPreviewMagic || r.request_id != id ||
             r.mapping_chars > 512 || r.text_chars > (1u << 20) || r.error_chars > 65536 || r.property_count) return false;
         std::wstring name(r.mapping_chars, L'\0');
         reply.text.assign(r.text_chars, L'\0');
@@ -98,7 +98,7 @@ struct Host {
                 CloseHandle(mapping);
             }
             unsigned char ack = 1;
-            if (!pulse::ipc::WriteAll(pipe, &ack, 1)) return false;
+            if (!keel::ipc::WriteAll(pipe, &ack, 1)) return false;
         }
         return true;
     }
@@ -143,7 +143,7 @@ bool PrimeThumbnailCache(const std::wstring& path) {
 } // namespace
 
 int wmain() {
-    using pulse::ipc::PreviewRequestKind;
+    using keel::ipc::PreviewRequestKind;
     const auto root = std::filesystem::absolute(L"bench_data"); std::filesystem::create_directories(root);
     const auto folder = root / (L"cloud-preview-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     if (!CreateDirectoryW(folder.c_str(), nullptr)) return 2;
@@ -179,17 +179,17 @@ int wmain() {
                       r.head.property_count == 0,
                   "placeholder properties: none read");
             Check(host.Request(sub.wstring(), id++, PreviewRequestKind::Content, FILE_ATTRIBUTE_DIRECTORY | kRecallOnOpen,
-                               pulse::ipc::kPreviewRequestFlagFolderThumbnail, 256, r) &&
+                               keel::ipc::kPreviewRequestFlagFolderThumbnail, 256, r) &&
                       r.head.status != 0 && !r.mapped,
                   "online-only folder: no folder thumbnail (its listing is not fetched)");
             Check(host.Request(fresh.wstring(), id++, PreviewRequestKind::Content, placeholder,
-                               pulse::ipc::kPreviewRequestFlagGrid, 96, r) &&
+                               keel::ipc::kPreviewRequestFlagGrid, 96, r) &&
                       r.head.status != 0 && !r.mapped,
                   "placeholder grid tile without a cached thumbnail: type icon");
             const bool primed = PrimeThumbnailCache(picture.wstring());
             if (primed) {
                 Check(host.Request(picture.wstring(), id++, PreviewRequestKind::Content, placeholder,
-                                   pulse::ipc::kPreviewRequestFlagGrid, 96, r) &&
+                                   keel::ipc::kPreviewRequestFlagGrid, 96, r) &&
                           r.head.status == 0 && r.mapped,
                       "placeholder grid tile: Explorer's cached thumbnail is shown");
             } else {

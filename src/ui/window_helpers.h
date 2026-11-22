@@ -12,7 +12,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 float ScaleDip(float scale, float value);
 D2D1_RECT_F DipRect(float scale, float x, float y, float width, float height);
@@ -28,7 +28,7 @@ bool IsAcrylicBackdrop(HWND hwnd);
 D2D1_COLOR_F GlassCard(bool dark);
 D2D1_COLOR_F GlassSheet(bool dark);
 void ApplyGlass(Theme& theme, bool dark);
-// Windows 10 (or PULSE_TEST_OWN_CORNERS=1): BeginSurface clips the card to
+// Windows 10 (or KEEL_TEST_OWN_CORNERS=1): BeginSurface clips the card to
 // 8 px corners and ApplyBackdrop gives the window a shadow window of its own.
 bool DrawsOwnCorners();
 // Hides that shadow until the window is next hidden: for exit animations
@@ -53,4 +53,4 @@ void BeginSurface(Compositor& compositor, fluent::Painter& painter,
                   bool backdrop_enabled, float scale);
 void EndSurface(Compositor& compositor);
 
-} // namespace pulse::ui
+} // namespace keel::ui

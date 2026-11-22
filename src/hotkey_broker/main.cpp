@@ -12,14 +12,14 @@
 #include <thread>
 #include <atomic>
 #include <utility>
-#ifdef PULSE_HOTKEY_BROKER_TEST
+#ifdef KEEL_HOTKEY_BROKER_TEST
 #include "../../bench_data/win-e-native/production-broker/fixture.h"
 #endif
 
 namespace {
-namespace protocol = pulse::win_e_broker;
-namespace log = pulse::diagnostics::runtime;
-using pulse::elevated::Handle;
+namespace protocol = keel::win_e_broker;
+namespace log = keel::diagnostics::runtime;
+using keel::elevated::Handle;
 using Microsoft::WRL::ComPtr;
 using State = protocol::SlotState;
 template<size_t N, size_t... I>
@@ -32,7 +32,7 @@ template<size_t N> void Event(const char* name, const log::Field (&fields)[N]) {
 unsigned Modifiers() {
     unsigned value = 0;
     for (const DWORD key : {VK_LWIN, VK_RWIN, VK_LCONTROL, VK_RCONTROL, VK_LMENU, VK_RMENU, VK_LSHIFT, VK_RSHIFT})
-        if (GetAsyncKeyState(static_cast<int>(key)) & 0x8000) value |= pulse::app::WinEInputState::Modifier(key);
+        if (GetAsyncKeyState(static_cast<int>(key)) & 0x8000) value |= keel::app::WinEInputState::Modifier(key);
     return value;
 }
 bool Released() { return !Modifiers() && !(GetAsyncKeyState('E') & 0x8000); }
@@ -41,7 +41,7 @@ struct Broker {
     protocol::Shared* shared = nullptr;
     HANDLE parent = nullptr;
     bool armed = false, stopping = false;
-    pulse::app::WinEInputState input;
+    keel::app::WinEInputState input;
     std::array<Audit, 128> audit{};
     size_t audit_count = 0;
     uint64_t dropped = 0;
@@ -69,8 +69,8 @@ LRESULT CALLBACK Hook(int code, WPARAM message, LPARAM data) {
     auto& self = *current;
     const auto& key = *reinterpret_cast<const KBDLLHOOKSTRUCT*>(data);
     if (key.flags & LLKHF_INJECTED) {
-#ifdef PULSE_HOTKEY_BROKER_TEST
-        if (!pulse::win_e_broker_test::AllowsInjected(key))
+#ifdef KEEL_HOTKEY_BROKER_TEST
+        if (!keel::win_e_broker_test::AllowsInjected(key))
 #endif
             return CallNextHookEx(nullptr, code, message, data);
     }
@@ -89,7 +89,7 @@ LRESULT CALLBACK Hook(int code, WPARAM message, LPARAM data) {
         return swallow ? 1 : CallNextHookEx(nullptr, code, message, data);
     }
     const auto action = self.input.chord.Press(self.armed && self.Active() && self.input.Eligible(mods));
-    if (action == pulse::app::WinEChord::Action::Submit) {
+    if (action == keel::app::WinEChord::Action::Submit) {
         if (protocol::Transition(*self.shared, State::Empty, State::Writing)) {
             const auto sequence = static_cast<uint64_t>(InterlockedIncrement64(&self.shared->sequence));
             if (self.Active()) {
@@ -115,8 +115,8 @@ LRESULT CALLBACK Hook(int code, WPARAM message, LPARAM data) {
     return self.input.chord.accepted ? 1 : CallNextHookEx(nullptr, code, message, data);
 }
 HRESULT NativeFromDesktop() {
-#ifdef PULSE_HOTKEY_BROKER_TEST
-    return pulse::win_e_broker_test::Fallback();
+#ifdef KEEL_HOTKEY_BROKER_TEST
+    return keel::win_e_broker_test::Fallback();
 #else
     wchar_t directory[MAX_PATH]{};
     const UINT count = GetWindowsDirectoryW(directory, ARRAYSIZE(directory));
@@ -136,8 +136,8 @@ HRESULT NativeFromDesktop() {
     GetWindowThreadProcessId(reinterpret_cast<HWND>(static_cast<LONG_PTR>(window)), &pid);
     Handle shell(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid));
     DWORD session = 0, own_session = 0;
-    if (!shell || _wcsicmp(pulse::elevated::ProcessImage(shell.Get()).c_str(), executable.c_str()) != 0 ||
-        !pulse::elevated::SameUser(shell.Get(), GetCurrentProcess()) ||
+    if (!shell || _wcsicmp(keel::elevated::ProcessImage(shell.Get()).c_str(), executable.c_str()) != 0 ||
+        !keel::elevated::SameUser(shell.Get(), GetCurrentProcess()) ||
         !ProcessIdToSessionId(pid, &session) || !ProcessIdToSessionId(GetCurrentProcessId(), &own_session) ||
         session != own_session) return E_ACCESSDENIED;
     HANDLE raw_token = nullptr;
@@ -192,18 +192,18 @@ struct Fallback {
 int Run(DWORD parent_id, const protocol::Nonce& nonce) {
     Handle parent(OpenProcess(SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, parent_id));
     if (!parent || WaitForSingleObject(parent.Get(), 0) != WAIT_TIMEOUT ||
-        !pulse::elevated::SameUser(parent.Get(), GetCurrentProcess())) return 3;
+        !keel::elevated::SameUser(parent.Get(), GetCurrentProcess())) return 3;
     DWORD parent_session = 0, session = 0;
     if (!ProcessIdToSessionId(parent_id, &parent_session) || !ProcessIdToSessionId(GetCurrentProcessId(), &session) ||
         session != parent_session) return 3;
-    const auto image = pulse::elevated::ProcessImage(GetCurrentProcess());
-    if (!pulse::elevated::IsElevated(GetCurrentProcess())) return 3;
-#ifdef PULSE_HOTKEY_BROKER_TEST
-    const auto expected = std::filesystem::path(image).parent_path() / L"pulse_win_e_broker_live_test.exe";
+    const auto image = keel::elevated::ProcessImage(GetCurrentProcess());
+    if (!keel::elevated::IsElevated(GetCurrentProcess())) return 3;
+#ifdef KEEL_HOTKEY_BROKER_TEST
+    const auto expected = std::filesystem::path(image).parent_path() / L"keel_win_e_broker_live_test.exe";
 #else
-    const auto expected = std::filesystem::path(image).parent_path() / L"pulse.exe";
+    const auto expected = std::filesystem::path(image).parent_path() / L"keel.exe";
 #endif
-    if (_wcsicmp(pulse::elevated::ProcessImage(parent.Get()).c_str(), expected.c_str()) != 0) return 3;
+    if (_wcsicmp(keel::elevated::ProcessImage(parent.Get()).c_str(), expected.c_str()) != 0) return 3;
     Handle mapping(OpenFileMappingW(FILE_MAP_READ | FILE_MAP_WRITE, FALSE, protocol::MappingName(parent_id, nonce).c_str()));
     Handle stop(OpenEventW(SYNCHRONIZE, FALSE, protocol::StopEventName(parent_id, nonce).c_str()));
     if (!mapping || !stop) return 4;
@@ -211,14 +211,14 @@ int Run(DWORD parent_id, const protocol::Nonce& nonce) {
     if (!shared) return 4;
     struct Unmap { void* value; ~Unmap() { UnmapViewOfFile(value); } } unmap{shared};
     if (!protocol::ValidHeader(*shared, parent_id, session, protocol::CreationTime(parent.Get()))) return 3;
-#ifdef PULSE_HOTKEY_BROKER_TEST
+#ifdef KEEL_HOTKEY_BROKER_TEST
     log::Initialize((std::filesystem::path(image).parent_path() /
         (L"native-" + std::to_wstring(parent_id))).wstring(), "hotkey_broker");
-    if (!pulse::win_e_broker_test::Prepare(parent_id)) { log::Shutdown(); return 6; }
+    if (!keel::win_e_broker_test::Prepare(parent_id)) { log::Shutdown(); return 6; }
 #else
     PWSTR local = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &local))) {
-        log::Initialize(std::wstring(local) + L"\\Pulse", "hotkey_broker"); CoTaskMemFree(local);
+        log::Initialize(std::wstring(local) + L"\\Keel", "hotkey_broker"); CoTaskMemFree(local);
     }
 #endif
     Broker broker; broker.shared = shared; broker.parent = parent.Get(); current = &broker;
@@ -227,8 +227,8 @@ int Run(DWORD parent_id, const protocol::Nonce& nonce) {
         {"hook_installed", hook != nullptr}, {"error", hook ? 0u : GetLastError()}});
     if (!hook) {
         current = nullptr;
-#ifdef PULSE_HOTKEY_BROKER_TEST
-        pulse::win_e_broker_test::Shutdown();
+#ifdef KEEL_HOTKEY_BROKER_TEST
+        keel::win_e_broker_test::Shutdown();
 #endif
         log::Shutdown(); return 5;
     }
@@ -271,8 +271,8 @@ int Run(DWORD parent_id, const protocol::Nonce& nonce) {
             InterlockedExchange(&shared->ready_pid, 0);
             UnhookWindowsHookEx(hook); current = nullptr;
             Event("broker_fallback", {{"sequence", fallback.sequence}, {"error", WAIT_TIMEOUT}, {"ambiguous", 1}});
-#ifdef PULSE_HOTKEY_BROKER_TEST
-            pulse::win_e_broker_test::Shutdown();
+#ifdef KEEL_HOTKEY_BROKER_TEST
+            keel::win_e_broker_test::Shutdown();
 #endif
             log::Flush(200); ExitProcess(WAIT_TIMEOUT); // COM may have submitted: never retry it.
         }
@@ -284,16 +284,16 @@ int Run(DWORD parent_id, const protocol::Nonce& nonce) {
             if (message.message == WM_QUIT) broker.stopping = true;
             TranslateMessage(&message); DispatchMessageW(&message);
         }
-#ifdef PULSE_HOTKEY_BROKER_TEST
-        pulse::win_e_broker_test::Poll(*shared);
+#ifdef KEEL_HOTKEY_BROKER_TEST
+        keel::win_e_broker_test::Poll(*shared);
 #endif
         MsgWaitForMultipleObjects(0, nullptr, FALSE, 25, QS_ALLINPUT);
     }
     InterlockedExchange(&shared->owner, static_cast<LONG>(protocol::Owner::Medium));
     InterlockedExchange(&shared->ready_pid, 0);
     UnhookWindowsHookEx(hook); current = nullptr;
-#ifdef PULSE_HOTKEY_BROKER_TEST
-    pulse::win_e_broker_test::Shutdown();
+#ifdef KEEL_HOTKEY_BROKER_TEST
+    keel::win_e_broker_test::Shutdown();
 #endif
     broker.Drain(); log::Shutdown(); return 0;
 }

@@ -11,7 +11,7 @@
 #include <cwctype>
 #include <iterator>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 bool Inside(const D2D1_RECT_F& rect, POINT point) {
     return point.x >= rect.left && point.x < rect.right &&
@@ -89,7 +89,7 @@ void QuickPreviewWindow::DrawAudio(ID2D1DeviceContext* dc, const VideoPreview::S
     std::vector<std::pair<std::wstring, std::wstring>> rows;
     for (const wchar_t* label : {L"比特率", L"采样率", L"声道", L"流派", L"年份"})
         if (std::wstring value = PropertyValue(properties, label); !value.empty())
-            rows.emplace_back(pulse::l10n::ServiceText(label), std::move(value));
+            rows.emplace_back(keel::l10n::ServiceText(label), std::move(value));
 
     // Wide: cover on the left, tags on the right, the waveform below both.
     // Narrow: everything stacked and centred.
@@ -314,4 +314,4 @@ void QuickPreviewWindow::DrawAudio(ID2D1DeviceContext* dc, const VideoPreview::S
     }
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

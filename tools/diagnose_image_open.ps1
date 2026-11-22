@@ -1,6 +1,6 @@
 ﻿#requires -Version 5.1
 <#
-Read-only image-open diagnostics for Pulse. Does not launch Paint/Pulse, modify
+Read-only image-open diagnostics for Keel. Does not launch Paint/Keel, modify
 associations/registry, install software, request elevation or upload anything.
 Only creates the requested report directory. Image contents are never read.
 #>
@@ -99,7 +99,7 @@ function Choose([string]$Question, [string[]]$Options) {
     return '未确认'
 }
 
-Write-Host 'Pulse 图片打开诊断（不修改注册表或默认应用，不启动图片）' -ForegroundColor Cyan
+Write-Host 'Keel 图片打开诊断（不修改注册表或默认应用，不启动图片）' -ForegroundColor Cyan
 if (-not $ImagePath -and -not $NonInteractive) {
     try {
         Add-Type -AssemblyName System.Windows.Forms
@@ -114,7 +114,7 @@ if ($ImagePath) {
     $ext = [IO.Path]::GetExtension($ImagePath)
     if ($ext -match '^\.[A-Za-z0-9]{1,15}$') { $Extension = $ext.ToLowerInvariant() }
 }
-if (-not $DataRoot) { $DataRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Pulse' }
+if (-not $DataRoot) { $DataRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Keel' }
 if (-not $OutputDirectory) { $OutputDirectory = Join-Path $PSScriptRoot ('Reports\' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
 
 $report = [ordered]@{
@@ -123,7 +123,7 @@ $report = [ordered]@{
     Feedback = [ordered]@{ Failure = '未确认'; RightClickPaint = '未确认'; OtherViewDoubleClick = '未确认'; Note = '' }
 }
 if (-not $NonInteractive) {
-    $report.Feedback.Failure = Choose '在 Pulse 的“详细信息”文件列表里双击，是什么表现？' @('完全没反应', '画图启动但图片没加载', '出现错误提示', '尚未复现')
+    $report.Feedback.Failure = Choose '在 Keel 的“详细信息”文件列表里双击，是什么表现？' @('完全没反应', '画图启动但图片没加载', '出现错误提示', '尚未复现')
     $report.Feedback.RightClickPaint = Choose '同一张图片，右键“打开方式”选画图能打开吗？' @('能打开', '不能打开', '未测试')
     $report.Feedback.OtherViewDoubleClick = Choose '切换为“大图标”等其他视图后，双击同一张图片能打开吗？' @('能打开，只有详细信息失败', '也打不开', '未测试')
     $report.Feedback.Note = Protect-Text (Read-Host '备注：可填写复现时间/错误码；可直接回车，请勿填写敏感信息')
@@ -154,12 +154,12 @@ if ($ImagePath) {
 
 $nativeReady = $false
 try {
-    if (-not ('PulseImageDiag.Native' -as [type])) {
+    if (-not ('KeelImageDiag.Native' -as [type])) {
         Add-Type -TypeDefinition @'
 using System;
 using System.Text;
 using System.Runtime.InteropServices;
-namespace PulseImageDiag {
+namespace KeelImageDiag {
     public sealed class AssociationResult {
         public string HResult; public bool Success; public string Value;
     }
@@ -207,11 +207,11 @@ namespace PulseImageDiag {
 '@
     }
     $nativeReady = $true
-    $report.CollectorProcess = [PulseImageDiag.Native]::InspectProcess($PID)
+    $report.CollectorProcess = [KeelImageDiag.Native]::InspectProcess($PID)
 } catch { $nativeReady = $false; Warn "Native read-only APIs unavailable: $($_.Exception.Message)" }
 
-$report.PulseProcesses = @()
-foreach ($p in @(Get-Process -Name pulse -ErrorAction SilentlyContinue | Select-Object -First 10)) {
+$report.KeelProcesses = @()
+foreach ($p in @(Get-Process -Name keel -ErrorAction SilentlyContinue | Select-Object -First 10)) {
     $entry = [ordered]@{ ProcessId = $p.Id }
     try {
         $entry.Executable = Protect-Text $p.Path
@@ -224,8 +224,8 @@ foreach ($p in @(Get-Process -Name pulse -ErrorAction SilentlyContinue | Select-
             }
         }
     } catch { $entry.VersionError = Protect-Text $_.Exception.Message }
-    if ($nativeReady) { $entry.Token = [PulseImageDiag.Native]::InspectProcess($p.Id) }
-    $report.PulseProcesses += [pscustomobject]$entry
+    if ($nativeReady) { $entry.Token = [KeelImageDiag.Native]::InspectProcess($p.Id) }
+    $report.KeelProcesses += [pscustomobject]$entry
 }
 $report.Packages = @()
 if (Get-Command Get-AppxPackage -ErrorAction SilentlyContinue) {
@@ -271,7 +271,7 @@ if ($nativeReady) {
         foreach ($verb in @([pscustomobject]@{ Name = 'default'; Value = $null }, [pscustomobject]@{ Name = 'open'; Value = 'open' }, [pscustomobject]@{ Name = 'edit'; Value = 'edit' })) {
             foreach ($kind in $kinds.GetEnumerator()) {
                 try {
-                    $value = [PulseImageDiag.Native]::Query($target, $verb.Value, [uint32]$kind.Value)
+                    $value = [KeelImageDiag.Native]::Query($target, $verb.Value, [uint32]$kind.Value)
                     $report.AssocQueries += [pscustomobject][ordered]@{ Target = $target; Verb = $verb.Name; Kind = $kind.Key; HResult = $value.HResult; Success = $value.Success; Value = Protect-Text $value.Value }
                 } catch { Warn "Association query $target/$($verb.Name)/$($kind.Key): $($_.Exception.Message)" }
             }
@@ -336,7 +336,7 @@ $summaryFile = Join-Path $OutputDirectory 'summary.txt'
 $utf8 = New-Object System.Text.UTF8Encoding($true)
 [IO.File]::WriteAllText($jsonFile, ($report | ConvertTo-Json -Depth 30), $utf8)
 $summary = @(
-    'Pulse 图片打开诊断',
+    'Keel 图片打开诊断',
     '==================',
     ('采集时间 UTC: ' + $report.CollectedUtc),
     ('系统 Build/UBR: ' + $report.OS.Build + '.' + $report.OS.UBR + ' / ' + $report.OS.DisplayVersion),
@@ -344,7 +344,7 @@ $summary = @(
     ('故障表现: ' + $report.Feedback.Failure),
     ('右键指定画图: ' + $report.Feedback.RightClickPaint),
     ('其他视图双击: ' + $report.Feedback.OtherViewDoubleClick),
-    ('Pulse 进程数: ' + $report.PulseProcesses.Count),
+    ('Keel 进程数: ' + $report.KeelProcesses.Count),
     ('相关运行事件: ' + $report.Runtime.Events.Count + '；新版打开结果日志: ' + $report.Runtime.InstrumentedOpenEvents),
     ('相关 Windows 激活事件: ' + $report.ActivationEvents.Count),
     ('采集警告: ' + $warnings.Count),

@@ -8,7 +8,7 @@
 #include <map>
 #include <unordered_map>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 struct DeleteRequestRecord {
     CallerBinding principal;

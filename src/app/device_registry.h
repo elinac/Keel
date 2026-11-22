@@ -23,7 +23,7 @@
 #include "../fs/device_source.h"
 #include "../fs/device_worker.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 class DeviceRegistry {
 public:
@@ -45,7 +45,7 @@ public:
     fs::DeviceWorker& Worker() { return worker_; }
     fs::DeviceSource* SourceOnWorker();
     // Any thread but the device thread (the worker pool): the rows of a
-    // pulse:device: folder. A device root answers from the list (its
+    // keel:device: folder. A device root answers from the list (its
     // storages); anything below is listed on the device thread within
     // 15 s. Polls `cancelled` while waiting and gives up on it.
     fs::DeviceError ListFolder(const std::wstring& path, std::vector<fs::DirEntry>& out,
@@ -80,7 +80,7 @@ private:
     std::vector<fs::DeviceInfo> devices_;
     struct Known { std::wstring name; bool skips_storage = false; };
     std::map<std::wstring, Known> known_;  // every device listed this session, by key
-    // Lower-cased pulse:device: folder path -> shell parsing name (mutex_).
+    // Lower-cased keel:device: folder path -> shell parsing name (mutex_).
     std::unordered_map<std::wstring, std::wstring> folder_ids_;
     uint64_t revision_ = 0;
     uint32_t locked_checks_ = 0;
@@ -89,4 +89,4 @@ private:
     fs::DeviceWorker worker_;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

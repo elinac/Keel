@@ -6,7 +6,7 @@
 #include <utility>
 #include <unordered_set>
 
-namespace pulse::extensions::authorization {
+namespace keel::extensions::authorization {
 namespace {
 uint64_t MonotonicMilliseconds() {
     return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(

@@ -3,8 +3,8 @@
 #include <optional>
 #include <string_view>
 
-namespace pulse::app {
-inline constexpr std::wstring_view kWorkspacePathPrefix=L"pulse:workspace:";
+namespace keel::app {
+inline constexpr std::wstring_view kWorkspacePathPrefix=L"keel:workspace:";
 
 inline std::optional<size_t> WorkspacePathIndex(std::wstring_view path, size_t count) {
     if (!path.starts_with(kWorkspacePathPrefix)) return std::nullopt;
@@ -29,4 +29,4 @@ inline std::wstring ResolveWorkspaceFolderPath(std::wstring path, const std::vec
     }
     return path;
 }
-} // namespace pulse::app
+} // namespace keel::app

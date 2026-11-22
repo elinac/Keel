@@ -2,7 +2,7 @@
 #include "authorization.h"
 #include <memory>
 
-namespace pulse::extensions::transfer_plan {
+namespace keel::extensions::transfer_plan {
 
 enum class Operation { Copy, Move };
 struct FileIdentity {

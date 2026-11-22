@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <winioctl.h>
 #include <cstring>
-using namespace pulse::extensions;
+using namespace keel::extensions;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* label) { std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label); if (!ok) ++failures; }

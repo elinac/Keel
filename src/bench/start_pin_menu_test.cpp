@@ -26,9 +26,9 @@ int wmain(int argc, wchar_t** argv) {
     const bool baseline = argc > 2 && wcscmp(argv[2], L"--baseline") == 0;
     wchar_t absolute[32768]{};
     if (!GetFullPathNameW(argv[1], ARRAYSIZE(absolute), absolute, nullptr)) return 2;
-    pulse::ipc::ShellClient::Callbacks callbacks;
-    callbacks.ctx_items = [](uint32_t id, std::vector<pulse::ipc::CtxMenuItem> items,
-                             bool partial, pulse::ipc::CtxItemsExtra) {
+    keel::ipc::ShellClient::Callbacks callbacks;
+    callbacks.ctx_items = [](uint32_t id, std::vector<keel::ipc::CtxMenuItem> items,
+                             bool partial, keel::ipc::CtxItemsExtra) {
         std::lock_guard lock(mutex);
         auto& sample = samples[id];
         const auto elapsed = GetTickCount64() - sample.start;
@@ -48,7 +48,7 @@ int wmain(int argc, wchar_t** argv) {
         }
         changed.notify_all();
     };
-    auto& client = pulse::ipc::ShellClient::Instance();
+    auto& client = keel::ipc::ShellClient::Instance();
     client.Start(std::move(callbacks));
     int failures = 0;
     std::vector<ULONGLONG> first, complete;

@@ -8,7 +8,7 @@
 #include <cwctype>
 #include <memory>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 constexpr wchar_t kExplorer[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer";
@@ -409,13 +409,13 @@ std::vector<ThisPcLauncher> ReadThisPcLaunchers(const CloudRegistry& registry) {
 
 std::vector<ThisPcLauncher> CurrentThisPcLaunchers() {
     // Isolated test instances read their private fixture instead.
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) > 0) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) > 0) {
         wchar_t prefix[512]{};
-        const DWORD n = GetEnvironmentVariableW(L"PULSE_TEST_CLOUD_REG", prefix, ARRAYSIZE(prefix));
+        const DWORD n = GetEnvironmentVariableW(L"KEEL_TEST_CLOUD_REG", prefix, ARRAYSIZE(prefix));
         if (n > 0 && n < ARRAYSIZE(prefix))
-            return ReadThisPcLaunchers(CloudRegistry::Fixture(prefix, L"S-1-5-21-pulse-test"));
+            return ReadThisPcLaunchers(CloudRegistry::Fixture(prefix, L"S-1-5-21-keel-test"));
     }
     return ReadThisPcLaunchers(CloudRegistry::System());
 }
 
-} // namespace pulse::app
+} // namespace keel::app

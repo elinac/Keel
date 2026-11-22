@@ -27,7 +27,7 @@
 #include <optional>
 #include <winioctl.h>
 
-namespace pulse::index {
+namespace keel::index {
 using namespace config_storage;
 namespace {
 struct QueryMatch {
@@ -85,7 +85,7 @@ bool InternalContentPath(const std::wstring& path) {
     }
     if (!n || n >= profile.size()) return false;
     profile.resize(n);
-    return ContentPathUnder(ContentScopeKey(path), ContentScopeKey(profile + L"\\Pulse"));
+    return ContentPathUnder(ContentScopeKey(path), ContentScopeKey(profile + L"\\Keel"));
 }
 bool ExcludedContentPath(const ContentIndexConfig& config, const std::wstring& path) {
     return InternalContentPath(path) || ContentPathExcluded(config, path);
@@ -176,15 +176,15 @@ bool RegisterTokenizer(sqlite3* db) {
     sqlite3_bind_pointer(s.p, 1, &api, "fts5_api_ptr", nullptr);
     sqlite3_step(s.p);
     fts5_tokenizer tokenizer{TokenCreate, TokenDelete, Tokenize};
-    return api && api->xCreateTokenizer(api, "pulsegram", nullptr, &tokenizer, nullptr) == SQLITE_OK;
+    return api && api->xCreateTokenizer(api, "keelgram", nullptr, &tokenizer, nullptr) == SQLITE_OK;
 }
 bool Open(const std::wstring& path, sqlite3** db, bool readonly) {
     const auto name = Utf8(path);
     if (name.empty() || sqlite3_open_v2(name.c_str(), db, readonly ? SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX : SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX, nullptr) != SQLITE_OK) return false;
     sqlite3_busy_timeout(*db, 2000);
-    sqlite3_create_collation(*db, "PULSE_ORDINAL", SQLITE_UTF16, nullptr, OrdinalCollation);
-    sqlite3_create_function_v2(*db, "pulse_filename", 1, SQLITE_UTF16 | SQLITE_DETERMINISTIC, nullptr, SqlFilename, nullptr, nullptr, nullptr);
-    sqlite3_create_function_v2(*db,"pulse_extension",1,SQLITE_UTF16|SQLITE_DETERMINISTIC,nullptr,SqlExtension,nullptr,nullptr,nullptr);
+    sqlite3_create_collation(*db, "KEEL_ORDINAL", SQLITE_UTF16, nullptr, OrdinalCollation);
+    sqlite3_create_function_v2(*db, "keel_filename", 1, SQLITE_UTF16 | SQLITE_DETERMINISTIC, nullptr, SqlFilename, nullptr, nullptr, nullptr);
+    sqlite3_create_function_v2(*db,"keel_extension",1,SQLITE_UTF16|SQLITE_DETERMINISTIC,nullptr,SqlExtension,nullptr,nullptr,nullptr);
     return RegisterTokenizer(*db) && Exec(*db, readonly ? "PRAGMA cache_size=-8192; PRAGMA temp_store=FILE;" : "PRAGMA cache_size=-32768; PRAGMA temp_store=FILE;");
 }
 std::wstring LongPath(const std::wstring& p) {
@@ -205,7 +205,7 @@ std::wstring Canonical(std::wstring p) {
         if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_REPARSE_POINT)) return {};
     }
     const auto drive = p.substr(0, 3);
-    if (::pulse::fs::IsRemoteLikeDrive(drive)) return {};  // mapped drive or cloud mount
+    if (::keel::fs::IsRemoteLikeDrive(drive)) return {};  // mapped drive or cloud mount
     return p;
 }
 bool Same(std::wstring_view a, std::wstring_view b) {
@@ -338,7 +338,7 @@ struct ReadSlot {
 bool IsInternalContentPath(const std::wstring& path) {
     if (InternalContentPath(path)) return true;
     wchar_t directory[32768]{};
-    const auto n = GetEnvironmentVariableW(L"PULSE_CONTENT_TIMING_DIR", directory, ARRAYSIZE(directory));
+    const auto n = GetEnvironmentVariableW(L"KEEL_CONTENT_TIMING_DIR", directory, ARRAYSIZE(directory));
     return n && n < ARRAYSIZE(directory) && ContentPathUnder(ContentScopeKey(path), ContentScopeKey(std::wstring(directory, n)));
 }
 struct ContentIndex::Impl {
@@ -548,7 +548,7 @@ struct ContentIndex::Impl {
         for (int attempt = 0; attempt < 3 && ContinueIndexing(); ++attempt) {
             WIN32_FILE_ATTRIBUTE_DATA before{}, after{};
             if (!GetFileAttributesExW(native.c_str(), GetFileExInfoStandard, &before)) { result.error = GetLastError(); return result; }
-            constexpr DWORD cloud = ::pulse::fs::kCloudPlaceholderAttrs;
+            constexpr DWORD cloud = ::keel::fs::kCloudPlaceholderAttrs;
             if (before.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | cloud)) { result.error = ERROR_FILE_OFFLINE; return result; }
             const auto version = FileVersion(result.job.path);
             if (!ReadSearchableDocument(native, result.job.maximum, result.body, result.bytes,
@@ -646,7 +646,7 @@ struct ContentIndex::Impl {
         std::wstring ext = dot == std::wstring::npos ? L"" : p.substr(dot);
         std::transform(ext.begin(), ext.end(), ext.begin(), [](wchar_t c) { return static_cast<wchar_t>(towlower(c)); });
         const auto maximum = IsExtractedDocumentExtension(ext) ? c.maximum_document_bytes : c.maximum_file_bytes;
-        constexpr DWORD cloud = ::pulse::fs::kCloudPlaceholderAttrs;
+        constexpr DWORD cloud = ::keel::fs::kCloudPlaceholderAttrs;
         if (size > maximum || !IsIndexedContentExtension(ext) || ExcludedContentPath(c, p) || (data.dwFileAttributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DEVICE | cloud))) {
             Remove(db, p); std::lock_guard lock(mu); ++status.skipped_files; return;
         }
@@ -1083,7 +1083,7 @@ struct ContentIndex::Impl {
             "CREATE TRIGGER IF NOT EXISTS content_changes_ai AFTER INSERT ON documents BEGIN INSERT INTO content_changes(path) VALUES(new.path); END;"
             "CREATE TRIGGER IF NOT EXISTS content_changes_ad AFTER DELETE ON documents BEGIN INSERT INTO content_changes(path) VALUES(old.path); END;"
             "CREATE TRIGGER IF NOT EXISTS content_changes_au AFTER UPDATE OF body,path,size,modified ON documents BEGIN INSERT INTO content_changes(path) VALUES(old.path); INSERT INTO content_changes(path) SELECT new.path WHERE old.path<>new.path; END;"
-            "CREATE VIRTUAL TABLE IF NOT EXISTS content_fts USING fts5(body,content='documents',content_rowid='id',tokenize='pulsegram',detail=none);"
+            "CREATE VIRTUAL TABLE IF NOT EXISTS content_fts USING fts5(body,content='documents',content_rowid='id',tokenize='keelgram',detail=none);"
             "CREATE TRIGGER IF NOT EXISTS documents_ai AFTER INSERT ON documents BEGIN INSERT INTO content_fts(rowid,body) VALUES(new.id,new.body); END;"
             "CREATE TRIGGER IF NOT EXISTS documents_ad AFTER DELETE ON documents BEGIN INSERT INTO content_fts(content_fts,rowid,body) VALUES('delete',old.id,old.body); END;"
             "CREATE TRIGGER IF NOT EXISTS documents_au AFTER UPDATE OF body ON documents BEGIN INSERT INTO content_fts(content_fts,rowid,body) VALUES('delete',old.id,old.body); INSERT INTO content_fts(rowid,body) VALUES(new.id,new.body); END;"); };
@@ -1291,9 +1291,9 @@ bool ContentIndex::SearchCached(const ContentSearchRequest& r, const std::atomic
         if (progress.total_files && !callback(progress, {})) ok = false;
         if (!progress.delta) {
         switch (r.sort) {
-        case ContentResultSort::Type: sql += " ORDER BY pulse_extension(path) COLLATE PULSE_ORDINAL"; break;
-        case ContentResultSort::Name: sql += " ORDER BY pulse_filename(path) COLLATE PULSE_ORDINAL"; break;
-        case ContentResultSort::Path: sql += " ORDER BY path COLLATE PULSE_ORDINAL"; break;
+        case ContentResultSort::Type: sql += " ORDER BY keel_extension(path) COLLATE KEEL_ORDINAL"; break;
+        case ContentResultSort::Name: sql += " ORDER BY keel_filename(path) COLLATE KEEL_ORDINAL"; break;
+        case ContentResultSort::Path: sql += " ORDER BY path COLLATE KEEL_ORDINAL"; break;
         case ContentResultSort::Size: sql += " ORDER BY size"; break;
         case ContentResultSort::Mtime: sql += " ORDER BY modified"; break;
         default: sql += " ORDER BY id"; break;
@@ -1554,7 +1554,7 @@ bool ContentIndex::SearchTask(const ContentSearchRequest& request, const std::at
                             [&](const auto& root) { return Under(hit.path, root.path); })) continue;
                         WIN32_FILE_ATTRIBUTE_DATA data{};
                         if (!GetFileAttributesExW(LongPath(hit.path).c_str(),GetFileExInfoStandard,&data) ||
-                            (data.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DEVICE|::pulse::fs::kCloudPlaceholderAttrs))) continue;
+                            (data.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DEVICE|::keel::fs::kCloudPlaceholderAttrs))) continue;
                         const uint64_t size=(uint64_t(data.nFileSizeHigh)<<32)|data.nFileSizeLow;
                         sqlite3_reset(hit_version.p);
                         hit_version.Text(1, hit.path);
@@ -1638,4 +1638,4 @@ bool ContentIndex::SearchTask(const ContentSearchRequest& request, const std::at
     const bool completed = RunContentTaskSupplement(config,request,cancel,cache,progress,hits,deliver, {}, &timing);
     return completed && accepted;
 }
-} // namespace pulse::index
+} // namespace keel::index

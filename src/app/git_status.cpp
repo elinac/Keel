@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 using ui::GitMark;
@@ -300,4 +300,4 @@ void StoreGitStatus(std::shared_ptr<const GitRepoStatus> status) {
 
 uint64_t GitStatusRevision() { return TheCache().revision; }
 
-}  // namespace pulse::app
+}  // namespace keel::app

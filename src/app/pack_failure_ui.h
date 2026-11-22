@@ -5,7 +5,7 @@
 #include "../common/windows_compat.h"
 #include "pack_installer.h"
 
-namespace pulse {
+namespace keel {
 struct AppState;
 
 enum class FailedPack : uint8_t { Ai, Content };
@@ -18,4 +18,4 @@ void HandlePackFailureMessage(AppState& s, UINT message);
 // Settings > 增强包, scrolled to 下载源.
 void OpenDownloadSourceSetting(AppState& s);
 
-} // namespace pulse
+} // namespace keel

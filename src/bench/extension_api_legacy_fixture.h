@@ -71,7 +71,7 @@ inline constexpr std::string_view kLegacyExtensionApi = R"LEGACY({
     "Feature-detect sidebarPanels and panelPlacements before requesting panel placement sidebar. Placement defaults to window. Sidebar panels open explicitly in the right workspace and fall back to a floating window when narrow; no author-controlled coordinates or sizes are exposed.",
     "Context values are read-only and displayed inside the host; they are not sent to external code. selectionName is available only for one selected ordinary in-memory entry; otherwise the field uses its empty fallback.",
     "Validation accepts {manifest: string} containing JSON text and has no loading, enabling or execution side effects.",
-    "After validation, save UTF-8 JSON and launch Pulse with --extension-manifest followed by its absolute path. --extension-check with an absolute path validates without opening the UI.",
+    "After validation, save UTF-8 JSON and launch Keel with --extension-manifest followed by its absolute path. --extension-check with an absolute path validates without opening the UI.",
     "Open contributed commands and panels in command mode of the command palette. Disabling the package prevents command execution and closes its panel."
   ]
 })LEGACY";

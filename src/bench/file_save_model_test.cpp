@@ -13,7 +13,7 @@ void Check(bool ok, const char* label) {
 } // namespace
 
 int main(int argc, char** argv) {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     using S = SaveTargetState;
     if (argc == 2 && std::string_view(argv[1]) == "--native-defaults") {
         SaveTargetRequest native;

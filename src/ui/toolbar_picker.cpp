@@ -14,15 +14,15 @@
 #include <cmath>
 #include <cwctype>
 #include <utility>
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
 #include <filesystem>
 #include <fstream>
 #endif
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 
-constexpr wchar_t kPickerClass[] = L"PulseToolbarPicker";
+constexpr wchar_t kPickerClass[] = L"KeelToolbarPicker";
 constexpr UINT_PTR kFrameTimer = 1;
 constexpr UINT_PTR kPrefetchTimer = 2;
 constexpr UINT_PTR kCaretTimer = 3;
@@ -158,7 +158,7 @@ public:
         InitOrder(kSel, spec.selection_order, spec.selection.size());
         InitOrder(kApps, {}, spec.apps.size());
         animations_ = motion::SystemAnimationsEnabled() && !IsHighContrast();
-        scale_ = static_cast<float>(pulse::compat::WindowDpi(owner ? owner : GetDesktopWindow())) / 96.0f;
+        scale_ = static_cast<float>(keel::compat::WindowDpi(owner ? owner : GetDesktopWindow())) / 96.0f;
         Place();
 
         WNDCLASSEXW wc{ sizeof(wc) };
@@ -216,7 +216,7 @@ public:
         if (quit) PostQuitMessage(static_cast<int>(quit_code));
     }
 
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
     HWND Probe(const wchar_t* keyword, POINT* center, const wchar_t* snapshot) {
         if (snapshot) { Render(); if (!compositor_.SaveSnapshot(snapshot)) return nullptr; }
         if (keyword && center) {
@@ -1846,7 +1846,7 @@ void ShowToolbarPicker(HWND owner, ToolbarCustomizeSpec& spec, bool dark, D2D1_C
     window.Run(owner, spec, dark, accent);
 }
 
-#if defined(PULSE_WITH_SELFTEST) || defined(PULSE_WITH_TEST_HOOKS)
+#if defined(KEEL_WITH_SELFTEST) || defined(KEEL_WITH_TEST_HOOKS)
 HWND ProbeToolbarPicker(const wchar_t* keyword, POINT* center, const wchar_t* snapshot) {
     return g_window ? g_window->Probe(keyword, center, snapshot) : nullptr;
 }
@@ -1854,4 +1854,4 @@ bool ProbeToolbarPickerLayout(const wchar_t* report, const wchar_t* snapshot_pre
     return g_window && report && g_window->ProbeLayout(report, snapshot_prefix);
 }
 #endif
-} // namespace pulse::ui
+} // namespace keel::ui

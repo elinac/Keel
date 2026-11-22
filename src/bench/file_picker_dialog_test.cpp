@@ -17,7 +17,7 @@
 #include <mutex>
 
 namespace {
-using namespace pulse::ui;
+using namespace keel::ui;
 constexpr int kPathId = 101;
 constexpr int kFilenameId = 102;
 constexpr int kSearchId = 103;
@@ -30,7 +30,7 @@ HWND OwnPicker() {
         wchar_t name[80]{};
         GetClassNameW(hwnd, name, 80);
         if (process == GetCurrentProcessId() &&
-            std::wstring_view(name) == L"PulseFolderPickerWindow") {
+            std::wstring_view(name) == L"KeelFolderPickerWindow") {
             *reinterpret_cast<HWND*>(context) = hwnd;
             return FALSE;
         }
@@ -41,7 +41,7 @@ HWND OwnPicker() {
 
 HWND OwnConfirmation() {
     HWND hwnd = OwnPicker();
-    return hwnd && GetPropW(hwnd, L"Pulse.PickerOverwriteGeneration") ? hwnd : nullptr;
+    return hwnd && GetPropW(hwnd, L"Keel.PickerOverwriteGeneration") ? hwnd : nullptr;
 }
 
 bool Send(HWND hwnd, UINT message, WPARAM wparam = 0, LPARAM lparam = 0) {
@@ -92,9 +92,9 @@ using Driver = std::function<bool(HWND, const std::atomic<bool>&)>;
 
 Outcome Run(const FolderPickerSpec& spec, const Driver& drive, bool legacy = false, HWND owner = nullptr) {
     Outcome outcome;
-    const bool dark = GetEnvironmentVariableW(L"PULSE_PICKER_TEST_DARK", nullptr, 0) != 0;
+    const bool dark = GetEnvironmentVariableW(L"KEEL_PICKER_TEST_DARK", nullptr, 0) != 0;
     auto presented_spec = spec;
-    if (GetEnvironmentVariableW(L"PULSE_PICKER_TEST_PAINTED", nullptr, 0)) presented_spec.pulse_painted_plain_child = true;
+    if (GetEnvironmentVariableW(L"KEEL_PICKER_TEST_PAINTED", nullptr, 0)) presented_spec.keel_painted_plain_child = true;
     std::atomic<bool> done = false;
     bool ready = false, close_observed = false, cleanup_confirm = false, cleanup_picker = false;
     bool readiness_timeout = false, close_timeout = false;
@@ -151,7 +151,7 @@ struct Fixture {
         wchar_t temp[MAX_PATH]{};
         GetTempPathW(MAX_PATH, temp);
         root = (in_workspace ? std::filesystem::absolute(L"bench_data") : std::filesystem::path(temp)) /
-            (L"PulsePickerInteraction-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
+            (L"KeelPickerInteraction-" + std::to_wstring(GetCurrentProcessId()) + L"-" +
              std::to_wstring(GetTickCount64()));
         std::filesystem::create_directories(root / L"nested");
         for (const auto* name : {L"alpha.txt", L"two words.txt", L"blocked.bin", L"background.png",
@@ -194,14 +194,14 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
     }
     // Surface regression runs without activating any window on the user's desktop.
     if ((owner_focus && !owner_focus_interactive) || create_selection || blank_click || input_surfaces || outcomes || (save && !save_interactive)) {
-        const auto name = L"PulsePickerInputs_" + std::to_wstring(GetCurrentProcessId());
+        const auto name = L"KeelPickerInputs_" + std::to_wstring(GetCurrentProcessId());
         HDESK desktop = CreateDesktopW(name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
         if (!desktop || !SetThreadDesktop(desktop)) return 3;
         // Windows releases this process-owned desktop when the test exits.
     }
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 3;
-    pulse::compat::EnableDpiAwareness();
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::compat::EnableDpiAwareness();
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     int failures = 0;
     const auto check = [&](const char* name, bool pass) {
         std::printf("[%s] %s\n", pass ? "PASS" : "FAIL", name);
@@ -248,11 +248,11 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
                     check("repeated creation picks a unique name and preserves the first folder",
                         second != first && std::filesystem::is_directory(first) && std::filesystem::is_directory(second));
                     wchar_t edit_capture_base[32768]{};
-                    if (GetEnvironmentVariableW(L"PULSE_PICKER_TEST_SNAPSHOT", edit_capture_base, ARRAYSIZE(edit_capture_base))) {
+                    if (GetEnvironmentVariableW(L"KEEL_PICKER_TEST_SNAPSHOT", edit_capture_base, ARRAYSIZE(edit_capture_base))) {
                         const auto capture = std::wstring(edit_capture_base) + L"-editing-" + std::to_wstring(scenario) + L".png";
-                        SetPropW(hwnd, L"Pulse.PickerTestSnapshot", const_cast<wchar_t*>(capture.c_str()));
+                        SetPropW(hwnd, L"Keel.PickerTestSnapshot", const_cast<wchar_t*>(capture.c_str()));
                         Send(hwnd, WM_PAINT);
-                        RemovePropW(hwnd, L"Pulse.PickerTestSnapshot");
+                        RemovePropW(hwnd, L"Keel.PickerTestSnapshot");
                         check("inline naming visual capture exists", std::filesystem::exists(capture));
                     }
                     const auto renamed = (parent / L"Renamed folder").wstring();
@@ -280,11 +280,11 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
                     check("new file remains selected and visible after rename",
                         query.selected_visible && std::filesystem::is_regular_file(renamed_text) && !std::filesystem::exists(original_text));
                     wchar_t capture_base[32768]{};
-                    if (GetEnvironmentVariableW(L"PULSE_PICKER_TEST_SNAPSHOT", capture_base, ARRAYSIZE(capture_base))) {
+                    if (GetEnvironmentVariableW(L"KEEL_PICKER_TEST_SNAPSHOT", capture_base, ARRAYSIZE(capture_base))) {
                         const auto capture = std::wstring(capture_base) + L"-" + std::to_wstring(scenario) + L".png";
-                        SetPropW(hwnd, L"Pulse.PickerTestSnapshot", const_cast<wchar_t*>(capture.c_str()));
+                        SetPropW(hwnd, L"Keel.PickerTestSnapshot", const_cast<wchar_t*>(capture.c_str()));
                         Send(hwnd, WM_PAINT);
-                        RemovePropW(hwnd, L"Pulse.PickerTestSnapshot");
+                        RemovePropW(hwnd, L"Keel.PickerTestSnapshot");
                         check("created item visual capture exists", std::filesystem::exists(capture));
                     }
                     if (!PostMessageW(hwnd, WM_KEYDOWN, VK_F7, 0) || !Until(creating, done)) return false;
@@ -341,7 +341,7 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
         }
         if (mockup_panels) {
             wchar_t snapshot_base[32768]{};
-            const bool has_base = GetEnvironmentVariableW(L"PULSE_PICKER_TEST_SNAPSHOT", snapshot_base, 32768) != 0;
+            const bool has_base = GetEnvironmentVariableW(L"KEEL_PICKER_TEST_SNAPSHOT", snapshot_base, 32768) != 0;
             check("mockup snapshot destination provided", has_base);
             if (has_base) for (bool properties : {false, true}) for (int width : {640, 1000}) {
                 FolderPickerSpec spec;
@@ -358,12 +358,12 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
                     spec.custom_controls.push_back(c);
                 };
                 if (properties) {
-                    pulse::picker_inprocess::PropertyPanel panel;
+                    keel::picker_inprocess::PropertyPanel panel;
                     panel.fields = {
-                        {0, PULSE_PICKER_UI_V2_PROPERTY_SCALAR, L"Title", {L"Quarterly project report"}},
-                        {1, PULSE_PICKER_UI_V2_PROPERTY_SCALAR, L"Subject", {L"Progress and next steps"}},
-                        {2, PULSE_PICKER_UI_V2_PROPERTY_LIST, L"Authors", {L"Project team"}},
-                        {3, PULSE_PICKER_UI_V2_PROPERTY_LIST, L"Tags", {L"Planning"}}
+                        {0, KEEL_PICKER_UI_V2_PROPERTY_SCALAR, L"Title", {L"Quarterly project report"}},
+                        {1, KEEL_PICKER_UI_V2_PROPERTY_SCALAR, L"Subject", {L"Progress and next steps"}},
+                        {2, KEEL_PICKER_UI_V2_PROPERTY_LIST, L"Authors", {L"Project team"}},
+                        {3, KEEL_PICKER_UI_V2_PROPERTY_LIST, L"Tags", {L"Planning"}}
                     };
                     panel.Build(spec.custom_controls);
                 } else {
@@ -377,12 +377,12 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
                 const auto snapshot = std::wstring(snapshot_base) + (properties ? L"-properties-" : L"-simple-") +
                     std::to_wstring(width) + L".png";
                 const auto outcome = Run(spec, [&](HWND hwnd, const std::atomic<bool>&) {
-                    const int dpi = static_cast<int>(pulse::compat::WindowDpi(hwnd));
+                    const int dpi = static_cast<int>(keel::compat::WindowDpi(hwnd));
                     const bool sized = SetWindowPos(hwnd, nullptr, 0, 0, MulDiv(width, dpi, 96),
                         MulDiv(640, dpi, 96), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE) != FALSE;
-                    const bool prop = SetPropW(hwnd, L"Pulse.PickerTestSnapshot", const_cast<wchar_t*>(snapshot.c_str())) != FALSE;
+                    const bool prop = SetPropW(hwnd, L"Keel.PickerTestSnapshot", const_cast<wchar_t*>(snapshot.c_str())) != FALSE;
                     const bool painted = Send(hwnd, WM_PAINT);
-                    RemovePropW(hwnd, L"Pulse.PickerTestSnapshot");
+                    RemovePropW(hwnd, L"Keel.PickerTestSnapshot");
                     const bool captured = std::filesystem::exists(snapshot) && std::filesystem::file_size(snapshot) > 0;
                     const bool closed = Send(hwnd, WM_CLOSE);
                     return sized && prop && painted && captured && closed;
@@ -401,7 +401,7 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
                 owner_focus_interactive ? "interactive opt-in (owned windows only)" : "non-active isolated desktop");
             bool foreground_unavailable=false;
             constexpr UINT activate_owned=WM_APP+202;
-            WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"PulsePickerOwnerFocusTest";
+            WNDCLASSW wc{};wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"KeelPickerOwnerFocusTest";
             wc.lpfnWndProc=[](HWND hwnd,UINT message,WPARAM wp,LPARAM lp)->LRESULT {
                 if(message==WM_APP+202) {
                     SetForegroundWindow(hwnd);SetActiveWindow(hwnd);SetFocus(hwnd);
@@ -470,10 +470,10 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
                     static_cast<void*>(edit), spec.filename.c_str(), observed_name.c_str(), IsWindowVisible(edit), IsWindowEnabled(edit));
                 check("save native filename edit contains the initial text", initial_name);
                 wchar_t snapshot[32768]{};
-                if (GetEnvironmentVariableW(L"PULSE_PICKER_TEST_SNAPSHOT", snapshot, 32768)) {
-                    SetPropW(hwnd, L"Pulse.PickerTestSnapshot", snapshot);
+                if (GetEnvironmentVariableW(L"KEEL_PICKER_TEST_SNAPSHOT", snapshot, 32768)) {
+                    SetPropW(hwnd, L"Keel.PickerTestSnapshot", snapshot);
                     Send(hwnd, WM_PAINT);
-                    RemovePropW(hwnd, L"Pulse.PickerTestSnapshot");
+                    RemovePropW(hwnd, L"Keel.PickerTestSnapshot");
                 }
                 return initial_name && Send(GetDlgItem(hwnd, kFilenameId), WM_KEYDOWN, VK_RETURN);
             });
@@ -502,10 +502,10 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
                 if (!Until([&] { confirm = OwnConfirmation(); return confirm != nullptr; }, done)) return false;
                 // Inline confirmation defaults to returning to editing; move explicitly to Replace.
                 wchar_t snapshot[32768]{};
-                if (GetEnvironmentVariableW(L"PULSE_PICKER_TEST_SNAPSHOT", snapshot, 32768)) {
+                if (GetEnvironmentVariableW(L"KEEL_PICKER_TEST_SNAPSHOT", snapshot, 32768)) {
                     const std::wstring confirmation_snapshot = std::wstring(snapshot) + L".overwrite.png";
-                    SetPropW(hwnd, L"Pulse.PickerTestSnapshot", const_cast<wchar_t*>(confirmation_snapshot.c_str()));
-                    Send(hwnd, WM_PAINT); RemovePropW(hwnd, L"Pulse.PickerTestSnapshot");
+                    SetPropW(hwnd, L"Keel.PickerTestSnapshot", const_cast<wchar_t*>(confirmation_snapshot.c_str()));
+                    Send(hwnd, WM_PAINT); RemovePropW(hwnd, L"Keel.PickerTestSnapshot");
                 }
                 return Send(confirm, WM_KEYDOWN, VK_LEFT) && Send(confirm, WM_KEYDOWN, VK_RETURN);
             });
@@ -532,14 +532,14 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
                 if (!Send(GetDlgItem(hwnd, kFilenameId), WM_KEYDOWN, VK_RETURN)) return false;
                 HWND confirm = nullptr;
                 if (!Until([&] { confirm = OwnConfirmation(); return confirm != nullptr; }, done)) return false;
-                const HANDLE old_generation = GetPropW(confirm, L"Pulse.PickerOverwriteGeneration");
+                const HANDLE old_generation = GetPropW(confirm, L"Keel.PickerOverwriteGeneration");
                 if (!MoveFileW(alpha.c_str(), retained.c_str())) return false;
                 { std::ofstream content(alpha, std::ios::binary); content << "save-fixture"; replaced = content.good(); }
                 if (!replaced || !Send(confirm, WM_KEYDOWN, VK_LEFT) || !Send(confirm, WM_KEYDOWN, VK_RETURN)) return false;
                 HWND second = nullptr;
                 saw_second_confirmation = Until([&] {
                     second = OwnConfirmation();
-                    return second && GetPropW(second, L"Pulse.PickerOverwriteGeneration") != old_generation;
+                    return second && GetPropW(second, L"Keel.PickerOverwriteGeneration") != old_generation;
                 }, done);
                 return saw_second_confirmation && Send(second, WM_KEYDOWN, VK_LEFT) && Send(second, WM_KEYDOWN, VK_RETURN);
             });
@@ -648,8 +648,8 @@ int RunFilePickerDialogTest(int argc, wchar_t** argv) {
             spec.initial_path = fixture.root.wstring();
             const auto outcome = Run(spec, [&](HWND hwnd, const std::atomic<bool>&) {
                 wchar_t snapshot[32768]{};
-                if (GetEnvironmentVariableW(L"PULSE_PICKER_TEST_SNAPSHOT", snapshot, 32768)) {
-                    SetPropW(hwnd, L"Pulse.PickerTestSnapshot", snapshot);
+                if (GetEnvironmentVariableW(L"KEEL_PICKER_TEST_SNAPSHOT", snapshot, 32768)) {
+                    SetPropW(hwnd, L"Keel.PickerTestSnapshot", snapshot);
                     Send(hwnd, WM_PAINT);
                     check("embedded picker snapshot is saved", std::filesystem::exists(snapshot));
                 }

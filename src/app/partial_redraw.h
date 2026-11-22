@@ -1,5 +1,5 @@
 // partial_redraw.h - The client pixels a window asked to repaint on their own
-// (plans/Pulse_局部重绘方案.md). A list hover change marks its rows here; any
+// (plans/Keel_局部重绘方案.md). A list hover change marks its rows here; any
 // other invalidation, InvalidateRect(hwnd, nullptr) above all, grows the
 // update region past them and the paint becomes a whole frame again.
 #pragma once
@@ -8,7 +8,7 @@
 #include <cmath>
 #include <unordered_map>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Per UI thread: each window's messages arrive on the thread that owns it.
 inline std::unordered_map<HWND, RECT>& PartialDamageMap() {
@@ -46,4 +46,4 @@ inline bool TakePartialDamage(HWND hwnd, const RECT& paint, RECT* out) {
     return true;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <stdexcept>
 namespace fs = std::filesystem;
-using namespace pulse::ops;
+using namespace keel::ops;
 static void Write(const fs::path& p, const char* text) {
     std::ofstream out(p, std::ios::binary | std::ios::trunc); out << text; out.close();
     if (!out) throw std::runtime_error("fixture write");
@@ -25,6 +25,7 @@ int wmain() {
         Check(result.Success() && result.source_bytes == 3 && result.target_bytes == 3, "matching full rereads");
         Write(b, "abd");
         Check(worker.Verify(a.wstring(), b.wstring(), cancel, {}).error == VerificationError::Mismatch, "same-size mismatch");
+        Check(fs::exists(a) && fs::exists(b) && fs::file_size(b) == 3, "mismatch keeps both files");
         Write(a, ""); Write(b, "");
         Check(worker.Verify(a.wstring(), b.wstring(), cancel, {}).Success(), "worker reuse resets hash for empty files");
         Write(a, "abc"); Write(b, "abc");

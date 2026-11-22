@@ -1,6 +1,6 @@
 # 镜像弹出验证（2026-10-29）
 
-工作区：pulse58-integrated-fixes，v1.0.58。保留其他已有修改，未制作安装包或免安装包。
+工作区：keel58-integrated-fixes，v1.0.58。保留其他已有修改，未制作安装包或免安装包。
 
 ## 当前实现
 
@@ -30,9 +30,9 @@
 
 - 最终主界面点击验证未完成：界面控制工具 list_windows 连续超时，重置后最终重试仍失败。先前验证过菜单出现及失败后的浏览/预览恢复，不能代替最终成功路径。
 - 本机普通进程为 Medium 令牌，但管理员同意策略自动通过；未修改安全设置，无法实测原生授权框点“否”。内部预取消通过不等同于该界面测试。
-- 没有反馈用户原始镜像或现场，不能认定每次占用都由 Pulse 造成。实体光驱和永久挂起的第三方预览提供程序未实测。
+- 没有反馈用户原始镜像或现场，不能认定每次占用都由 Keel 造成。实体光驱和永久挂起的第三方预览提供程序未实测。
 - 曾因测试根指向系统卷被自动审批拒绝，停止该路径，改用身份核验后的新建镜像。未修改用户文件或停止用户服务。
-- 本轮主界面夹具 pulse-eject-isolated-16340-119247031.vhdx 已通过夹具退出清理，进程已退出且镜像文件不存在。其他最终夹具由测试脚本负责清理并另行确认。
+- 本轮主界面夹具 keel-eject-isolated-16340-119247031.vhdx 已通过夹具退出清理，进程已退出且镜像文件不存在。其他最终夹具由测试脚本负责清理并另行确认。
 
 接口依据：[CM_Query_And_Remove_SubTreeW](https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_query_and_remove_subtreew)、[CM_Request_Device_EjectW](https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_request_device_ejectw)、[DetachVirtualDisk](https://learn.microsoft.com/en-us/windows/win32/api/virtdisk/nf-virtdisk-detachvirtualdisk)。
 

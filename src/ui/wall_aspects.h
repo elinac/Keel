@@ -17,7 +17,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Files the photo wall shows as pictures (images and videos), by extension.
 bool IsWallPicture(const std::wstring& name, bool is_dir);
@@ -78,4 +78,4 @@ private:
     bool running_ = false;
 };
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

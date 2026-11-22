@@ -24,7 +24,7 @@ static HANDLE TestFindFirstFileExW(LPCWSTR path, FINDEX_INFO_LEVELS level, LPVOI
 #undef FindFirstFileExW
 #include "../app/dir_notify_async.h"
 
-using namespace pulse;
+using namespace keel;
 static int failures;
 static void Check(bool ok, const char* label) {
     printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);

@@ -3,7 +3,7 @@
 #include <atomic>
 #include <cstdint>
 
-namespace pulse::app {
+namespace keel::app {
 // Poll only from the dedicated background observer thread, never the UI/hook
 // callback. CurrentContextId may be read from another thread.
 class WinEContextObserver {

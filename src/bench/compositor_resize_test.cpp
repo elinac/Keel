@@ -1,8 +1,8 @@
 // compositor_resize_test.cpp - A swap chain that cannot be resized must not
-// leave the window without a render target. When the monitor Pulse was on
+// leave the window without a render target. When the monitor Keel was on
 // went away, Windows moved the window to another one, ResizeBuffers failed
 // with DXGI_ERROR_INVALID_CALL, and every later frame drew into nothing: a
-// white window until Pulse was restarted.
+// white window until Keel was restarted.
 #include "../ui/ui_compositor.h"
 #include "../ui/typography.h"
 #include "../ui/text_contrast_scope.h"
@@ -10,8 +10,8 @@
 
 #include <cstdio>
 
-using pulse::ui::ComPtr;
-using pulse::ui::Compositor;
+using keel::ui::ComPtr;
+using keel::ui::Compositor;
 
 namespace {
 int failures = 0;
@@ -40,7 +40,7 @@ bool DrawFrame(Compositor& compositor) {
 int wmain() {
     const HRESULT com = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, L"STATIC",
-                                L"Pulse compositor resize test", WS_POPUP | WS_VISIBLE,
+                                L"Keel compositor resize test", WS_POPUP | WS_VISIBLE,
                                 -32000, -32000, 320, 240, nullptr, nullptr,
                                 GetModuleHandleW(nullptr), nullptr);
     Compositor compositor;
@@ -48,42 +48,42 @@ int wmain() {
     Check(ready, "initialize an off-screen compositor");
     if (ready) {
         Check(HasTarget(compositor) && DrawFrame(compositor), "the first frame draws");
-        const bool system_contrast = pulse::ui::IsHighContrast();
+        const bool system_contrast = keel::ui::IsHighContrast();
         {
-            pulse::ui::TextContrastScope scope(true);
-            Check(pulse::ui::TextHighContrast() && !compositor.LumaTextEnabled() && !compositor.CustomEditEnabled(),
+            keel::ui::TextContrastScope scope(true);
+            Check(keel::ui::TextHighContrast() && !compositor.LumaTextEnabled() && !compositor.CustomEditEnabled(),
                   "high contrast frame keeps the native text fallback");
             {
-                pulse::ui::TextContrastScope nested(false);
-                Check(!pulse::ui::TextHighContrast(), "nested frame uses its own contrast snapshot");
+                keel::ui::TextContrastScope nested(false);
+                Check(!keel::ui::TextHighContrast(), "nested frame uses its own contrast snapshot");
             }
-            Check(pulse::ui::TextHighContrast(), "nested frame restores outer contrast snapshot");
+            Check(keel::ui::TextHighContrast(), "nested frame restores outer contrast snapshot");
             {
-                pulse::ui::TextContrastScope inactive(false, false);
-                Check(pulse::ui::TextHighContrast(), "inactive test scope leaves its caller unchanged");
+                keel::ui::TextContrastScope inactive(false, false);
+                Check(keel::ui::TextHighContrast(), "inactive test scope leaves its caller unchanged");
             }
 
             bool other_thread = !system_contrast;
-            std::thread([&] { other_thread = pulse::ui::TextHighContrast(); }).join();
+            std::thread([&] { other_thread = keel::ui::TextHighContrast(); }).join();
             Check(other_thread == system_contrast, "contrast snapshot is confined to its drawing thread");
         }
-        Check(pulse::ui::TextHighContrast() == pulse::ui::IsHighContrast(),
+        Check(keel::ui::TextHighContrast() == keel::ui::IsHighContrast(),
               "outside the frame contrast is queried from the system again");
         compositor.RecreateTextFormats(1.0f);
-        const auto generation = pulse::ui::typography::Generation();
-        const float width = pulse::ui::typography::MeasureLine(&compositor, compositor.TextFormat(), L"Sample file 123");
+        const auto generation = keel::ui::typography::Generation();
+        const float width = keel::ui::typography::MeasureLine(&compositor, compositor.TextFormat(), L"Sample file 123");
         {
             Compositor auxiliary;
             const bool auxiliary_ready = auxiliary.Init(hwnd);
             Check(auxiliary_ready, "initialize auxiliary compositor on the shared device");
             if (auxiliary_ready) {
                 auxiliary.RecreateTextFormats(1.0f);
-                Check(pulse::ui::typography::Generation() == generation,
+                Check(keel::ui::typography::Generation() == generation,
                       "initial auxiliary formats preserve main-window measurements");
                 auxiliary.RecreateTextFormats(1.5f);
-                Check(pulse::ui::typography::Generation() != generation,
+                Check(keel::ui::typography::Generation() != generation,
                       "replacement formats still invalidate measurements");
-                const float scaled = pulse::ui::typography::MeasureLine(&auxiliary, auxiliary.TextFormat(), L"Sample file 123");
+                const float scaled = keel::ui::typography::MeasureLine(&auxiliary, auxiliary.TextFormat(), L"Sample file 123");
                 Check(scaled > width * 1.4f && scaled < width * 1.6f,
                       "DPI replacement measures at the new scale");
             }

@@ -1,4 +1,4 @@
-LIBRARY PulseDialogAuto64
+LIBRARY KeelDialogAuto64
 EXPORTS
     DllGetClassObject PRIVATE
     DllCanUnloadNow PRIVATE

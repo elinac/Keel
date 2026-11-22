@@ -2,7 +2,7 @@
 
 #include "file_dialog_wrapper.h"
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 using CoCreateInstanceExFunction = HRESULT (WINAPI*)(REFCLSID, IUnknown*, DWORD, COSERVERINFO*, DWORD, MULTI_QI*);
 struct FileDialogActivationEx {
     bool enabled = false;

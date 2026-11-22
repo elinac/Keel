@@ -3,7 +3,7 @@
 // renderer.
 #pragma once
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct ToolbarPinDragState {
     int view = -1;             // sort/filter/group drag, independent of command pins
@@ -20,4 +20,4 @@ void SetToolbarPinDrag(const void* renderer, const ToolbarPinDragState& state);
 // gulps (shrinks to 0.82 and springs back, 340 ms).
 void GulpToolbarApp(const void* renderer, int app);
 
-} // namespace pulse::ui
+} // namespace keel::ui

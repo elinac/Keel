@@ -29,7 +29,7 @@
 #include <map>
 #include <numeric>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 using Microsoft::WRL::ComPtr;
 using l10n::StringId;
@@ -43,7 +43,7 @@ constexpr UINT_PTR kTimerAddress = 2, kTimerSearch = 3, kTimerProbe = 4, kTimerA
 constexpr int kHotkeyId = 0x5054;
 // Window properties follow the HWND's lifetime, unlike a process-local HWND set.
 // A destroyed/reused handle must get a fresh automatic-navigation opportunity.
-constexpr wchar_t kAutoJumpVisited[] = L"Pulse.DialogJump.AutoVisited.v1";
+constexpr wchar_t kAutoJumpVisited[] = L"Keel.DialogJump.AutoVisited.v1";
 static bool ClaimAutoJump(HWND dialog) {
     if (GetPropW(dialog, kAutoJumpVisited)) return false;
     return SetPropW(dialog, kAutoJumpVisited, reinterpret_cast<HANDLE>(1)) != FALSE;
@@ -56,9 +56,9 @@ constexpr float kChipHeight = 28, kChipMaxText = 168;
 constexpr float kListWidth = 520, kListPad = 6, kRowHeight = 38, kGroupHeight = 25, kListGap = 0;
 constexpr float kShadowBlur = 24, kShadowOffset = 10, kShadowAlpha = 0.22f;
 constexpr size_t kMaxRows = 6, kMaxChips = 4, kMaxPlaces = 8;
-constexpr wchar_t kBarClass[] = L"Pulse.DialogJump";
-constexpr wchar_t kListClass[] = L"Pulse.DialogJumpList";
-constexpr wchar_t kShadowClass[] = L"Pulse.DialogJumpShadow";
+constexpr wchar_t kBarClass[] = L"Keel.DialogJump";
+constexpr wchar_t kListClass[] = L"Keel.DialogJumpList";
+constexpr wchar_t kShadowClass[] = L"Keel.DialogJumpShadow";
 
 std::wstring ClassOf(HWND hwnd) {
     wchar_t buffer[64]{};
@@ -96,7 +96,7 @@ std::wstring Parent(const std::wstring& path) {
 bool SamePath(const std::wstring& a, const std::wstring& b) {
     return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
 }
-// Dialogs reject the long-path form Pulse keeps: \\?\C:\x is C:\x and
+// Dialogs reject the long-path form Keel keeps: \\?\C:\x is C:\x and
 // \\?\UNC\s\x is \\s\x.
 std::wstring PlainPath(const std::wstring& path) {
     if (path.rfind(L"\\\\?\\UNC\\", 0) == 0) return L"\\\\" + path.substr(8);
@@ -360,7 +360,7 @@ private:
 };
 
 // One composition-backed popup (premultiplied alpha, so rounded corners and
-// the hosted edit draw like the rest of Pulse).
+// the hosted edit draw like the rest of Keel).
 struct Surface {
     HWND hwnd = nullptr;
     std::unique_ptr<ui::Compositor> comp;
@@ -652,7 +652,7 @@ void DialogJump::Impl::Run() {
     wc.lpszClassName = kShadowClass;
     RegisterClassExW(&wc);
     const DWORD popup_ex = WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOREDIRECTIONBITMAP;
-    bar.hwnd = CreateWindowExW(popup_ex, kBarClass, L"Pulse", WS_POPUP | WS_CLIPCHILDREN, 0, 0, 10, 10, nullptr,
+    bar.hwnd = CreateWindowExW(popup_ex, kBarClass, L"Keel", WS_POPUP | WS_CLIPCHILDREN, 0, 0, 10, 10, nullptr,
                                nullptr, instance, nullptr);
     list.hwnd = CreateWindowExW(popup_ex | WS_EX_NOACTIVATE, kListClass, L"", WS_POPUP, 0, 0, 10, 10, bar.hwnd,
                                 nullptr, instance, nullptr);
@@ -1094,7 +1094,7 @@ void DialogJump::Impl::PaintBar() {
         wchar_t executable[32768]{};
         const DWORD length = GetModuleFileNameW(nullptr, executable, ARRAYSIZE(executable));
         if (length && length < ARRAYSIZE(executable))
-            icons->Draw(dc, logo_rect, executable, L"pulse.exe", false, FILE_ATTRIBUTE_NORMAL);
+            icons->Draw(dc, logo_rect, executable, L"keel.exe", false, FILE_ATTRIBUTE_NORMAL);
     }
     // Search box: widens with a soft accent ring while it has the focus.
     if (edit_focused) {
@@ -1112,7 +1112,7 @@ void DialogJump::Impl::PaintBar() {
         dc->DrawLine(D2D1::Point2F(x0 + 20 * s, y0 + 20 * s), D2D1::Point2F(x0 + 16.5f * s, y0 + 16.5f * s),
                      bar.brush.Get(), 2.2f * s);
     }
-    // Folders open in Pulse.
+    // Folders open in Keel.
     for (size_t i = 0; i < chips.size(); ++i) {
         const auto& chip = chips[i];
         const bool hot = hover == Hot::Chip && hover_chip == i;
@@ -1151,7 +1151,7 @@ void DialogJump::Impl::PaintBar() {
         bar.Text(l10n::Get(StringId::DialogJumpNone), D2D1::RectF(left, query_rect.top, right, query_rect.bottom), 12.5f,
                  pal.faint);
     }
-    // Ctrl + G: the current Pulse folder.
+    // Ctrl + G: the current Keel folder.
     if (keys_rect.right > keys_rect.left) {
         if (hover == Hot::Keys) bar.Fill(keys_rect, pal.row, 7);
         for (const auto* key : {&ctrl_rect, &g_rect}) {
@@ -1297,7 +1297,7 @@ void DialogJump::Impl::BuildPlaceRows() {
     frequent = ByScore(std::move(frequent));
     frequent.erase(std::remove_if(frequent.begin(), frequent.end(), [&](size_t i) { return !Exists(i); }), frequent.end());
     if (frequent.size() > 3) {
-        // The rest of Pulse's recent folders stay under 最近使用.
+        // The rest of Keel's recent folders stay under 最近使用.
         for (size_t k = 3; k < frequent.size(); ++k) if (frequent[k] < history_from) recent.push_back(frequent[k]);
         std::sort(recent.begin(), recent.end());
         frequent.resize(3);
@@ -1912,10 +1912,10 @@ bool DialogJump::FocusSearch() {
     PostMessageW(bar, kMsgFocus, 0, 0);
     return true;
 }
-} // namespace pulse::app
+} // namespace keel::app
 
-namespace pulse::app {
-#ifdef PULSE_WITH_TEST_HOOKS
+namespace keel::app {
+#ifdef KEEL_WITH_TEST_HOOKS
 int RunDialogJumpNavigationTest(const wchar_t* output) {
     namespace fs = std::filesystem;
     fs::create_directories(output);
@@ -1944,7 +1944,7 @@ int RunDialogJumpNavigationTest(const wchar_t* output) {
         SHCreateItemFromParsingName(root.c_str(), nullptr, IID_PPV_ARGS(&start));
         dialog->SetFolder(start.Get());
         dialog->SetFileName(L"keep-this-name.txt");
-        dialog->SetTitle(L"Pulse isolated jump navigation test");
+        dialog->SetTitle(L"Keel isolated jump navigation test");
         DialogJump::Impl jump;
         jump.instance = GetModuleHandleW(nullptr);
         jump.ctx.remember = false;
@@ -1960,7 +1960,7 @@ int RunDialogJumpNavigationTest(const wchar_t* output) {
             int mode, ticks = 0, submitted_tick = 0;
             bool started = false, submitted = false, navigated = false, kept_name = false;
             static void CALLBACK Tick(HWND window, UINT, UINT_PTR, DWORD) {
-                auto* self = reinterpret_cast<Driver*>(GetPropW(window, L"Pulse.JumpDriver"));
+                auto* self = reinterpret_cast<Driver*>(GetPropW(window, L"Keel.JumpDriver"));
                 if (!self) return;
                 ++self->ticks;
                 if (self->ticks == 1) *self->log << "timer entered" << std::endl;
@@ -1968,7 +1968,7 @@ int RunDialogJumpNavigationTest(const wchar_t* output) {
                 if (!self->started) {
                     HWND host = nullptr;
                     EnumThreadWindows(GetCurrentThreadId(), [](HWND candidate, LPARAM parameter) -> BOOL {
-                        if (ClassOf(candidate) == L"#32770" && TextOf(candidate) == L"Pulse isolated jump navigation test") {
+                        if (ClassOf(candidate) == L"#32770" && TextOf(candidate) == L"Keel isolated jump navigation test") {
                             *reinterpret_cast<HWND*>(parameter) = candidate;
                             return FALSE;
                         }
@@ -2061,7 +2061,7 @@ int RunDialogJumpNavigationTest(const wchar_t* output) {
         observer.Attach(new FolderObserver(driver));
         DWORD cookie = 0;
         dialog->Advise(observer.Get(), &cookie);
-        const bool property = SetPropW(jump.bar.hwnd, L"Pulse.JumpDriver", &driver) != FALSE;
+        const bool property = SetPropW(jump.bar.hwnd, L"Keel.JumpDriver", &driver) != FALSE;
         const UINT_PTR timer = SetTimer(jump.bar.hwnd, 91, 30, Driver::Tick);
         log << "mode=" << mode << " property=" << property << " timer=" << timer << std::endl;
         const HRESULT result = dialog->Show(nullptr);
@@ -2073,7 +2073,7 @@ int RunDialogJumpNavigationTest(const wchar_t* output) {
             << " result=" << std::hex << result << std::dec << " navigated=" << driver.navigated
             << " kept=" << driver.kept_name << std::endl;
         if (!okay) ++failures;
-        RemovePropW(jump.bar.hwnd, L"Pulse.JumpDriver");
+        RemovePropW(jump.bar.hwnd, L"Keel.JumpDriver");
         DestroyWindow(jump.bar.hwnd); jump.bar.hwnd = nullptr;
     }
     if (root.parent_path() == fs::absolute(L"bench_data") && root.filename().wstring().starts_with(L"jump-navigation-")) {
@@ -2106,7 +2106,7 @@ static int RunDialogJumpAutoLifecycleTest(const wchar_t* output) {
     const HWND dialog = create(), other = create();
     if (!f.bar.hwnd || !f.list.hwnd || !dialog || !other) return 4;
     f.shared_context.auto_jump = true;
-    f.shared_context.current = L"C:\\JumpFixture\\PulseCurrent";
+    f.shared_context.current = L"C:\\JumpFixture\\KeelCurrent";
     f.shared_context.index = false;
     f.shared_history = std::make_shared<JumpHistory>();
     f.shared_history->Open({});
@@ -2119,7 +2119,7 @@ static int RunDialogJumpAutoLifecycleTest(const wchar_t* output) {
     check(f.auto_pending, "first attachment arms automatic navigation");
     f.HandleBar(f.bar.hwnd, WM_TIMER, kTimerAuto, 0);
     check(f.address_path == f.shared_context.current && !f.auto_pending,
-        "first automatic navigation still uses the current Pulse folder");
+        "first automatic navigation still uses the current Keel folder");
     check(f.shared_history->Size() == 0, "automatic navigation never records a history visit");
     const std::wstring chosen = L"D:\\JumpFixture\\UserChosen";
     f.Navigate(chosen, true);
@@ -2162,7 +2162,7 @@ static int RunDialogJumpAutoLifecycleTest(const wchar_t* output) {
 }
 
 int RunDialogJumpPlacementCapture(const wchar_t* output) {
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DIALOG_JUMP_AUTO_ONLY", nullptr, 0))
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DIALOG_JUMP_AUTO_ONLY", nullptr, 0))
         return RunDialogJumpAutoLifecycleTest(output);
     std::filesystem::create_directories(output);
     std::ofstream log(std::filesystem::path(output)/L"results.txt");
@@ -2191,8 +2191,8 @@ int RunDialogJumpPlacementCapture(const wchar_t* output) {
         f.strip_px = {0, 0, 800, 44};
         f.rows = {
             {DialogJump::Impl::Row::Kind::Group, l10n::Get(StringId::DialogJumpFrequent), {}, true},
-            {DialogJump::Impl::Row::Kind::Item, L"Desktop fixture", L"C:\\PulseFixture\\Desktop", true},
-            {DialogJump::Impl::Row::Kind::Item, L"Downloads fixture", L"C:\\PulseFixture\\Downloads", true}};
+            {DialogJump::Impl::Row::Kind::Item, L"Desktop fixture", L"C:\\KeelFixture\\Desktop", true},
+            {DialogJump::Impl::Row::Kind::Item, L"Downloads fixture", L"C:\\KeelFixture\\Downloads", true}};
         for (bool places : {false, true}) {
             f.list_mode = places ? DialogJump::Impl::ListMode::Places : DialogJump::Impl::ListMode::Search;
             f.ShowList();
@@ -2221,7 +2221,7 @@ int RunDialogJumpPlacementCapture(const wchar_t* output) {
     f.edit = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE, 40, 8, 210, 26,
         f.bar.hwnd, nullptr, f.instance, nullptr);
     f.ctx.remember = true;
-    f.ctx.folders = {{L"C:\\PulseFixture\\Desktop", L"Desktop fixture", false, false}};
+    f.ctx.folders = {{L"C:\\KeelFixture\\Desktop", L"Desktop fixture", false, false}};
     f.scores = {1.0}; f.exists = {1};
     f.search_requested = false;
     f.HideList();

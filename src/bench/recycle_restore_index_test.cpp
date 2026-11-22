@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <unordered_set>
 int main() {
-    pulse::shell::RecycleRestoreIndex index;
+    keel::shell::RecycleRestoreIndex index;
     int loads = 0, failed = 0;
     std::unordered_set<std::wstring> present{L"a1", L"a2", L"b1"};
     auto load = [&](const std::wstring&, auto& entries) {

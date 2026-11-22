@@ -2,7 +2,7 @@
 #include "../common/picker_open_filter.h"
 #include "../common/picker_shell_namespace.h"
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 // Native contract references:
 // https://learn.microsoft.com/windows/win32/api/shobjidl_core/ne-shobjidl_core-_fileopendialogoptions
 // https://learn.microsoft.com/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifiledialog-setfiletypes

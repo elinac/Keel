@@ -50,27 +50,27 @@ def validate(root):
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError("SDK content mismatch")
     catalog = json.loads((root / "sdk/native/api-catalog.json").read_text(encoding="utf-8"))
-    if any(item["name"] == "pulse.ui" for item in catalog["interfaces"]):
+    if any(item["name"] == "keel.ui" for item in catalog["interfaces"]):
         raise ValueError("Unexpected native interface contract")
-    abi = (root / "sdk/native/include/pulse/abi.h").read_text(encoding="utf-8")
-    preview = int(re.search(r"#define PULSE_SDK_PREVIEW (\d+)u?", abi).group(1))
+    abi = (root / "sdk/native/include/keel/abi.h").read_text(encoding="utf-8")
+    preview = int(re.search(r"#define KEEL_SDK_PREVIEW (\d+)u?", abi).group(1))
     if catalog.get("sdkPreview") != preview:
         raise ValueError("Native SDK preview discovery/header mismatch")
-    model = next(item for item in catalog["interfaces"] if item["name"] == "pulse.ui.model")
-    header = (root / "sdk/native/include/pulse/ui_model.h").read_bytes()
+    model = next(item for item in catalog["interfaces"] if item["name"] == "keel.ui.model")
+    header = (root / "sdk/native/include/keel/ui_model.h").read_bytes()
     if hashlib.sha256(header).hexdigest() != model["headerContract"]["sha256"]:
         raise ValueError("Native model discovery/header mismatch")
-    data = next(item for item in catalog["interfaces"] if item["name"] == "pulse.ui.data")
-    data_header = (root / "sdk/native/include/pulse/ui_data.h").read_bytes()
+    data = next(item for item in catalog["interfaces"] if item["name"] == "keel.ui.data")
+    data_header = (root / "sdk/native/include/keel/ui_data.h").read_bytes()
     if (hashlib.sha256(data_header).hexdigest() != data["headerContract"]["sha256"] or
             data_header.decode("utf-8") != data["headerContract"]["text"]):
         raise ValueError("Native data discovery/header mismatch")
-    if not {"sdk/native/include/pulse/ui_data.h", "sdk/native/README.md"}.issubset(manifest["files"]):
+    if not {"sdk/native/include/keel/ui_data.h", "sdk/native/README.md"}.issubset(manifest["files"]):
         raise ValueError("Missing native data authoring files")
-    for name, filename in (("pulse.directories", "directories.h"), ("pulse.context", "context.h"),
-                           ("pulse.fileops", "fileops.h"), ("pulse.ui.mount", "ui_mount.h"), ("pulse.commands", "commands.h"), ("pulse.preview", "preview.h"), ("pulse.tasks", "tasks.h"), ("pulse.staging", "staging.h"), ("pulse.settings.pages", "settings_pages.h")):
+    for name, filename in (("keel.directories", "directories.h"), ("keel.context", "context.h"),
+                           ("keel.fileops", "fileops.h"), ("keel.ui.mount", "ui_mount.h"), ("keel.commands", "commands.h"), ("keel.preview", "preview.h"), ("keel.tasks", "tasks.h"), ("keel.staging", "staging.h"), ("keel.settings.pages", "settings_pages.h")):
         interface = next(item for item in catalog["interfaces"] if item["name"] == name)
-        header_path = "sdk/native/include/pulse/" + filename
+        header_path = "sdk/native/include/keel/" + filename
         if header_path not in manifest["files"]:
             raise ValueError("Missing native directory/context authoring header")
         header = (root / header_path).read_bytes()
@@ -107,93 +107,93 @@ def main():
             abi.mkdir()
             (abi / "main.cpp").write_text('''#include <cstddef>
 #pragma pack(push, 1)
-#include <pulse/abi.h>
-#include <pulse/ui.h>
-#include <pulse/files.h>
-#include <pulse/directories.h>
-#include <pulse/context.h>
-#include <pulse/commands.h>
-#include <pulse/preview.h>
-#include <pulse/tasks.h>
-#include <pulse/staging.h>
-#include <pulse/settings_pages.h>
-#include <pulse/fileops.h>
-#include <pulse/ui_model.h>
-#include <pulse/ui_data.h>
-#include <pulse/resources.h>
-#include <pulse/ui_events.h>
-#include <pulse/ui_mount.h>
-#include <pulse/dispatch.h>
+#include <keel/abi.h>
+#include <keel/ui.h>
+#include <keel/files.h>
+#include <keel/directories.h>
+#include <keel/context.h>
+#include <keel/commands.h>
+#include <keel/preview.h>
+#include <keel/tasks.h>
+#include <keel/staging.h>
+#include <keel/settings_pages.h>
+#include <keel/fileops.h>
+#include <keel/ui_model.h>
+#include <keel/ui_data.h>
+#include <keel/resources.h>
+#include <keel/ui_events.h>
+#include <keel/ui_mount.h>
+#include <keel/dispatch.h>
 struct RestoredPacking { char c; uint64_t value; };
 #pragma pack(pop)
 static_assert(offsetof(RestoredPacking, value) == 1);
-static_assert(alignof(PulseHostV1) == 8);
-static_assert(alignof(PulsePreviewV1) == 8);
-static_assert(alignof(PulseStagingV1) == 8);
-static_assert(alignof(PulseSettingsPagesV1) == 8);
-static_assert(sizeof(PulseSettingsPagesV1) == 40);
-static_assert(offsetof(PulseSettingsPagesV1, create) == 16);
-static_assert(offsetof(PulseSettingsPagesV1, query) == 24);
-static_assert(offsetof(PulseSettingsPagesV1, remove) == 32);
-static_assert(alignof(PulseStageSnapshot) == 8);
-static_assert(offsetof(PulseStageSnapshot, task_id) == 16);
-static_assert(offsetof(PulseStagingV1, choose_destination) == 56);
-static_assert(alignof(PulseUiModelV1) == 8);
-static_assert(alignof(PulseFilesV1) == 8);
-static_assert(alignof(PulseDirectoriesV1) == 8);
-static_assert(alignof(PulseDirectoryRow) == 8);
-static_assert(alignof(PulseDirectoryReply) == 8);
-static_assert(alignof(PulseDirectoryChange) == 8);
-static_assert(alignof(PulseContextV1) == 8);
-static_assert(alignof(PulseFileOpsV1) == 8);
-static_assert(alignof(PulseFileOpsV2) == 8);
-static_assert(alignof(PulseFileOpsV3) == 8);
-static_assert(alignof(PulseFileOpsV4) == 8);
-static_assert(offsetof(PulseFileOpsV2, submit) == offsetof(PulseFileOpsV1, submit));
-static_assert(offsetof(PulseFileOpsV2, get) == offsetof(PulseFileOpsV1, get));
-static_assert(offsetof(PulseFileOpsV2, cancel) == offsetof(PulseFileOpsV1, cancel));
-static_assert(offsetof(PulseFileOpsV2, submit_to_directory) == sizeof(PulseFileOpsV1));
-static_assert(offsetof(PulseFileOpsV3, submit) == offsetof(PulseFileOpsV1, submit));
-static_assert(offsetof(PulseFileOpsV3, get) == offsetof(PulseFileOpsV1, get));
-static_assert(offsetof(PulseFileOpsV3, cancel) == offsetof(PulseFileOpsV1, cancel));
-static_assert(offsetof(PulseFileOpsV3, submit_to_directory) == offsetof(PulseFileOpsV2, submit_to_directory));
-static_assert(offsetof(PulseFileOpsV3, submit_entries) == sizeof(PulseFileOpsV2));
-static_assert(offsetof(PulseFileOpsV4, submit_directory_tree) == sizeof(PulseFileOpsV3));
-static_assert(offsetof(PulseFileOpsV4, get_item) == sizeof(PulseFileOpsV3) + sizeof(void*));
-static_assert(alignof(PulseContextSnapshot) == 8);
-static_assert(alignof(PulseUiModelV1) == 8);
-static_assert(alignof(PulseUiDataV1) == 8);
-static_assert(alignof(PulseUiDataRequest) == 8);
-static_assert(alignof(PulseUiDataBinding) == 8);
-static_assert(alignof(PulseUiDataPage) == 8);
-static_assert(alignof(PulseResourcesV1) == 8);
-static_assert(alignof(PulseUiEventsV1) == 8);
-static_assert(alignof(PulseUiMountV1) == 8);
-static_assert(sizeof(PulseUiMountInfo) == 40);
-static_assert(offsetof(PulseUiMountV1, set) == 16);
-static_assert(alignof(PulseDispatchV1) == 8);
-static_assert(offsetof(PulseUiModelString, value) == 8);
+static_assert(alignof(KeelHostV1) == 8);
+static_assert(alignof(KeelPreviewV1) == 8);
+static_assert(alignof(KeelStagingV1) == 8);
+static_assert(alignof(KeelSettingsPagesV1) == 8);
+static_assert(sizeof(KeelSettingsPagesV1) == 40);
+static_assert(offsetof(KeelSettingsPagesV1, create) == 16);
+static_assert(offsetof(KeelSettingsPagesV1, query) == 24);
+static_assert(offsetof(KeelSettingsPagesV1, remove) == 32);
+static_assert(alignof(KeelStageSnapshot) == 8);
+static_assert(offsetof(KeelStageSnapshot, task_id) == 16);
+static_assert(offsetof(KeelStagingV1, choose_destination) == 56);
+static_assert(alignof(KeelUiModelV1) == 8);
+static_assert(alignof(KeelFilesV1) == 8);
+static_assert(alignof(KeelDirectoriesV1) == 8);
+static_assert(alignof(KeelDirectoryRow) == 8);
+static_assert(alignof(KeelDirectoryReply) == 8);
+static_assert(alignof(KeelDirectoryChange) == 8);
+static_assert(alignof(KeelContextV1) == 8);
+static_assert(alignof(KeelFileOpsV1) == 8);
+static_assert(alignof(KeelFileOpsV2) == 8);
+static_assert(alignof(KeelFileOpsV3) == 8);
+static_assert(alignof(KeelFileOpsV4) == 8);
+static_assert(offsetof(KeelFileOpsV2, submit) == offsetof(KeelFileOpsV1, submit));
+static_assert(offsetof(KeelFileOpsV2, get) == offsetof(KeelFileOpsV1, get));
+static_assert(offsetof(KeelFileOpsV2, cancel) == offsetof(KeelFileOpsV1, cancel));
+static_assert(offsetof(KeelFileOpsV2, submit_to_directory) == sizeof(KeelFileOpsV1));
+static_assert(offsetof(KeelFileOpsV3, submit) == offsetof(KeelFileOpsV1, submit));
+static_assert(offsetof(KeelFileOpsV3, get) == offsetof(KeelFileOpsV1, get));
+static_assert(offsetof(KeelFileOpsV3, cancel) == offsetof(KeelFileOpsV1, cancel));
+static_assert(offsetof(KeelFileOpsV3, submit_to_directory) == offsetof(KeelFileOpsV2, submit_to_directory));
+static_assert(offsetof(KeelFileOpsV3, submit_entries) == sizeof(KeelFileOpsV2));
+static_assert(offsetof(KeelFileOpsV4, submit_directory_tree) == sizeof(KeelFileOpsV3));
+static_assert(offsetof(KeelFileOpsV4, get_item) == sizeof(KeelFileOpsV3) + sizeof(void*));
+static_assert(alignof(KeelContextSnapshot) == 8);
+static_assert(alignof(KeelUiModelV1) == 8);
+static_assert(alignof(KeelUiDataV1) == 8);
+static_assert(alignof(KeelUiDataRequest) == 8);
+static_assert(alignof(KeelUiDataBinding) == 8);
+static_assert(alignof(KeelUiDataPage) == 8);
+static_assert(alignof(KeelResourcesV1) == 8);
+static_assert(alignof(KeelUiEventsV1) == 8);
+static_assert(alignof(KeelUiMountV1) == 8);
+static_assert(sizeof(KeelUiMountInfo) == 40);
+static_assert(offsetof(KeelUiMountV1, set) == 16);
+static_assert(alignof(KeelDispatchV1) == 8);
+static_assert(offsetof(KeelUiModelString, value) == 8);
 int main() { return 0; }
 ''', encoding="utf-8")
-            (abi / "CMakeLists.txt").write_text('cmake_minimum_required(VERSION 3.25)\nproject(NativeAbiCheck LANGUAGES CXX)\nadd_executable(abi_check main.cpp)\ntarget_include_directories(abi_check PRIVATE "${PULSE_SDK_INCLUDE}")\n', encoding="utf-8")
-            for command in (["cmake", "-S", str(abi.resolve()), "-B", str((abi / "build").resolve()), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DPULSE_SDK_INCLUDE=" + str(root / "sdk/native/include")], ["cmake", "--build", str((abi / "build").resolve())]):
+            (abi / "CMakeLists.txt").write_text('cmake_minimum_required(VERSION 3.25)\nproject(NativeAbiCheck LANGUAGES CXX)\nadd_executable(abi_check main.cpp)\ntarget_include_directories(abi_check PRIVATE "${KEEL_SDK_INCLUDE}")\n', encoding="utf-8")
+            for command in (["cmake", "-S", str(abi.resolve()), "-B", str((abi / "build").resolve()), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DKEEL_SDK_INCLUDE=" + str(root / "sdk/native/include")], ["cmake", "--build", str((abi / "build").resolve())]):
                 subprocess.run(command, check=True, stdout=log, stderr=subprocess.STDOUT)
             for example in ("basic", "rename-panel", "inspector", "reactive-panel", "live-data", "directory-browser", "file-operations", "directory-transfer", "directory-workbench"):
                 build = (args.work / ("build-" + example)).resolve()
-                for command in (["cmake", "-S", str(root / "examples/native" / example), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DPULSE_SDK_INCLUDE=" + str(root / "sdk/native/include")], ["cmake", "--build", str(build)]):
+                for command in (["cmake", "-S", str(root / "examples/native" / example), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DKEEL_SDK_INCLUDE=" + str(root / "sdk/native/include")], ["cmake", "--build", str(build)]):
                     subprocess.run(command, check=True, stdout=log, stderr=subprocess.STDOUT)
-            for name in ("pulse_rename_lower.dll", "pulse_rename_upper.dll"):
+            for name in ("keel_rename_lower.dll", "keel_rename_upper.dll"):
                 if not (args.work / "build-rename-panel" / name).is_file():
                     raise ValueError("Missing author DLL " + name)
-            for directory, name in (("basic", "pulse_native_example.dll"), ("inspector", "pulse_inspector.dll"), ("reactive-panel", "pulse_reactive.dll"), ("live-data", "pulse_live_data.dll"), ("directory-browser", "pulse_directory_browser.dll"), ("file-operations", "pulse_file_operations.dll"), ("directory-transfer", "pulse_directory_transfer.dll"), ("directory-workbench", "pulse_directory_workbench.dll")):
+            for directory, name in (("basic", "keel_native_example.dll"), ("inspector", "keel_inspector.dll"), ("reactive-panel", "keel_reactive.dll"), ("live-data", "keel_live_data.dll"), ("directory-browser", "keel_directory_browser.dll"), ("file-operations", "keel_file_operations.dll"), ("directory-transfer", "keel_directory_transfer.dll"), ("directory-workbench", "keel_directory_workbench.dll")):
                 if not (args.work / ("build-" + directory) / name).is_file():
                     raise ValueError("Missing author DLL " + name)
             with (args.work / "wrapper-test.log").open("w", encoding="utf-8") as test_log:
-                subprocess.run([str((args.work / "build-reactive-panel/pulse_client_wrapper_test.exe").resolve())], check=True, stdout=test_log, stderr=subprocess.STDOUT)
+                subprocess.run([str((args.work / "build-reactive-panel/keel_client_wrapper_test.exe").resolve())], check=True, stdout=test_log, stderr=subprocess.STDOUT)
             with (args.work / "data-provider-test.log").open("w", encoding="utf-8") as test_log:
-                subprocess.run([str((args.work / "build-live-data/pulse_live_data_test.exe").resolve())], check=True, stdout=test_log, stderr=subprocess.STDOUT)
+                subprocess.run([str((args.work / "build-live-data/keel_live_data_test.exe").resolve())], check=True, stdout=test_log, stderr=subprocess.STDOUT)
             with (args.work / "directory-provider-test.log").open("w", encoding="utf-8") as test_log:
-                subprocess.run([str((args.work / "build-directory-browser/pulse_directory_browser_test.exe").resolve())], check=True, stdout=test_log, stderr=subprocess.STDOUT)
+                subprocess.run([str((args.work / "build-directory-browser/keel_directory_browser_test.exe").resolve())], check=True, stdout=test_log, stderr=subprocess.STDOUT)
         report["dllsCompiled"] = True
         report["abiPackingCompiled"] = True
         report["dllCount"] = 10

@@ -8,7 +8,7 @@
 #include <vector>
 #include <cstring>
 #include <type_traits>
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 using Microsoft::WRL::ComPtr;
 constexpr DWORD supported = OFN_EXPLORER | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_DONTADDTORECENT |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Single source of truth for Pulse's UI strings.
+"""Single source of truth for Keel's UI strings.
 
     tools/l10n/catalog.tsv columns (tab separated):
         name     StringId enum name (unique, e.g. SettingsGeneral)
@@ -74,7 +74,7 @@ GLOSSARY = sorted(load_tsv(ROOT / "tools/zh_tw/glossary.tsv"), key=lambda kv: -l
 
 
 def to_hant(text: str) -> str:
-    """Simplified -> Traditional (Taiwan), Pulse glossary protected."""
+    """Simplified -> Traditional (Taiwan), Keel glossary protected."""
     protected = []
     for simplified, traditional in GLOSSARY:
         if simplified in text:
@@ -269,7 +269,7 @@ def read_catalog():
 # these lines so they are never taken for the first row's comments (which
 # repeated the header on every rewrite and leaked it into string_ids.h).
 CATALOG_HEADER = [
-    "# Pulse UI strings — the only file to edit by hand. Then run:",
+    "# Keel UI strings — the only file to edit by hand. Then run:",
     "#     python tools/l10n/gen_strings.py",
     "# Columns: name<TAB>id_name<TAB>id<TAB>zh<TAB>en<TAB>tw",
     "#   name     StringId enum name (unique)",
@@ -352,13 +352,13 @@ def rc_escape(text: str) -> str:
 # ---------------------------------------------------------------- outputs
 def gen_ids_header(rows) -> str:
     width = max(len(r.id_name) for r in rows) + 1
-    out = ["#ifndef PULSE_STRING_IDS_H", "#define PULSE_STRING_IDS_H", ""]
+    out = ["#ifndef KEEL_STRING_IDS_H", "#define KEEL_STRING_IDS_H", ""]
     for row in rows:
         # Catalog comments may use '#'; in a header only '//' is a comment.
         out.extend(c if c.lstrip().startswith("//") else "// " + c.lstrip("#").strip() for c in row.comments)
         tail = f" // {row.trailing}" if row.trailing else ""
         out.append(f"#define {row.id_name}{' ' * max(1, width - len(row.id_name))}{row.id}{tail}")
-    out += ["", "#endif  // PULSE_STRING_IDS_H"]
+    out += ["", "#endif  // KEEL_STRING_IDS_H"]
     return "\n".join(out) + "\n"
 
 

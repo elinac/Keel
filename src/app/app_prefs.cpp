@@ -24,12 +24,12 @@
 #pragma comment(lib, "shlwapi.lib")
 #pragma comment(lib, "shell32.lib")
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 constexpr const wchar_t* kRunKey =
     L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-constexpr const wchar_t* kRunValue = L"Pulse";
+constexpr const wchar_t* kRunValue = L"Keel";
 
 std::wstring ExePath() {
     return app_runtime_paths::StableEntryPath();
@@ -54,7 +54,7 @@ void AppPrefs::ResetToDefaults() {
     launch_on_startup = false;
     keep_running_on_close = false;
     notify_icon_mode = 0;
-    open_folders_in_pulse = false;
+    open_folders_in_keel = false;
     take_over_win_e = false;
     take_over_this_pc = false;
     take_over_recycle_bin = false;
@@ -67,6 +67,7 @@ void AppPrefs::ResetToDefaults() {
     integration_folders_compat = false;
     shell_tag_menu = false;
     verify_copies = false;
+    fast_recycle = true;
     show_status_performance = false;
     show_pinned_tab_names = true;
     list_smart_date = true;
@@ -90,7 +91,7 @@ void AppPrefs::ResetToDefaults() {
     details_column_order = ui::kDetailsColumnOrderDefault;
     startup_open = 0;
     new_tab_open = 0;
-    open_pulse_icon = open_this_pc = open_win_e = arrange_gap = 0;
+    open_keel_icon = open_this_pc = open_win_e = arrange_gap = 0;
     new_window_shows = 2;
     arrange_include_minimized = false;
     external_open = 0;
@@ -181,18 +182,18 @@ std::wstring AppPrefs::ToJson() const {
     std::wstring escaped_image;
     std::wstring escaped_language;
     std::wstring escaped_home;
-    pulse::json::Escape(window_effect, escaped_effect);
-    pulse::json::Escape(home_folder, escaped_home);
-    pulse::json::Escape(background_image, escaped_image);
-    pulse::json::Escape(language, escaped_language);
+    keel::json::Escape(window_effect, escaped_effect);
+    keel::json::Escape(home_folder, escaped_home);
+    keel::json::Escape(background_image, escaped_image);
+    keel::json::Escape(language, escaped_language);
     std::wstring out = L"{\n  \"version\":4,\n  \"launch_on_startup\":";
     out += launch_on_startup ? L"true" : L"false";
     out += L",\n  \"keep_running_on_close\":";
     out += keep_running_on_close ? L"true" : L"false";
     out += L",\n  \"notify_icon_mode\":";
     out += std::to_wstring(notify_icon_mode >= 0 && notify_icon_mode <= 2 ? notify_icon_mode : 0);
-    out += L",\n  \"open_folders_in_pulse\":";
-    out += open_folders_in_pulse ? L"true" : L"false";
+    out += L",\n  \"open_folders_in_keel\":";
+    out += open_folders_in_keel ? L"true" : L"false";
     out += L",\n  \"integration_enabled\":";
     out += integration_enabled ? L"true" : L"false";
     out += L",\n  \"integration_folders\":";
@@ -211,6 +212,8 @@ std::wstring AppPrefs::ToJson() const {
     out += shell_tag_menu ? L"true" : L"false";
     out += L",\n  \"verify_copies\":";
     out += verify_copies ? L"true" : L"false";
+    out += L",\n  \"fast_recycle\":";
+    out += fast_recycle ? L"true" : L"false";
     out += L",\n  \"show_status_performance\":";
     out += show_status_performance ? L"true" : L"false";
     out += L",\n  \"show_pinned_tab_names\":";
@@ -277,7 +280,7 @@ std::wstring AppPrefs::ToJson() const {
     out += new_tab_open == 1 ? L"1" : L"0";
     out += L",\n  \"external_open\":";
     out += std::to_wstring(external_open >= 0 && external_open <= 2 ? external_open : 0);
-    out += L",\n  \"open_pulse_icon\":" + std::to_wstring(open_pulse_icon >= 0 && open_pulse_icon <= 2 ? open_pulse_icon : 0);
+    out += L",\n  \"open_keel_icon\":" + std::to_wstring(open_keel_icon >= 0 && open_keel_icon <= 2 ? open_keel_icon : 0);
     out += L",\n  \"open_this_pc\":" + std::to_wstring(open_this_pc >= 0 && open_this_pc <= 1 ? open_this_pc : 0);
     out += L",\n  \"open_win_e\":" + std::to_wstring(open_win_e >= 0 && open_win_e <= 2 ? open_win_e : 0);
     out += L",\n  \"new_window_shows\":" + std::to_wstring(new_window_shows >= 0 && new_window_shows <= 2 ? new_window_shows : 2);
@@ -393,7 +396,7 @@ std::wstring AppPrefs::ToJson() const {
     out += L",\n  \"toolbar_tools\":[";
     for (size_t i = 0; i < toolbar_tools.size(); ++i) {
         std::wstring escaped_tool;
-        pulse::json::Escape(toolbar_tools[i], escaped_tool);
+        keel::json::Escape(toolbar_tools[i], escaped_tool);
         if (i > 0) out += L",";
         out += L"\"" + escaped_tool + L"\"";
     }
@@ -412,12 +415,12 @@ std::wstring AppPrefs::ToJson() const {
         out += L"\"" + view_order[i] + L"\"";
     }
     out += L"]";
-    // Still written for an older Pulse, which knows only these five.
+    // Still written for an older Keel, which knows only these five.
     out += L",\n  \"toolbar_pins\":" + std::to_wstring(app::LegacyPinsFromToolbarTools(toolbar_tools));
     out += L",\n  \"toolbar_selection\":[";
     for (size_t i = 0; i < toolbar_selection.size(); ++i) {
         std::wstring escaped_action;
-        pulse::json::Escape(toolbar_selection[i], escaped_action);
+        keel::json::Escape(toolbar_selection[i], escaped_action);
         if (i > 0) out += L",";
         out += L"\"" + escaped_action + L"\"";
     }
@@ -425,7 +428,7 @@ std::wstring AppPrefs::ToJson() const {
     out += L",\n  \"toolbar_apps\":[";
     for (size_t i = 0; i < toolbar_apps.size(); ++i) {
         std::wstring escaped_app;
-        pulse::json::Escape(toolbar_apps[i], escaped_app);
+        keel::json::Escape(toolbar_apps[i], escaped_app);
         if (i > 0) out += L",";
         out += L"\"" + escaped_app + L"\"";
     }
@@ -439,7 +442,7 @@ std::wstring AppPrefs::ToJson() const {
         out += L",\n  \"toolbar_app_breaks\":[";
         for (size_t i = 0; i < breaks.size(); ++i) {
             std::wstring escaped_break;
-            pulse::json::Escape(breaks[i], escaped_break);
+            keel::json::Escape(breaks[i], escaped_break);
             if (i > 0) out += L",";
             out += L"\"" + escaped_break + L"\"";
         }
@@ -456,7 +459,7 @@ std::wstring AppPrefs::ToJson() const {
     out += L",\n  \"accent_rgb\":\"";
     {
         std::wstring escaped_accent;
-        pulse::json::Escape(accent_rgb, escaped_accent);
+        keel::json::Escape(accent_rgb, escaped_accent);
         out += escaped_accent;
     }
     out += L"\",\n  \"accent_follow_system\":" + std::to_wstring(accent_follow_system);
@@ -472,28 +475,28 @@ std::wstring AppPrefs::ToJson() const {
     out += L"],\n  \"recent_tags\":[";
     for (size_t i = 0; i < recent_tags.size(); ++i) {
         std::wstring escaped;
-        pulse::json::Escape(recent_tags[i], escaped);
+        keel::json::Escape(recent_tags[i], escaped);
         if (i > 0) out += L",";
         out += L"\"" + escaped + L"\"";
     }
     out += L"],\n  \"extension_publish_trusted\":[";
     for (size_t i = 0; i < extension_publish_trusted.size(); ++i) {
         std::wstring escaped;
-        pulse::json::Escape(extension_publish_trusted[i], escaped);
+        keel::json::Escape(extension_publish_trusted[i], escaped);
         if (i > 0) out += L",";
         out += L"\"" + escaped + L"\"";
     }
     out += L"],\n  \"picker_folders\":[";
     for (size_t i = 0; i < picker_folders.size(); ++i) {
         std::wstring escaped;
-        pulse::json::Escape(picker_folders[i], escaped);
+        keel::json::Escape(picker_folders[i], escaped);
         if (i > 0) out += L",";
         out += L"\"" + escaped + L"\"";
     }
     out += L"],\n  \"shortcuts\":[";
     for (size_t i = 0; i < shortcuts.size(); ++i) {
         std::wstring escaped_line;
-        pulse::json::Escape(shortcuts[i], escaped_line);
+        keel::json::Escape(shortcuts[i], escaped_line);
         if (i > 0) out += L",";
         out += L"\"" + escaped_line + L"\"";
     }
@@ -502,25 +505,25 @@ std::wstring AppPrefs::ToJson() const {
     out += L",\n  \"duplicate_scan_folder\":\"";
     {
         std::wstring escaped;
-        pulse::json::Escape(duplicate_scan_folder, escaped);
+        keel::json::Escape(duplicate_scan_folder, escaped);
         out += escaped;
     }
     out += L"\",\n  \"duplicate_scan_drive\":\"";
     {
         std::wstring escaped;
-        pulse::json::Escape(duplicate_scan_drive, escaped);
+        keel::json::Escape(duplicate_scan_drive, escaped);
         out += escaped;
     }
     out += L"\",\n  \"last_seen_version\":\"";
     {
         std::wstring escaped;
-        pulse::json::Escape(last_seen_version, escaped);
+        keel::json::Escape(last_seen_version, escaped);
         out += escaped;
     }
     out += L"\",\n  \"tray_dests\":\"";
     {
         std::wstring escaped;
-        pulse::json::Escape(tray_dests, escaped);
+        keel::json::Escape(tray_dests, escaped);
         out += escaped;
     }
     out += L"\"";
@@ -532,203 +535,204 @@ std::wstring AppPrefs::ToJson() const {
 }
 
 bool AppPrefs::FromJson(const std::wstring& json) {
-    if (!pulse::json::ValidConfigObject(json)) return false;
+    if (!keel::json::ValidConfigObject(json)) return false;
     folder_views.ReadJson(json);
     folder_sorts.ReadJson(json);
     folder_groups.ReadJson(json);
-    launch_on_startup = pulse::json::ExtractBool(json, L"launch_on_startup", false);
-    keep_running_on_close = pulse::json::ExtractBool(json, L"keep_running_on_close", false);
-    notify_icon_mode = pulse::json::ExtractInt(json, L"notify_icon_mode", 0);
+    launch_on_startup = keel::json::ExtractBool(json, L"launch_on_startup", false);
+    keep_running_on_close = keel::json::ExtractBool(json, L"keep_running_on_close", false);
+    notify_icon_mode = keel::json::ExtractInt(json, L"notify_icon_mode", 0);
     if (notify_icon_mode < 0 || notify_icon_mode > 2) notify_icon_mode = 0;
-    open_folders_in_pulse = pulse::json::ExtractBool(json, L"open_folders_in_pulse", false);
-    take_over_explorer_windows = pulse::json::ExtractBool(json, L"take_over_explorer_windows", false);
-    integration_folders_compat = pulse::json::ExtractBool(json, L"integration_folders_compat", false);
+    open_folders_in_keel = keel::json::ExtractBool(json, L"open_folders_in_keel", false);
+    take_over_explorer_windows = keel::json::ExtractBool(json, L"take_over_explorer_windows", false);
+    integration_folders_compat = keel::json::ExtractBool(json, L"integration_folders_compat", false);
     integration_configured = json.find(L"\"integration_enabled\"") != std::wstring::npos;
-    integration_enabled = pulse::json::ExtractBool(json, L"integration_enabled", false);
-    integration_folders = pulse::json::ExtractBool(json, L"integration_folders", true);
-    integration_win_e = pulse::json::ExtractBool(json, L"integration_win_e", true);
-    integration_this_pc = pulse::json::ExtractBool(json, L"integration_this_pc", true);
-    integration_recycle_bin = pulse::json::ExtractBool(json, L"integration_recycle_bin", !integration_configured);
-    shell_tag_menu = pulse::json::ExtractBool(json, L"shell_tag_menu", false);
-    verify_copies = pulse::json::ExtractBool(json, L"verify_copies", false);
-    show_status_performance = pulse::json::ExtractBool(json, L"show_status_performance", false);
-    show_pinned_tab_names = pulse::json::ExtractBool(json, L"show_pinned_tab_names", true);
-    list_smart_date = pulse::json::ExtractBool(json, L"list_smart_date", true);
-    list_zebra_rows = pulse::json::ExtractBool(json, L"list_zebra_rows", true);
-    list_tree_sticky = pulse::json::ExtractBool(json, L"list_tree_sticky", true);
-    list_size_bar = pulse::json::ExtractBool(json, L"list_size_bar", false);
-    folder_size_auto = pulse::json::ExtractBool(json, L"folder_size_auto", true);
-    photo_wall_hint = pulse::json::ExtractBool(json, L"photo_wall_hint", true);
-    list_tag_name_color = pulse::json::ExtractBool(json, L"list_tag_name_color", false);
-    list_selection_outline = pulse::json::ExtractBool(json, L"list_selection_outline", false);
-    list_thumbnail_badges = pulse::json::ExtractBool(json, L"list_thumbnail_badges", true);
-    media_columns = pulse::json::ExtractBool(json, L"media_columns", true);
-    list_mtime_hint = std::clamp(pulse::json::ExtractInt(json, L"list_mtime_hint", 1), 0, 3);
-    list_mtime_range = ui::ClampMtimeRange(pulse::json::ExtractInt(json, L"list_mtime_range", 7));
-    list_mtime_palette = std::clamp(pulse::json::ExtractInt(json, L"list_mtime_palette", 0), 0, ui::kMtimePaletteCount - 1);
-    list_mtime_fade = pulse::json::ExtractBool(json, L"list_mtime_fade", true);
-    list_mtime_tree = pulse::json::ExtractBool(json, L"list_mtime_tree", true);
-    list_mtime_other_views = pulse::json::ExtractBool(json, L"list_mtime_other_views", true);
-    list_mtime_bold = pulse::json::ExtractBool(json, L"list_mtime_bold", true);
-    list_mtime_flash = pulse::json::ExtractBool(json, L"list_mtime_flash", true);
-    sync_onedrive = pulse::json::ExtractBool(json, L"sync_onedrive", true);
-    sync_svn = pulse::json::ExtractBool(json, L"sync_svn", true);
-    single_click_open = pulse::json::ExtractBool(json, L"single_click_open", false);
-    name_highlight = std::clamp(pulse::json::ExtractInt(json, L"name_highlight", 0), 0, 1);
-    hover_select = pulse::json::ExtractBool(json, L"hover_select", false);
-    item_checkboxes = pulse::json::ExtractBool(json, L"item_checkboxes", false);
-    vertical_tabs = pulse::json::ExtractBool(json, L"vertical_tabs", false);
-    tab_layout = std::clamp(pulse::json::ExtractInt(json, L"tab_layout", 0), 0, 2);
-    tab_max_rows = std::clamp(pulse::json::ExtractInt(json, L"tab_max_rows", 3), 2, 4);
-    favorites_bar = pulse::json::ExtractBool(json, L"favorites_bar", false);
-    favorites_bar_icon_only = pulse::json::ExtractBool(json, L"favorites_bar_icon_only", false);
-    tray_hide_when_empty = pulse::json::ExtractBool(json, L"tray_hide_when_empty", false);
-    sidebar_collapsed = pulse::json::ExtractBool(json, L"sidebar_collapsed", false);
-    folder_sort_mode = pulse::json::ExtractInt(json, L"folder_sort_mode", 0);
+    integration_enabled = keel::json::ExtractBool(json, L"integration_enabled", false);
+    integration_folders = keel::json::ExtractBool(json, L"integration_folders", true);
+    integration_win_e = keel::json::ExtractBool(json, L"integration_win_e", true);
+    integration_this_pc = keel::json::ExtractBool(json, L"integration_this_pc", true);
+    integration_recycle_bin = keel::json::ExtractBool(json, L"integration_recycle_bin", !integration_configured);
+    shell_tag_menu = keel::json::ExtractBool(json, L"shell_tag_menu", false);
+    verify_copies = keel::json::ExtractBool(json, L"verify_copies", false);
+    fast_recycle = keel::json::ExtractBool(json, L"fast_recycle", true);
+    show_status_performance = keel::json::ExtractBool(json, L"show_status_performance", false);
+    show_pinned_tab_names = keel::json::ExtractBool(json, L"show_pinned_tab_names", true);
+    list_smart_date = keel::json::ExtractBool(json, L"list_smart_date", true);
+    list_zebra_rows = keel::json::ExtractBool(json, L"list_zebra_rows", true);
+    list_tree_sticky = keel::json::ExtractBool(json, L"list_tree_sticky", true);
+    list_size_bar = keel::json::ExtractBool(json, L"list_size_bar", false);
+    folder_size_auto = keel::json::ExtractBool(json, L"folder_size_auto", true);
+    photo_wall_hint = keel::json::ExtractBool(json, L"photo_wall_hint", true);
+    list_tag_name_color = keel::json::ExtractBool(json, L"list_tag_name_color", false);
+    list_selection_outline = keel::json::ExtractBool(json, L"list_selection_outline", false);
+    list_thumbnail_badges = keel::json::ExtractBool(json, L"list_thumbnail_badges", true);
+    media_columns = keel::json::ExtractBool(json, L"media_columns", true);
+    list_mtime_hint = std::clamp(keel::json::ExtractInt(json, L"list_mtime_hint", 1), 0, 3);
+    list_mtime_range = ui::ClampMtimeRange(keel::json::ExtractInt(json, L"list_mtime_range", 7));
+    list_mtime_palette = std::clamp(keel::json::ExtractInt(json, L"list_mtime_palette", 0), 0, ui::kMtimePaletteCount - 1);
+    list_mtime_fade = keel::json::ExtractBool(json, L"list_mtime_fade", true);
+    list_mtime_tree = keel::json::ExtractBool(json, L"list_mtime_tree", true);
+    list_mtime_other_views = keel::json::ExtractBool(json, L"list_mtime_other_views", true);
+    list_mtime_bold = keel::json::ExtractBool(json, L"list_mtime_bold", true);
+    list_mtime_flash = keel::json::ExtractBool(json, L"list_mtime_flash", true);
+    sync_onedrive = keel::json::ExtractBool(json, L"sync_onedrive", true);
+    sync_svn = keel::json::ExtractBool(json, L"sync_svn", true);
+    single_click_open = keel::json::ExtractBool(json, L"single_click_open", false);
+    name_highlight = std::clamp(keel::json::ExtractInt(json, L"name_highlight", 0), 0, 1);
+    hover_select = keel::json::ExtractBool(json, L"hover_select", false);
+    item_checkboxes = keel::json::ExtractBool(json, L"item_checkboxes", false);
+    vertical_tabs = keel::json::ExtractBool(json, L"vertical_tabs", false);
+    tab_layout = std::clamp(keel::json::ExtractInt(json, L"tab_layout", 0), 0, 2);
+    tab_max_rows = std::clamp(keel::json::ExtractInt(json, L"tab_max_rows", 3), 2, 4);
+    favorites_bar = keel::json::ExtractBool(json, L"favorites_bar", false);
+    favorites_bar_icon_only = keel::json::ExtractBool(json, L"favorites_bar_icon_only", false);
+    tray_hide_when_empty = keel::json::ExtractBool(json, L"tray_hide_when_empty", false);
+    sidebar_collapsed = keel::json::ExtractBool(json, L"sidebar_collapsed", false);
+    folder_sort_mode = keel::json::ExtractInt(json, L"folder_sort_mode", 0);
     if (folder_sort_mode < 0 || folder_sort_mode > 2) folder_sort_mode = 0;
-    details_columns = ui::NormalizeDetailsColumns(static_cast<uint32_t>(pulse::json::ExtractInt(
+    details_columns = ui::NormalizeDetailsColumns(static_cast<uint32_t>(keel::json::ExtractInt(
         json, L"details_columns", static_cast<int>(ui::kDetailsColumnsDefault))));
     // v2 added 状态 (cloud folders only) to the default set; masks saved
     // before it existed get it switched on once.
-    if (pulse::json::ExtractInt(json, L"details_columns_v", 1) < 2)
+    if (keel::json::ExtractInt(json, L"details_columns_v", 1) < 2)
         details_columns |= ui::kDetailsColumnStatus;
     // Absent before column reordering existed: the classic order.
-    details_column_order = ui::ParseDetailsColumnOrder(pulse::json::ExtractString(
+    details_column_order = ui::ParseDetailsColumnOrder(keel::json::ExtractString(
         json, L"details_column_order", ui::FormatDetailsColumnOrder(ui::kDetailsColumnOrderDefault)));
-    startup_open = pulse::json::ExtractInt(json, L"startup_open", 0) == 1 ? 1 : 0;
-    new_tab_open = pulse::json::ExtractInt(json, L"new_tab_open", 0) == 1 ? 1 : 0;
-    open_pulse_icon = pulse::json::ExtractInt(json, L"open_pulse_icon", 0);
-    if (open_pulse_icon < 0 || open_pulse_icon > 2) open_pulse_icon = 0;
-    open_this_pc = pulse::json::ExtractInt(json, L"open_this_pc", 0);
+    startup_open = keel::json::ExtractInt(json, L"startup_open", 0) == 1 ? 1 : 0;
+    new_tab_open = keel::json::ExtractInt(json, L"new_tab_open", 0) == 1 ? 1 : 0;
+    open_keel_icon = keel::json::ExtractInt(json, L"open_keel_icon", 0);
+    if (open_keel_icon < 0 || open_keel_icon > 2) open_keel_icon = 0;
+    open_this_pc = keel::json::ExtractInt(json, L"open_this_pc", 0);
     if (open_this_pc < 0 || open_this_pc > 1) open_this_pc = 0;
-    open_win_e = pulse::json::ExtractInt(json, L"open_win_e", 0);
+    open_win_e = keel::json::ExtractInt(json, L"open_win_e", 0);
     if (open_win_e < 0 || open_win_e > 2) open_win_e = 0;
-    new_window_shows = pulse::json::ExtractInt(json, L"new_window_shows", 2);
+    new_window_shows = keel::json::ExtractInt(json, L"new_window_shows", 2);
     if (new_window_shows < 0 || new_window_shows > 2) new_window_shows = 2;
-    arrange_gap = pulse::json::ExtractInt(json, L"arrange_gap", 0);
+    arrange_gap = keel::json::ExtractInt(json, L"arrange_gap", 0);
     if (arrange_gap < 0 || arrange_gap > 1) arrange_gap = 0;
-    arrange_include_minimized = pulse::json::ExtractBool(json, L"arrange_include_minimized", false);
-    external_open = pulse::json::ExtractInt(json, L"external_open", 0);
+    arrange_include_minimized = keel::json::ExtractBool(json, L"arrange_include_minimized", false);
+    external_open = keel::json::ExtractInt(json, L"external_open", 0);
     if (external_open < 0 || external_open > 2) external_open = 0;
     // Missing key = preferences saved before the setting existed: keep their behavior.
-    close_window_with_last_tab = pulse::json::ExtractBool(json, L"close_window_with_last_tab", false);
-    close_tab_on_double_click = pulse::json::ExtractBool(json, L"close_tab_on_double_click", false);
-    confirm_recycle_delete = pulse::json::ExtractBool(json, L"confirm_recycle_delete", false);
-    start_in_tray = pulse::json::ExtractBool(json, L"start_in_tray", false);
-    lan_discovery = pulse::json::ExtractBool(json, L"lan_discovery", true);
-    network_recent_enabled = pulse::json::ExtractBool(json, L"network_recent_enabled", true);
-    show_hidden_shares = pulse::json::ExtractBool(json, L"show_hidden_shares", false);
-    lan_cache_mode = std::clamp(pulse::json::ExtractInt(json, L"lan_cache_mode", 0), 0, 2);
-    home_folder = pulse::json::ExtractString(json, L"home_folder");
-    text_render = pulse::json::ExtractInt(json, L"text_render", 0);
+    close_window_with_last_tab = keel::json::ExtractBool(json, L"close_window_with_last_tab", false);
+    close_tab_on_double_click = keel::json::ExtractBool(json, L"close_tab_on_double_click", false);
+    confirm_recycle_delete = keel::json::ExtractBool(json, L"confirm_recycle_delete", false);
+    start_in_tray = keel::json::ExtractBool(json, L"start_in_tray", false);
+    lan_discovery = keel::json::ExtractBool(json, L"lan_discovery", true);
+    network_recent_enabled = keel::json::ExtractBool(json, L"network_recent_enabled", true);
+    show_hidden_shares = keel::json::ExtractBool(json, L"show_hidden_shares", false);
+    lan_cache_mode = std::clamp(keel::json::ExtractInt(json, L"lan_cache_mode", 0), 0, 2);
+    home_folder = keel::json::ExtractString(json, L"home_folder");
+    text_render = keel::json::ExtractInt(json, L"text_render", 0);
     if (text_render < 0 || text_render > 2) text_render = 0;
-    ui_font_scale = NormalizeUiFontScale(pulse::json::ExtractInt(json, L"ui_font_scale", 100));
-    search_pinyin = pulse::json::ExtractBool(json, L"search_pinyin", true);
-    search_enabled = pulse::json::ExtractBool(json, L"search_enabled", true);
-    global_search_enabled = pulse::json::ExtractBool(json, L"global_search_enabled", false);
-    const int modifiers = pulse::json::ExtractInt(json, L"global_search_modifiers", 1);
-    const int key = pulse::json::ExtractInt(json, L"global_search_key", 32);
+    ui_font_scale = NormalizeUiFontScale(keel::json::ExtractInt(json, L"ui_font_scale", 100));
+    search_pinyin = keel::json::ExtractBool(json, L"search_pinyin", true);
+    search_enabled = keel::json::ExtractBool(json, L"search_enabled", true);
+    global_search_enabled = keel::json::ExtractBool(json, L"global_search_enabled", false);
+    const int modifiers = keel::json::ExtractInt(json, L"global_search_modifiers", 1);
+    const int key = keel::json::ExtractInt(json, L"global_search_key", 32);
     global_search_modifiers = modifiers > 0 && modifiers <= 15 ? static_cast<uint32_t>(modifiers) : 1;
     global_search_key = key > 0 && key <= 254 ? static_cast<uint32_t>(key) : 32;
-    global_search_width = std::clamp(pulse::json::ExtractInt(json, L"global_search_width", 0), 0, 4000);
-    global_search_height = std::clamp(pulse::json::ExtractInt(json, L"global_search_height", 0), 0, 4000);
-    global_search_positioned = pulse::json::ExtractBool(json, L"global_search_positioned", false);
-    global_search_x = std::clamp(pulse::json::ExtractInt(json, L"global_search_x", 0), -1000000, 1000000);
-    global_search_y = std::clamp(pulse::json::ExtractInt(json, L"global_search_y", 0), -1000000, 1000000);
-    global_search_double_ctrl = pulse::json::ExtractBool(json, L"global_search_double_ctrl", true);
-    dialog_jump_bar = pulse::json::ExtractBool(json, L"dialog_jump_bar", true);
-    dialog_jump_auto = pulse::json::ExtractBool(json, L"dialog_jump_auto", false);
-    jump_history = pulse::json::ExtractBool(json, L"jump_history", true);
-    global_search_apps = pulse::json::ExtractBool(json, L"global_search_apps", true);
+    global_search_width = std::clamp(keel::json::ExtractInt(json, L"global_search_width", 0), 0, 4000);
+    global_search_height = std::clamp(keel::json::ExtractInt(json, L"global_search_height", 0), 0, 4000);
+    global_search_positioned = keel::json::ExtractBool(json, L"global_search_positioned", false);
+    global_search_x = std::clamp(keel::json::ExtractInt(json, L"global_search_x", 0), -1000000, 1000000);
+    global_search_y = std::clamp(keel::json::ExtractInt(json, L"global_search_y", 0), -1000000, 1000000);
+    global_search_double_ctrl = keel::json::ExtractBool(json, L"global_search_double_ctrl", true);
+    dialog_jump_bar = keel::json::ExtractBool(json, L"dialog_jump_bar", true);
+    dialog_jump_auto = keel::json::ExtractBool(json, L"dialog_jump_auto", false);
+    jump_history = keel::json::ExtractBool(json, L"jump_history", true);
+    global_search_apps = keel::json::ExtractBool(json, L"global_search_apps", true);
     {
-        const int gap = pulse::json::ExtractInt(json, L"global_search_double_ctrl_ms", 300);
+        const int gap = keel::json::ExtractInt(json, L"global_search_double_ctrl_ms", 300);
         global_search_double_ctrl_ms = gap == 200 || gap == 400 ? gap : 300;
     }
-    show_hidden_files = pulse::json::ExtractBool(json, L"show_hidden_files", false);
-    show_file_extensions = pulse::json::ExtractBool(json, L"show_file_extensions", true);
-    show_protected_os_files = pulse::json::ExtractBool(json, L"show_protected_os_files", false);
+    show_hidden_files = keel::json::ExtractBool(json, L"show_hidden_files", false);
+    show_file_extensions = keel::json::ExtractBool(json, L"show_file_extensions", true);
+    show_protected_os_files = keel::json::ExtractBool(json, L"show_protected_os_files", false);
     // Files from before blank_click_action carry only the on/off flag (= back).
-    blank_click_action = NormalizeBlankClickAction(pulse::json::ExtractInt(json, L"blank_click_action",
-        pulse::json::ExtractBool(json, L"blank_click_go_back", false) ? kBlankClickBack : kBlankClickOff));
+    blank_click_action = NormalizeBlankClickAction(keel::json::ExtractInt(json, L"blank_click_action",
+        keel::json::ExtractBool(json, L"blank_click_go_back", false) ? kBlankClickBack : kBlankClickOff));
     preview_trigger = NormalizePreviewTrigger(
-        pulse::json::ExtractInt(json, L"preview_trigger", kPreviewTriggerHover));
+        keel::json::ExtractInt(json, L"preview_trigger", kPreviewTriggerHover));
     hover_preview_delay_ms = NormalizeHoverPreviewDelay(
-        pulse::json::ExtractInt(json, L"hover_preview_delay_ms", 500));
+        keel::json::ExtractInt(json, L"hover_preview_delay_ms", 500));
     hover_card_size = NormalizeHoverCardSize(
-        pulse::json::ExtractInt(json, L"hover_card_size", kHoverCardMedium));
-    preview_size = NormalizePreviewSize(pulse::json::ExtractInt(json, L"preview_size", kPreviewSizeFit));
-    preview_remember_size = pulse::json::ExtractBool(json, L"preview_remember_size", true);
-    preview_rect_x = pulse::json::ExtractInt(json, L"preview_rect_x", 0);
-    preview_rect_y = pulse::json::ExtractInt(json, L"preview_rect_y", 0);
-    preview_rect_w = (std::max)(0, pulse::json::ExtractInt(json, L"preview_rect_w", 0));
-    preview_rect_h = (std::max)(0, pulse::json::ExtractInt(json, L"preview_rect_h", 0));
-    preview_space_closes = pulse::json::ExtractBool(json, L"preview_space_closes", true);
-    preview_loop = NormalizePreviewLoop(pulse::json::ExtractInt(json, L"preview_loop", kPreviewLoopAnimations));
-    hold_preview_ms = NormalizeHoldPreview(pulse::json::ExtractInt(json, L"hold_preview_ms", 0));
-    preview_key_hint_left = std::clamp(pulse::json::ExtractInt(json, L"preview_key_hint_left", 3), 0, 3);
-    change_tracking_enabled = pulse::json::ExtractBool(json, L"change_tracking_enabled", false);
-    change_tracking_days = pulse::json::ExtractInt(json, L"change_tracking_days", 7);
+        keel::json::ExtractInt(json, L"hover_card_size", kHoverCardMedium));
+    preview_size = NormalizePreviewSize(keel::json::ExtractInt(json, L"preview_size", kPreviewSizeFit));
+    preview_remember_size = keel::json::ExtractBool(json, L"preview_remember_size", true);
+    preview_rect_x = keel::json::ExtractInt(json, L"preview_rect_x", 0);
+    preview_rect_y = keel::json::ExtractInt(json, L"preview_rect_y", 0);
+    preview_rect_w = (std::max)(0, keel::json::ExtractInt(json, L"preview_rect_w", 0));
+    preview_rect_h = (std::max)(0, keel::json::ExtractInt(json, L"preview_rect_h", 0));
+    preview_space_closes = keel::json::ExtractBool(json, L"preview_space_closes", true);
+    preview_loop = NormalizePreviewLoop(keel::json::ExtractInt(json, L"preview_loop", kPreviewLoopAnimations));
+    hold_preview_ms = NormalizeHoldPreview(keel::json::ExtractInt(json, L"hold_preview_ms", 0));
+    preview_key_hint_left = std::clamp(keel::json::ExtractInt(json, L"preview_key_hint_left", 3), 0, 3);
+    change_tracking_enabled = keel::json::ExtractBool(json, L"change_tracking_enabled", false);
+    change_tracking_days = keel::json::ExtractInt(json, L"change_tracking_days", 7);
     if (change_tracking_days != 1 && change_tracking_days != 3 && change_tracking_days != 7)
         change_tracking_days = 7;
-    theme_mode = pulse::json::ExtractInt(json, L"theme_mode", -1);
+    theme_mode = keel::json::ExtractInt(json, L"theme_mode", -1);
     if (theme_mode < -1 || theme_mode > 2) theme_mode = -1;
-    language = pulse::json::ExtractString(json, L"language", L"system");
+    language = keel::json::ExtractString(json, L"language", L"system");
     if (language != L"system" && language != L"zh-CN" && language != L"zh-TW" &&
         language != L"en-US")
         language = L"system";
-    window_effect = pulse::json::ExtractString(json, L"window_effect", L"mica-alt");
+    window_effect = keel::json::ExtractString(json, L"window_effect", L"mica-alt");
     if (window_effect == L"dwm-blur") window_effect = L"acrylic-material";
     else if (window_effect.empty()) window_effect = L"mica-alt";
     if (!ui::WindowEffectSupported(ui::WindowEffect::MicaAlt)) window_effect = L"none";
-    menu_acrylic = pulse::json::ExtractBool(json, L"menu_acrylic", true);
-    background_image = pulse::json::ExtractString(json, L"background_image");
-    row_height = pulse::json::ExtractInt(json, L"row_height", 34);
-    sidebar_width = pulse::json::ExtractInt(json, L"sidebar_width", 224);
+    menu_acrylic = keel::json::ExtractBool(json, L"menu_acrylic", true);
+    background_image = keel::json::ExtractString(json, L"background_image");
+    row_height = keel::json::ExtractInt(json, L"row_height", 34);
+    sidebar_width = keel::json::ExtractInt(json, L"sidebar_width", 224);
     // The stored value is the user's intent; the window caps it while drawing.
     if (sidebar_width < static_cast<int>(ui::kSidebarMinWidthDip) ||
         sidebar_width > static_cast<int>(ui::kPanelWidthMaxDip)) sidebar_width = 224;
-    address_search_current = pulse::json::ExtractInt(json, L"address_search_current", 0) != 0;
-    address_search_content = pulse::json::ExtractInt(json, L"address_search_content", 0) != 0;
-    content_scope = pulse::json::ExtractInt(json, L"content_scope", 0);
+    address_search_current = keel::json::ExtractInt(json, L"address_search_current", 0) != 0;
+    address_search_content = keel::json::ExtractInt(json, L"address_search_content", 0) != 0;
+    content_scope = keel::json::ExtractInt(json, L"content_scope", 0);
     if (content_scope < 0 || content_scope > 2) content_scope = 0;
     if (row_height < 24 || row_height > 48) row_height = 34;
-    tray_icon_size = pulse::json::ExtractInt(json, L"tray_icon_size", 48);
-    show_hints = pulse::json::ExtractBool(json, L"show_hints", true);
-    status_hints_learned = pulse::json::ExtractBool(json, L"status_hints_learned", false);
-    auto_check_updates = pulse::json::ExtractBool(json, L"auto_check_updates", true);
-    const int seen = pulse::json::ExtractInt(json, L"tips_seen", 0);
+    tray_icon_size = keel::json::ExtractInt(json, L"tray_icon_size", 48);
+    show_hints = keel::json::ExtractBool(json, L"show_hints", true);
+    status_hints_learned = keel::json::ExtractBool(json, L"status_hints_learned", false);
+    auto_check_updates = keel::json::ExtractBool(json, L"auto_check_updates", true);
+    const int seen = keel::json::ExtractInt(json, L"tips_seen", 0);
     tips_seen = seen > 0 ? static_cast<uint32_t>(seen) : 0u;
-    const int new_primary = pulse::json::ExtractInt(json, L"toolbar_new_primary", 0);
+    const int new_primary = keel::json::ExtractInt(json, L"toolbar_new_primary", 0);
     toolbar_new_primary = new_primary >= 0 && new_primary <= 2 ? new_primary : 0;
-    toolbar_last_new = pulse::json::ExtractInt(json, L"toolbar_last_new", 0) == 1 ? 1 : 0;
+    toolbar_last_new = keel::json::ExtractInt(json, L"toolbar_last_new", 0) == 1 ? 1 : 0;
     if (json.find(L"\"toolbar_tools\"") != std::wstring::npos) {
-        toolbar_tools = app::NormalizeToolbarTools(pulse::json::ExtractStringArray(json, L"toolbar_tools"));
-        if (pulse::json::ExtractInt(json, L"toolbar_tools_v", 1) < app::kToolbarToolsVersion)
+        toolbar_tools = app::NormalizeToolbarTools(keel::json::ExtractStringArray(json, L"toolbar_tools"));
+        if (keel::json::ExtractInt(json, L"toolbar_tools_v", 1) < app::kToolbarToolsVersion)
             toolbar_tools = app::UpgradeToolbarTools(toolbar_tools);
     } else {
-        const int pins = pulse::json::ExtractInt(json, L"toolbar_pins", 0);
+        const int pins = keel::json::ExtractInt(json, L"toolbar_pins", 0);
         toolbar_tools = app::UpgradeToolbarTools(
             app::ToolbarToolsFromLegacyPins(pins > 0 ? static_cast<uint32_t>(pins) : 0u));
     }
-    toolbar_show_sort = pulse::json::ExtractBool(json, L"toolbar_show_sort", true);
-    toolbar_show_filter = pulse::json::ExtractBool(json, L"toolbar_show_filter", true);
-    toolbar_show_group = pulse::json::ExtractBool(json, L"toolbar_show_group", true);
-    toolbar_view_order = app::NormalizeToolbarViewOrder(pulse::json::ExtractStringArray(json, L"toolbar_view_order"));
+    toolbar_show_sort = keel::json::ExtractBool(json, L"toolbar_show_sort", true);
+    toolbar_show_filter = keel::json::ExtractBool(json, L"toolbar_show_filter", true);
+    toolbar_show_group = keel::json::ExtractBool(json, L"toolbar_show_group", true);
+    toolbar_view_order = app::NormalizeToolbarViewOrder(keel::json::ExtractStringArray(json, L"toolbar_view_order"));
     toolbar_selection = json.find(L"\"toolbar_selection\"") != std::wstring::npos
-        ? app::NormalizeToolbarSelection(pulse::json::ExtractStringArray(json, L"toolbar_selection"))
+        ? app::NormalizeToolbarSelection(keel::json::ExtractStringArray(json, L"toolbar_selection"))
         : app::DefaultToolbarSelection();
     shortcuts.clear();
-    for (auto& line : pulse::json::ExtractStringArray(json, L"shortcuts"))
+    for (auto& line : keel::json::ExtractStringArray(json, L"shortcuts"))
         if (!line.empty() && line.size() < 200 && shortcuts.size() < 128) shortcuts.push_back(std::move(line));
     toolbar_apps.clear();
-    for (auto& app : pulse::json::ExtractStringArray(json, L"toolbar_apps")) {
+    for (auto& app : keel::json::ExtractStringArray(json, L"toolbar_apps")) {
         if (app.empty() || toolbar_apps.size() >= 8) continue;   // app::kMaxToolbarApps
         bool pinned = false;
         for (const auto& kept : toolbar_apps) pinned = pinned || _wcsicmp(kept.c_str(), app.c_str()) == 0;
         if (!pinned) toolbar_apps.push_back(std::move(app));
     }
     toolbar_app_breaks.clear();
-    for (auto& app : pulse::json::ExtractStringArray(json, L"toolbar_app_breaks")) {
+    for (auto& app : keel::json::ExtractStringArray(json, L"toolbar_app_breaks")) {
         bool pinned = false;
         for (const auto& kept : toolbar_apps) pinned = pinned || _wcsicmp(kept.c_str(), app.c_str()) == 0;
         if (pinned) toolbar_app_breaks.push_back(std::move(app));
@@ -738,19 +742,19 @@ bool AppPrefs::FromJson(const std::wstring& json) {
         // Continuous values; migrate the former 0/1/2 levels when absent.
         static constexpr int kLookLevels[] = {25, 50, 75};
         static constexpr int kBlurLevels[] = {0, 14, 28};
-        int legacy = pulse::json::ExtractInt(json, L"wallpaper_look", 1);
+        int legacy = keel::json::ExtractInt(json, L"wallpaper_look", 1);
         if (legacy < 0 || legacy > 2) legacy = 1;
-        wallpaper_look = pulse::json::ExtractInt(json, L"panel_transparency", kLookLevels[legacy]);
+        wallpaper_look = keel::json::ExtractInt(json, L"panel_transparency", kLookLevels[legacy]);
         if (wallpaper_look < 0 || wallpaper_look > 90) wallpaper_look = kLookLevels[legacy];
-        legacy = pulse::json::ExtractInt(json, L"wallpaper_blur", 1);
+        legacy = keel::json::ExtractInt(json, L"wallpaper_blur", 1);
         if (legacy < 0 || legacy > 2) legacy = 1;
-        wallpaper_blur = pulse::json::ExtractInt(json, L"wallpaper_blur_px", kBlurLevels[legacy]);
+        wallpaper_blur = keel::json::ExtractInt(json, L"wallpaper_blur_px", kBlurLevels[legacy]);
         if (wallpaper_blur < 0 || wallpaper_blur > 40) wallpaper_blur = kBlurLevels[legacy];
-        frame_transparency = pulse::json::ExtractInt(json, L"frame_transparency", 10);
+        frame_transparency = keel::json::ExtractInt(json, L"frame_transparency", 10);
         if (frame_transparency < 0 || frame_transparency > 100) frame_transparency = 10;
     }
-    accent_rgb = pulse::json::ExtractString(json, L"accent_rgb");
-    accent_follow_system = pulse::json::ExtractInt(json, L"accent_follow_system", 0) != 0;
+    accent_rgb = keel::json::ExtractString(json, L"accent_rgb");
+    accent_follow_system = keel::json::ExtractInt(json, L"accent_follow_system", 0) != 0;
     uint32_t accent_parsed = 0;
     if (!accent_rgb.empty() && ParseAccentRgb(accent_rgb, accent_parsed)) {
         wchar_t hex[8]{};
@@ -761,7 +765,7 @@ bool AppPrefs::FromJson(const std::wstring& json) {
     }
     custom_tag_colors.clear();
     for (const std::wstring& entry :
-         pulse::json::ExtractStringArray(json, L"custom_tag_colors")) {
+         keel::json::ExtractStringArray(json, L"custom_tag_colors")) {
         const wchar_t* text = entry.c_str();
         if (*text == L'#') ++text;
         wchar_t* end = nullptr;
@@ -769,28 +773,28 @@ bool AppPrefs::FromJson(const std::wstring& json) {
         if (end && *end == L'\0' && v <= 0xFFFFFFul && wcslen(text) == 6)
             custom_tag_colors.push_back(static_cast<uint32_t>(v));
     }
-    recent_tags = pulse::json::ExtractStringArray(json, L"recent_tags");
+    recent_tags = keel::json::ExtractStringArray(json, L"recent_tags");
     if (recent_tags.size() > 5) recent_tags.resize(5);
-    extension_publish_trusted = pulse::json::ExtractStringArray(json, L"extension_publish_trusted");
+    extension_publish_trusted = keel::json::ExtractStringArray(json, L"extension_publish_trusted");
     if (extension_publish_trusted.size() > 64) extension_publish_trusted.resize(64);
-    picker_folders = pulse::json::ExtractStringArray(json, L"picker_folders");
+    picker_folders = keel::json::ExtractStringArray(json, L"picker_folders");
     std::erase_if(picker_folders, [](const std::wstring& line) {
         const size_t bar = line.find(L'|');
         return bar == 0 || bar == std::wstring::npos || bar + 1 == line.size();
     });
     if (picker_folders.size() > kPickerFolderLimit) picker_folders.resize(kPickerFolderLimit);
-    duplicate_scan_scope = pulse::json::ExtractInt(json, L"duplicate_scan_scope", 0);
+    duplicate_scan_scope = keel::json::ExtractInt(json, L"duplicate_scan_scope", 0);
     if (duplicate_scan_scope < 0 || duplicate_scan_scope > 2) duplicate_scan_scope = 0;
-    duplicate_scan_folder = pulse::json::ExtractString(json, L"duplicate_scan_folder");
-    duplicate_scan_drive = pulse::json::ExtractString(json, L"duplicate_scan_drive");
-    last_seen_version = pulse::json::ExtractString(json, L"last_seen_version");
-    tray_dests = pulse::json::ExtractString(json, L"tray_dests");
+    duplicate_scan_folder = keel::json::ExtractString(json, L"duplicate_scan_folder");
+    duplicate_scan_drive = keel::json::ExtractString(json, L"duplicate_scan_drive");
+    last_seen_version = keel::json::ExtractString(json, L"last_seen_version");
+    tray_dests = keel::json::ExtractString(json, L"tray_dests");
     return true;
 }
 
 bool AppPrefs::StoreBackgroundImage(const std::wstring& source_path) {
     if (source_path.empty()) return false;
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     if (dir.empty() || load_failed) return false;
     const wchar_t* ext = PathFindExtensionW(source_path.c_str());
     wchar_t temporary[MAX_PATH]{};
@@ -814,13 +818,13 @@ bool AppPrefs::StoreBackgroundImage(const std::wstring& source_path) {
 }
 
 void AppPrefs::ClearBackgroundImage() {
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     if (IsStoredWallpaper(background_image, dir)) DeleteFileW(background_image.c_str());
     background_image.clear();
 }
 
 namespace {
-// The HKCU Run command for Pulse, or empty when there is none.
+// The HKCU Run command for Keel, or empty when there is none.
 std::wstring ReadRunCommand() {
     HKEY key = nullptr;
     if (RegOpenKeyExW(HKEY_CURRENT_USER, kRunKey, 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
@@ -895,27 +899,27 @@ bool AppPrefs::ReadIntegrationIncomplete() const {
 }
 
 std::wstring AppPrefs::ReadIntegrationOtherExe() const {
-    // Only another pulse.exe counts; anything else is drift, not a second copy.
+    // Only another keel.exe counts; anything else is drift, not a second copy.
     const std::wstring exe = ExePath();
     for (const auto kind : {ShellIntegrationKind::Folders, ShellIntegrationKind::ThisPc, ShellIntegrationKind::WinE}) {
         const std::wstring target = ShellIntegrationCommandExecutable(kind);
         if (target.empty() || ShellCommandTargetsExecutable(L"\"" + target + L"\"", exe)) continue;
         const size_t slash = target.find_last_of(L"\\/");
         const std::wstring name = slash == std::wstring::npos ? target : target.substr(slash + 1);
-        if (CompareStringOrdinal(name.c_str(), -1, L"pulse.exe", -1, TRUE) == CSTR_EQUAL) return target;
+        if (CompareStringOrdinal(name.c_str(), -1, L"keel.exe", -1, TRUE) == CSTR_EQUAL) return target;
     }
     return {};
 }
 
 bool AppPrefs::ApplyFolderOpen(bool on) {
-    if (!persist) { open_folders_in_pulse = on; return true; }
+    if (!persist) { open_folders_in_keel = on; return true; }
     const bool ok = ApplyShellIntegration(ShellIntegrationKind::Folders, ExePath(), on);
-    open_folders_in_pulse = ReadFolderOpen();
+    open_folders_in_keel = ReadFolderOpen();
     integration_residual = ReadIntegrationResidual();
     integration_incomplete = ReadIntegrationIncomplete();
     integration_other_exe = ReadIntegrationOtherExe();
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
-    return ok && open_folders_in_pulse == on;
+    return ok && open_folders_in_keel == on;
 }
 
 bool AppPrefs::ReadWinE() const {
@@ -966,7 +970,7 @@ void AppPrefs::MigrateIntegration() {
     // Legacy registrations can still own an entry without satisfying the new
     // complete-value checks. Preserve that selected scope for repair.
     const std::wstring exe = integration_residual ? ExePath() : std::wstring();
-    const bool folders = open_folders_in_pulse || (integration_residual &&
+    const bool folders = open_folders_in_keel || (integration_residual &&
         HasShellIntegrationOwnership(ShellIntegrationKind::Folders, exe));
     const bool win_e = take_over_win_e || (integration_residual &&
         HasShellIntegrationOwnership(ShellIntegrationKind::WinE, exe));
@@ -988,25 +992,25 @@ void AppPrefs::MigrateIntegration() {
 bool AppPrefs::UpgradeCompatibleFolderOpen() {
     // Restore the direct verb removed by older compatibility mode, preserving
     // explicit scope choices and the normal snapshot/restore mechanism.
-    if (!integration_enabled || !integration_folders || !integration_folders_compat || open_folders_in_pulse)
+    if (!integration_enabled || !integration_folders || !integration_folders_compat || open_folders_in_keel)
         return true;
     const bool applied = ApplyFolderOpen(true);
-    pulse::diagnostics::runtime::Event("shell_integration_compat_upgrade", {{"success", applied ? 1u : 0u},
-        {"folders_active", open_folders_in_pulse ? 1u : 0u}},
-        applied ? pulse::diagnostics::runtime::Level::Info : pulse::diagnostics::runtime::Level::Error);
+    keel::diagnostics::runtime::Event("shell_integration_compat_upgrade", {{"success", applied ? 1u : 0u},
+        {"folders_active", open_folders_in_keel ? 1u : 0u}},
+        applied ? keel::diagnostics::runtime::Level::Info : keel::diagnostics::runtime::Level::Error);
     return applied;
 }
 
 bool AppPrefs::Load() {
     if (persist && HasLegacyShellIntegrationResidue()) {
         const bool repaired = RepairLegacyShellIntegrationResidue();
-        pulse::diagnostics::runtime::Event("shell_integration_legacy_repair", {{"success", repaired ? 1u : 0u}});
+        keel::diagnostics::runtime::Event("shell_integration_legacy_repair", {{"success", repaired ? 1u : 0u}});
         SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
     }
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     if (dir.empty()) {
         launch_on_startup = ReadLaunchOnStartup();
-        open_folders_in_pulse = ReadFolderOpen();
+        open_folders_in_keel = ReadFolderOpen();
         take_over_win_e = ReadWinE();
         take_over_this_pc = ReadThisPcOpen(ExePath());
         take_over_recycle_bin = ReadRecycleBinOpen(ExePath());
@@ -1040,7 +1044,7 @@ bool AppPrefs::Load() {
     }
     if (persist) MigrateLegacyWinECommand(ExePath());
     launch_on_startup = ReadLaunchOnStartup();
-    open_folders_in_pulse = ReadFolderOpen();
+    open_folders_in_keel = ReadFolderOpen();
     take_over_win_e = ReadWinE();
     // Older builds registered the Run command without --startup.
     if (persist && launch_on_startup && StartupCommandNeedsRepair(ReadRunCommand(), ExePath()))
@@ -1086,9 +1090,9 @@ bool AppPrefs::RememberPickerFolder(std::wstring_view key, const std::wstring& f
 bool AppPrefs::Save() const {
     if (!persist) return true;
     if (load_failed) return false;
-    const std::wstring dir = GetPulseDataDir();
+    const std::wstring dir = GetKeelDataDir();
     if (dir.empty()) return false;
     return WriteUtf8FileAtomic(dir + L"\\app.json", ToJson());
 }
 
-} // namespace pulse::app
+} // namespace keel::app

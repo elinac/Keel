@@ -20,28 +20,28 @@
 #pragma comment(lib, "shlwapi.lib")
 #pragma comment(lib, "version.lib")
 
-using pulse::ipc::CleanMenuText;
-using pulse::ipc::MenuMnemonic;
-using pulse::ipc::IsBuiltinContextVerb;
-using pulse::ipc::IsDisabledHandler;
-using pulse::ipc::IsDefaultMenuExtraVerb;
-using pulse::ipc::IsOpenWithSubmenuVerb;
-using pulse::ipc::KeepFlyoutParentWithoutLeaves;
-using pulse::ipc::kMaxSubmenuChildren;
-using pulse::ipc::ToLowerVerb;
+using keel::ipc::CleanMenuText;
+using keel::ipc::MenuMnemonic;
+using keel::ipc::IsBuiltinContextVerb;
+using keel::ipc::IsDisabledHandler;
+using keel::ipc::IsDefaultMenuExtraVerb;
+using keel::ipc::IsOpenWithSubmenuVerb;
+using keel::ipc::KeepFlyoutParentWithoutLeaves;
+using keel::ipc::kMaxSubmenuChildren;
+using keel::ipc::ToLowerVerb;
 
-namespace pulse::shell {
+namespace keel::shell {
 namespace {
 
 std::wstring ToParsingPath(std::wstring path) {
-    return pulse::path::StripExtendedPathPrefix(path);
+    return keel::path::StripExtendedPathPrefix(path);
 }
 
 // shell32!CTaskbandPin ({90AA3A4E-1CBA-4233-B8BB-535773D48449}) suppresses the
 // "taskbarpin" verb during QueryContextMenu unless shell32!IsProcessAnExplorer
 // returns 1. IsProcessAnExplorer begins with `mov eax, dword ptr [rip+disp32]`
 // (8B 05 <disp32>) reading its cached process-type flag (1 = Explorer).
-// The flag is process-wide, so this only ever runs inside pulse_shell, and
+// The flag is process-wide, so this only ever runs inside keel_shell, and
 // lazily from QueryOneHandler: binaries that merely link this file (tests,
 // the parity probe) keep an unpatched shell32.
 #if defined(_M_X64) && !defined(_M_ARM64EC)
@@ -318,7 +318,7 @@ std::wstring ExtensionOf(const std::wstring& path) {
 // The ProgID Explorer itself resolves for the type. Reading HKCR\.ext (or
 // UserChoice) by hand diverges from it: on the reporting machine .dwg had an
 // empty UserChoice and HKCR\.dwg = AutoCAD.Drawing.26, yet the shell (and its
-// menu) used CADFile, so Pulse loaded the wrong verbs and handlers.
+// menu) used CADFile, so Keel loaded the wrong verbs and handlers.
 std::wstring ProgIdForExt(const std::wstring& ext) {
     if (ext.empty()) return {};
     wchar_t progid[256]{};
@@ -374,7 +374,7 @@ std::wstring CtxVerbOf(IContextMenu* menu, UINT id, UINT id_first) {
 // next to the label. Handlers hand out 32bpp ARGB bitmaps (premultiplied per
 // the Vista menu guidance; straight alpha is premultiplied here), older ones
 // opaque DDBs. HBMMENU_* stock ids and owner-draw callbacks carry no pixels.
-pulse::common::MenuIconRef MenuItemIcon(HMENU menu, UINT pos) {
+keel::common::MenuIconRef MenuItemIcon(HMENU menu, UINT pos) {
     MENUITEMINFOW mii{ sizeof(mii) };
     mii.fMask = MIIM_BITMAP;
     if (!GetMenuItemInfoW(menu, pos, TRUE, &mii) || !mii.hbmpItem ||
@@ -385,10 +385,10 @@ pulse::common::MenuIconRef MenuItemIcon(HMENU menu, UINT pos) {
     BITMAP info{};
     if (!GetObjectW(mii.hbmpItem, sizeof(info), &info) || info.bmWidth <= 0 ||
         info.bmHeight <= 0 ||
-        info.bmWidth > static_cast<LONG>(pulse::common::kMaxMenuIconEdge) ||
-        info.bmHeight > static_cast<LONG>(pulse::common::kMaxMenuIconEdge))
+        info.bmWidth > static_cast<LONG>(keel::common::kMaxMenuIconEdge) ||
+        info.bmHeight > static_cast<LONG>(keel::common::kMaxMenuIconEdge))
         return nullptr;
-    auto pixels = std::make_shared<pulse::common::MenuIconPixels>();
+    auto pixels = std::make_shared<keel::common::MenuIconPixels>();
     pixels->width = static_cast<uint32_t>(info.bmWidth);
     pixels->height = static_cast<uint32_t>(info.bmHeight);
     pixels->bgra.resize(static_cast<size_t>(pixels->width) * pixels->height * 4u);
@@ -589,7 +589,7 @@ void CollectSubmenuLeaves(IContextMenu* menu, IContextMenu2* menu2, IContextMenu
     }
     const int sub_count = GetMenuItemCount(submenu);
     for (int j = 0; j < sub_count && j < kMaxSubmenuChildren &&
-         static_cast<int>(kids.size()) < pulse::ipc::kMaxMenuTreeRows; ++j) {
+         static_cast<int>(kids.size()) < keel::ipc::kMaxMenuTreeRows; ++j) {
         MENUITEMINFOW sub{ sizeof(sub) };
         sub.fMask = MIIM_ID | MIIM_STATE | MIIM_FTYPE | MIIM_SUBMENU;
         if (!GetMenuItemInfoW(submenu, j, TRUE, &sub)) continue;
@@ -598,7 +598,7 @@ void CollectSubmenuLeaves(IContextMenu* menu, IContextMenu2* menu2, IContextMenu
             continue;
         }
         if (sub.hSubMenu) {
-            if (depth + 1 >= pulse::ipc::kMaxMenuDepth) continue;
+            if (depth + 1 >= keel::ipc::kMaxMenuDepth) continue;
             CtxItemOut header;
             header.enabled = parent_enabled && !(sub.fState & (MFS_DISABLED | MFS_GRAYED));
             header.child = true;
@@ -744,7 +744,7 @@ void AttachDefaultMenuVerbs(std::vector<CtxHandlerDesc>& handlers,
 // AllFilesystemObjects\shellex\ContextMenuHandlers parsed: a "右键管理" tool that turned 发送到 off
 // (key removed or its value prefixed) took 创建快捷方式 along on a user's
 // Windows 10. Without a registered SendTo, a default-menu-only slot (no 发送到
-// rows) still supplies them. One the user disabled in Pulse stays off: hiding
+// rows) still supplies them. One the user disabled in Keel stays off: hiding
 // 发送到 hides its slot (main.cpp).
 void EnsureDefaultMenuSlot(std::vector<CtxHandlerDesc>& out,
                            std::unordered_set<std::wstring>& seen,
@@ -883,7 +883,7 @@ bool BindCtxSelection(const std::vector<std::wstring>& paths, bool background,
                       CtxBind& out) {
     if (paths.empty()) return false;
     if (background) {
-        if (FAILED(pulse::shell_id::ParseId(ToParsingPath(paths.front()), &out.folder)) || !out.folder)
+        if (FAILED(keel::shell_id::ParseId(ToParsingPath(paths.front()), &out.folder)) || !out.folder)
             return false;
         IShellItem* folder = nullptr;
         if (SUCCEEDED(SHCreateItemFromIDList(out.folder, IID_PPV_ARGS(&folder))) && folder) {
@@ -898,7 +898,7 @@ bool BindCtxSelection(const std::vector<std::wstring>& paths, bool background,
     pidls.reserve(paths.size());
     for (const auto& p : paths) {
         PIDLIST_ABSOLUTE pidl = nullptr;
-        if (SUCCEEDED(pulse::shell_id::ParseId(ToParsingPath(p), &pidl)) && pidl)
+        if (SUCCEEDED(keel::shell_id::ParseId(ToParsingPath(p), &pidl)) && pidl)
             pidls.push_back(pidl);
     }
     if (pidls.empty()) return false;
@@ -1090,7 +1090,7 @@ void CollectHandlerItems(const CtxHandlerSlot& slot, bool background,
         const bool send_to_row = !slot.send_to_title.empty() &&
             (title == slot.send_to_title ||
              (mii.hSubMenu &&
-              pulse::ipc::ToLowerVerb(CtxVerbOf(slot.menu, mii.wID, slot.id_first)) == L"sendto"));
+              keel::ipc::ToLowerVerb(CtxVerbOf(slot.menu, mii.wID, slot.id_first)) == L"sendto"));
         if (!slot.send_to_title.empty() && !default_extra && !send_to_row) continue;
         // A drive's menu has no 发送到; its slot only feeds the default extras.
         if (slot.default_menu_only && !default_extra) continue;
@@ -1107,14 +1107,14 @@ void CollectHandlerItems(const CtxHandlerSlot& slot, bool background,
             // shared budget and leave it empty (#77). It gets its own, and so
             // does 打开方式, which also enumerates its apps on first open.
             const bool send_to = !slot.send_to_title.empty() ||
-                                 pulse::ipc::ToLowerVerb(parent_verb) == L"sendto";
+                                 keel::ipc::ToLowerVerb(parent_verb) == L"sendto";
             std::vector<CtxItemOut> kids;
             CollectSubmenuLeaves(slot.menu, slot.menu2, slot.menu3, mii.hSubMenu,
                                  static_cast<UINT>(i), background, slot.id_first, enabled, 0,
                                  send_to || open_with ? GetTickCount64() + kNestedFlyoutBudgetMs
                                                       : deadline,
                                  kids, open_with, send_to ? slot.send_to_expected : 0);
-            // An empty 打开方式 adds nothing over Pulse's own 打开方式… row.
+            // An empty 打开方式 adds nothing over Keel's own 打开方式… row.
             if (kids.empty() && open_with) continue;
             if (kids.empty()) {
                 if (!KeepFlyoutParentWithoutLeaves(mii.wID, slot.id_first, slot.id_last))
@@ -1272,13 +1272,13 @@ void NativeSendToItems(const std::vector<SendToTarget>& targets, const std::wstr
                        wchar_t mnemonic, UINT id_first, UINT id_last,
                        std::vector<CtxItemOut>& out) {
     if (title.empty() || targets.empty()) return;
-    const std::wstring handler = title + L" (Pulse)";
+    const std::wstring handler = title + L" (Keel)";
     CtxItemOut header;
     header.has_children = true;
     header.verb = L"sendto";
     header.text = title;
     header.mnemonic = mnemonic;
-    header.clsid = pulse::ipc::kNativeSendToClsid;
+    header.clsid = keel::ipc::kNativeSendToClsid;
     header.handler = handler;
     out.push_back(std::move(header));
     UINT id = id_first + 1;
@@ -1288,7 +1288,7 @@ void NativeSendToItems(const std::vector<SendToTarget>& targets, const std::wstr
         child.id = id++;
         child.child = true;
         child.text = target.text;
-        child.clsid = pulse::ipc::kNativeSendToClsid;
+        child.clsid = keel::ipc::kNativeSendToClsid;
         child.handler = handler;
         out.push_back(std::move(child));
     }
@@ -1338,7 +1338,7 @@ std::vector<CtxItemOut> MergeNativeSendTo(const std::vector<CtxItemOut>& native,
     bool filled = false;
     for (const auto& item : slot_rows) {
         if (!item.child) {
-            const bool send_to = pulse::ipc::ToLowerVerb(item.verb) == L"sendto";
+            const bool send_to = keel::ipc::ToLowerVerb(item.verb) == L"sendto";
             in_send_to = send_to && item.has_children;
             // The flyout header, or the inert row of an empty flyout.
             if (send_to) continue;
@@ -1416,7 +1416,7 @@ bool InvokeTaskbandPin(const std::vector<std::wstring>& paths, HRESULT& result) 
         const ContextSwitch context_switch(static_cast<ICallingProcessInfoLocal*>(&call_context));
         for (const auto& path : paths) {
             PIDLIST_ABSOLUTE pidl = nullptr;
-            HRESULT hr = pulse::shell_id::ParseId(ToParsingPath(path), &pidl);
+            HRESULT hr = keel::shell_id::ParseId(ToParsingPath(path), &pidl);
             if (SUCCEEDED(hr) && !pidl) hr = E_FAIL;
             if (SUCCEEDED(hr)) {
                 hr = manager->PinPidl(pidl, kPinFromContextMenu);
@@ -1430,4 +1430,4 @@ bool InvokeTaskbandPin(const std::vector<std::wstring>& paths, HRESULT& result) 
     return true;
 }
 
-} // namespace pulse::shell
+} // namespace keel::shell

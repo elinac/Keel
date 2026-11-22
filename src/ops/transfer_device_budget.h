@@ -7,7 +7,7 @@
 #include <vector>
 #include <utility>
 
-namespace pulse::ops {
+namespace keel::ops {
 
 struct TransferSchedulerConfig {
     bool enabled = true;
@@ -89,7 +89,7 @@ public:
     // Pause/cancel owners must Reset their waiter before waiting for user control.
     Lease TryAcquire(const TransferDeviceIdentity& source, const TransferDeviceIdentity& destination,
                      uint64_t bytes) const;
-    // PULSE_FAIR_TRANSFER_BUDGET is read once per shared State (default on).
+    // KEEL_FAIR_TRANSFER_BUDGET is read once per shared State (default on).
     // With it off, Wait returns empty; callers retry ordinary TryAcquire.
     Waiter Wait(const TransferDeviceIdentity& source, const TransferDeviceIdentity& destination,
                 uint64_t bytes, TaskToken task) const;
@@ -117,4 +117,4 @@ struct TransferDevicePair {
 // Callers bypass this entry point when unified scheduling is disabled.
 TransferDeviceBudget& SharedTransferDeviceBudget();
 
-} // namespace pulse::ops
+} // namespace keel::ops

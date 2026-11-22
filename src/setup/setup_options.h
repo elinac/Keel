@@ -1,15 +1,15 @@
 #pragma once
-// Command line accepted by the Pulse setup. Inno Setup switches used by the
+// Command line accepted by the Keel setup. Inno Setup switches used by the
 // in-app updater (src/app/update_installer.cpp) are accepted unchanged:
-//   /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /PULSEUPDATE=1 /LOG /DIR="..."
+//   /SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /KEELUPDATE=1 /LOG /DIR="..."
 // plus /SILENT, /LOG="file", /TASKS="a,!b", /MERGETASKS="..", /LANG=..
-// Pulse additions: /PULSETEST (isolated test install), /INDEXPATH="..",
-// /UNINSTALL, /PULSEUPGRADE=1 (uninstall during an upgrade, keeps data).
+// Keel additions: /KEELTEST (isolated test install), /INDEXPATH="..",
+// /UNINSTALL, /KEELUPGRADE=1 (uninstall during an upgrade, keeps data).
 
 #include <optional>
 #include <string>
 
-namespace pulse::setup {
+namespace keel::setup {
 
 struct Tasks {
     bool index_service = true;
@@ -23,11 +23,11 @@ struct Options {
     bool silent = false;           // /SILENT or /VERYSILENT: no wizard
     bool very_silent = false;
     bool suppress_msgboxes = false;
-    bool pulse_update = false;     // /PULSEUPDATE=1
-    bool pulse_upgrade = false;    // /PULSEUPGRADE=1 (uninstaller)
+    bool keel_update = false;     // /KEELUPDATE=1
+    bool keel_upgrade = false;    // /KEELUPGRADE=1 (uninstaller)
     bool uninstall = false;
-    bool test = false;             // /PULSETEST
-    bool elevated_child = false;   // internal: /PULSE-ELEVATED
+    bool test = false;             // /KEELTEST
+    bool elevated_child = false;   // internal: /KEEL-ELEVATED
     std::wstring dir;              // /DIR
     std::wstring log;              // /LOG[=file]; empty value means default path
     bool log_requested = false;
@@ -47,4 +47,4 @@ void ApplyTaskList(const std::wstring& list, Tasks& tasks, bool replace);
 void ApplyRememberedTaskList(const std::wstring& list, Tasks& tasks);
 std::wstring FormatTaskList(const Tasks& tasks);  // "indexservice,startup"
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

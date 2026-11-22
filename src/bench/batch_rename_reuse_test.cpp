@@ -1,9 +1,9 @@
 #include "../app/batch_rename_plan.h"
 #include <cstdlib>
 #define CHECK(x) do { if (!(x)) { std::printf("[FAIL] %s\n", #x); return 1; } } while (0)
-namespace pulse::app::rename { extern size_t regex_compile_attempts; }
+namespace keel::app::rename { extern size_t regex_compile_attempts; }
 #include <cstdio>
-using namespace pulse::app::rename;
+using namespace keel::app::rename;
 int main() {
  for (int count : {1,1000,10000}) {
   std::vector<Source> sources;

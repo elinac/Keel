@@ -2,7 +2,7 @@
 #include "../resource_contract.h"
 #include "../resource_service.h"
 #include "resources_adapter.h"
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 FilesBackend Backend(AppState &owner) {
     const HWND window = owner.hwnd;
@@ -29,4 +29,4 @@ FilesBackend Backend(AppState &owner) {
 } // namespace
 ResourcesAdapter::ResourcesAdapter(AppState &owner, CallerBinding caller)
     : ResourcesAdapter(std::move(caller), Backend(owner)) {}
-} // namespace pulse::extensions::native
+} // namespace keel::extensions::native

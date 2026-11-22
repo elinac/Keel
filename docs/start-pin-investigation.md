@@ -4,8 +4,8 @@
 
 ## Required behavior
 
-Clicking Pin to Start for a normal desktop folder in Pulse must directly pin that
-folder, without opening Explorer or creating a different Pulse-specific tile.
+Clicking Pin to Start for a normal desktop folder in Keel must directly pin that
+folder, without opening Explorer or creating a different Keel-specific tile.
 The user explicitly rejected those alternative interactions. This behavior is
 not implemented or verified as fixed.
 
@@ -30,7 +30,7 @@ not implemented or verified as fixed.
   returned `PinToStartScreen` again. The test pin was removed.
 
 The actual pin/unpin fixture was:
-`C:\Users\SS\Desktop\pulse\PulseExplorerPinProbe-29048\TestPin`.
+`C:\Users\SS\Desktop\keel\KeelExplorerPinProbe-29048\TestPin`.
 No user's pre-existing folder was pinned or unpinned by these tests.
 
 ## System implementation evidence
@@ -53,7 +53,7 @@ Read-only inspection of this machine's `C:\Windows\System32\appresolver.dll`:
   is `shellExperience`.
 - If neither path qualifies, RVA `0x3FF76` loads `0x80070005` as the return value.
 
-This explains why displaying the menu works while the ordinary Pulse host cannot
+This explains why displaying the menu works while the ordinary Keel host cannot
 execute the command, and why changing synchronous flags does not solve it. Merely
 adding ordinary package identity would not grant the system shell capability.
 No system DLL was patched, process identity spoofed, or code injected into Explorer.
@@ -96,7 +96,7 @@ No production source change has been made for this experimental approach.
 
 The diagnostic host was built successfully. The menu lifetime audit executable
 passed, but it does not test Start pinning and is not evidence of this bug being
-fixed. A later `pulse` build temporarily failed because an unrelated concurrently
+fixed. A later `keel` build temporarily failed because an unrelated concurrently
 added target referenced a missing file; after that file appeared, the targeted
 build completed with `ninja: no work to do`.
 
@@ -104,7 +104,7 @@ The temporary production logging of handler, item IDs and InvokeCommand HRESULT
 was removed after diagnosis. No functional production fix is being delivered.
 Diagnostic sources and evidence remain available under the paths above.
 After closing the two isolated test instances started during this investigation,
-`cmake --build build --target pulse_shell` successfully rebuilt the host without
+`cmake --build build --target keel_shell` successfully rebuilt the host without
 the temporary logging. The initial cleanup build could not replace the running
 executable (LNK1104); the final link succeeded once those test processes exited.
 
@@ -115,7 +115,7 @@ restriction; the task is not complete.
 ## Outstanding
 
 The original one-click goal remains unmet. A supported native-folder pin entry
-point callable by an ordinary Pulse process has not been found. Explorer handoff
+point callable by an ordinary Keel process has not been found. Explorer handoff
 and app-owned tiles were proposed and rejected by the user. An alternative would
 need to satisfy the same direct native-folder behavior and be verified by actual
 pin and unpin state changes, not HRESULT alone.

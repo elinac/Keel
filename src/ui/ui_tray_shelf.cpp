@@ -16,11 +16,11 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
-using pulse::l10n::StringId;
+using keel::l10n::StringId;
 
 std::wstring Fill(std::wstring text, const wchar_t* key, const std::wstring& value) {
     const size_t at = text.find(key);
@@ -537,7 +537,7 @@ void MainRenderer::DrawTrayShelfLayer(const WindowViewModel& vm, int stage, cons
         const float cw = std::min(m.right - m.left, MeasureTextWidth(dw, ShelfFormat(3), count) + 1.0f);
         ShelfText(compositor_, ShelfFormat(3), B(p.strong), count, D2D1::RectF(m.left, y, m.left + cw, y + 20.0f * s));
         if (d.total_size > 0)
-            ShelfText(compositor_, ShelfFormat(1), B(p.sub), pulse::format::ByteSize(d.total_size, true),
+            ShelfText(compositor_, ShelfFormat(1), B(p.sub), keel::format::ByteSize(d.total_size, true),
                       D2D1::RectF(m.left + cw + 6.0f * s, y + 1.0f * s, m.right, y + 20.0f * s));
         const D2D1_RECT_F line_b = D2D1::RectF(m.left, y + 21.0f * s, m.right, y + 37.0f * s);
         if (d.stale_count > 0)
@@ -986,4 +986,4 @@ void MainRenderer::DrawTrayCompareCard(const WindowViewModel& vm, const Theme& t
     dc->SetTransform(old);
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

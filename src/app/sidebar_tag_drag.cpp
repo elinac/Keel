@@ -4,7 +4,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 int TagsGroupIndex(const ui::WindowViewModel& vm) {
@@ -17,7 +17,7 @@ int TagsGroupIndex(const ui::WindowViewModel& vm) {
 
 int TagIndexForPath(const AppState& s, const std::wstring& path) {
     std::wstring kind, rest;
-    if (!app::ParsePulsePath(path, &kind, &rest) || kind != L"tag") return -1;
+    if (!app::ParseKeelPath(path, &kind, &rest) || kind != L"tag") return -1;
     return s.places.FindTagIndex(s.places.ResolveTagRef(rest));
 }
 
@@ -47,7 +47,7 @@ Block BlockOfTag(const AppState& s, int index) {
 }  // namespace
 
 bool IsSidebarTagPath(const std::wstring& path) {
-    return path.starts_with(L"pulse:tag:");
+    return path.starts_with(L"keel:tag:");
 }
 
 bool UpdateSidebarTagDrag(AppState& s, int my) {
@@ -162,4 +162,4 @@ void CommitSidebarTagDrag(AppState& s, const std::wstring& path, size_t insert_a
     s.places.TagsReordered();
 }
 
-}  // namespace pulse
+}  // namespace keel

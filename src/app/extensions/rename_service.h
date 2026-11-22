@@ -2,10 +2,10 @@
 #include "runtime.h"
 #include <functional>
 #include <windows.h>
-namespace pulse {
+namespace keel {
 struct AppState;
 }
-namespace pulse::extensions {
+namespace keel::extensions {
 using RenameReviewSnapshot = std::function<bool(const std::wstring &)>;
 using RenameReviewProbe = std::function<void(HWND, RenameReviewSnapshot)>;
 // Host-only hook, ignored unless both isolatedTest and the capture environment are set.
@@ -19,4 +19,4 @@ class RenameService {
     static std::optional<json::Value> Task(AppState &owner, const CallerLease &caller, uint64_t task, bool cancel);
     static void ReleaseOwner(uintptr_t owner);
 };
-} // namespace pulse::extensions
+} // namespace keel::extensions

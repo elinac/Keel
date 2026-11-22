@@ -4,10 +4,10 @@
 #include <windowsx.h>
 
 int wmain() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 2;
-    pulse::compat::EnableDpiAwareness();
-    pulse::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
+    keel::compat::EnableDpiAwareness();
+    keel::l10n::Initialize(GetModuleHandleW(nullptr), L"en-US");
     POINT original_cursor{}; GetCursorPos(&original_cursor);
     int failures = 0;
     const auto check = [&](bool pass, const char* label) {
@@ -78,10 +78,10 @@ int wmain() {
                 if (shown) {
                     const auto shot = std::filesystem::absolute(std::filesystem::path(L"bench_data") /
                         (std::wstring(mode == PickerMode::File ? L"picker-hover-open" : L"picker-hover-save") +
-                         (GetEnvironmentVariableW(L"PULSE_PICKER_TEST_DARK", nullptr, 0) ? L"-dark.png" : L".png"))).wstring();
-                    SetPropW(hwnd, L"Pulse.PickerTestSnapshot", reinterpret_cast<HANDLE>(const_cast<wchar_t*>(shot.c_str())));
+                         (GetEnvironmentVariableW(L"KEEL_PICKER_TEST_DARK", nullptr, 0) ? L"-dark.png" : L".png"))).wstring();
+                    SetPropW(hwnd, L"Keel.PickerTestSnapshot", reinterpret_cast<HANDLE>(const_cast<wchar_t*>(shot.c_str())));
                     Send(hwnd, WM_PAINT);
-                    RemovePropW(hwnd, L"Pulse.PickerTestSnapshot");
+                    RemovePropW(hwnd, L"Keel.PickerTestSnapshot");
                 }
                 Send(hwnd, WM_ACTIVATE, WA_INACTIVE); query();
                 check(!state.visible, "deactivation dismisses even a settled card");

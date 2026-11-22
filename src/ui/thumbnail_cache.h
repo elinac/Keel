@@ -19,7 +19,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 // Archive: `text` carries the archive tree payload for ArchivePreview.
 enum class PreviewDrawResult { Pending, Bitmap, Text, Hex, Failed, Archive, Markdown, Table, Tree, Custom };
 
@@ -351,4 +351,4 @@ private:
     // Visible order: queued key -> (frame, paint sequence) of its latest draw.
     std::unordered_map<std::wstring, std::pair<uint64_t, uint64_t>> wanted_;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

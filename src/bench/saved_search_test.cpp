@@ -4,11 +4,11 @@
 #include <filesystem>
 #include <cstdio>
 
-namespace pulse::app {
+namespace keel::app {
 static std::wstring fixture;
-std::wstring GetPulseDataDir() { return fixture; }
+std::wstring GetKeelDataDir() { return fixture; }
 }
-using namespace pulse::app;
+using namespace keel::app;
 
 namespace {
 int passed = 0;

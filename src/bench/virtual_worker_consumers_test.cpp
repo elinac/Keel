@@ -29,12 +29,12 @@ BOOL WINAPI FixtureAttributes(LPCWSTR path, GET_FILEEX_INFO_LEVELS, LPVOID outpu
 #include "../app/app_worker.cpp"
 #undef GetFileAttributesExW
 
-namespace pulse::fs {
+namespace keel::fs {
 bool IsDevicePath(const std::wstring&) { return false; }
 std::wstring FormatDevicePath(const DevicePath&) { return {}; }
 uint64_t WatchClock() noexcept { return 0; }
 void WaitForStartingWatch(const std::wstring&, DWORD, DWORD) {}
-bool IsVirtualPath(const std::wstring& p) { return p.starts_with(L"pulse:"); }
+bool IsVirtualPath(const std::wstring& p) { return p.starts_with(L"keel:"); }
 bool IsUncPath(const std::wstring& p) { return p.starts_with(L"\\\\"); }
 DWORD ReadReparseTag(const std::wstring&) { return 0; }
 void EnumerateDirectory(const std::wstring&, std::vector<DirEntry>&, const std::atomic_bool*) {}
@@ -43,7 +43,7 @@ bool QueryDirectoryIdentity(const std::wstring&, DirectoryIdentity&) { return tr
 NetSnapshotWrite BeginNetSnapshotWrite(const std::wstring&) { return {}; }
 bool SaveNetSnapshot(const NetSnapshotWrite&, const SnapshotPtr&) { return true; }
 }
-namespace pulse::app {
+namespace keel::app {
 namespace startup_trace { void Mark(const char*) noexcept {} }
 void RefreshDriveEjectable(const std::wstring&, uint8_t) {}
 std::vector<ThisPcLauncher> CurrentThisPcLaunchers() { return {}; }
@@ -54,11 +54,11 @@ fs::DeviceError DeviceRegistry::ListFolder(const std::wstring&, std::vector<fs::
 std::wstring FindGitRoot(const std::wstring&) { return {}; }
 void ResolveLinksInPlace(const std::wstring&, std::vector<fs::DirEntry>&, const std::function<bool()>&) {}
 }
-namespace pulse::diagnostics::runtime {
+namespace keel::diagnostics::runtime {
 void Event(const char*, std::initializer_list<Field>, Level) noexcept {}
 }
 namespace {
-using namespace pulse;
+using namespace keel;
 struct Results {
     std::mutex mutex;
     std::condition_variable changed;
@@ -100,7 +100,7 @@ struct Results {
 };
 }
 int main() {
-    using namespace pulse;
+    using namespace keel;
     int failures = 0;
     const auto check = [&](bool ok, const char* name) {
         std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", name);
@@ -126,13 +126,13 @@ int main() {
             });
         }
         check(WaitForSingleObject(all_blocked, 2000) == WAIT_OBJECT_0, "all real worker threads paused before virtual submissions");
-        const auto first = worker.LoadPaths(L"pulse:recent", {L"C:\\fixture\\a.txt"}, columns, ascending, true, {111});
-        const auto second = worker.LoadPaths(L"pulse:recent", {L"C:\\fixture\\b.txt"}, columns, ascending, true, {222});
+        const auto first = worker.LoadPaths(L"keel:recent", {L"C:\\fixture\\a.txt"}, columns, ascending, true, {111});
+        const auto second = worker.LoadPaths(L"keel:recent", {L"C:\\fixture\\b.txt"}, columns, ascending, true, {222});
         SetEvent(release_workers);
         check(results.Wait(first) && results.Wait(second) && results.Item(first, L"a.txt", 111) &&
               results.Item(second, L"b.txt", 222),
               "same queued WorkKey delivers both consumers with distinct Recent payloads");
-        for (const auto* path : {L"pulse:starred", L"pulse:tag:fixture"}) {
+        for (const auto* path : {L"keel:starred", L"keel:tag:fixture"}) {
             block_attributes = true;
             ResetEvent(attribute_entered); ResetEvent(attribute_release);
             const auto early = worker.LoadPaths(path, {L"C:\\fixture\\blocked.txt"}, columns, ascending);
@@ -145,24 +145,24 @@ int main() {
         }
         block_attributes = true;
         ResetEvent(attribute_entered); ResetEvent(attribute_release);
-        const auto cancelled = worker.LoadPaths(L"pulse:recent", {L"C:\\fixture\\blocked.txt"}, columns, ascending);
+        const auto cancelled = worker.LoadPaths(L"keel:recent", {L"C:\\fixture\\blocked.txt"}, columns, ascending);
         check(WaitForSingleObject(attribute_entered, 2000) == WAIT_OBJECT_0, "consumer to close reaches active barrier");
-        const auto survivor = worker.LoadPaths(L"pulse:recent", {L"C:\\fixture\\survivor.txt"}, columns, ascending);
+        const auto survivor = worker.LoadPaths(L"keel:recent", {L"C:\\fixture\\survivor.txt"}, columns, ascending);
         worker.CancelGeneration(cancelled);
         const bool survived = results.Wait(survivor);
         SetEvent(attribute_release);
         block_attributes = false;
-        const auto grouped = worker.LoadPaths(L"pulse:recent", {L"C:\\fixture\\grouped.txt"}, columns,
+        const auto grouped = worker.LoadPaths(L"keel:recent", {L"C:\\fixture\\grouped.txt"}, columns,
             ui::SortDirection::Desc, false, {}, 1);
         check(survived && results.Wait(grouped) && results.Item(survivor, L"survivor.txt") &&
               results.Item(grouped, L"grouped.txt"), "closing one consumer leaves peer and differently grouped request usable");
-        const auto empty = worker.LoadPaths(L"pulse:recent", {}, columns, ascending);
-        const auto missing = worker.LoadPaths(L"pulse:recent", {L"C:\\fixture\\missing.txt"}, columns, ascending);
+        const auto empty = worker.LoadPaths(L"keel:recent", {}, columns, ascending);
+        const auto missing = worker.LoadPaths(L"keel:recent", {L"C:\\fixture\\missing.txt"}, columns, ascending);
         check(results.Wait(empty) && results.Wait(missing) && results.Empty(empty) && results.Item(missing, L"missing.txt"),
               "empty and metadata-failed payloads still deliver terminal snapshots");
-        const auto completed = worker.LoadPaths(L"pulse:recent", {L"C:\\fixture\\completed.txt"}, columns, ascending);
+        const auto completed = worker.LoadPaths(L"keel:recent", {L"C:\\fixture\\completed.txt"}, columns, ascending);
         const bool first_done = results.Wait(completed);
-        const auto subsequent = worker.LoadPaths(L"pulse:recent", {L"C:\\fixture\\subsequent.txt"}, columns, ascending);
+        const auto subsequent = worker.LoadPaths(L"keel:recent", {L"C:\\fixture\\subsequent.txt"}, columns, ascending);
         check(first_done && results.Wait(subsequent) && results.Item(completed, L"completed.txt") &&
               results.Item(subsequent, L"subsequent.txt"), "request completed before next submission remains independently delivered");
         const std::vector<std::wstring> manual_paths{L"C:\\fixture\\m.txt", L"C:\\fixture\\z.txt", L"C:\\fixture\\a.txt"};
@@ -175,7 +175,7 @@ int main() {
                     : std::vector<std::wstring>{L"z.txt", L"m.txt", L"a.txt"};
                 if (direction == ui::SortDirection::Desc) std::reverse(expected.begin(), expected.end());
                 for (int refresh = 0; refresh < 2; ++refresh) {
-                    const auto sorted = worker.LoadPaths(L"pulse:starred", manual_paths, column, direction,
+                    const auto sorted = worker.LoadPaths(L"keel:starred", manual_paths, column, direction,
                         false, {}, 0, app::FolderSortMode::Mixed);
                     check(results.Wait(sorted) && results.Order(sorted, expected),
                         refresh ? "favorites refresh retains selected column order" : "favorites real worker sorts name/date in both directions");
@@ -183,7 +183,7 @@ int main() {
             }
         }
         check(manual_paths == original_paths, "favorites sorting leaves source manual order unchanged");
-        const auto recent_order = worker.LoadPaths(L"pulse:recent", manual_paths, ui::SortColumn::Name,
+        const auto recent_order = worker.LoadPaths(L"keel:recent", manual_paths, ui::SortColumn::Name,
             ui::SortDirection::Asc, true, {300, 200, 100});
         check(results.Wait(recent_order) && results.Order(recent_order, {L"m.txt", L"z.txt", L"a.txt"}),
             "recent retains supplied opened order");

@@ -10,7 +10,7 @@
 #include <set>
 #include <utility>
 
-namespace pulse::extensions::native::crash_guard {
+namespace keel::extensions::native::crash_guard {
 namespace {
 
 using Entry = std::pair<std::string, std::string>; // id, lowercase sha256
@@ -97,7 +97,7 @@ bool SaveDisabled() {
     const std::wstring temp = path + L".tmp";
     if (!WriteSmall(temp, text) || !MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
         DeleteFileW(temp.c_str());
-        OutputDebugStringA("Pulse extension crash guard: cannot_save_disabled_list\n");
+        OutputDebugStringA("Keel extension crash guard: cannot_save_disabled_list\n");
         return false;
     }
     return true;
@@ -138,10 +138,10 @@ std::vector<std::wstring> ApplyAtStartup(bool isolated) {
     // after a crash would only get in the way of fixing it.
     if (DevelopmentMode() || PackageCount() == 0) return newly_disabled;
     wchar_t base[32768]{};
-    const DWORD length = GetEnvironmentVariableW(isolated ? L"PULSE_TEST_DATA_DIR" : L"LOCALAPPDATA", base, 32768);
+    const DWORD length = GetEnvironmentVariableW(isolated ? L"KEEL_TEST_DATA_DIR" : L"LOCALAPPDATA", base, 32768);
     if (!length || length >= 32768) return newly_disabled;
     std::wstring root(base, length);
-    root += isolated ? L"\\extensions" : L"\\Pulse\\extensions";
+    root += isolated ? L"\\extensions" : L"\\Keel\\extensions";
     const DWORD attributes = GetFileAttributesW(root.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_DIRECTORY)) return newly_disabled;
     const std::wstring crashed = root + L"\\native-crashed.txt";
@@ -219,7 +219,7 @@ bool TrackModule(size_t package, HMODULE image) {
         slot.begin.store(begin, std::memory_order_release);
         return true;
     }
-    OutputDebugStringA("Pulse extension crash guard: no_free_slot\n");
+    OutputDebugStringA("Keel extension crash guard: no_free_slot\n");
     return false;
 }
 
@@ -240,4 +240,4 @@ void ForgetPackageCrash(size_t package) {
     if (identity && g_disabled.erase(*identity)) SaveDisabled();
 }
 
-} // namespace pulse::extensions::native::crash_guard
+} // namespace keel::extensions::native::crash_guard

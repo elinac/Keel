@@ -1,4 +1,4 @@
-// ai_rich_text.h — Pulse 助手's answers as rich text: Markdown (md4c through
+// ai_rich_text.h — Keel 助手's answers as rich text: Markdown (md4c through
 // preview_host/markdown_document, the parser Quick Look uses) turned into
 // leaf blocks with inline runs, local paths found in the text, and the text a
 // selection copies (plain or Markdown). No drawing here: ai_panel_rich.cpp
@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::ui::airich {
+namespace keel::ui::airich {
 
 // Inline run flags (markdown_document.h's, plus kPath found here).
 enum RunFlag : uint32_t {
@@ -98,4 +98,4 @@ std::wstring ToPlain(const std::wstring& markdown);
 // when unknown.
 std::wstring ExtensionForLanguage(std::wstring_view lang);
 
-} // namespace pulse::ui::airich
+} // namespace keel::ui::airich

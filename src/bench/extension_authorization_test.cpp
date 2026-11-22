@@ -5,7 +5,7 @@
 #include <thread>
 #include <type_traits>
 
-using namespace pulse::extensions::authorization;
+using namespace keel::extensions::authorization;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* name) {

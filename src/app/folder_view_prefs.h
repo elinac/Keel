@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Normalized key for per-folder preferences; empty for virtual views and
 // nonabsolute paths, which are never persisted.
@@ -78,4 +78,4 @@ private:
     ui::ViewMode default_ = ui::ViewMode::Details;
 };
 
-} // namespace pulse::app
+} // namespace keel::app

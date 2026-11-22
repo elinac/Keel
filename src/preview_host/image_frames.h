@@ -10,7 +10,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 
 struct ApngFrame {
     uint32_t x = 0, y = 0, width = 0, height = 0;
@@ -58,9 +58,9 @@ bool MakeIconEntryFile(const std::vector<uint8_t>& file, const IconEntry& entry,
                       bool cursor, std::vector<uint8_t>& out);
 
 // Payload sent beside the pixels so the window can offer the sizes:
-//   PULSEICO\t1\n
+//   KEELICO\t1\n
 //   S\t<selected index>\n
 //   E\t<width>\t<height>\t<bits>\t<png 0|1>\n   (one per entry, file order)
 std::wstring MakeIconSizesPayload(const std::vector<IconEntry>& entries, size_t selected);
 
-} // namespace pulse::preview
+} // namespace keel::preview

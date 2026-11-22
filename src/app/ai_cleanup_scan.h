@@ -2,7 +2,7 @@
 // tools (flow D): where a drive's
 // space went, and what in the user's own folders can safely go.
 //
-// Nothing here changes a file. Folder sizes come from Pulse's index (the
+// Nothing here changes a file. Folder sizes come from Keel's index (the
 // MFT totals behind 文件夹大小), so measuring a whole drive does not walk it.
 // Cleanup candidates come only from the user's Downloads, Temp and Videos;
 // system and program folders are never offered.
@@ -15,9 +15,9 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
-// The folders the cleanup looks in. PULSE_AI_SPACE_ROOT (tests) replaces
+// The folders the cleanup looks in. KEEL_AI_SPACE_ROOT (tests) replaces
 // all of them with subfolders of one fixture folder, so a live test never
 // sees the user's files.
 struct SpaceRoots {
@@ -105,7 +105,7 @@ struct BinHit {
 };
 std::vector<BinHit> FindInBin(const std::vector<std::wstring>& originals, FILETIME since);
 
-// 查看 on a cleanup category: the rows a pulse:ai-list:<id> tab shows (the
+// 查看 on a cleanup category: the rows a keel:ai-list:<id> tab shows (the
 // reason in the 类型 column; checked rows open selected). UI thread only.
 struct AiListRow {
     std::wstring path, reason;
@@ -123,4 +123,4 @@ void PutAiList(uint32_t id, std::wstring title, std::vector<AiListRow> rows, std
 bool GetAiList(uint32_t id, std::wstring& title, std::vector<AiListRow>& rows);
 std::wstring AiListColumn(uint32_t id);
 
-}  // namespace pulse::app::ai
+}  // namespace keel::app::ai

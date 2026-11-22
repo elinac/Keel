@@ -28,10 +28,10 @@
 
 #pragma comment(lib, "mfuuid.lib")
 
-namespace pulse::ui {
+namespace keel::ui {
 using Microsoft::WRL::ComPtr;
 namespace {
-constexpr wchar_t kVideoClass[] = L"Pulse.VideoPreview";
+constexpr wchar_t kVideoClass[] = L"Keel.VideoPreview";
 constexpr UINT kRetireVideo = WM_APP + 87;
 
 struct Event {
@@ -500,7 +500,7 @@ void VideoPreview::Step() {
     state_->snapshot.control_error = S_OK;
 }
 
-#ifdef PULSE_VIDEO_PREVIEW_TESTING
+#ifdef KEEL_VIDEO_PREVIEW_TESTING
 void (*g_video_preview_open_for_test)() = nullptr;
 #endif
 
@@ -519,7 +519,7 @@ void VideoPreview::Run(std::shared_ptr<Shared> state, std::wstring path) {
                 PostMessageW(state->child, kRetireVideo, 0, reinterpret_cast<LPARAM>(state.get()));
         }
     } finish{state};
-#ifdef PULSE_VIDEO_PREVIEW_TESTING
+#ifdef KEEL_VIDEO_PREVIEW_TESTING
     if (g_video_preview_open_for_test) { g_video_preview_open_for_test(); return; }
 #endif
     const ULONGLONG opened_at = GetTickCount64();
@@ -544,7 +544,7 @@ void VideoPreview::Run(std::shared_ptr<Shared> state, std::wstring path) {
         const ULONGLONG probe_started = GetTickCount64();
         CodecInfo codec;
         NativeProbe probe;
-        const bool missing = MissingVideoDecoder(pulse::path::StripExtendedPathPrefix(path), codec, probe);
+        const bool missing = MissingVideoDecoder(keel::path::StripExtendedPathPrefix(path), codec, probe);
         if (missing) {
             std::lock_guard lock(state->mutex);
             state->snapshot.missing_decoder = true;
@@ -600,7 +600,7 @@ void VideoPreview::Run(std::shared_ptr<Shared> state, std::wstring path) {
         hr = create(nullptr, FALSE, MFP_OPTION_FREE_THREADED_CALLBACK,
             events.Get(), state->child, &player);
         // MFPlay resolves a URL and rejects filesystem extended-length prefixes.
-        const std::wstring media_path = pulse::path::StripExtendedPathPrefix(path);
+        const std::wstring media_path = keel::path::StripExtendedPathPrefix(path);
         if (SUCCEEDED(hr)) hr = player->CreateMediaItemFromURL(media_path.c_str(), FALSE, 0, nullptr);
     }
     if (FAILED(hr)) fail(hr);
@@ -905,7 +905,7 @@ bool VideoPreview::RunFfmpeg(const std::shared_ptr<Shared>& state, const std::ws
         state->snapshot.playing = false;
     }
     FfmpegMediaInfo info;
-    const std::wstring media_path = pulse::path::StripExtendedPathPrefix(path);
+    const std::wstring media_path = keel::path::StripExtendedPathPrefix(path);
     const ULONGLONG probe_start = GetTickCount64();
     const bool probed = !state->stop.load() && ProbeFfmpegMedia(ffmpeg_exe, media_path, info, &state->stop);
     diagnostics::runtime::Event("playback_probe", {{"session", state->session}, {"backend", 2},
@@ -1144,4 +1144,4 @@ bool VideoPreview::RunFfmpeg(const std::shared_ptr<Shared>& state, const std::ws
     }
     return true;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

@@ -1,8 +1,8 @@
 // ai_model_list.h - The connected service's models, as the service names them.
 //
-// GET /models lists the ids a service accepts; Pulse shows and sends them
+// GET /models lists the ids a service accepts; Keel shows and sends them
 // unchanged (another service's dated ids stay whole). The list of the last
-// endpoint is cached in %LOCALAPPDATA%\Pulse\ai\models.txt, with the models
+// endpoint is cached in %LOCALAPPDATA%\Keel\ai\models.txt, with the models
 // that cannot call tools (仅聊天). UI thread only, except StoreListedModels.
 #pragma once
 
@@ -11,7 +11,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 // base_url's models in the service's order: the cached list, else for the
 // official DeepSeek endpoint the two it serves, else none.
@@ -34,4 +34,4 @@ void MarkChatOnlyModel(const std::wstring& base_url, const std::string& id);
 // once a new list is in.
 void RefreshListedModels(HWND hwnd, const std::wstring& base_url);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

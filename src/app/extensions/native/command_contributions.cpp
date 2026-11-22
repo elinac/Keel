@@ -3,7 +3,7 @@
 #include "session.h"
 #include "../../app_runtime.h"
 #include "../../actions/action_registry.h"
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::wstring Wide(const std::string& value) {
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()), nullptr, 0);
@@ -15,11 +15,11 @@ ui::FluentMenuItem Row(const CommandInfo& info) {
     ui::FluentMenuItem row;
     row.command = info.token; row.text = Wide(info.title); row.tooltip = Wide(info.identity);
     row.enabled = info.enabled;
-    row.glyph = info.icon == PULSE_COMMAND_ICON_ARCHIVE ? L"\xE8B7" : info.icon == PULSE_COMMAND_ICON_EXTRACT ? L"\xE896" : L"\xE8A5";
+    row.glyph = info.icon == KEEL_COMMAND_ICON_ARCHIVE ? L"\xE8B7" : info.icon == KEEL_COMMAND_ICON_EXTRACT ? L"\xE896" : L"\xE8A5";
     if (info.key) {
-        if (info.modifiers & PULSE_COMMAND_CTRL) row.shortcut += L"Ctrl+";
-        if (info.modifiers & PULSE_COMMAND_SHIFT) row.shortcut += L"Shift+";
-        if (info.modifiers & PULSE_COMMAND_ALT) row.shortcut += L"Alt+";
+        if (info.modifiers & KEEL_COMMAND_CTRL) row.shortcut += L"Ctrl+";
+        if (info.modifiers & KEEL_COMMAND_SHIFT) row.shortcut += L"Shift+";
+        if (info.modifiers & KEEL_COMMAND_ALT) row.shortcut += L"Alt+";
         if (info.key >= VK_F1) row.shortcut += L"F" + std::to_wstring(info.key - VK_F1 + 1);
         else row.shortcut += static_cast<wchar_t>(info.key);
     }
@@ -40,8 +40,8 @@ std::vector<ui::FluentMenuItem> CommandRows(AppState& owner, std::wstring_view q
 }
 bool HandleContributedCommand(AppState& owner, int command) { return CommandsAdapter::Invoke(owner.hwnd, command); }
 bool HandleContributedShortcut(AppState& owner, WPARAM key) {
-    const uint32_t modifiers = (GetKeyState(VK_CONTROL) < 0 ? PULSE_COMMAND_CTRL : 0u) |
-        (GetKeyState(VK_SHIFT) < 0 ? PULSE_COMMAND_SHIFT : 0u) | (GetKeyState(VK_MENU) < 0 ? PULSE_COMMAND_ALT : 0u);
+    const uint32_t modifiers = (GetKeyState(VK_CONTROL) < 0 ? KEEL_COMMAND_CTRL : 0u) |
+        (GetKeyState(VK_SHIFT) < 0 ? KEEL_COMMAND_SHIFT : 0u) | (GetKeyState(VK_MENU) < 0 ? KEEL_COMMAND_ALT : 0u);
     if (!modifiers && (key < VK_F1 || key > VK_F24)) return false;
     PrepareCommandPackages(owner);
     return CommandsAdapter::Shortcut(owner.hwnd, static_cast<uint32_t>(key), modifiers);

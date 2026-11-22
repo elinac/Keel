@@ -1,4 +1,4 @@
-"""Exercise two independently compiled C++ plugins in one unchanged Pulse host."""
+"""Exercise two independently compiled C++ plugins in one unchanged Keel host."""
 import argparse
 import hashlib
 import json
@@ -24,10 +24,10 @@ def run_case(args, variant):
         (fixture / name).write_bytes(value)
     dll = getattr(args, variant)
     capture = out / "capture"
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PULSE_")}
-    env.update(PULSE_TEST_DATA_DIR=str(profile), PULSE_TEST_EXTENSION_CAPTURE=str(capture),
-               PULSE_TEST_NATIVE_CASE=variant, LOCALAPPDATA=str(out / "local-app-data"))
-    command = [str(args.pulse), "--test-instance", "--extension-manifest", str(args.manifest),
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KEEL_")}
+    env.update(KEEL_TEST_DATA_DIR=str(profile), KEEL_TEST_EXTENSION_CAPTURE=str(capture),
+               KEEL_TEST_NATIVE_CASE=variant, LOCALAPPDATA=str(out / "local-app-data"))
+    command = [str(args.keel), "--test-instance", "--extension-manifest", str(args.manifest),
                "--extension-native", str(dll), str(fixture)]
     start = time.monotonic()
     with (out / "stdout.log").open("wb") as stdout, (out / "stderr.log").open("wb") as stderr:
@@ -54,7 +54,7 @@ def run_case(args, variant):
     images = list(capture.glob("*.png"))
     required = {"prepared-panel.png", "native-refusal.png", "native-confirm.png", "completed-panel.png", "renamed-host.png"}
     images_valid = {p.name for p in images} == required and all(p.stat().st_size > 4096 and p.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" for p in images)
-    result = dict(variant=variant, hostSha256=sha(args.pulse), pluginSha256=sha(dll), exitCode=code,
+    result = dict(variant=variant, hostSha256=sha(args.keel), pluginSha256=sha(dll), exitCode=code,
                   exitHex=f"0x{code & 0xffffffff:08X}", timedOut=timed_out, elapsedSeconds=round(time.monotonic()-start,3),
                   passCount=report.count("[PASS]"), failCount=report.count("[FAIL]"), namesAndHashes=valid,
                   screenshotsValid=images_valid, after=after)
@@ -65,14 +65,14 @@ def run_case(args, variant):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--pulse", type=Path, required=True)
+    parser.add_argument("--keel", type=Path, required=True)
     parser.add_argument("--lower", type=Path, required=True)
     parser.add_argument("--upper", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, default=ROOT / "examples/native/rename-panel/manifest.json")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--variant", choices=["both", "lower", "upper"], default="both")
     args = parser.parse_args()
-    for field in ("pulse", "lower", "upper", "manifest", "output"):
+    for field in ("keel", "lower", "upper", "manifest", "output"):
         setattr(args, field, getattr(args, field).resolve())
     if args.output.exists(): parser.error("output must be a new isolated directory")
     args.output.mkdir(parents=True)

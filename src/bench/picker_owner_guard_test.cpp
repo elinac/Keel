@@ -30,7 +30,7 @@ struct Owner {
         WNDCLASSW wc{};
         wc.lpfnWndProc = Proc;
         wc.hInstance = GetModuleHandleW(nullptr);
-        wc.lpszClassName = L"Pulse.OwnerGuard.Regression";
+        wc.lpszClassName = L"Keel.OwnerGuard.Regression";
         RegisterClassW(&wc);
         window = CreateWindowExW(0, wc.lpszClassName, L"Owned regression fixture",
             WS_OVERLAPPED | (enabled ? 0 : WS_DISABLED), 0, 0, 100, 100,
@@ -73,7 +73,7 @@ struct Owner {
 bool WaitRestored(HWND window) {
     const ULONGLONG deadline = GetTickCount64() + 4000;
     while (GetTickCount64() < deadline) {
-        if (IsWindowEnabled(window) && !GetPropW(window, L"Pulse.PickerClient.OwnerGuard")) return true;
+        if (IsWindowEnabled(window) && !GetPropW(window, L"Keel.PickerClient.OwnerGuard")) return true;
         Sleep(10);
     }
     return false;
@@ -82,11 +82,11 @@ void Responsive() {
     Owner owner;
     Check(owner.window != nullptr, "create independently pumped same-process owner");
     {
-        pulse::PickerOwnerGuard guard(owner.window);
+        keel::PickerOwnerGuard guard(owner.window);
         Check(guard.Error() == ERROR_SUCCESS, "enabled cross-thread owner is supported (old implementation rejects)");
         Check(guard.Alive() && !IsWindowEnabled(owner.window), "owner disabled before picker can start");
         Check(owner.callback_tid == owner.tid && owner.disables == 1, "disable notification executes exactly once on owner thread");
-        pulse::PickerOwnerGuard competing(owner.window);
+        keel::PickerOwnerGuard competing(owner.window);
         Check(competing.Error() == ERROR_BUSY, "second guard cannot acquire the same owner");
         HWND dialog = CreateWindowExW(0, L"STATIC", L"owned picker fixture", WS_POPUP,
             0, 0, 10, 10, owner.window, nullptr, GetModuleHandleW(nullptr), nullptr);
@@ -100,7 +100,7 @@ void Responsive() {
 void AlreadyDisabled() {
     Owner owner(false);
     {
-        pulse::PickerOwnerGuard guard(owner.window);
+        keel::PickerOwnerGuard guard(owner.window);
         Check(guard.Error() == ERROR_SUCCESS && guard.Alive(), "caller-disabled cross-thread owner remains supported");
     }
     Check(!IsWindowEnabled(owner.window) && owner.enables == 0, "caller-disabled owner is never enabled by guard");
@@ -114,11 +114,11 @@ void Timeout(bool in_notification) {
     }
     const ULONGLONG before = GetTickCount64();
     {
-        pulse::PickerOwnerGuard guard(owner.window);
+        keel::PickerOwnerGuard guard(owner.window);
         Check(guard.Error() == ERROR_TIMEOUT, "unresponsive acquisition fails with bounded timeout");
         Check(GetTickCount64() - before < 4500, "acquisition does not wait indefinitely for foreign thread");
     }
-    Check(GetPropW(owner.window, L"Pulse.PickerClient.OwnerGuard") != nullptr, "timed-out request retains identity until recovery");
+    Check(GetPropW(owner.window, L"Keel.PickerClient.OwnerGuard") != nullptr, "timed-out request retains identity until recovery");
     SetEvent(owner.resume);
     Check(WaitRestored(owner.window), "late owner recovery restores and releases failed acquisition");
     Check(in_notification ? owner.disables == 1 && owner.enables == 1 : owner.disables == 0,
@@ -126,7 +126,7 @@ void Timeout(bool in_notification) {
 }
 void RestoreTimeout() {
     Owner owner;
-    auto guard = std::make_unique<pulse::PickerOwnerGuard>(owner.window);
+    auto guard = std::make_unique<keel::PickerOwnerGuard>(owner.window);
     Check(guard->Error() == ERROR_SUCCESS, "acquire owner for restoration timeout");
     owner.block_enable = 1;
     const ULONGLONG before = GetTickCount64();
@@ -137,7 +137,7 @@ void RestoreTimeout() {
 }
 void Destroyed() {
     Owner owner;
-    pulse::PickerOwnerGuard guard(owner.window);
+    keel::PickerOwnerGuard guard(owner.window);
     Check(guard.Error() == ERROR_SUCCESS, "acquire owner before its destruction");
     PostMessageW(owner.window, WM_CLOSE, 0, 0);
     Check(WaitForSingleObject(owner.destroyed, 2000) == WAIT_OBJECT_0 && !guard.Alive(), "destroyed owner invalidates guard");
@@ -150,7 +150,7 @@ void AttachedQueues() {
     Check(attached, "attach test input queues");
     if (attached) {
         {
-            pulse::PickerOwnerGuard guard(owner.window);
+            keel::PickerOwnerGuard guard(owner.window);
             Check(guard.Error() == ERROR_SUCCESS && guard.Alive(), "posted transition supports attached input queues");
         }
         Check(WaitRestored(owner.window), "attached input queue restoration completes");
@@ -179,17 +179,17 @@ struct FocusOwner {
     FocusOwner() {
         WNDCLASSW wc{};
         wc.lpfnWndProc = Proc; wc.hInstance = GetModuleHandleW(nullptr);
-        wc.lpszClassName = L"Pulse.OwnerGuard.FocusRegression";
+        wc.lpszClassName = L"Keel.OwnerGuard.FocusRegression";
         RegisterClassW(&wc);
         WNDCLASSW plain{};
         plain.lpfnWndProc = DefWindowProcW; plain.hInstance = wc.hInstance;
-        plain.lpszClassName = L"Pulse.OwnerGuard.FocusPopup";
+        plain.lpszClassName = L"Keel.OwnerGuard.FocusPopup";
         RegisterClassW(&plain);
-        window = CreateWindowW(wc.lpszClassName, L"Pulse isolated owner focus test", WS_OVERLAPPEDWINDOW,
+        window = CreateWindowW(wc.lpszClassName, L"Keel isolated owner focus test", WS_OVERLAPPEDWINDOW,
             80, 80, 320, 180, nullptr, nullptr, wc.hInstance, this);
         edit = CreateWindowW(L"EDIT", L"Host-selected keyboard focus", WS_CHILD | WS_VISIBLE,
             8, 8, 250, 24, window, nullptr, wc.hInstance, nullptr);
-        other = CreateWindowW(plain.lpszClassName, L"Pulse isolated other window", WS_OVERLAPPEDWINDOW,
+        other = CreateWindowW(plain.lpszClassName, L"Keel isolated other window", WS_OVERLAPPEDWINDOW,
             420, 80, 320, 180, nullptr, nullptr, wc.hInstance, nullptr);
         ShowWindow(window, SW_SHOWNOACTIVATE); ShowWindow(other, SW_SHOWNOACTIVATE);
     }
@@ -214,8 +214,8 @@ void FocusRestoration(bool legacy_tail = false) {
     for (const char* action : {"accept preserves host-selected child focus", "cancel preserves host-selected child focus",
                               "close preserves host-selected child focus"}) {
         SetForegroundWindow(owner.window);
-        pulse::PickerOwnerGuard guard(owner.window);
-        HWND dialog = CreateWindowW(L"Pulse.OwnerGuard.FocusPopup", L"Pulse isolated picker close", WS_POPUP | WS_CAPTION,
+        keel::PickerOwnerGuard guard(owner.window);
+        HWND dialog = CreateWindowW(L"Keel.OwnerGuard.FocusPopup", L"Keel isolated picker close", WS_POPUP | WS_CAPTION,
             100, 100, 280, 120, owner.window, nullptr, GetModuleHandleW(nullptr), nullptr);
         ShowWindow(dialog, SW_SHOW); SetForegroundWindow(dialog);
         std::printf("focus fixture: guard=%lu foreground=%p dialog=%p active=%p enabled=%d\n",
@@ -234,8 +234,8 @@ void FocusRestoration(bool legacy_tail = false) {
     }
     for (int timing = 0; timing < 3; ++timing) {
         SetForegroundWindow(owner.window);
-        pulse::PickerOwnerGuard guard(owner.window);
-        HWND dialog = CreateWindowW(L"Pulse.OwnerGuard.FocusPopup", L"Pulse isolated picker switch", WS_POPUP | WS_CAPTION,
+        keel::PickerOwnerGuard guard(owner.window);
+        HWND dialog = CreateWindowW(L"Keel.OwnerGuard.FocusPopup", L"Keel isolated picker switch", WS_POPUP | WS_CAPTION,
             100, 100, 280, 120, owner.window, nullptr, GetModuleHandleW(nullptr), nullptr);
         ShowWindow(dialog, SW_SHOW); SetForegroundWindow(dialog);
         Check(!guard.Error() && GetForegroundWindow() == dialog, "picker foreground before external activation boundary");
@@ -275,7 +275,7 @@ int ForeignChild(const wchar_t* argument, bool low = false, bool reverse = false
     if (!shared) return 2;
     if (low && !LowerIntegrity()) { shared[7] = GetLastError(); *shared = 1; return 3; }
     if (reverse) {
-        pulse::PickerOwnerGuard guard(reinterpret_cast<HWND>(shared[1]));
+        keel::PickerOwnerGuard guard(reinterpret_cast<HWND>(shared[1]));
         const auto diagnostic = guard.Diagnostics();
         shared[2] = guard.Error(); shared[3] = static_cast<UINT_PTR>(guard.FailureStage());
         shared[4] = diagnostic.caller_integrity; shared[5] = diagnostic.owner_integrity;
@@ -283,7 +283,7 @@ int ForeignChild(const wchar_t* argument, bool low = false, bool reverse = false
         *shared = 1;
         UnmapViewOfFile(const_cast<UINT_PTR*>(shared)); CloseHandle(mapping); return 0;
     }
-    WNDCLASSW wc{}; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"Pulse.ForeignOwner.Regression";
+    WNDCLASSW wc{}; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"Keel.ForeignOwner.Regression";
     wc.lpfnWndProc = [](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT {
         if (message == ForeignEnable) { EnableWindow(window, wparam != 0); return 0; }
         static bool keep_running = false;
@@ -316,34 +316,34 @@ void ForeignDisabled(bool low = false, HWND reverse_owner = nullptr) {
         while (!*shared && GetTickCount64() < deadline && WaitForSingleObject(child.hProcess, 0) == WAIT_TIMEOUT) Sleep(10);
         if (reverse_owner) {
             Check(*shared == 1 && shared[7] == 0, "self-lowered reverse fixture completed");
-            Check(shared[2] == ERROR_ACCESS_DENIED && shared[3] == static_cast<UINT_PTR>(pulse::PickerOwnerFailureStage::IntegrityMismatch), "low caller to medium foreign owner rejected");
+            Check(shared[2] == ERROR_ACCESS_DENIED && shared[3] == static_cast<UINT_PTR>(keel::PickerOwnerFailureStage::IntegrityMismatch), "low caller to medium foreign owner rejected");
             Check(shared[4] == SECURITY_MANDATORY_LOW_RID && shared[5] >= SECURITY_MANDATORY_MEDIUM_RID && shared[6], "reverse denial records accurate same-user integrity levels");
         }
         const HWND window = reverse_owner ? nullptr : reinterpret_cast<HWND>(*shared);
         if (!reverse_owner) Check(IsWindow(window) && !IsWindowEnabled(window), "foreign disabled window ready");
         if (IsWindow(window)) {
-            const HANDLE property = GetPropW(window, L"Pulse.PickerClient.OwnerGuard");
+            const HANDLE property = GetPropW(window, L"Keel.PickerClient.OwnerGuard");
             {
-                pulse::PickerOwnerGuard guard(window);
-                Check(!guard.Error() && guard.Alive() && guard.FailureStage() == pulse::PickerOwnerFailureStage::None, "foreign disabled same-identity owner accepted");
+                keel::PickerOwnerGuard guard(window);
+                Check(!guard.Error() && guard.Alive() && guard.FailureStage() == keel::PickerOwnerFailureStage::None, "foreign disabled same-identity owner accepted");
                 const auto identity = guard.Diagnostics();
                 Check(identity.identity_available && identity.session_available && identity.same_user && identity.same_session &&
                     identity.caller_integrity >= SECURITY_MANDATORY_MEDIUM_RID &&
                     (!low || identity.owner_integrity == SECURITY_MANDATORY_LOW_RID), "foreign diagnostics identify the exact user/session/integrity relation");
-                Check(GetPropW(window, L"Pulse.PickerClient.OwnerGuard") == property, "foreign window property untouched");
-                pulse::PickerOwnerGuard duplicate(window);
-                Check(duplicate.Error() == ERROR_BUSY && duplicate.FailureStage() == pulse::PickerOwnerFailureStage::MutexAcquire, "recursive named mutex cannot admit duplicate foreign guard");
+                Check(GetPropW(window, L"Keel.PickerClient.OwnerGuard") == property, "foreign window property untouched");
+                keel::PickerOwnerGuard duplicate(window);
+                Check(duplicate.Error() == ERROR_BUSY && duplicate.FailureStage() == keel::PickerOwnerFailureStage::MutexAcquire, "recursive named mutex cannot admit duplicate foreign guard");
                 SendMessageW(window, ForeignEnable, TRUE, 0);
                 Check(!guard.Alive(), "foreign owner enabled invalidates guard");
             }
-            Check(IsWindowEnabled(window) && GetPropW(window, L"Pulse.PickerClient.OwnerGuard") == property, "foreign guard release preserves caller state");
+            Check(IsWindowEnabled(window) && GetPropW(window, L"Keel.PickerClient.OwnerGuard") == property, "foreign guard release preserves caller state");
             {
-                pulse::PickerOwnerGuard enabled(window);
-                Check(enabled.Error() == ERROR_NOT_SUPPORTED && enabled.FailureStage() == pulse::PickerOwnerFailureStage::ForeignEnabled, "enabled foreign owner rejected with stage");
+                keel::PickerOwnerGuard enabled(window);
+                Check(enabled.Error() == ERROR_NOT_SUPPORTED && enabled.FailureStage() == keel::PickerOwnerFailureStage::ForeignEnabled, "enabled foreign owner rejected with stage");
             }
             SendMessageW(window, ForeignEnable, FALSE, 0);
             {
-                pulse::PickerOwnerGuard guard(window);
+                keel::PickerOwnerGuard guard(window);
                 Check(!guard.Error(), "foreign guard can reacquire after release");
                 SendMessageW(window, ForeignDestroy, 0, 0);
                 MSG event{};

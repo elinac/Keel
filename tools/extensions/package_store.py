@@ -75,7 +75,7 @@ def default_root():
     local = os.environ.get("LOCALAPPDATA")
     if not local:
         fail("LOCALAPPDATA is not set; supply --store", "store_not_found")
-    return Path(local) / "Pulse" / "extensions"
+    return Path(local) / "Keel" / "extensions"
 
 
 def native_declaration(manifest):
@@ -155,7 +155,7 @@ def read_native_files(source_dir, native):
 def require_native_consent(manifest, allow_native):
     native = native_declaration(manifest)
     if native and not allow_native:
-        fail("Native packages execute trusted code inside Pulse; explicitly supply --allow-native", "native_confirmation_required")
+        fail("Native packages execute trusted code inside Keel; explicitly supply --allow-native", "native_confirmation_required")
     return native
 
 

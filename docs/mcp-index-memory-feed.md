@@ -37,7 +37,7 @@
 
 ### 3. 低频内存采样
 
-新增 src/index/index_memory_probe.h，扩展既有 pulse-index-timing.jsonl 的 memory 字段，原 stages 字段仍保留，原日志轮转上限和写入周期不变。无新线程、无分配器钩子、无强制工作集裁剪。
+新增 src/index/index_memory_probe.h，扩展既有 keel-index-timing.jsonl 的 memory 字段，原 stages 字段仍保留，原日志轮转上限和写入周期不变。无新线程、无分配器钩子、无强制工作集裁剪。
 
 采样点：change_flush_before、change_flush_snapshot（副本已建立）、change_flush_after（副本已释放）、merge_before、merge_flattened（合并快照仍存活）、timing_flush（日志写入边界，并非承诺空闲状态）。历史批量写入仍遵守 60 秒门限，磁盘 I/O 仍在原 tracker/index 锁外。
 
@@ -52,7 +52,7 @@
 
 ## 隔离 A/B 基准
 
-新增 pulse_change_feed_memory_test：同一基准包含原 deque 实现和新实现，各模式独立进程，3 次重复。输入在计数基线前生成；统计普通 C++ new/delete 请求字节，不包含 malloc/分配器元数据、栈、映射页，也不是服务工作集。
+新增 keel_change_feed_memory_test：同一基准包含原 deque 实现和新实现，各模式独立进程，3 次重复。输入在计数基线前生成；统计普通 C++ new/delete 请求字节，不包含 malloc/分配器元数据、栈、映射页，也不是服务工作集。
 
 混合路径包含约百字符目录、中文与部分旧路径；短路径模式使用 C:\x。插入 100000 条后测保留，再插入 100000 条验证滚动淘汰，始终最多保留 100000 条。
 
@@ -73,7 +73,7 @@
 
 ## 验证结果
 
-- Release 构建 pulse、pulse_index、pulse_index_engine_test、pulse_change_tracking_test、pulse_change_tracking_memory_test、pulse_change_feed_memory_test 成功，退出码 0。
+- Release 构建 keel、keel_index、keel_index_engine_test、keel_change_tracking_test、keel_change_tracking_memory_test、keel_change_feed_memory_test 成功，退出码 0。
 - 最终组合验证输出 170 个 PASS、0 个 FAIL，命令退出码 0：Engine --feed-only、--maintenance-only、该模块默认回归；ChangeTracker --flush-only；原内存测试 --check；新 feed 对照及 --probe。
 - 新 feed oracle 对照：容量 0/1/61/1000、重复页回收、超过 200000 条记录、512 条分页、单调但不连续 ID、极大游标、长 UTF-16、空字符串、嵌入 NUL、全部事件元数据、清空后重新追加。
 - Engine 回归验证换代旧 epoch 缺口、重新握手、序号不中断、新事件可读、持久历史仍保留；原搜索、快照重载、属性回放、排除路径、创建/移动/删除等模块回归通过。

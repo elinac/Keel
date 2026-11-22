@@ -24,21 +24,21 @@
 #include <vector>
 #include <wrl/client.h>
 
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
 #include <lumatext/lumatext.hpp>
 #endif
 
 #pragma comment(lib, "imm32.lib")
 
-namespace pulse::ui {
-#if defined(PULSE_TEST_BATCH_RENAME_PRESENT)
+namespace keel::ui {
+#if defined(KEEL_TEST_BATCH_RENAME_PRESENT)
 void ObserveEditUploadForTest(HWND hwnd, const void* bits, int width, int height);
 #endif
 namespace {
 
 bool EnvironmentEnabled() noexcept {
     wchar_t value[16]{};
-    const DWORD length = GetEnvironmentVariableW(L"PULSE_LUMATEXT", value, ARRAYSIZE(value));
+    const DWORD length = GetEnvironmentVariableW(L"KEEL_LUMATEXT", value, ARRAYSIZE(value));
     if (length == 0 || length >= ARRAYSIZE(value)) return true;
     return _wcsicmp(value, L"0") != 0 && _wcsicmp(value, L"off") != 0 &&
            _wcsicmp(value, L"false") != 0;
@@ -51,7 +51,7 @@ std::wstring FontPath(const wchar_t* file_name) {
     return (std::filesystem::path(windows) / L"Fonts" / file_name).wstring();
 }
 
-// A font the user installed (per-user first, then for all users). Pulse
+// A font the user installed (per-user first, then for all users). Keel
 // never ships these faces; it only uses them when they are already present.
 std::wstring InstalledFontPath(const wchar_t* file_name) {
     wchar_t local[MAX_PATH]{};
@@ -96,7 +96,7 @@ struct LumaTextRenderer::Impl {
     }
 
 
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     struct LayoutKey {
         std::wstring text;
         std::uint32_t family = 0;
@@ -241,7 +241,7 @@ struct LumaTextRenderer::Impl {
     // Enter still commits and no line break can be typed or pasted; only the
     // presentation, hit-testing and Up/Down are line-aware.
     static bool EditWraps(HWND hwnd) {
-        return hwnd && (GetPropW(hwnd, L"Pulse.EditWrap") != nullptr || EditMultilineLine(hwnd) > 0.0f);
+        return hwnd && (GetPropW(hwnd, L"Keel.EditWrap") != nullptr || EditMultilineLine(hwnd) > 0.0f);
     }
     // A real multi-line EDIT (the assistant's composer) sets its line height
     // here, in 1/64 px. It wraps like body text: left-aligned, top-aligned,
@@ -249,17 +249,17 @@ struct LumaTextRenderer::Impl {
     // height and the painted lines agree. Line breaks are the EDIT's own.
     static float EditMultilineLine(HWND hwnd) {
         if (!hwnd) return 0.0f;
-        const auto given = reinterpret_cast<UINT_PTR>(GetPropW(hwnd, L"Pulse.EditMultiline"));
+        const auto given = reinterpret_cast<UINT_PTR>(GetPropW(hwnd, L"Keel.EditMultiline"));
         return given ? static_cast<float>(given) / 64.0f : 0.0f;
     }
     // Text padding: a multi-line field lines its text up with the owner's
     // drawn text, so it has none.
     static float EditPad(HWND hwnd) { return EditMultilineLine(hwnd) > 0.0f ? 0.0f : kEditPad; }
     // Line width of a wrapped field. The owner may give it exactly (in
-    // 1/64 px, "Pulse.EditWrapW"): the window's whole-pixel size can lose a
+    // 1/64 px, "Keel.EditWrapW"): the window's whole-pixel size can lose a
     // pixel against the name it replaces and move a break.
     static float EditWrapWidth(HWND hwnd, float client_w) {
-        const auto given = reinterpret_cast<UINT_PTR>(GetPropW(hwnd, L"Pulse.EditWrapW"));
+        const auto given = reinterpret_cast<UINT_PTR>(GetPropW(hwnd, L"Keel.EditWrapW"));
         if (given) return std::max(1.0f, static_cast<float>(given) / 64.0f);
         return std::max(1.0f, client_w - 2.0f * EditPad(hwnd));
     }
@@ -277,19 +277,19 @@ struct LumaTextRenderer::Impl {
     // go once nothing else holds their layout.
     struct LayoutBreaks {
         Microsoft::WRL::ComPtr<IDWriteTextLayout> layout;
-        pulse::ui::BrokenFileName breaks;
+        keel::ui::BrokenFileName breaks;
     };
     static std::vector<LayoutBreaks>& BreakTable() {
         static std::vector<LayoutBreaks> table;
         return table;
     }
-    static const pulse::ui::BrokenFileName* BreaksOf(IDWriteTextLayout* layout) {
+    static const keel::ui::BrokenFileName* BreaksOf(IDWriteTextLayout* layout) {
         if (!layout) return nullptr;
         for (const auto& entry : BreakTable())
             if (entry.layout.Get() == layout) return &entry.breaks;
         return nullptr;
     }
-    static void RememberBreaks(IDWriteTextLayout* layout, pulse::ui::BrokenFileName breaks) {
+    static void RememberBreaks(IDWriteTextLayout* layout, keel::ui::BrokenFileName breaks) {
         auto& table = BreakTable();
         table.erase(std::remove_if(table.begin(), table.end(), [](LayoutBreaks& entry) {
             entry.layout->AddRef();
@@ -515,9 +515,9 @@ struct LumaTextRenderer::Impl {
 
     bool Init(IDWriteFactory* dwrite, ID2D1RenderTarget* target) {
         wchar_t trace[16]{};
-        const DWORD trace_length = GetEnvironmentVariableW(L"PULSE_STARTUP_TRACE", trace, ARRAYSIZE(trace));
+        const DWORD trace_length = GetEnvironmentVariableW(L"KEEL_STARTUP_TRACE", trace, ARRAYSIZE(trace));
         trace_timings = trace_length > 0 && trace_length < ARRAYSIZE(trace) && trace[0] != L'0';
-#if defined(PULSE_STARTUP_TRACE_DIAGNOSTICS)
+#if defined(KEEL_STARTUP_TRACE_DIAGNOSTICS)
         // Runtime slow-frame reports need timings even without a startup trace file.
         trace_timings = true;
 #endif
@@ -600,9 +600,9 @@ struct LumaTextRenderer::Impl {
         push_weight(700, segoe_bold, pingfang_semibold, yahei_bold);
         if (entries.empty() || !MakeCascade(entries, text_cascade)) return false;
 
-#if defined(PULSE_TEST_LUMATEXT_INIT_FAILURE)
+#if defined(KEEL_TEST_LUMATEXT_INIT_FAILURE)
         wchar_t fail_init[2]{};
-        if (GetEnvironmentVariableW(L"PULSE_TEST_LUMATEXT_INIT_FAILURE", fail_init, ARRAYSIZE(fail_init)))
+        if (GetEnvironmentVariableW(L"KEEL_TEST_LUMATEXT_INIT_FAILURE", fail_init, ARRAYSIZE(fail_init)))
             return false;
 #endif
         return true;
@@ -683,9 +683,9 @@ struct LumaTextRenderer::Impl {
             const bool child = (GetWindowLongPtrW(hwnd, GWL_STYLE) & WS_CHILD) != 0;
             const BOOL ok = UpdateLayeredWindow(hwnd, nullptr, child ? nullptr : &dst_pt, &sz, present_dc,
                                                 &src, 0, &blend, ULW_ALPHA);
-#if defined(PULSE_TEST_BATCH_RENAME_PRESENT)
+#if defined(KEEL_TEST_BATCH_RENAME_PRESENT)
             if (ok) {
-                pulse::ui::ObserveEditUploadForTest(hwnd, present_bits, w, h);
+                keel::ui::ObserveEditUploadForTest(hwnd, present_bits, w, h);
             }
 #endif
             return ok != FALSE;
@@ -701,8 +701,8 @@ struct LumaTextRenderer::Impl {
         const bool ok = SetDIBitsToDevice(paint_dc, 0, 0, static_cast<DWORD>(w),
                                  static_cast<DWORD>(h), 0, 0, 0, static_cast<UINT>(h),
                                  bits, &info, DIB_RGB_COLORS) > 0;
-#if defined(PULSE_TEST_BATCH_RENAME_PRESENT)
-        if (ok) pulse::ui::ObserveEditUploadForTest(hwnd, bits, w, h);
+#if defined(KEEL_TEST_BATCH_RENAME_PRESENT)
+        if (ok) keel::ui::ObserveEditUploadForTest(hwnd, bits, w, h);
 #endif
         return ok;
     }
@@ -795,7 +795,7 @@ struct LumaTextRenderer::Impl {
         if (lt_text_layout_get_metrics(layout->get(), &metrics) != LT_OK) return Fail(stats.fail_backend);
         // Dest is an ink clip. Advance-only overflow left the last glyph's
         // optical weight / Mitchell lobe shaved off ("File" → "Fil").
-        const float ink = pulse::ui::typography::InkPad(format);
+        const float ink = keel::ui::typography::InkPad(format);
         if (metrics.width + ink > width + 0.5f) {
             key.width_64 = static_cast<std::int32_t>(
                 std::lround(std::max(1.0f, width - ink) * 64.0f));
@@ -1017,7 +1017,7 @@ struct LumaTextRenderer::Impl {
         if (lt_text_layout_get_metrics(layout->get(), &metrics) != LT_OK) return Fail(stats.fail_backend);
         // DrawOn would ellipsize this line, and the split would no longer
         // index the drawn glyphs.
-        const float ink = pulse::ui::typography::InkPad(format);
+        const float ink = keel::ui::typography::InkPad(format);
         if (metrics.width + ink > bounds.right - bounds.left + 0.5f) return Fail(stats.fail_bounds);
         float split_x = 0.0f, split_y = 0.0f;
         auto hit = LumaText::Descriptor<lt_hit_test_metrics>();
@@ -1140,7 +1140,7 @@ struct LumaTextRenderer::Impl {
         float line_spacing = 0, baseline = 0;
         format->GetLineSpacing(&spacing_method, &line_spacing, &baseline);
         const float tab_stop = format->GetIncrementalTabStop();
-        const auto generation = pulse::ui::typography::Generation();
+        const auto generation = keel::ui::typography::Generation();
         // Caret blinking and drag selection reuse the same layout. Retaining
         // the format prevents its address being recycled into a false hit.
         const bool cacheable = text.size() <= 4096;
@@ -1159,11 +1159,11 @@ struct LumaTextRenderer::Impl {
         }
         // Wrapped fields break where the icon grid breaks the same name:
         // same rules, same DirectWrite measure, same one-pixel spare.
-        pulse::ui::BrokenFileName broken;
+        keel::ui::BrokenFileName broken;
         const bool names = wrap_width > 0.0f && multiline <= 0.0f;
         if (names) {
-            broken = pulse::ui::BreakFileName([&](const std::wstring& part) {
-                return pulse::ui::typography::MeasureAdvance(dw_factory.Get(), format, part);
+            broken = keel::ui::BreakFileName([&](const std::wstring& part) {
+                return keel::ui::typography::MeasureAdvance(dw_factory.Get(), format, part);
             }, std::wstring(text), std::max(1.0f, wrap_width - 1.0f));
         }
         const std::wstring_view laid = names ? std::wstring_view(broken.text) : text;
@@ -1281,10 +1281,10 @@ struct LumaTextRenderer::Impl {
 
     IDWriteRenderingParams* DwParams(HWND hwnd) {
         const HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-        const std::uint64_t generation = pulse::ui::typography::Generation();
+        const std::uint64_t generation = keel::ui::typography::Generation();
         if (!dw_params || dw_params_generation != generation || dw_params_monitor != monitor) {
             dw_params.Reset();
-            pulse::ui::typography::CreateRenderingParams(dw_factory.Get(), monitor, &dw_params);
+            keel::ui::typography::CreateRenderingParams(dw_factory.Get(), monitor, &dw_params);
             dw_params_generation = generation;
             dw_params_monitor = monitor;
         }
@@ -1483,13 +1483,13 @@ struct LumaTextRenderer::Impl {
         const int h = rc.bottom - rc.top;
         if (w <= 0 || h <= 0) return false;
 
-        PULSE_PICKER_TRACE_POINT("edit-ensure-bitmap-before");
+        KEEL_PICKER_TRACE_POINT("edit-ensure-bitmap-before");
         if (!EnsureBlit(w, h)) return false;
-        PULSE_PICKER_TRACE_POINT("edit-ensure-bitmap-after");
+        KEEL_PICKER_TRACE_POINT("edit-ensure-bitmap-after");
 
-        PULSE_PICKER_TRACE_POINT("edit-read-before");
+        KEEL_PICKER_TRACE_POINT("edit-read-before");
         std::wstring text = ReadEditText(hwnd);
-        PULSE_PICKER_TRACE_POINT("edit-read-after");
+        KEEL_PICKER_TRACE_POINT("edit-read-after");
 
         DWORD sel0 = 0, sel1 = 0;
         SendMessageW(hwnd, EM_GETSEL, reinterpret_cast<WPARAM>(&sel0),
@@ -1513,12 +1513,12 @@ struct LumaTextRenderer::Impl {
         const bool wraps = EditWraps(hwnd);
         const float wrap_width = wraps ? EditWrapWidth(hwnd, static_cast<float>(w)) : 0.0f;
         const float multiline = EditMultilineLine(hwnd);
-        PULSE_PICKER_TRACE_POINT("edit-layout-before");
+        KEEL_PICKER_TRACE_POINT("edit-layout-before");
         const auto dw_layout = DwEditLayout(text, format, static_cast<float>(h), wrap_width, multiline);
-        PULSE_PICKER_TRACE_POINT("edit-layout-after");
-        PULSE_PICKER_TRACE_POINT("edit-font-params-before");
+        KEEL_PICKER_TRACE_POINT("edit-layout-after");
+        KEEL_PICKER_TRACE_POINT("edit-font-params-before");
         IDWriteRenderingParams* params = DwParams(hwnd);
-        PULSE_PICKER_TRACE_POINT("edit-font-params-after");
+        KEEL_PICKER_TRACE_POINT("edit-font-params-after");
         if (!dw_layout || !params) return false;
         const auto caret_origin = [&](int position) {
             return DwCaretX(dw_layout.Get(), position, static_cast<int>(text.size()));
@@ -1594,11 +1594,11 @@ struct LumaTextRenderer::Impl {
         if (visible.empty()) {
             wchar_t cue[256]{};
             // A multi-line EDIT has no cue banner; its owner hands the text over.
-            const auto* owner_cue = static_cast<const wchar_t*>(GetPropW(hwnd, L"Pulse.EditCue"));
+            const auto* owner_cue = static_cast<const wchar_t*>(GetPropW(hwnd, L"Keel.EditCue"));
             if (multiline > 0.0f && owner_cue && owner_cue[0] != 0) {
                 visible = owner_cue;
                 // The owner's placeholder colour (0x01BBGGRR), else 45 % text.
-                const auto cue_rgb = reinterpret_cast<UINT_PTR>(GetPropW(hwnd, L"Pulse.EditCueColor"));
+                const auto cue_rgb = reinterpret_cast<UINT_PTR>(GetPropW(hwnd, L"Keel.EditCueColor"));
                 visible_color = cue_rgb
                     ? D2D1::ColorF(GetRValue(cue_rgb) / 255.0f, GetGValue(cue_rgb) / 255.0f,
                                    GetBValue(cue_rgb) / 255.0f, 1.0f)
@@ -1620,7 +1620,7 @@ struct LumaTextRenderer::Impl {
             // A host can ask for a smaller hint than the typed text (quick
             // search); the cached layout is shared, so size a private copy.
             const auto cue_px = static_cast<float>(
-                reinterpret_cast<INT_PTR>(GetPropW(hwnd, L"Pulse.EditCueSize")));
+                reinterpret_cast<INT_PTR>(GetPropW(hwnd, L"Keel.EditCueSize")));
             if (cue_shown && cue_px > 0 && visible_layout && dw_factory) {
                 Microsoft::WRL::ComPtr<IDWriteTextLayout> hint;
                 if (SUCCEEDED(dw_factory->CreateTextLayout(visible.c_str(),
@@ -1645,8 +1645,8 @@ struct LumaTextRenderer::Impl {
                 // A wrapped file name dims its extension like the icon grid.
                 DWRITE_TEXT_RANGE ext_range{0, 0};
                 Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> ext_brush;
-                if (wraps && visible == text && GetPropW(hwnd, L"Pulse.EditDimExt")) {
-                    const size_t dot = pulse::ui::FileNameExtensionDot(text);
+                if (wraps && visible == text && GetPropW(hwnd, L"Keel.EditDimExt")) {
+                    const size_t dot = keel::ui::FileNameExtensionDot(text);
                     if (dot != std::wstring::npos) {
                         const UINT32 lo = ToLayoutPos(visible_layout.Get(), static_cast<int>(dot));
                         const UINT32 hi = ToLayoutPos(visible_layout.Get(), static_cast<int>(text.size()));
@@ -1660,14 +1660,14 @@ struct LumaTextRenderer::Impl {
                 // A leading marker the owner names (the command palette's ">")
                 // takes the owner's colour; a hint follows it while nothing
                 // else is typed. Colour only, so the caret metrics hold.
-                const auto* lead = static_cast<const wchar_t*>(GetPropW(hwnd, L"Pulse.EditLead"));
+                const auto* lead = static_cast<const wchar_t*>(GetPropW(hwnd, L"Keel.EditLead"));
                 const size_t lead_n = lead ? wcslen(lead) : 0;
                 const bool lead_on = !wraps && multiline <= 0.0f && visible == text && lead_n > 0 &&
                                      text.compare(0, lead_n, lead) == 0;
                 DWRITE_TEXT_RANGE lead_range{0, 0};
                 Microsoft::WRL::ComPtr<ID2D1SolidColorBrush> lead_brush;
                 if (lead_on) {
-                    const auto rgb = reinterpret_cast<UINT_PTR>(GetPropW(hwnd, L"Pulse.EditLeadColor"));
+                    const auto rgb = reinterpret_cast<UINT_PTR>(GetPropW(hwnd, L"Keel.EditLeadColor"));
                     const UINT32 hi = ToLayoutPos(visible_layout.Get(), static_cast<int>(lead_n));
                     if (rgb && hi > 0 && SUCCEEDED(blit_dc->CreateSolidColorBrush(D2D1::ColorF(
                             GetRValue(rgb) / 255.0f, GetGValue(rgb) / 255.0f, GetBValue(rgb) / 255.0f, 1.0f),
@@ -1683,7 +1683,7 @@ struct LumaTextRenderer::Impl {
                 // The layout is cached and shared: leave no brush on it.
                 if (ext_range.length) visible_layout->SetDrawingEffect(nullptr, ext_range);
                 if (lead_range.length) visible_layout->SetDrawingEffect(nullptr, lead_range);
-                const auto* tail = static_cast<const wchar_t*>(GetPropW(hwnd, L"Pulse.EditTail"));
+                const auto* tail = static_cast<const wchar_t*>(GetPropW(hwnd, L"Keel.EditTail"));
                 if (lead_on && text.size() == lead_n && tail && tail[0] != 0) {
                     const auto tail_layout = DwEditLayout(tail, format, static_cast<float>(h), 0.0f, 0.0f);
                     DWRITE_TEXT_METRICS tm{};
@@ -1717,9 +1717,9 @@ struct LumaTextRenderer::Impl {
                             caret_bottom),
                 brush.Get());
         }
-        PULSE_PICKER_TRACE_POINT("edit-blit-end-draw-before");
+        KEEL_PICKER_TRACE_POINT("edit-blit-end-draw-before");
         const HRESULT end = blit_dc->EndDraw();
-        PULSE_PICKER_TRACE_POINT("edit-blit-end-draw-after");
+        KEEL_PICKER_TRACE_POINT("edit-blit-end-draw-after");
         blit_dc->SetTarget(nullptr);
         if (FAILED(end) || !text_drawn || !selection_drawn || !brush) return false;
         ++stats.edit_directwrite_draws;
@@ -1736,9 +1736,9 @@ struct LumaTextRenderer::Impl {
             target_dc->SetTransform(previous);
             // blit_target is reused for the next editor. Finish its main-surface
             // draw before another edit changes this shared bitmap's contents.
-            PULSE_PICKER_TRACE_POINT("main-flush-before");
+            KEEL_PICKER_TRACE_POINT("main-flush-before");
             presented = SUCCEEDED(target_dc->Flush());
-            PULSE_PICKER_TRACE_POINT("main-flush-after");
+            KEEL_PICKER_TRACE_POINT("main-flush-after");
         } else {
             if (FAILED(blit_staging->CopyFromBitmap(nullptr, blit_target.Get(), nullptr))) {
                 return false;
@@ -1800,7 +1800,7 @@ void LumaTextRenderer::TrackEdit(HWND hwnd) {
 LRESULT CALLBACK LumaTextRenderer::EditSelectionProc(HWND hwnd, UINT message, WPARAM wparam,
                                                     LPARAM lparam, UINT_PTR id, DWORD_PTR data) {
     auto* self = reinterpret_cast<LumaTextRenderer*>(data);
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     if (self->impl_ && self->impl_->DeferredSelection(hwnd)) {
         // Input and focus changes act on the dragged selection the user sees;
         // an explicit EM_SETSEL replaces it.
@@ -1831,7 +1831,7 @@ LRESULT CALLBACK LumaTextRenderer::EditSelectionProc(HWND hwnd, UINT message, WP
     return result;
 }
 void LumaTextRenderer::SyncEditSelection(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     if (!impl_) return;
     if (message == WM_NCDESTROY || message == WM_KILLFOCUS) {
         if (impl_->mouse_hwnd == hwnd) {
@@ -1884,7 +1884,7 @@ void LumaTextRenderer::SyncEditSelection(HWND hwnd, UINT message, WPARAM wparam,
 }
 
 void LumaTextRenderer::SynchronizeEditSelection(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     if (!impl_ || impl_->setting_mouse_selection) return;
     if (msg == WM_NCDESTROY || msg == WM_KILLFOCUS) {
         if (impl_->mouse_hwnd == hwnd) impl_->mouse_hwnd = nullptr;
@@ -1911,7 +1911,7 @@ void LumaTextRenderer::SynchronizeEditSelection(HWND hwnd, UINT msg, WPARAM wPar
 
 LRESULT LumaTextRenderer::CallEditDefaultMouse(HWND hwnd, UINT msg, WPARAM wParam,
                                                LPARAM lParam, IDWriteTextFormat* format) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     if (format && impl_ && impl_->renderer) {
         TrackEdit(hwnd);
         struct MouseSelectionGuard {
@@ -1974,7 +1974,7 @@ void LumaTextRenderer::Shutdown() noexcept {
     for (HWND hwnd : tracked_edits_)
         RemoveWindowSubclass(hwnd, EditSelectionProc, reinterpret_cast<UINT_PTR>(this));
     tracked_edits_.clear();
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     if (impl_) {
         impl_->edit_selections.clear();
         impl_->edit_scrolls.clear();
@@ -1987,7 +1987,7 @@ void LumaTextRenderer::Shutdown() noexcept {
 }
 
 bool LumaTextRenderer::Enabled() const noexcept {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     return impl_ && static_cast<bool>(impl_->renderer);
 #else
     return false;
@@ -1999,7 +1999,7 @@ bool LumaTextRenderer::Draw(std::wstring_view text, IDWriteTextFormat* format,
                             const D2D1_COLOR_F& foreground,
                             const D2D1_COLOR_F& background,
                             DWRITE_TEXT_ALIGNMENT alignment) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     return impl_ && impl_->Draw(text, format, bounds, foreground, background, alignment);
 #else
     (void)text;
@@ -2014,7 +2014,7 @@ bool LumaTextRenderer::Draw(std::wstring_view text, IDWriteTextFormat* format,
 
 bool LumaTextRenderer::DrawLayout(D2D1_POINT_2F origin, IDWriteTextLayout* layout,
                                   const D2D1_COLOR_F& foreground, bool clip) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     return impl_ && impl_->DrawLayout(origin, layout, foreground, clip);
 #else
     (void)origin;
@@ -2029,7 +2029,7 @@ bool LumaTextRenderer::DrawSplit(std::wstring_view text, IDWriteTextFormat* form
                                  const D2D1_RECT_F& bounds, const D2D1_COLOR_F& foreground,
                                  std::uint32_t split, const D2D1_COLOR_F& split_foreground,
                                  const D2D1_COLOR_F& background) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     return impl_ && impl_->DrawSplit(text, format, bounds, foreground, split,
                                      split_foreground, background);
 #else
@@ -2046,7 +2046,7 @@ bool LumaTextRenderer::DrawSplit(std::wstring_view text, IDWriteTextFormat* form
 
 bool LumaTextRenderer::Measure(std::wstring_view text, IDWriteTextFormat* format,
                                float& width, float* height) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     return impl_ && impl_->Measure(text, format, width, height);
 #else
     (void)text;
@@ -2059,7 +2059,7 @@ bool LumaTextRenderer::Measure(std::wstring_view text, IDWriteTextFormat* format
 
 bool LumaTextRenderer::DrawEditOnSurface(HWND hwnd, IDWriteTextFormat* format,
     const D2D1_COLOR_F& foreground, const D2D1_COLOR_F& background, const D2D1_RECT_F& bounds) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     TrackEdit(hwnd);
     return impl_ && impl_->PaintEdit(hwnd, nullptr, format, foreground, background, &bounds);
 #else
@@ -2071,7 +2071,7 @@ bool LumaTextRenderer::DrawEditOnSurface(HWND hwnd, IDWriteTextFormat* format,
 bool LumaTextRenderer::PaintEdit(HWND hwnd, HDC hdc, IDWriteTextFormat* format,
                                  const D2D1_COLOR_F& foreground,
                                  const D2D1_COLOR_F& background) {
-#if defined(PULSE_HAS_LUMATEXT)
+#if defined(KEEL_HAS_LUMATEXT)
     TrackEdit(hwnd);
     return impl_ && impl_->PaintEdit(hwnd, hdc, format, foreground, background);
 #else
@@ -2095,4 +2095,4 @@ void LumaTextRenderer::RecordFallback(unsigned api) noexcept {
     else ++impl_->stats.fallback_split;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

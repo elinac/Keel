@@ -20,10 +20,10 @@
 #include <string_view>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
-// Details motion (animation phase 7b, pulse_motion_v2): when the selection
+// Details motion (animation phase 7b, keel_motion_v2): when the selection
 // moves to another item, the name, buttons and properties are revealed top
 // to bottom - a soft edge sweeps down the panel while the content rises
 // 6 dip - so the panel reads as new instead of flickering in place. Held
@@ -191,11 +191,11 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
             fluent::EmptyStateSpec empty;
             empty.bounds = content;
             empty.glyph = kIconFile;
-            empty.title = pulse::l10n::Get(pulse::l10n::StringId::DetailsNoSelection);
+            empty.title = keel::l10n::Get(keel::l10n::StringId::DetailsNoSelection);
             painter_.DrawEmptyState(empty);
             return;
         }
-        centeredText(pulse::l10n::Get(pulse::l10n::StringId::DetailsNoSelection),
+        centeredText(keel::l10n::Get(keel::l10n::StringId::DetailsNoSelection),
             D2D1::RectF(content.left, art.bottom + gap,
                         content.right, art.bottom + gap + titleHeight),
             compositor_->HeaderFormat(), theme.text_secondary);
@@ -332,7 +332,7 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
         if (d.multi_count > 1) {
             wchar_t selected[64]{};
             swprintf_s(selected,
-                pulse::l10n::Get(pulse::l10n::StringId::SelectedCountFormat).c_str(),
+                keel::l10n::Get(keel::l10n::StringId::SelectedCountFormat).c_str(),
                 d.multi_count);
             shown = selected;
         }
@@ -416,17 +416,17 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
                                    tl.get(), brText_.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
             }
         };
-        rowButton(hit.open, L"\xE8B7", L"O", pulse::l10n::Get(kDetailsButtonLabels[0]).c_str(),
+        rowButton(hit.open, L"\xE8B7", L"O", keel::l10n::Get(kDetailsButtonLabels[0]).c_str(),
                   IsHovered(vm, HitTestResult::DetailsOpen), true);
-        rowButton(hit.new_tab, L"\xE8A7", L"\x2197", pulse::l10n::Get(kDetailsButtonLabels[1]).c_str(),
+        rowButton(hit.new_tab, L"\xE8A7", L"\x2197", keel::l10n::Get(kDetailsButtonLabels[1]).c_str(),
                   IsHovered(vm, HitTestResult::DetailsNewTab), false);
         const int64_t copied_ms = copy_feedback_.Elapsed(
             static_cast<int>(HitTestResult::DetailsCopyPath), 0, GetTickCount64());
         rowButton(hit.copy_path, L"\xE8C8", L"C",
-                  copied_ms >= 0 ? pulse::l10n::Get(pulse::l10n::StringId::CopiedShort).c_str()
-                                 : pulse::l10n::Get(kDetailsButtonLabels[2]).c_str(),
+                  copied_ms >= 0 ? keel::l10n::Get(keel::l10n::StringId::CopiedShort).c_str()
+                                 : keel::l10n::Get(kDetailsButtonLabels[2]).c_str(),
                   IsHovered(vm, HitTestResult::DetailsCopyPath), false, copied_ms);
-        rowButton(hit.more, L"\xE712", L"...", pulse::l10n::Get(kDetailsButtonLabels[3]).c_str(),
+        rowButton(hit.more, L"\xE712", L"...", keel::l10n::Get(kDetailsButtonLabels[3]).c_str(),
                   IsHovered(vm, HitTestResult::DetailsMore), false);
         y += 40.0f * s + 4.0f * s;
     }
@@ -442,13 +442,13 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
     };
 
     if (d.multi_count > 1) {
-        text(pulse::l10n::Get(pulse::l10n::StringId::Information),
+        text(keel::l10n::Get(keel::l10n::StringId::Information),
              D2D1::RectF(panel.left + 12.0f * s, y, panel.right - 12.0f * s,
                                           y + 20.0f * s),
              compositor_->SmallFormat(), theme.accent);
         float iy = y + 20.0f * s;
-        infoRow(pulse::l10n::Get(pulse::l10n::StringId::Location).c_str(), d.location_text, iy);
-        infoRow(pulse::l10n::Get(pulse::l10n::StringId::KnownSize).c_str(), d.size_text, iy);
+        infoRow(keel::l10n::Get(keel::l10n::StringId::Location).c_str(), d.location_text, iy);
+        infoRow(keel::l10n::Get(keel::l10n::StringId::KnownSize).c_str(), d.size_text, iy);
         y = iy + 8.0f * s;
     }
 
@@ -459,24 +459,24 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
             MakeBrush(dc, theme.stroke_card, brStrokeCard_);
             FillRect(dc, brStrokeCard_.get(), panel.left + pad, y - 4.5f * s,
                      panel.right - panel.left - pad * 2.0f, 1.0f);
-            section(pulse::l10n::Get(def.label).c_str(), y, def.id);
+            section(keel::l10n::Get(def.label).c_str(), y, def.id);
             y += 28.0f * s;
             if ((d.collapsed_mask >> def.id) & 1u) { y += 6.0f * s; continue; }
             switch (def.id) {
             case 0: { // 基本信息
                 float iy = y;
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::Location).c_str(), d.location_text, iy);
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::ColumnType).c_str(), !d.type_text.empty()
+                infoRow(keel::l10n::Get(keel::l10n::StringId::Location).c_str(), d.location_text, iy);
+                infoRow(keel::l10n::Get(keel::l10n::StringId::ColumnType).c_str(), !d.type_text.empty()
                             ? d.type_text : FormatListType(d.name, d.is_dir), iy);
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::ColumnSize).c_str(),
-                        d.size_pending ? pulse::l10n::Get(pulse::l10n::StringId::Calculating)
+                infoRow(keel::l10n::Get(keel::l10n::StringId::ColumnSize).c_str(),
+                        d.size_pending ? keel::l10n::Get(keel::l10n::StringId::Calculating)
                                                 : d.size_text, iy);
-                if (d.is_dir) infoRow(pulse::l10n::Get(pulse::l10n::StringId::Contains).c_str(), d.contains_text, iy);
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::Created).c_str(), d.created_text, iy);
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::ModifiedTime).c_str(), d.modified_text, iy);
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::LastAccessed).c_str(), d.accessed_text, iy);
+                if (d.is_dir) infoRow(keel::l10n::Get(keel::l10n::StringId::Contains).c_str(), d.contains_text, iy);
+                infoRow(keel::l10n::Get(keel::l10n::StringId::Created).c_str(), d.created_text, iy);
+                infoRow(keel::l10n::Get(keel::l10n::StringId::ModifiedTime).c_str(), d.modified_text, iy);
+                infoRow(keel::l10n::Get(keel::l10n::StringId::LastAccessed).c_str(), d.accessed_text, iy);
                 for (const auto& property : d.preview_properties)
-                    infoRow(pulse::l10n::ServiceText(property.label).c_str(), property.value, iy);
+                    infoRow(keel::l10n::ServiceText(property.label).c_str(), property.value, iy);
                 y = iy + 8.0f * s;
                 break;
             }
@@ -485,12 +485,12 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
                 roState.checked = (d.attrs & FILE_ATTRIBUTE_READONLY) != 0;
                 roState.hovered = IsHovered(vm, HitTestResult::DetailsAttrToggle, 0);
                 painter_.DrawCheckBox(hit.attr_readonly,
-                    pulse::l10n::Get(pulse::l10n::StringId::ReadOnly), roState);
+                    keel::l10n::Get(keel::l10n::StringId::ReadOnly), roState);
                 fluent::ControlState hidState;
                 hidState.checked = (d.attrs & FILE_ATTRIBUTE_HIDDEN) != 0;
                 hidState.hovered = IsHovered(vm, HitTestResult::DetailsAttrToggle, 1);
                 painter_.DrawCheckBox(hit.attr_hidden,
-                    pulse::l10n::Get(pulse::l10n::StringId::Hidden), hidState);
+                    keel::l10n::Get(keel::l10n::StringId::Hidden), hidState);
                 {
                     const bool hot = IsHovered(vm, HitTestResult::DetailsAttrToggle, 2);
                     const auto& rc = hit.attr_advanced;
@@ -508,7 +508,7 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
                         fmt->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
                         MakeBrush(dc, theme.text, brText_);
                         DrawTextRect(dc, fmt, brText_.get(),
-                                     pulse::l10n::Get(pulse::l10n::StringId::Advanced),
+                                     keel::l10n::Get(keel::l10n::StringId::Advanced),
                                      rc.left, rc.top, rc.right - rc.left,
                                      rc.bottom - rc.top);
                         fmt->SetTextAlignment(old);
@@ -519,7 +519,7 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
             }
             case 2: { // 标签: 添加标签 row + preset chips (toggle on click)
                 ghostButton(hit.tag_add, kIconAdd,
-                            pulse::l10n::Get(pulse::l10n::StringId::AddTag),
+                            keel::l10n::Get(keel::l10n::StringId::AddTag),
                             IsHovered(vm, HitTestResult::DetailsTagAdd));
                 for (size_t i = 0; i < hit.preset_chips.size(); ++i) {
                     const auto& rc = hit.preset_chips[i];
@@ -554,33 +554,33 @@ void MainRenderer::DrawDetailsPanel(const WindowViewModel& vm, const D2D1_RECT_F
             }
             case 3: { // 安全
                 float iy = y;
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::Owner).c_str(),
-                        d.owner_text.empty() ? pulse::l10n::Get(pulse::l10n::StringId::LoadingEllipsis)
+                infoRow(keel::l10n::Get(keel::l10n::StringId::Owner).c_str(),
+                        d.owner_text.empty() ? keel::l10n::Get(keel::l10n::StringId::LoadingEllipsis)
                                              : d.owner_text, iy);
                 {
                     const bool hot = IsHovered(vm, HitTestResult::DetailsSecurityChange);
-                    text(pulse::l10n::Get(pulse::l10n::StringId::Change),
+                    text(keel::l10n::Get(keel::l10n::StringId::Change),
                          D2D1::RectF(hit.security_change.left, y,
                                      hit.security_change.right, y + 18.0f * s),
                          compositor_->SmallFormat(),
                          hot ? theme.accent_hover : theme.accent, true);
                 }
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::Permissions).c_str(),
-                        d.permissions_text.empty() ? pulse::l10n::Get(pulse::l10n::StringId::LoadingEllipsis)
+                infoRow(keel::l10n::Get(keel::l10n::StringId::Permissions).c_str(),
+                        d.permissions_text.empty() ? keel::l10n::Get(keel::l10n::StringId::LoadingEllipsis)
                                                    : d.permissions_text, iy);
                 y = iy + 8.0f * s;
                 break;
             }
             case 4: { // 其他
                 float iy = y;
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::Drive).c_str(),
-                        d.drive_text.empty() ? pulse::l10n::Get(pulse::l10n::StringId::LoadingEllipsis)
+                infoRow(keel::l10n::Get(keel::l10n::StringId::Drive).c_str(),
+                        d.drive_text.empty() ? keel::l10n::Get(keel::l10n::StringId::LoadingEllipsis)
                                              : d.drive_text, iy);
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::FileSystem).c_str(),
-                        d.fs_text.empty() ? pulse::l10n::Get(pulse::l10n::StringId::LoadingEllipsis)
+                infoRow(keel::l10n::Get(keel::l10n::StringId::FileSystem).c_str(),
+                        d.fs_text.empty() ? keel::l10n::Get(keel::l10n::StringId::LoadingEllipsis)
                                           : d.fs_text, iy);
-                infoRow(pulse::l10n::Get(pulse::l10n::StringId::FreeSpace).c_str(),
-                        d.free_space_text.empty() ? pulse::l10n::Get(pulse::l10n::StringId::LoadingEllipsis)
+                infoRow(keel::l10n::Get(keel::l10n::StringId::FreeSpace).c_str(),
+                        d.free_space_text.empty() ? keel::l10n::Get(keel::l10n::StringId::LoadingEllipsis)
                                                   : d.free_space_text, iy);
                 y = iy + 8.0f * s;
                 break;
@@ -608,4 +608,4 @@ float MainRenderer::DetailsContentHeightDip(const WindowViewModel& vm, float w, 
     return hit.content_height_dip;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

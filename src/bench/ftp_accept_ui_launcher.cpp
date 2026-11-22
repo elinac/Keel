@@ -1,5 +1,5 @@
-// ftp_accept_ui_launcher.cpp - launches pulse.exe --test-instance on an isolated
-// desktop with PULSE_TEST_FTP_ACCEPT_REPORT (works while the session is locked).
+// ftp_accept_ui_launcher.cpp - launches keel.exe --test-instance on an isolated
+// desktop with KEEL_TEST_FTP_ACCEPT_REPORT (works while the session is locked).
 #include <windows.h>
 
 #include <cstdio>
@@ -13,33 +13,33 @@ int wmain() {
     wchar_t self[MAX_PATH]{};
     GetModuleFileNameW(nullptr, self, MAX_PATH);
     const fs::path build = fs::path(self).parent_path();
-    const fs::path pulse = build / L"pulse.exe";
-    if (!fs::exists(pulse)) {
-        std::printf("[FAIL] pulse.exe missing next to launcher\n");
+    const fs::path keel = build / L"keel.exe";
+    if (!fs::exists(keel)) {
+        std::printf("[FAIL] keel.exe missing next to launcher\n");
         return 1;
     }
-    const fs::path data = L"D:\\pulse-ftp-accept\\ui_probe_data";
-    const fs::path report = L"D:\\pulse-ftp-accept\\ui_probe_report.txt";
+    const fs::path data = L"D:\\keel-ftp-accept\\ui_probe_data";
+    const fs::path report = L"D:\\keel-ftp-accept\\ui_probe_report.txt";
     fs::create_directories(data);
     DeleteFileW(report.c_str());
 
-    const std::wstring desk_name = L"PulseFtpAcceptUi_" + std::to_wstring(GetCurrentProcessId());
+    const std::wstring desk_name = L"KeelFtpAcceptUi_" + std::to_wstring(GetCurrentProcessId());
     HDESK desk = CreateDesktopW(desk_name.c_str(), nullptr, nullptr, 0, GENERIC_ALL, nullptr);
     if (!desk) {
         std::printf("[FAIL] CreateDesktop %lu\n", GetLastError());
         return 1;
     }
 
-    // Build environment: inherit, override PULSE_TEST_*.
+    // Build environment: inherit, override KEEL_TEST_*.
     std::vector<std::wstring> entries;
     if (LPWCH env = GetEnvironmentStringsW()) {
         for (LPCWSTR p = env; *p; p += wcslen(p) + 1) {
-            if (_wcsnicmp(p, L"PULSE_TEST_", 11) != 0) entries.emplace_back(p);
+            if (_wcsnicmp(p, L"KEEL_TEST_", 11) != 0) entries.emplace_back(p);
         }
         FreeEnvironmentStringsW(env);
     }
-    entries.push_back(L"PULSE_TEST_DATA_DIR=" + data.wstring());
-    entries.push_back(L"PULSE_TEST_FTP_ACCEPT_REPORT=" + report.wstring());
+    entries.push_back(L"KEEL_TEST_DATA_DIR=" + data.wstring());
+    entries.push_back(L"KEEL_TEST_FTP_ACCEPT_REPORT=" + report.wstring());
     std::wstring block;
     for (const auto& e : entries) {
         block += e;
@@ -48,11 +48,11 @@ int wmain() {
     block.push_back(L'\0');
 
     std::wstring desktop = L"winsta0\\" + desk_name;
-    std::wstring cmd = L"\"" + pulse.wstring() + L"\" --test-instance";
+    std::wstring cmd = L"\"" + keel.wstring() + L"\" --test-instance";
     STARTUPINFOW si{sizeof(si)};
     si.lpDesktop = desktop.data();
     PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(pulse.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_UNICODE_ENVIRONMENT,
+    if (!CreateProcessW(keel.c_str(), cmd.data(), nullptr, nullptr, FALSE, CREATE_UNICODE_ENVIRONMENT,
                         block.data(), data.c_str(), &si, &pi)) {
         std::printf("[FAIL] CreateProcess %lu\n", GetLastError());
         CloseDesktop(desk);
@@ -64,7 +64,7 @@ int wmain() {
     if (wait == WAIT_OBJECT_0) GetExitCodeProcess(pi.hProcess, &code);
     else {
         TerminateProcess(pi.hProcess, 9);
-        std::printf("[FAIL] pulse timed out\n");
+        std::printf("[FAIL] keel timed out\n");
     }
     CloseHandle(pi.hProcess);
     CloseDesktop(desk);
@@ -77,6 +77,6 @@ int wmain() {
         std::printf("[FAIL] no report at %ls\n", report.c_str());
         return 1;
     }
-    std::printf("pulse_ftp_accept_ui_launcher: exit=%lu\n", code);
+    std::printf("keel_ftp_accept_ui_launcher: exit=%lu\n", code);
     return code == 0 ? 0 : 1;
 }

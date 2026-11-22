@@ -16,7 +16,7 @@ int main() {
         ComPtr<IDWriteTextLayout> layout;
         factory->CreateTextLayout(text.data(), static_cast<UINT32>(text.size()), format.Get(), 170*scale, 100000, &layout);
         layout->SetFontSize(32*scale, {0, 25});
-        pulse::ui::PlainHighlightLines index;
+        keel::ui::PlainHighlightLines index;
         for (float top : {0.f, 1.f, 48.f, 999.f, 10000.f}) {
             const float bottom=top+200*scale;
             UINT32 begin=0,end=0;
@@ -38,7 +38,7 @@ int main() {
     std::wstring huge(65537, L'\n');
     ComPtr<IDWriteTextLayout> huge_layout;
     factory->CreateTextLayout(huge.data(), static_cast<UINT32>(huge.size()), cap_format.Get(), 170, 2000000, &huge_layout);
-    pulse::ui::PlainHighlightLines cap_index;
+    keel::ui::PlainHighlightLines cap_index;
     uint32_t cap_begin=0,cap_end=0;
     if(cap_index.Range(huge_layout.Get(),0,200,cap_begin,cap_end) || cap_index.Range(huge_layout.Get(),0,200,cap_begin,cap_end)) return 4;
     cap_index.Reset();

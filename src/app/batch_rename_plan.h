@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app::rename {
+namespace keel::app::rename {
 
 enum class StepType { Replace, Remove, Case, Template, Ext, Insert, Number };
 enum class Where { Start, End, Index };   // Insert / Number position
@@ -136,4 +136,4 @@ void Diff(const std::wstring& a, const std::wstring& b,
 
 std::wstring Lower(const std::wstring& s);
 
-} // namespace pulse::app::rename
+} // namespace keel::app::rename

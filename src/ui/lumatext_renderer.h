@@ -9,10 +9,10 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 struct LumaTextStats {
-    // Enabled in diagnostic builds, or explicitly with PULSE_STARTUP_TRACE.
+    // Enabled in diagnostic builds, or explicitly with KEEL_STARTUP_TRACE.
     std::uint64_t layout_time_us = 0;
     std::uint64_t draw_time_us = 0;
     std::uint64_t frame_end_time_us = 0;
@@ -90,4 +90,4 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
-} // namespace pulse::ui
+} // namespace keel::ui

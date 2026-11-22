@@ -1,4 +1,4 @@
-// ai_settings.h - %LOCALAPPDATA%\Pulse\ai\ai.json: whether AI clients may
+// ai_settings.h - %LOCALAPPDATA%\Keel\ai\ai.json: whether AI clients may
 // connect over MCP, how each known client was approved, the folders where a
 // client may create files without asking, and how long the activity log is
 // kept. Read with the strict json_value parser; a file that does not parse
@@ -10,7 +10,7 @@
 #include <utility>
 #include <vector>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 // The broker's permission classes (ai_broker.h). Only Create may be covered
 // by an always-allow rule; Change is never offered without confirmation.
@@ -30,7 +30,7 @@ struct ClientRecord {
 
 struct AllowRule {
     std::wstring client;   // MCP client name from hello
-    std::string tool;      // e.g. "pulse.create_zip"
+    std::string tool;      // e.g. "keel.create_zip"
     std::wstring folder;   // absolute; covers its subfolders
 };
 
@@ -50,7 +50,7 @@ struct VoicePrefs {
     bool IsDefault() const { return service.empty() && base_url.empty() && model.empty() && pause == 1 && mic.empty(); }
 };
 
-// What Pulse 助手 remembers of a model service that is not the one in use
+// What Keel 助手 remembers of a model service that is not the one in use
 // (设置 › AI 助手 › 其他已保存的服务), so switching back keeps its model and
 // address. Its key stays in its own key file (ai_model_key.h).
 struct ServicePrefs {
@@ -58,7 +58,7 @@ struct ServicePrefs {
     std::string base_url;   // empty: the service's own address
 };
 
-// Pulse 助手 (ai_assistant.h): where its panel sits, the model service in use
+// Keel 助手 (ai_assistant.h): where its panel sits, the model service in use
 // (ai_providers.h) and the model last used.
 struct AssistantPrefs {
     bool floating = false;                    // "dock": "docked" | "floating"
@@ -79,7 +79,7 @@ struct AssistantPrefs {
     int history_days = 0;                     // 0: keep them all
 };
 
-// What AI apps (MCP) may do in Pulse (P5, 设置 › 增强包 › AI 与 MCP › AI
+// What AI apps (MCP) may do in Keel (P5, 设置 › 增强包 › AI 与 MCP › AI
 // 应用可以做的事): the switched-on groups of actions/action_policy.h McpGroup
 // by key ("view", "organize", "create", "files", "external"). Without the
 // key in ai.json: view and create, which is what the first batch's tools
@@ -103,7 +103,7 @@ bool McpAllows(const Settings& settings, std::string_view group);
 // Switches a group on or off; the first change writes the defaults out too.
 void SetMcpAllow(Settings& settings, std::string_view group, bool on);
 
-std::wstring AiDirectory();          // %LOCALAPPDATA%\Pulse\ai, empty without LOCALAPPDATA
+std::wstring AiDirectory();          // %LOCALAPPDATA%\Keel\ai, empty without LOCALAPPDATA
 std::wstring SettingsPath();         // ...\ai.json
 std::wstring ActivityDirectory();    // ...\activity
 
@@ -119,4 +119,4 @@ std::string SerializeSettings(const Settings& settings);
 bool IsAlwaysAllowed(const Settings& settings, PermissionClass cls, std::wstring_view client,
                      std::string_view tool, std::wstring_view folder);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

@@ -1,4 +1,4 @@
-# Pulse · P2 路径正规化实机回归
+# Keel · P2 路径正规化实机回归
 
 日期：2026-10-06。项目：`<repo>`。
 
@@ -89,7 +89,7 @@ reparse 兼容性结果为 **15 PASS / 0 FAIL / 2 SKIP**：
 
 ## 仍未覆盖的边界
 
-- 未操作用户正在使用的 Pulse 窗口；导航错误入口已修改并构建，但未对地址栏交互、banner 布局或全部 GUI 路由做桌面验收。
+- 未操作用户正在使用的 Keel 窗口；导航错误入口已修改并构建，但未对地址栏交互、banner 布局或全部 GUI 路由做桌面验收。
 - 大小写检查验证“不折叠字符串”，未创建／配置真实大小写敏感目录。
 - 超过 MAX_PATH 的用例验证真实 Windows 路径解析，没有据此声称完成长目录树的实际打开／移动验收。
 - UNC 用例不是网络可用性或网络 I/O 超时测试。
@@ -111,7 +111,7 @@ src/app/app_navigation.cpp
 测试／构建：`src/bench/path_normalize_test.cpp`、`CMakeLists.txt`。
 
 - Windows 报告：`docs/review-p2-normalize-2026-10-06.md`。
-- 增量补丁：`pulse-review/p2-normalize.patch`，以 M03-003 已修复状态为基线，包含七个文件。**不要重复应用到已修改的 Windows 工作树。**
+- 增量补丁：`keel-review/p2-normalize.patch`，以 M03-003 已修复状态为基线，包含七个文件。**不要重复应用到已修改的 Windows 工作树。**
 - 首轮基线：`bench_data/p2-normalize-baseline-{build,test}.log`、`p2-normalize-baseline-build.exit`、`p2-normalize-baseline.exit`。
 - 扩展基线：`p2-normalize-expanded-baseline-*`。
 - 首轮修复成功：`p2-normalize-fixed-*`。
@@ -119,7 +119,7 @@ src/app/app_navigation.cpp
 
 最终检查点 SHA-256：
 
-- `build_st/pulse.exe`：`EEBC2602B6856AED4E824B3078E6B52582055C523460A31B4CF43767E0EA9A15`
-- `build_st/pulse_path_normalize_test.exe`：`45FD9A38DDE8789182C5AFB317F8581142BEDBFCCBB50E9BD0EB1D3937BE4146`
+- `build_st/keel.exe`：`EEBC2602B6856AED4E824B3078E6B52582055C523460A31B4CF43767E0EA9A15`
+- `build_st/keel_path_normalize_test.exe`：`45FD9A38DDE8789182C5AFB317F8581142BEDBFCCBB50E9BD0EB1D3937BE4146`
 
-本轮此前交付的 M03-003 报告为《Pulse-P2回收站元数据安全实机回归.md》，Windows 副本为 `docs/review-p2-recycle-2026-10-06.md`。两项各有独立前后对照，不代表整份 121 项审查全部完成。
+本轮此前交付的 M03-003 报告为《Keel-P2回收站元数据安全实机回归.md》，Windows 副本为 `docs/review-p2-recycle-2026-10-06.md`。两项各有独立前后对照，不代表整份 121 项审查全部完成。

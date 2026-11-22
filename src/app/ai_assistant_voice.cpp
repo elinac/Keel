@@ -28,7 +28,7 @@
 #include <deque>
 #include <thread>
 
-namespace pulse {
+namespace keel {
 
 struct AiVoiceUi {
     // ai.json assistant.voice and whether voice_key.bin holds a key.
@@ -105,7 +105,7 @@ AiVoiceUi& Ui(AppState& s) {
 
 AiVoiceUi* Peek(const AppState& s) { return s.aiAssistant.voice.get(); }
 
-// Settings (here or in another Pulse window) may have changed the connection
+// Settings (here or in another Keel window) may have changed the connection
 // since this one read ai.json: read it again when the user reaches for the
 // mic, never mid-recording.
 void Reload(AiVoiceUi& u) {
@@ -153,7 +153,7 @@ std::wstring MicName(const AiVoiceUi& u) {
 std::wstring TestWav(const AppState& s) {
     if (!s.isolatedTest) return {};
     wchar_t path[MAX_PATH]{};
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_VOICE_TEST_WAV", path, MAX_PATH);
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_VOICE_TEST_WAV", path, MAX_PATH);
     return n > 0 && n < MAX_PATH ? std::wstring(path, n) : std::wstring();
 }
 
@@ -217,7 +217,7 @@ void NeedCard(AppState& s, AiVoiceUi& u) {
     b.note = Text(I::AiVoiceNeedNote);
 }
 
-// 没找到麦克风 / Windows 不允许 Pulse 使用麦克风: what was checked, and where to fix it.
+// 没找到麦克风 / Windows 不允许 Keel 使用麦克风: what was checked, and where to fix it.
 void PrecheckCard(AppState& s, AiVoiceUi& u, ai::MicAccess access) {
     const bool no_mic = u.mics.empty();
     u.shake_at = Now();
@@ -466,7 +466,7 @@ void AiVoiceFill(AppState& s, ui::WindowViewModel& vm) {
     v.hint = Text(u.prefs.pause == 0 ? I::AiVoiceHintManual : I::AiVoiceHint);
     v.recognizing = !u.jobs.empty();
     v.recognizing_text = Text(I::AiVoiceRecognizing);
-    // The chip says it while Pulse 助手 is not working.
+    // The chip says it while Keel 助手 is not working.
     if (v.listening && (!s.aiAssistant.chat || s.aiAssistant.chat->chip == ui::StatusAiState::Idle)) {
         vm.status.ai_state = ui::StatusAiState::Busy;
         vm.status.ai_text = Text(active ? I::AiVoiceListening : I::AiVoiceRecognizingChip);
@@ -651,4 +651,4 @@ void AiVoiceDestroy(AppState& s) {
     u->timer_on = false;
 }
 
-} // namespace pulse
+} // namespace keel

@@ -2,7 +2,7 @@
 #include "app_internal.h"
 #include "content_results_ui.h"
 #include <algorithm>
-namespace pulse {
+namespace keel {
 bool CloseWorkspacePane(AppState& s, app::Pane* pane) {
     auto* owner = s.window_tabs.Active();
     if (!owner || !pane || !pane->ActiveTab() || owner->VisiblePanes().size() < 2 || IsSettingsTab(pane->ActiveTab())) return false;

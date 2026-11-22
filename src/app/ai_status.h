@@ -1,6 +1,6 @@
 // ai_status.h - What AI clients are doing right now, for the status bar's AI
 // chip and the "AI 与 MCP" settings page. Fed by the broker's events (broker
-// threads); read by the UI thread. Changes post WM_AI_STATUS to Pulse's host
+// threads); read by the UI thread. Changes post WM_AI_STATUS to Keel's host
 // window, at most one pending at a time.
 #pragma once
 #include "ai_broker.h"
@@ -9,14 +9,14 @@
 #include <vector>
 #include <windows.h>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 struct AiCallEntry {
     uint64_t connection = 0;
     int64_t call = 0;
     uint64_t started_ms = 0;   // Unix milliseconds
     std::wstring client;
-    std::string tool;          // without the "pulse." prefix
+    std::string tool;          // without the "keel." prefix
     bool running = true;
     bool waiting_user = false;
     bool ok = false;
@@ -29,7 +29,7 @@ enum class AiChipState : uint8_t {
     Hidden,    // not listening: no chip at all
     Idle,      // listening; maybe clients connected, nothing running
     Busy,      // a call runs
-    Waiting,   // a call waits for the user's answer in Pulse
+    Waiting,   // a call waits for the user's answer in Keel
     Done,      // calls finished within the last few seconds
 };
 
@@ -69,4 +69,4 @@ uint64_t AiChipSettlesIn(uint64_t now_tick);
 // Tests.
 void ResetAiStatusForTest();
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

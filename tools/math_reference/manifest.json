@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "purpose": "Development-only reference; never a Pulse runtime or installer dependency",
+  "purpose": "Development-only reference; never a Keel runtime or installer dependency",
   "package": "katex",
   "version": "0.16.22",
   "registryMetadata": "https://registry.npmjs.org/katex/0.16.22",
@@ -18,6 +18,6 @@
     "maxSize": 100
   },
   "corpus": "corpus.tsv",
-  "corpusProvenance": "Original combinations of standard textbook and research mathematics, authored for Pulse; no textbook or paper excerpts.",
+  "corpusProvenance": "Original combinations of standard textbook and research mathematics, authored for Keel; no textbook or paper excerpts.",
   "note": "The pinned release is a stable comparison target, not a claim to use the latest KaTeX. Acceptance, structure and visual equivalence are different checks."
 }

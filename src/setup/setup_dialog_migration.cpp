@@ -1,7 +1,7 @@
 #include "setup_dialog_migration.h"
 #include "setup_common.h"
 #include <algorithm>
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 bool Same(const std::wstring& a, const std::wstring& b) {
     return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
@@ -32,7 +32,7 @@ std::vector<std::wstring> RetiredRuntimeFiles(const std::vector<std::wstring>& s
 std::vector<std::wstring> LegacyDialogFiles(const std::wstring& app, const std::vector<std::wstring>& shipped) {
     std::string manifest;
     std::vector<std::wstring> result;
-    if (!ReadWholeFile(app + L"\\.pulse-files", manifest)) return result;
+    if (!ReadWholeFile(app + L"\\.keel-files", manifest)) return result;
     for (size_t pos = 0; pos < manifest.size();) {
         size_t end = manifest.find('\n', pos); if (end == std::string::npos) end = manifest.size();
         auto line = manifest.substr(pos, end - pos); pos = end + 1;
@@ -43,16 +43,16 @@ std::vector<std::wstring> LegacyDialogFiles(const std::wstring& app, const std::
         // An installed-file entry alone must never authorize deleting arbitrary
         // root files, and files still shipped by the new package remain in place.
         constexpr const wchar_t* flat_bridge[] = {
-            L"PulseDialogLauncher.exe", L"PulsePickerUiProof.dll", L"PulseDialogAutoControl.exe",
-            L"PulseDialogAuto64.dll", L"PulseDialogAuto32.dll",
-            L"PulseFileDialogRuntimeUiProof64R8.dll", L"PulseFileDialogRuntimeUiProof32R8.dll",
+            L"KeelDialogLauncher.exe", L"KeelPickerUiProof.dll", L"KeelDialogAutoControl.exe",
+            L"KeelDialogAuto64.dll", L"KeelDialogAuto32.dll",
+            L"KeelFileDialogRuntimeUiProof64R8.dll", L"KeelFileDialogRuntimeUiProof32R8.dll",
             L"manifest.json", L"VERIFIED.json"
         };
         const bool flat = std::any_of(std::begin(flat_bridge), std::end(flat_bridge), [&](const auto* name) { return Same(rel, name); });
-        constexpr const wchar_t* old_runtime[] = {L"Pulse.AI.exe",L"Pulse.Content.exe",L"Pulse.Document.exe",L"Pulse.Index.exe",
-            L"Pulse.Preview.exe",L"pulse_elevated.exe",L"pulse_shell.exe",L"pulse_start_pin.dll",L"pulse_integration.exe",L"lumatext.dll",L"pdfium.dll"};
+        constexpr const wchar_t* old_runtime[] = {L"Keel.AI.exe",L"Keel.Content.exe",L"Keel.Document.exe",L"Keel.Index.exe",
+            L"Keel.Preview.exe",L"keel_elevated.exe",L"keel_shell.exe",L"keel_start_pin.dll",L"keel_integration.exe",L"lumatext.dll",L"pdfium.dll"};
         const bool full_version = std::any_of(shipped.begin(), shipped.end(), [](const auto& path) {
-            return path.starts_with(L"DialogBridge\\") && path.ends_with(L"\\pulse_integration.exe");
+            return path.starts_with(L"DialogBridge\\") && path.ends_with(L"\\keel_integration.exe");
         });
         const bool runtime = full_version && std::any_of(std::begin(old_runtime), std::end(old_runtime), [&](const auto* name) { return Same(rel,name); });
         if (flat || runtime) {
@@ -77,7 +77,7 @@ std::vector<std::wstring> LegacyDialogFiles(const std::wstring& app, const std::
 }
 DialogLayoutMigration::DialogLayoutMigration(std::wstring app, bool real, DialogMigrationApi api)
     : app_(app), old_(app + L"\\DialogBridge\\" + dialog_auto::DllName), next_(app + L"\\" + dialog_auto::DllName),
-      marker_(app + L"\\.pulse-setup\\dialog-migration"), real_(real), api_(std::move(api)) {}
+      marker_(app + L"\\.keel-setup\\dialog-migration"), real_(real), api_(std::move(api)) {}
 DialogLayoutMigration::~DialogLayoutMigration() { if (mutex_) { ReleaseMutex(mutex_); CloseHandle(mutex_); } }
 void DialogLayoutMigration::SetVersionDirectory(const std::wstring& relative) {
     next_ = app_ + L"\\" + relative + L"\\" + dialog_auto::DllName;
@@ -85,7 +85,7 @@ void DialogLayoutMigration::SetVersionDirectory(const std::wstring& relative) {
 }
 bool DialogLayoutMigration::Lock(std::wstring& error) {
     if (mutex_ || !real_) return true;
-    HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Global\\Pulse.DialogAuto.Registration.v1");
+    HANDLE mutex = CreateMutexW(nullptr, FALSE, L"Global\\Keel.DialogAuto.Registration.v1");
     const DWORD wait = mutex ? WaitForSingleObject(mutex, 30000) : WAIT_FAILED;
     if (wait != WAIT_OBJECT_0 && wait != WAIT_ABANDONED) {
         error = L"Cannot lock dialog registration: " + Win32Error(wait == WAIT_TIMEOUT ? ERROR_TIMEOUT : GetLastError());

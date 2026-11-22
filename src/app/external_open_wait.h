@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-namespace pulse::app {
+namespace keel::app {
 constexpr uint64_t OpenUiWaitMs = 30000;
 enum class OpenWaitAction { Execute, Defer, Cancel };
 inline OpenWaitAction AdvanceOpenWait(uint64_t& deadline, uint64_t now, bool busy) {

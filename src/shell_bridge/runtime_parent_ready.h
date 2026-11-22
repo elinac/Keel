@@ -2,7 +2,7 @@
 #include "runtime_config.h"
 #include <string>
 #include <cwchar>
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 // Positive authority: a failed parent cannot authorize UI in descendants merely
 // because writing its negative disable marker failed.
 inline DWORD ValidateRuntimeReadyReceipt(const std::wstring& directory, const Session& session) noexcept {

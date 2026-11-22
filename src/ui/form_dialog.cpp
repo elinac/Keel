@@ -15,9 +15,9 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
-constexpr wchar_t kClass[] = L"PulseFormDialogWindow";
+constexpr wchar_t kClass[] = L"KeelFormDialogWindow";
 constexpr UINT kRunMessage = WM_APP + 0x31;
 constexpr UINT kFitMessage = WM_APP + 0x32;
 constexpr float kMinFittedFormH = 24.0f;
@@ -281,7 +281,7 @@ bool FormDialog::Show(HWND owner, FormDialogSpec spec, bool dark, D2D1_COLOR_F a
     self.spec = std::move(spec);
     self.dark = dark;
     self.accent = accent;
-    self.scale = static_cast<float>(pulse::compat::WindowDpi(owner)) / 96.0f;
+    self.scale = static_cast<float>(keel::compat::WindowDpi(owner)) / 96.0f;
     WNDCLASSEXW wc{sizeof(wc)};
     wc.hInstance = GetModuleHandleW(nullptr);
     wc.lpfnWndProc = Impl::Proc;
@@ -336,4 +336,4 @@ void FormDialog::Destroy() { if (impl_ && impl_->hwnd && !impl_->done) impl_->Fi
 bool FormDialog::IsOpen() const { return impl_ && impl_->hwnd && !impl_->done; }
 HWND FormDialog::Hwnd() const { return IsOpen() ? impl_->hwnd : nullptr; }
 
-} // namespace pulse::ui
+} // namespace keel::ui

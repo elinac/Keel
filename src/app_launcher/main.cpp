@@ -13,22 +13,22 @@
 
 namespace {
 int LaunchFailed(DWORD error, const std::wstring& shell_target, uint64_t phase) {
-    const DWORD native_error = shell_target.empty() ? ERROR_NOT_SUPPORTED : pulse::shell_open_entry::OpenNative(shell_target);
+    const DWORD native_error = shell_target.empty() ? ERROR_NOT_SUPPORTED : keel::shell_open_entry::OpenNative(shell_target);
     PWSTR local = nullptr;
     if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, KF_FLAG_DEFAULT, nullptr, &local))) {
-        pulse::diagnostics::runtime::Initialize(std::wstring(local) + L"\\Pulse", "launcher");
+        keel::diagnostics::runtime::Initialize(std::wstring(local) + L"\\Keel", "launcher");
         CoTaskMemFree(local);
-        pulse::diagnostics::runtime::Event("shell_entry_launch_failed", {{"phase", phase}, {"error", error},
+        keel::diagnostics::runtime::Event("shell_entry_launch_failed", {{"phase", phase}, {"error", error},
             {"native_attempted", shell_target.empty() ? 0u : 1u}, {"native_error", native_error}},
-            pulse::diagnostics::runtime::Level::Error);
-        pulse::diagnostics::runtime::Shutdown();
+            keel::diagnostics::runtime::Level::Error);
+        keel::diagnostics::runtime::Shutdown();
     }
     return static_cast<int>(!shell_target.empty() && !native_error ? ERROR_SUCCESS : error);
 }
 }
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int show) {
-    pulse::app_identity::SetProcess();
+    keel::app_identity::SetProcess();
     std::wstring tail = arguments ? arguments : L"";
     bool wait = false;
     constexpr wchar_t wait_flag[] = L"--launcher-wait";
@@ -36,30 +36,30 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int show) {
         wait = true; tail.erase(0, std::size(wait_flag) - 1);
     }
     int argc = 0;
-    LPWSTR* argv = CommandLineToArgvW((L"pulse.exe " + tail).c_str(), &argc);
-    const auto shell_target = pulse::shell_open_entry::Parse(argc, argv);
+    LPWSTR* argv = CommandLineToArgvW((L"keel.exe " + tail).c_str(), &argc);
+    const auto shell_target = keel::shell_open_entry::Parse(argc, argv);
     for (int i = 1; argv && i < argc; ++i)
         if (wcscmp(argv[i], L"--ai") == 0 || wcscmp(argv[i], L"--mcp") == 0 || wcscmp(argv[i], L"--mcp-stdio") == 0 ||
             wcscmp(argv[i], L"--seed-shell-verbs") == 0 || wcscmp(argv[i], L"--shot") == 0 ||
             wcscmp(argv[i], L"--selftest") == 0 || wcscmp(argv[i], L"--test-instance") == 0) wait = true;
-    const auto fast = !wait ? pulse::app::TryWinEFastEntry(argc, argv,
-        [] { return pulse::app::SingleInstanceCoordinator::FindPrimaryEndpoint().has_value(); },
-        [] { pulse::app::SingleInstanceCoordinator existing;
-             return existing.ForwardOpenPath(L"pulse:win-e", 2000); }) : std::nullopt;
+    const auto fast = !wait ? keel::app::TryWinEFastEntry(argc, argv,
+        [] { return keel::app::SingleInstanceCoordinator::FindPrimaryEndpoint().has_value(); },
+        [] { keel::app::SingleInstanceCoordinator existing;
+             return existing.ForwardOpenPath(L"keel:win-e", 2000); }) : std::nullopt;
     if (argv) LocalFree(argv);
     if (fast) return *fast;
     std::wstring image(32768, L'\0');
     const DWORD size = GetModuleFileNameW(nullptr, image.data(), static_cast<DWORD>(image.size()));
     if (!size || size >= image.size()) return LaunchFailed(ERROR_BAD_PATHNAME, shell_target, 0);
     image.resize(size);
-    pulse::dialog_bundle::BundleLease lease;
+    keel::dialog_bundle::BundleLease lease;
     const auto root = std::filesystem::path(image).parent_path().wstring();
-    DWORD error = pulse::dialog_bundle::ResolveInstalledBundle(root, lease);
+    DWORD error = keel::dialog_bundle::ResolveInstalledBundle(root, lease);
     // The setup pointer transaction can briefly have no current file. Never
     // fall back to another executable or retry an invalid manifest/pointer.
     for (DWORD delay = 10; error == ERROR_FILE_NOT_FOUND && delay <= 160; delay *= 2) {
         Sleep(delay);
-        error = pulse::dialog_bundle::ResolveInstalledBundle(root, lease);
+        error = keel::dialog_bundle::ResolveInstalledBundle(root, lease);
     }
     if (error) return LaunchFailed(error, shell_target, 1);
     // GUI launches release the stable entry promptly. Scripts can explicitly

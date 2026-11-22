@@ -4,10 +4,10 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::net {
+namespace keel::net {
 
 // pem: one "-----BEGIN CERTIFICATE-----" block (CERTINFO "Cert:" text).
 // Returns the base64 pin without the "sha256//" prefix, or empty when the text is not a certificate.
 std::string PublicKeyPinFromPem(std::string_view pem);
 
-} // namespace pulse::net
+} // namespace keel::net

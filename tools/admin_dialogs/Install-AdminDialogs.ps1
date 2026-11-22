@@ -39,10 +39,10 @@ foreach ($entry in $manifest.files) {
     if ((Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash -ne $entry.sha256) { throw "Package checksum mismatch: $relative" }
 }
 $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
-$install = Join-Path $programFiles 'PulseDialogBridge-20261031-r5'
+$install = Join-Path $programFiles 'KeelDialogBridge-20261031-r5'
 if ($Revision) {
     Assert-NoLinks $install
-    & (Join-Path $install 'Bundle\PulseDialogLauncher.exe') --admin-check $install
+    & (Join-Path $install 'Bundle\KeelDialogLauncher.exe') --admin-check $install
     if ($LASTEXITCODE -ne 0) { throw 'Existing protected installation is not valid.' }
     $install = Join-Path $install ('Revision' + $Revision)
 }
@@ -85,16 +85,16 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Launch-Admin.ps1') -Destination
 $script = Join-Path $install 'Launch-Admin.ps1'
 if ((Get-FileHash -LiteralPath $script -Algorithm SHA256).Hash -ne $launchHash) { throw 'Launch script changed during copy.' }
 $acl = Get-Acl -LiteralPath $script; $acl.SetOwner($adminSid); Set-Acl -LiteralPath $script -AclObject $acl
-$launcher = Join-Path $install 'Bundle\PulseDialogLauncher.exe'
+$launcher = Join-Path $install 'Bundle\KeelDialogLauncher.exe'
 & $launcher --admin-check $install
 if ($LASTEXITCODE -ne 0) { throw 'Protected installation verification failed. Nothing was enabled.' }
 $cmd = '@echo off' + "`r`n" + 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' + $script + '" -Target "%~1"' + "`r`n" + 'pause' + "`r`n"
 [IO.File]::WriteAllText((Join-Path $install 'Launch-Admin.cmd'),$cmd,[Text.Encoding]::Default)
 if ($RunSelfTest) {
-    $probe = Join-Path $PSScriptRoot 'pulse_dialog_managed_entry_smoke.exe'
+    $probe = Join-Path $PSScriptRoot 'keel_dialog_managed_entry_smoke.exe'
     Assert-NoLinks $probe
     $probeHash = (Get-FileHash -LiteralPath $probe -Algorithm SHA256).Hash
-    $test = Join-Path $install 'pulse_dialog_managed_entry_smoke.exe'
+    $test = Join-Path $install 'keel_dialog_managed_entry_smoke.exe'
     Copy-Item -LiteralPath $probe -Destination $test
     $acl = Get-Acl -LiteralPath $test; $acl.SetOwner($adminSid); Set-Acl -LiteralPath $test -AclObject $acl
     if ((Get-FileHash -LiteralPath $test -Algorithm SHA256).Hash -ne $probeHash) { throw 'Test copy checksum mismatch.' }
@@ -106,9 +106,9 @@ if ($RunSelfTest) {
     do {
         Start-Sleep -Milliseconds 500
         [string]$text = if (Test-Path -LiteralPath $report) { Get-Content -LiteralPath $report -Raw } else { '' }
-    } until ($text.Contains('PASS legacy Pulse window and cancellation') -or $text.Contains('FAIL') -or [DateTime]::UtcNow -gt $deadline)
-    if ($text.Contains('FAIL') -or -not $text.Contains('PASS legacy Pulse window and cancellation') -or
-        -not $text.Contains('PASS COM Pulse window and cancellation') -or -not $text.Contains('INFO elevation_known=1 elevated=1 save=1')) { throw 'Administrator Save test did not pass; see protected report.' }
+    } until ($text.Contains('PASS legacy Keel window and cancellation') -or $text.Contains('FAIL') -or [DateTime]::UtcNow -gt $deadline)
+    if ($text.Contains('FAIL') -or -not $text.Contains('PASS legacy Keel window and cancellation') -or
+        -not $text.Contains('PASS COM Keel window and cancellation') -or -not $text.Contains('INFO elevation_known=1 elevated=1 save=1')) { throw 'Administrator Save test did not pass; see protected report.' }
     Write-Host 'Administrator Save UI and cancellation passed.'
     $minimalReport = Join-Path $fixtures 'admin-minimal-save-report.log'
     & $launcher --admin-session --bundle (Join-Path $install 'Bundle') --cwd $fixtures --control-root (Join-Path $install 'Sessions') -- $test --report $minimalReport --folder $fixtures --minimal-save
@@ -117,8 +117,8 @@ if ($RunSelfTest) {
     do {
         Start-Sleep -Milliseconds 500
         [string]$text = if (Test-Path -LiteralPath $minimalReport) { Get-Content -LiteralPath $minimalReport -Raw } else { '' }
-    } until ($text.Contains('PASS COM Pulse window and cancellation') -or $text.Contains('FAIL') -or [DateTime]::UtcNow -gt $deadline)
-    if ($text.Contains('FAIL') -or -not $text.Contains('PASS COM Pulse window and cancellation') -or -not $text.Contains('INFO minimal_save=1')) { throw 'Minimal Save test did not pass.' }
+    } until ($text.Contains('PASS COM Keel window and cancellation') -or $text.Contains('FAIL') -or [DateTime]::UtcNow -gt $deadline)
+    if ($text.Contains('FAIL') -or -not $text.Contains('PASS COM Keel window and cancellation') -or -not $text.Contains('INFO minimal_save=1')) { throw 'Minimal Save test did not pass.' }
     Write-Host 'Exact minimal Save contract UI and cancellation passed.'
 }
 Write-Host "Installed: $install"

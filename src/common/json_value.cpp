@@ -5,7 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace pulse::json {
+namespace keel::json {
 
 bool Value::get_int(int64_t& out, int64_t minimum, int64_t maximum) const noexcept {
     if (!is_number() || !std::isfinite(number_) || std::floor(number_) != number_) return false;
@@ -368,4 +368,4 @@ std::string Utf8(std::wstring_view wide) {
     return out;
 }
 
-} // namespace pulse::json
+} // namespace keel::json

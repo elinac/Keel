@@ -52,7 +52,7 @@ struct Fixtures {
 }
 
 int main(int argc, char** argv) {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     using State = SaveRevalidationState;
     Fixtures fixtures;
     fixtures.root = std::filesystem::absolute(std::filesystem::path(L"bench_data") /

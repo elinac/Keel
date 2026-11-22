@@ -8,9 +8,9 @@
 
 ## 定向验证（2026-11-04）
 
-`pulse_extension_focused_workspace_test` 已通过18项；目标仅编译 `src/bench/extension_focused_workspace_test.cpp`，覆盖真实索引预算、缺少参数、64标签上限、最后标签与固定标签拒绝、无效上下文等18项纯策略边界。
+`keel_extension_focused_workspace_test` 已通过18项；目标仅编译 `src/bench/extension_focused_workspace_test.cpp`，覆盖真实索引预算、缺少参数、64标签上限、最后标签与固定标签拒绝、无效上下文等18项纯策略边界。
 
-真实入口：`tools/extensions/live_workspace_check.py --pulse build-extensions/pulse.exe --output <全新隔离目录>`。从作者模板复制隔离清单，额外添加两项合法但超过实际数量的索引命令，验证动态范围拒绝；普通操作均使用模板真实按钮。覆盖聚焦两窗格、复制聚焦位置、关闭非末标签、按偏好新建、激活既有标签、固定与末标签关闭拒绝、错误 owner/撤销、激活后复制工作流以及等待期间切换上下文阻止后续复制。
+真实入口：`tools/extensions/live_workspace_check.py --keel build-extensions/keel.exe --output <全新隔离目录>`。从作者模板复制隔离清单，额外添加两项合法但超过实际数量的索引命令，验证动态范围拒绝；普通操作均使用模板真实按钮。覆盖聚焦两窗格、复制聚焦位置、关闭非末标签、按偏好新建、激活既有标签、固定与末标签关闭拒绝、错误 owner/撤销、激活后复制工作流以及等待期间切换上下文阻止后续复制。
 
 预期六张应用内截图：五张宿主主窗与一张真实面板。主窗使用既有 compositor 快照并刷新双缓冲，禁止桌面截图替代。脚本检查退出码、报告、PNG清单、fixture摘要和搜索辅助进程隔离。第10、11轮真实宿主均退出0、32 PASS、0 FAIL、六张PNG，夹具摘要不变且无搜索辅助进程。第10轮六张应用内截图已逐张检查，窗格展开后布局正常；面板长内容使用原生滚动区域。
 

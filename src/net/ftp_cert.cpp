@@ -8,7 +8,7 @@
 
 #pragma comment(lib, "crypt32.lib")
 
-namespace pulse::net {
+namespace keel::net {
 namespace {
 
 struct CertContext {
@@ -64,4 +64,4 @@ std::string PublicKeyPinFromPem(std::string_view pem) {
     return text;
 }
 
-} // namespace pulse::net
+} // namespace keel::net

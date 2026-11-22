@@ -3,7 +3,7 @@
 #include <filesystem>
 #include <tlhelp32.h>
 #include <algorithm>
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 struct Snapshot {
     HANDLE value = INVALID_HANDLE_VALUE;

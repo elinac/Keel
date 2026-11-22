@@ -1,6 +1,6 @@
 # Explorer 接管诊断事件
 
-生产日志位于 `%LOCALAPPDATA%\Pulse\Diagnostics\Runtime`，设置中的诊断导出会包含 Runtime JSONL；不需要开启 selftest tracing。所有新增事件仅记录数字，不记录路径、文件名、选中文件内容或 HWND。进程的 `process_start` 已记录 Windows 版本/build；各事件自带 UTC、tick、pid、tid、session。必须用 pid/session 联合请求 ID 关联，不能跨进程仅匹配 request_id。
+生产日志位于 `%LOCALAPPDATA%\Keel\Diagnostics\Runtime`，设置中的诊断导出会包含 Runtime JSONL；不需要开启 selftest tracing。所有新增事件仅记录数字，不记录路径、文件名、选中文件内容或 HWND。进程的 `process_start` 已记录 Windows 版本/build；各事件自带 UTC、tick、pid、tid、session。必须用 pid/session 联合请求 ID 关联，不能跨进程仅匹配 request_id。
 
 ## 请求链
 
@@ -41,7 +41,7 @@ view_ready、supported、selection_read、age_ms、view_age_ms、selected 提供
 | 9 | Rejected（见下表） |
 | 10 | Deferred（UI 忙，仍保留固定截止时间） |
 | 11 | Rollback（code 为终态，detail=1 删除未被用户改动的临时页，0 保留用户页） |
-| 12 | Committed（源窗口消失后才公开 Pulse 页） |
+| 12 | Committed（源窗口消失后才公开 Keel 页） |
 | 13 | Presented（最终页已完成有效绘制） |
 
 Rejected code：1 队列提交失败；2 关闭前安全复核失败（detail 位 1=身份/位置无效，2=无法证明只有一标签，4=选择变化）；3 最后身份、停止或截止时间检查失败（detail=1 正在停止）；4 后台枚举失败（detail 位 1=加载失败，2=路径变化，4=无快照，8=只读网络结果）；5 请求的选中项不在当前可见列表；6 提交后出现晚到选择变化，保留源窗口（SelectAndKeep，不重试、不扩大关闭授权）。未带 Rejected 的取消可能由导航、用户操作、停止或 lease 释放引起；不能仅凭 Cancelled 推断具体原因。
@@ -62,16 +62,16 @@ Accepted 和交付终态按请求记录；拒绝、重复和 Retry 在进程中�
 
 ## 定向验证
 
-`pulse_open_handoff_test` 含两个并发线程重复上报同一阶段 2000 次的回归检查，要求只发一个阶段事件且不同请求 ID 不重复。生产落盘和导出验证应在真实接管隔离 probe 运行后检查对应 Runtime 文件及导出中的上述事件；仅通过编译或此单测不代表实机接管成功。
+`keel_open_handoff_test` 含两个并发线程重复上报同一阶段 2000 次的回归检查，要求只发一个阶段事件且不同请求 ID 不重复。生产落盘和导出验证应在真实接管隔离 probe 运行后检查对应 Runtime 文件及导出中的上述事件；仅通过编译或此单测不代表实机接管成功。
 
 ## Win+E 运行时接管
 
-此入口需要 Pulse 正在运行，且 integration_enabled、integration_win_e、take_over_win_e 均开启，当前实例拥有服务 endpoint，并未退出。截图模式不安装钩子；隔离实例仅在 selftest 构建且显式设置 PULSE_TEST_WIN_E_HOTKEY 时允许参与真实桌面。配置满足条件不等于钩子安装成功，必须检查 win_e_hook.enabled。它仅处理无 Ctrl/Alt/Shift 修饰的 Win+E，不代表能够接管所有系统保留快捷键；Pulse 未运行时没有此运行时钩子。
+此入口需要 Keel 正在运行，且 integration_enabled、integration_win_e、take_over_win_e 均开启，当前实例拥有服务 endpoint，并未退出。截图模式不安装钩子；隔离实例仅在 selftest 构建且显式设置 KEEL_TEST_WIN_E_HOTKEY 时允许参与真实桌面。配置满足条件不等于钩子安装成功，必须检查 win_e_hook.enabled。它仅处理无 Ctrl/Alt/Shift 修饰的 Win+E，不代表能够接管所有系统保留快捷键；Keel 未运行时没有此运行时钩子。
 
 | 事件 | 字段及含义 |
 | --- | --- |
 | win_e_hook | enabled=1 表示 WH_KEYBOARD_LL 安装成功；enabled=0 且 error 非零表示启动/安装失败。正常结束时 reason=1 表示 Stop（关闭开关或退出），2 表示消息线程自行结束。 |
-| win_e_chord | accepted=1 表示固定队列槽接受请求，当前 E 按键交由 Pulse；0 表示未接受，原生按键放行。menu_mask 是 SendInput 返回的事件数量，2 表示防止裸 Win 触发菜单的两个辅助事件均已提交，不能据此证明画面变化。 |
+| win_e_chord | accepted=1 表示固定队列槽接受请求，当前 E 按键交由 Keel；0 表示未接受，原生按键放行。menu_mask 是 SendInput 返回的事件数量，2 表示防止裸 Win 触发菜单的两个辅助事件均已提交，不能据此证明画面变化。 |
 | win_e_delivery | state=2 表示 Dispatched，3 表示 Cancelled。native_fallback=1 表示已尝试启动系统 Explorer；error=0 仅表示 CreateProcess 成功，不能证明 Explorer 窗口已出现。native_fallback=0 且 error 非零也可能表示分配/启动结果监视任务失败，此时 state 可能仍为 Pending(0)/Queued(1)。 |
 
 win_e_chord、win_e_delivery 的 id_high/id_low 是预生成随机请求身份，结合 pid/session 关联 external_open 的同身份交付终态。键盘固定槽不走普通 SubmitOpenRequestImpl 入队日志，因此此入口以 win_e_chord.accepted=1 为入队证据，不要求 external_open.phase=0。正常完成应看到 external_open phase=1/code=2 及 win_e_delivery state=2/native_fallback=0；这些都是交付确认，画面仍须单独验证。
@@ -112,7 +112,7 @@ Win+E 不再使用前台窗口几何信息决定是否放行原生入口。是�
 - `win_e_context_process`：context_id、前台程序 basename、PID、进程创建时间和读取错误；不采集标题、完整路径或输入文本。
 - `win_e_context_security/window/monitor`：相同 context_id 下的权限、窗口、显示器范围；即使快捷键没有到达也随前台切换记录。
 - `win_e_input`：captured_tick / input_time_u32 为收到事件的时间，日志 utc 为后台写入时间，delay_ms 为队列延迟。phase 1/2=Win 按下/松开，3/4/5=E 首次按下/重复/松开。cycle 对应 E 按键周期；Win 事件中的 cycle 是最近 E 周期，不能单独拿它统计物理快捷键次数。
-- observed/asynchronous 位：左/右 Win=1/2，左/右 Ctrl=4/8，左/右 Alt=16/32，左/右 Shift=64/128。flags 为原始 KBDLLHOOKSTRUCT.flags，供区分注入；action 0/1/2=放行/提交/吞掉重复，accepted 表示本次 E 归 Pulse 处理。
+- observed/asynchronous 位：左/右 Win=1/2，左/右 Ctrl=4/8，左/右 Alt=16/32，左/右 Shift=64/128。flags 为原始 KBDLLHOOKSTRUCT.flags，供区分注入；action 0/1/2=放行/提交/吞掉重复，accepted 表示本次 E 归 Keel 处理。
 - `win_e_chord`：cycle、context_id、随机请求 id_high/id_low、accepted、prepared、menu_mask、wake_error。和已有 external_open/win_e_delivery 通过请求 ID 关联；wake_error 非零时 timer 仍会完成请求监视与预准备，不重复打开。
 - `win_e_hook_refresh`：前台切换触发重新安装 hook，generation 每次成功递增；reason 1=前台通知、2=timer兜底；不根据全屏、尺寸或应用名称关闭接管。
 - `win_e_trace_health/failed`：固定队列消费数量、丢弃数量、退出/失败，以及累计 E 按下/松开计数（不记录普通 E 的逐键序列）；便于区别完全没收到 E 与收到但没有匹配 Win+E。日志不再静默忽略字段超限；trace/context事件有编译期字段上限检查，测试验证真实落盘。

@@ -2,7 +2,7 @@
 #include "../ui/window_effect_support.h"
 #include <cstdio>
 int main() {
-    using namespace pulse::ui;
+    using namespace keel::ui;
     static_assert(WindowEffectFromId(L"acrylic-material") == WindowEffect::Acrylic);
     static_assert(WindowEffectFromId(L"acrylic") == WindowEffect::Acrylic);
     static_assert(WindowEffectFromId(L"dwm-blur") == WindowEffect::Acrylic);
@@ -16,7 +16,7 @@ int main() {
     for (unsigned build : {0u, 9600u, 19045u, 20348u, 22000u, 22620u, 22621u, 26100u}) {
         for (auto effect : {WindowEffect::None, WindowEffect::Acrylic, WindowEffect::Mica, WindowEffect::MicaAlt}) {
             for (bool modern : {false, true}) {
-#ifdef PULSE_MATERIAL_BASELINE
+#ifdef KEEL_MATERIAL_BASELINE
                 const bool actual = effect == WindowEffect::None || modern;
 #else
                 const bool actual = WindowEffectSupportedOnBuild(effect, build, modern);

@@ -1,8 +1,8 @@
 #pragma once
 #include <string>
-namespace pulse {
+namespace keel {
 struct AppState;
 }
-namespace pulse::app::ai {
+namespace keel::app::ai {
 bool RunAiAuthorizationProbe(AppState &state, const std::wstring &directory);
 }

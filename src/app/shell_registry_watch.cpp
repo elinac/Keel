@@ -2,7 +2,7 @@
 
 #include "shell_registry_debounce.h"
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -147,4 +147,4 @@ void ShellRegistryWatcher::Run() {
     }
 }
 
-} // namespace pulse::app
+} // namespace keel::app

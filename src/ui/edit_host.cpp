@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <memory>
 #include <new>
-namespace pulse::ui {
+namespace keel::ui {
 constexpr UINT_PTR kEditCaretTimer = 71;
 namespace {
 // Re-arm the blink timer after a caret move so the next toggle comes one full
@@ -12,7 +12,7 @@ namespace {
 void RestartCaretBlink(HWND hwnd) {
     if (GetFocus() == hwnd) SetTimer(hwnd, kEditCaretTimer, GetCaretBlinkTime(), nullptr);
 }
-constexpr wchar_t kPaintedPlain[] = L"Pulse.PaintedPlainEdit";
+constexpr wchar_t kPaintedPlain[] = L"Keel.PaintedPlainEdit";
 struct PaintedEditState {
     HWND parent = nullptr;
     DWORD thread = 0;
@@ -44,14 +44,14 @@ void RecordPaintFailure(HWND hwnd) {
         GetWindowThreadProcessId(state->parent, nullptr) == state->thread) {
         // The picker handler only marks done/error; it must not destroy the
         // child while this synchronous presentation stack is still active.
-        SendMessageW(state->parent, PulsePaintedChildEditFailureMessage(),
+        SendMessageW(state->parent, KeelPaintedChildEditFailureMessage(),
             reinterpret_cast<WPARAM>(hwnd), state->error);
     }
 }
-constexpr wchar_t kNativeEdit[] = L"Pulse.NativeEditFallback";
-constexpr wchar_t kPolicyNative[] = L"Pulse.NativeEditPolicy";
-constexpr wchar_t kRestoreUploaded[] = L"Pulse.EditRestoreUploaded";
-constexpr wchar_t kMigrating[] = L"Pulse.EditMigrating";
+constexpr wchar_t kNativeEdit[] = L"Keel.NativeEditFallback";
+constexpr wchar_t kPolicyNative[] = L"Keel.NativeEditPolicy";
+constexpr wchar_t kRestoreUploaded[] = L"Keel.EditRestoreUploaded";
+constexpr wchar_t kMigrating[] = L"Keel.EditMigrating";
 void RestoreNativeCaret(HWND hwnd) {
     if (GetFocus() != hwnd) return;
     GUITHREADINFO info{sizeof(info)};
@@ -129,11 +129,11 @@ bool CustomEdit(Compositor& compositor, HWND hwnd) {
 bool PresentEdit(Compositor& compositor, HWND hwnd, IDWriteTextFormat* format,
     D2D1_COLOR_F foreground, D2D1_COLOR_F background) {
     bool force_failure = false;
-#ifdef PULSE_WITH_SELFTEST
-    force_failure = GetPropW(hwnd, L"Pulse.Test.LumaPresentFailure") != nullptr;
+#ifdef KEEL_WITH_SELFTEST
+    force_failure = GetPropW(hwnd, L"Keel.Test.LumaPresentFailure") != nullptr;
 #endif
     const bool painted_plain = GetPropW(hwnd, kPaintedPlain) != nullptr;
-    if (painted_plain && PulsePaintedChildEditError(hwnd)) return false;
+    if (painted_plain && KeelPaintedChildEditError(hwnd)) return false;
     if (painted_plain) {
         // Child messages only invalidate the authoritative main-surface image.
         // Native EDIT remains visible/focusable, but never owns the displayed bitmap.
@@ -156,20 +156,20 @@ bool PresentEdit(Compositor& compositor, HWND hwnd, IDWriteTextFormat* format,
     return false;
 }
 }
-UINT PulsePaintedChildEditFailureMessage() {
-    static const UINT message = RegisterWindowMessageW(L"Pulse.PaintedPlainEditFailure.v1");
+UINT KeelPaintedChildEditFailureMessage() {
+    static const UINT message = RegisterWindowMessageW(L"Keel.PaintedPlainEditFailure.v1");
     return message;
 }
-DWORD PulsePaintedChildEditError(HWND hwnd) {
+DWORD KeelPaintedChildEditError(HWND hwnd) {
     const auto* state = PaintedState(hwnd);
     return state ? state->error : ERROR_SUCCESS;
 }
-HWND CreatePulsePaintedChildEdit(HWND parent, const wchar_t* text, DWORD edit_style, bool allow_native_raster) {
+HWND CreateKeelPaintedChildEdit(HWND parent, const wchar_t* text, DWORD edit_style, bool allow_native_raster) {
     const DWORD thread = GetCurrentThreadId();
     if (!parent || GetWindowThreadProcessId(parent, nullptr) != thread) {
         SetLastError(ERROR_INVALID_WINDOW_HANDLE); return nullptr;
     }
-    if (!PulsePaintedChildEditFailureMessage()) { SetLastError(ERROR_GEN_FAILURE); return nullptr; }
+    if (!KeelPaintedChildEditFailureMessage()) { SetLastError(ERROR_GEN_FAILURE); return nullptr; }
     std::unique_ptr<PaintedEditState> state(new (std::nothrow) PaintedEditState{parent, thread, ERROR_SUCCESS, allow_native_raster});
     if (!state) { SetLastError(ERROR_NOT_ENOUGH_MEMORY); return nullptr; }
     SetLastError(ERROR_SUCCESS);
@@ -190,9 +190,9 @@ HWND CreatePulsePaintedChildEdit(HWND parent, const wchar_t* text, DWORD edit_st
     state.release();
     return edit;
 }
-bool DrawPulsePaintedChildEdit(Compositor& compositor, IDWriteTextFormat* format,
+bool DrawKeelPaintedChildEdit(Compositor& compositor, IDWriteTextFormat* format,
     D2D1_COLOR_F foreground, D2D1_COLOR_F background, HWND hwnd, const D2D1_RECT_F& bounds) {
-    if (!PaintedState(hwnd) || PulsePaintedChildEditError(hwnd)) return false;
+    if (!PaintedState(hwnd) || KeelPaintedChildEditError(hwnd)) return false;
     if (compositor.DrawLumaEditOnSurface(hwnd, format, foreground, background, bounds)) return true;
     if (!PaintedState(hwnd)->allow_native_raster) { RecordPaintFailure(hwnd); return false; }
     // Rasterize the same native input model offscreen when the custom renderer
@@ -217,9 +217,9 @@ bool DrawPulsePaintedChildEdit(Compositor& compositor, IDWriteTextFormat* format
         RecordPaintFailure(hwnd); return false;
     }
     HGDIOBJ old = SelectObject(dc, bitmap);
-    SetPropW(hwnd, L"Pulse.EditOffscreenPrint", reinterpret_cast<HANDLE>(1));
+    SetPropW(hwnd, L"Keel.EditOffscreenPrint", reinterpret_cast<HANDLE>(1));
     SendMessageW(hwnd, WM_PRINTCLIENT, reinterpret_cast<WPARAM>(dc), PRF_CLIENT | PRF_ERASEBKGND);
-    RemovePropW(hwnd, L"Pulse.EditOffscreenPrint");
+    RemovePropW(hwnd, L"Keel.EditOffscreenPrint");
     GdiFlush();
     auto* data = static_cast<DWORD*>(pixels);
     for (int i = 0; i < width * height; ++i) data[i] |= 0xff000000u;
@@ -250,7 +250,7 @@ bool HandleChildEditMessage(Compositor& compositor, IDWriteTextFormat* format,
     D2D1_COLOR_F foreground, D2D1_COLOR_F background, HBRUSH background_brush,
     HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam, LRESULT& result) {
     (void)background_brush;
-    if (GetPropW(hwnd, L"Pulse.EditOffscreenPrint") &&
+    if (GetPropW(hwnd, L"Keel.EditOffscreenPrint") &&
         (msg == WM_PRINTCLIENT || msg == WM_ERASEBKGND)) {
         result = DefSubclassProc(hwnd, msg, wParam, lParam);
         return true;

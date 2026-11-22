@@ -12,11 +12,11 @@
 #include <set>
 #include <utility>
 
-namespace pulse::app::sysctx {
+namespace keel::app::sysctx {
 namespace {
 
 constexpr DWORD kVelocityHideId = 0x639bc8;  // the value ContextMenuManager writes
-constexpr wchar_t kBatchHeader[] = L"PULSE-SYSCTX 1";
+constexpr wchar_t kBatchHeader[] = L"KEEL-SYSCTX 1";
 int g_velocity_override = -1;
 
 struct Key {
@@ -220,7 +220,7 @@ bool OwnedByTrustedInstaller(const Roots& roots, Root root, const std::wstring& 
 bool VelocitySupported() {
     if (g_velocity_override >= 0) return g_velocity_override != 0;
     // Kernel build (Windows 10 1703+), immune to a compatibility layer's shim.
-    static const bool supported = pulse::os::TrueWindowsBuild() >= 15063;
+    static const bool supported = keel::os::TrueWindowsBuild() >= 15063;
     return supported;
 }
 
@@ -1246,7 +1246,7 @@ const wchar_t* ResultName(OpResult result) {
 }
 
 std::wstring SerializeResults(const std::vector<OpResult>& results) {
-    std::wstring out = L"PULSE-SYSCTX-RESULT 1\n";
+    std::wstring out = L"KEEL-SYSCTX-RESULT 1\n";
     for (const OpResult r : results) {
         out += ResultName(r);
         out += L"\n";
@@ -1266,7 +1266,7 @@ bool ParseResults(std::wstring_view text, std::vector<OpResult>& results) {
         if (!line.empty() && line.back() == L'\r') line.remove_suffix(1);
         if (line.empty()) continue;
         if (!header) {
-            if (line != L"PULSE-SYSCTX-RESULT 1") return false;
+            if (line != L"KEEL-SYSCTX-RESULT 1") return false;
             header = true;
             continue;
         }
@@ -1303,4 +1303,4 @@ int RunElevatedBatch(const std::wstring& batch_path, const std::wstring& result_
     return all_ok ? 0 : 1;
 }
 
-} // namespace pulse::app::sysctx
+} // namespace keel::app::sysctx

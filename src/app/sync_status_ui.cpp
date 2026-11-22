@@ -22,7 +22,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 using ui::GitMark;
@@ -411,11 +411,11 @@ constexpr PROPERTYKEY kStorageProviderState = {
     {0xE77E90DF, 0x6271, 0x4F5B, {0x83, 0x4F, 0x2D, 0xD1, 0xF2, 0x45, 0xDD, 0xA4}}, 3};
 constexpr bool CloudStateBusy(uint8_t state) { return state == 4 || state == 5 || state == 6 || state == 10; }
 
-// Test fixture (PULSE_TEST_DATA_DIR only): "<name>|<state>" lines in the
-// folder's .pulse_sync_states stand in for a sync engine.
+// Test fixture (KEEL_TEST_DATA_DIR only): "<name>|<state>" lines in the
+// folder's .keel_sync_states stand in for a sync engine.
 void ReadTestCloudStates(const std::wstring& folder, CloudAnswer& answer) {
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) == 0) return;
-    HANDLE file = CreateFileW(LongPath(folder + L"\\.pulse_sync_states").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) == 0) return;
+    HANDLE file = CreateFileW(LongPath(folder + L"\\.keel_sync_states").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
                               OPEN_EXISTING, 0, nullptr);
     if (file == INVALID_HANDLE_VALUE) return;
     std::string bytes(4096, '\0');
@@ -651,4 +651,4 @@ void AppendSvnStatusText(AppState& s, const app::Tab& tab, std::wstring& text) {
     }
 }
 
-}  // namespace pulse
+}  // namespace keel

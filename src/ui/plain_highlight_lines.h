@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 class PlainHighlightLines {
 public:
     void Reset() { std::vector<Line>().swap(lines_); attempted_ = false; }

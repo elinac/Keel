@@ -4,7 +4,7 @@
 #include <string>
 #include <windows.h>
 
-namespace pulse::extension_host {
+namespace keel::extension_host {
 struct LoopbackEvidenceResult {
     DWORD error = ERROR_NOT_READY;
     bool subscribed = false;
@@ -26,4 +26,4 @@ class LoopbackEvidence {
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };
-} // namespace pulse::extension_host
+} // namespace keel::extension_host

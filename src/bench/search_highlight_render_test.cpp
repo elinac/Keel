@@ -5,7 +5,7 @@
 #include <cstdio>
 #include <functional>
 using Microsoft::WRL::ComPtr;
-using namespace pulse::ui;
+using namespace keel::ui;
 struct HighlightTarget {
     ComPtr<ID2D1DeviceContext> dc;
     ComPtr<ID2D1Bitmap1> bitmap,readback;
@@ -49,7 +49,7 @@ int main() {
         FAILED(d3d.As(&dxgi))||FAILED(D2D1CreateDevice(dxgi.Get(),nullptr,&device)))return 2;
     HighlightTarget target;if(!target.Init(device.Get()))return 2;
     MarkdownView md;TableView table;TreeView tree;
-    std::wstring markdown=L"PULSEMD\t1\n",csv=L"PULSETBL\t1\nS\tcsv\tCSV\t2\t200\t0\tcomma\t1\n",json=L"PULSETREE\t1\nH\tjson\t0\t0\t\t0\t0\nN\t0\ta\t\t\t200\t\n";
+    std::wstring markdown=L"KEELMD\t1\n",csv=L"KEELTBL\t1\nS\tcsv\tCSV\t2\t200\t0\tcomma\t1\n",json=L"KEELTREE\t1\nH\tjson\t0\t0\t\t0\t0\nN\t0\ta\t\t\t200\t\n";
     for(int i=0;i<200;++i){markdown+=L"B\tp\t\t0\t0\t\taaaa\t\n";csv+=L"R\taaaa\taaaa\n";json+=L"N\t1\ts\t\taaaa\t0\t\n";}
     if(!md.SetPayload(markdown,L"C:\\isolated.md")||!table.SetPayload(csv)||!tree.SetPayload(json))return 2;
     bool good=true;

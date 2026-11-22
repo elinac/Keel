@@ -5,7 +5,7 @@
 #include <iostream>
 #include <array>
 #include <string_view>
-namespace model = pulse::shell_bridge::runtime;
+namespace model = keel::shell_bridge::runtime;
 namespace {
 int checks = 0, failures = 0, native_calls = 0, prepare_calls = 0, injection_calls = 0;
 bool prepare_success = false;
@@ -49,7 +49,7 @@ void Diagnostic(const model::ChildCallDiagnostic& event) noexcept {
     SetLastError(0xdead);
 }
 bool Has(model::ChildCallBranch branch);
-#if defined(PULSE_DIALOG_UI_PROOF)
+#if defined(KEEL_DIALOG_UI_PROOF)
 std::array<unsigned,4> observer_calls{};
 bool observer_exact=true, observer_incoming=true, nest_observers=false, nest_w=false;
 char narrow_command[]="opaque-model-command";
@@ -107,7 +107,7 @@ BOOL InvokeObserved(unsigned index) {
     default:return model::ObserveCreateProcessWithLogonW(opaque_user,opaque_domain,opaque_password,logon_flags,app,command,creation_flags,environment,cwd,&startup,expected_output);
     }
 }
-#if defined(PULSE_RUNTIME_CHILD_ROUTING_TEST)
+#if defined(KEEL_RUNTIME_CHILD_ROUTING_TEST)
 HANDLE replacement_token=nullptr, model_child_process=nullptr;
 DWORD as_user_flags=CREATE_UNICODE_ENVIRONMENT, expected_flags=0;
 LPVOID expected_environment=nullptr;
@@ -251,7 +251,7 @@ bool Has(model::ChildCallBranch branch) {
 }
 // Link seams isolate observation/forwarding from filesystem, process creation and
 // image mutation. No fake runtime is installed into any external process.
-namespace pulse::shell_bridge::runtime {
+namespace keel::shell_bridge::runtime {
 struct ChildSessionPreparation::State {};
 ChildSessionPreparation::ChildSessionPreparation() noexcept = default;
 ChildSessionPreparation::~ChildSessionPreparation() = default;
@@ -269,9 +269,9 @@ ChildInjectionResult InjectChildRuntime(HANDLE,const char*,bool) noexcept { ++in
 int wmain(int argc,wchar_t** argv) {
     std::cout<<std::unitbuf;
     model::original_create_process=Native;
-#if defined(PULSE_DIALOG_UI_PROOF)
+#if defined(KEEL_DIALOG_UI_PROOF)
     if(argc==2&&std::wstring_view(argv[1])==L"--observers")return ObserverTests();
-#if defined(PULSE_RUNTIME_CHILD_ROUTING_TEST)
+#if defined(KEEL_RUNTIME_CHILD_ROUTING_TEST)
     if(argc==2&&std::wstring_view(argv[1])==L"--as-user")return AsUserTests();
     if(argc==2&&std::wstring_view(argv[1])==L"--early-as-user")return AsUserTests(true);
 #endif

@@ -4,7 +4,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 inline constexpr std::array<std::wstring_view, 3> kToolbarViewIds{L"sort", L"filter", L"group"};
 inline int ToolbarViewIndex(std::wstring_view id) {
     for (size_t i = 0; i < kToolbarViewIds.size(); ++i)

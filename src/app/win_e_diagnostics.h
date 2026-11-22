@@ -2,7 +2,7 @@
 #include "win_e_foreground.h"
 #include "../common/runtime_log.h"
 
-namespace pulse::app {
+namespace keel::app {
 // Keep this bounded to the logger's 12-field contract. Geometry is a later
 // observation, not a reason to surrender an accepted shortcut to Explorer.
 inline void LogWinEForeground(bool accepted, DWORD pid, bool known,

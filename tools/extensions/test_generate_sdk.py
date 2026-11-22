@@ -18,7 +18,7 @@ class GenerationTests(unittest.TestCase):
         self.assertIn("native?: NativePackage", outputs[TYPES])
         # Native header contracts are embedded for host/author compatibility checks.
         # Bound the discovery envelope separately from those public contracts.
-        chunks = re.findall(r'R"pulse_api\((.*?)\)pulse_api"', outputs[API_HEADER], re.DOTALL)
+        chunks = re.findall(r'R"keel_api\((.*?)\)keel_api"', outputs[API_HEADER], re.DOTALL)
         self.assertTrue(chunks)
         self.assertTrue(all(len(chunk) <= 8000 for chunk in chunks))
         embedded = json.loads(''.join(chunks))
@@ -36,7 +36,7 @@ class GenerationTests(unittest.TestCase):
         self.assertEqual(api["bindings"], [])
         self.assertEqual(api["nativeSdk"]["catalogPath"], "sdk/native/api-catalog.json")
         self.assertEqual(api["nativeSdk"]["catalog"]["sdkPreview"], 3)
-        self.assertTrue(any(item["name"] == "pulse.commands" for item in api["nativeSdk"]["catalog"]["interfaces"]))
+        self.assertTrue(any(item["name"] == "keel.commands" for item in api["nativeSdk"]["catalog"]["interfaces"]))
         self.assertEqual(api["templates"], list(template_catalog.names()))
 
     def test_resource_declarations_are_installation_disclosure(self):

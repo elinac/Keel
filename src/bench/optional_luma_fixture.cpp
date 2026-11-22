@@ -1,8 +1,8 @@
 #include <windows.h>
-#ifndef PULSE_LUMA_FIXTURE_VALUE
-#define PULSE_LUMA_FIXTURE_VALUE 71
+#ifndef KEEL_LUMA_FIXTURE_VALUE
+#define KEEL_LUMA_FIXTURE_VALUE 71
 #endif
 #ifdef _M_IX86
-#pragma comment(linker, "/EXPORT:PulseLumaFixtureValue=_PulseLumaFixtureValue")
+#pragma comment(linker, "/EXPORT:KeelLumaFixtureValue=_KeelLumaFixtureValue")
 #endif
-extern "C" __declspec(dllexport) int __cdecl PulseLumaFixtureValue() { return PULSE_LUMA_FIXTURE_VALUE; }
+extern "C" __declspec(dllexport) int __cdecl KeelLumaFixtureValue() { return KEEL_LUMA_FIXTURE_VALUE; }

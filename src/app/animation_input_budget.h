@@ -1,5 +1,5 @@
 #pragma once
-namespace pulse::app {
+namespace keel::app {
 // Let queued input run first, but a stream of mouse moves must not indefinitely
 // defer progress/hover frames to low-priority WM_PAINT. At most 8 ms of deferral
 // also leaves room for 120 Hz displays; normal compositor pacing stays in charge.

@@ -5,7 +5,7 @@
 #include <memory>
 #include <shobjidl.h>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 struct FileDialogInprocessProvider;
 class FileDialogClientState;
 struct FileDialogBridgeServices {
@@ -29,11 +29,11 @@ struct FileDialogBridgeServices {
     // Absent by default. Explicit v2 provider; no runtime admission is enabled here.
     std::shared_ptr<const FileDialogInprocessProvider> inprocess_provider;
     // Show basic dialogs (no events, custom controls, properties or places)
-    // in pulse.exe over the picker pipe even when an in-process provider is
+    // in keel.exe over the picker pipe even when an in-process provider is
     // available; anything the host cannot carry keeps the in-process route.
     bool prefer_bridge = false;
     // Optional: load inprocess_provider only when a Show actually takes the
-    // in-process route (a pulse.exe Show never loads it). Called on the Show
+    // in-process route (a keel.exe Show never loads it). Called on the Show
     // STA; null means the provider is unavailable and that Show stays native.
     std::function<std::shared_ptr<const FileDialogInprocessProvider>()> load_inprocess_provider;
     // Diagnostic only, no paths. IID is borrowed for this call, or null.
@@ -55,6 +55,6 @@ struct FileDialogBridgeServices {
 // Failure leaves output null and the native object available to the caller.
 HRESULT WrapNativeFileDialog(DialogFactory factory, IUnknown* native,
                             const FileDialogBridgeServices& services, REFIID iid, void** output) noexcept;
-HRESULT CreatePulseFileDialog(DialogFactory factory, const FileDialogBridgeServices& services,
+HRESULT CreateKeelFileDialog(DialogFactory factory, const FileDialogBridgeServices& services,
                               REFIID iid, void** output) noexcept;
 }

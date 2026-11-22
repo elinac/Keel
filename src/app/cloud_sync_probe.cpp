@@ -8,20 +8,20 @@
 #include <thread>
 #include <wrl/client.h>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 // {E77E90DF-6271-4F5B-834F-2DD1F245DDA4}, 3: System.StorageProviderState.
 constexpr PROPERTYKEY kStorageProviderState = {
     {0xE77E90DF, 0x6271, 0x4F5B, {0x83, 0x4F, 0x2D, 0xD1, 0xF2, 0x45, 0xDD, 0xA4}}, 3};
 constexpr DWORD kIdleExitMs = 5000;
 
-// Isolated test instances only: PULSE_TEST_CLOUD_SYNC="deck.pptx=6;a.docx=7"
+// Isolated test instances only: KEEL_TEST_CLOUD_SYNC="deck.pptx=6;a.docx=7"
 // answers by file name, so shots can show states no fixture can produce.
 // Returns nullptr outside such an instance.
 CloudSyncProbe::Query FixtureQuery() {
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) == 0) return nullptr;
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) == 0) return nullptr;
     wchar_t spec[1024]{};
-    const DWORD n = GetEnvironmentVariableW(L"PULSE_TEST_CLOUD_SYNC", spec, ARRAYSIZE(spec));
+    const DWORD n = GetEnvironmentVariableW(L"KEEL_TEST_CLOUD_SYNC", spec, ARRAYSIZE(spec));
     if (n == 0 || n >= ARRAYSIZE(spec)) return nullptr;
     std::unordered_map<std::wstring, uint32_t> names;
     std::wstring all(spec);
@@ -192,4 +192,4 @@ size_t CloudSyncProbe::QueuedForTest() const {
     return queue_.size();
 }
 
-} // namespace pulse::app
+} // namespace keel::app

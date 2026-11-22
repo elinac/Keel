@@ -1,3 +1,3 @@
-extern "C" __declspec(dllexport) int PulseNativePrivateDependencyValue() {
+extern "C" __declspec(dllexport) int KeelNativePrivateDependencyValue() {
     return 42;
 }

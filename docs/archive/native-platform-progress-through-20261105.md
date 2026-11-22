@@ -1,16 +1,16 @@
 # 历史实施记录：截至 2026-11-05 原生包生命周期验收
 
-本页冻结当时的状态与证据，不是当前路线图。当前目标、阶段和剩余工作见 [主路线图](../Pulse-增强包开放能力与AI协同实施方案-2026-11-02.md)。
+本页冻结当时的状态与证据，不是当前路线图。当前目标、阶段和剩余工作见 [主路线图](../Keel-增强包开放能力与AI协同实施方案-2026-11-02.md)。
 
-# Pulse 原生增强包开放能力与 AI 协同实施方案
+# Keel 原生增强包开放能力与 AI 协同实施方案
 
 修订日期：2026-11-05。主线：**C++ 原生 DLL 插件 + 版本化 C ABI + C++ SDK**。
 
 ## 1. 目标与责任边界
 
-用户要求：**开放 Pulse 的 UI 能力和可复用 API，其他逻辑由开发者自己编写，性能必须好。**
+用户要求：**开放 Keel 的 UI 能力和可复用 API，其他逻辑由开发者自己编写，性能必须好。**
 
-Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周期；开发者维护插件业务、算法、数据源及界面组合。开发者修改 DLL 即可改变行为，无需改 Pulse 源码。AI 是使用同一 SDK 的开发助手，不是插件运行的前置条件。
+Keel 维护原生组件、稳定接口、内部服务适配和插件生命周期；开发者维护插件业务、算法、数据源及界面组合。开发者修改 DLL 即可改变行为，无需改 Keel 源码。AI 是使用同一 SDK 的开发助手，不是插件运行的前置条件。
 
 旧方案中“声明式工作流优先、JavaScript 作为后续主运行层”的顺序被本修订取代。原文保留在仓库 docs/archive，旧测试和归档保留为历史证据，不能作为原生 SDK 的完成证明。
 
@@ -19,10 +19,10 @@ Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周�
 - 主线：受用户信任的 C++ DLL，宿主内按需加载，直接函数调用。无需每次命令启动进程、JSON或IPC。
 - 二进制边界：固定导出入口、版本和结构大小协商、模块化函数表、固定宽度数值、明确编码的字符串与长度、稳定句柄。禁止依赖私有头文件、AppState、STL跨DLL对象或跨边界异常。
 - C++ SDK：类型化包装、RAII资源和订阅。插件内可使用自己的C++库；边界明确谁分配谁释放、线程、取消与回调寿命。
-- UI：真实Pulse控件与布局，支持代码创建、增量修改、事件订阅和自定义数据；禁止只提供近似外观控件或静态预置命令。
+- UI：真实Keel控件与布局，支持代码创建、增量修改、事件订阅和自定义数据；禁止只提供近似外观控件或静态预置命令。
 - 服务：上下文、文件、导航、搜索、预览、标签、任务、设置、AI逐项进入能力台账，适配已有引擎，不复制实现。暂未开放的接口必须明确列出，不能返回空成功。
 - 生命周期：发现、版本检查、加载、激活、停用、取消、注销事件和UI、等待在途回调，再销毁。首版不承诺任意时刻热卸载；无法安全卸载时要求重启。
-- 可信原生DLL不是沙箱：它拥有当前进程权限，错误可能影响Pulse。API权限约束不能限制恶意DLL。确需隔离的解析任务可另设原生worker，不强制每个插件使用独立进程。
+- 可信原生DLL不是沙箱：它拥有当前进程权限，错误可能影响Keel。API权限约束不能限制恶意DLL。确需隔离的解析任务可另设原生worker，不强制每个插件使用独立进程。
 - JavaScript代码保留为开发实验，不再扩展为主线，也不是正式SDK必需依赖。
 
 ## 3. 状态口径
@@ -65,7 +65,7 @@ Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周�
 - [x] 提供开发预览 C ABI、C++ 包装、错误码、版本及拥有权约定；尚未承诺长期稳定版本。
 - [x] 实际独立 DLL 加载、激活、停用、失败清理、无效版本与缺导出测试。
 - [x] 作者示例不依赖私有头文件和内部静态库。
-- [x] Pulse 实际宿主可通过开发参数启动插件。
+- [x] Keel 实际宿主可通过开发参数启动插件。
 
 ### N2 原生UI开发能力
 
@@ -106,7 +106,7 @@ Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周�
 
 ## 8. 本轮证据索引（2026-11-04）
 
-- SDK 源码包：`build-extensions/native-sdk-core/pulse-native-source-04.zip`；SHA256 `8df19483ee174715cc816841f50db441a3006a7014839e1e263bbd6b40bb46d7`。独立解压结果 `extracted-verify-04/report.json`；5 DLL、ABI 对齐及包装层测试通过；该源码包本身不含宿主。
+- SDK 源码包：`build-extensions/native-sdk-core/keel-native-source-04.zip`；SHA256 `8df19483ee174715cc816841f50db441a3006a7014839e1e263bbd6b40bb46d7`。独立解压结果 `extracted-verify-04/report.json`；5 DLL、ABI 对齐及包装层测试通过；该源码包本身不含宿主。
 - 真实重命名：`build-extensions/native-host-ui-04/report.json`。两算法共 32 项、10 张原始应用内截图，文件名与文件内容核对。
 - 真实目录分析：`build-extensions/native-inspector-ui-01/report.json`。18 项、3 张原始应用内截图。
 - 真实后台交互：`build-extensions/native-reactive-ui-01/report.json`。9 项、2 张原始应用内截图。
@@ -117,7 +117,7 @@ Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周�
 
 ## 9. 可交付开发预览与性能实测
 
-交付包：`dist/native-sdk-preview-20261104-01/Pulse-Native-SDK-preview.zip`。SHA256：`bfb45c00253146210efb313f53054e2c9be003d4b5f0eb452ae810de18fa83e5`。使用说明：`docs/extensions-native-preview.md`。固定验收：同目录 `acceptance-summary.json`，宿主 SHA256 `cf84310d6d6b73d872588d77d34daa2b2ba242e52fc136a1f6e68478b1a64590`。该包是专用开发测试宿主，不是包含搜索/预览等所有辅助进程的完整 Pulse 安装包。
+交付包：`dist/native-sdk-preview-20261104-01/Keel-Native-SDK-preview.zip`。SHA256：`bfb45c00253146210efb313f53054e2c9be003d4b5f0eb452ae810de18fa83e5`。使用说明：`docs/extensions-native-preview.md`。固定验收：同目录 `acceptance-summary.json`，宿主 SHA256 `cf84310d6d6b73d872588d77d34daa2b2ba242e52fc136a1f6e68478b1a64590`。该包是专用开发测试宿主，不是包含搜索/预览等所有辅助进程的完整 Keel 安装包。
 
 单次暖态基线（Release、MSVC 1951、Windows 22631、6 个逻辑处理器；完整环境见 acceptance/performance/report.json）：
 
@@ -139,7 +139,7 @@ Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周�
 4. 作者/AI 工作流：原生编译诊断、包验证、安装与运行观测通过 MCP 使用同一契约；兼容矩阵、迁移说明和真实业务示例同步维护。
 5. 性能与健壮性：优化高频共享控件刷新，补冷热激活、批量吞吐、持续运行与退出回收测量；按上述生产能力的实际影响做定向验证。
 
-**整体目标尚未全部完成。** 当前交付物证明开发者已经能够独立写 C++ 业务、使用真实 Pulse 控件和首批复用 API；余项保持未完成，不以预览包取代完整平台交付。
+**整体目标尚未全部完成。** 当前交付物证明开发者已经能够独立写 C++ 业务、使用真实 Keel 控件和首批复用 API；余项保持未完成，不以预览包取代完整平台交付。
 
 ## 11. 2026-11-05：高频状态更新优化已验证
 
@@ -165,7 +165,7 @@ Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周�
 
 公共更新 p50 下降 36.95%，p95 下降 36.70%。这是一次同机、连续暖态对比，含校验和控件通知，不是纯 ABI 开销或帧延迟；分派分位数波动也不作普遍性能结论。完整的冷热启动、长期内存、吞吐及生产目标继续保留未完成状态。
 
-交付：`dist/native-sdk-preview-20261105-01/Pulse-Native-SDK-preview.zip`；SHA256 `5852cfc9cec4a2935d0ff544913f62c65ac6c99388482dd9839e9e6c80c86135`。SDK 仍为已验证的 source-04，复用此前独立编译的 DLL 以验证新宿主兼容性；未重复宣称本轮重新编译五个 DLL。
+交付：`dist/native-sdk-preview-20261105-01/Keel-Native-SDK-preview.zip`；SHA256 `5852cfc9cec4a2935d0ff544913f62c65ac6c99388482dd9839e9e6c80c86135`。SDK 仍为已验证的 source-04，复用此前独立编译的 DLL 以验证新宿主兼容性；未重复宣称本轮重新编译五个 DLL。
 
 证据：`dist/native-sdk-preview-20261105-01/acceptance-summary.json`；完整修改、对比、测试命令、输出、退出码及回滚记录位于 `build-extensions/native-layout-20261105-01/VERIFICATION.txt`。旧包、旧报告与原始截图均保留。此性能优化本身不改变生命周期或内部 API 完成度；后续生命周期进展见第 12 节。
 
@@ -178,19 +178,19 @@ Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周�
 - [x] manifest 原生声明 `native.version/architecture/library/sha256`；与 JS runtime 互斥。DLL 为 Windows x64、单文件、最多 64 MiB，声明与实际字节哈希一致。
 - [x] `native-manifest`、`pack`、`verify`、`install`、`enable/disable`、`rollback`、`uninstall` 作者 CLI。`.pulse-ext` v2 仅包含 manifest、metadata、DLL；同一有界读取快照贯穿验证和安装。
 - [x] 安装和启用明确要求 `--allow-native`；初次安装禁用。不可变 DLL 先按内容哈希发布，再原子提交 registry；升级保留启用状态和前一版本，回退重验目标 DLL。
-- [x] 正常启动发现 `%LOCALAPPDATA%/Pulse/extensions`，测试实例只使用独立配置。发现不执行 DLL，命令面板打开时才激活；无需开发 DLL 启动参数。
+- [x] 正常启动发现 `%LOCALAPPDATA%/Keel/extensions`，测试实例只使用独立配置。发现不执行 DLL，命令面板打开时才激活；无需开发 DLL 启动参数。
 - [x] 同窗口两个真实插件独立响应；缺入口 DLL 的激活失败不停止另两包。关闭重开、单包停用/启用、后台结果派发和宿主退出释放均通过实际运行。
-- [x] 真实重命名插件由“小写算法”升级为“大写算法”，重启后使用新算法，再回退重启恢复小写；逐文件核对命名和内容 SHA256。UI 使用实际 Pulse 控件，截图来自应用自身。
-- [x] 加载期保持 DLL 文件和祖先目录句柄，阻止在途覆写/删除/路径重绑定；卸载最后一个实例后释放。双实例模块测试不冒充两个真实 Pulse 窗口验收。
+- [x] 真实重命名插件由“小写算法”升级为“大写算法”，重启后使用新算法，再回退重启恢复小写；逐文件核对命名和内容 SHA256。UI 使用实际 Keel 控件，截图来自应用自身。
+- [x] 加载期保持 DLL 文件和祖先目录句柄，阻止在途覆写/删除/路径重绑定；卸载最后一个实例后释放。双实例模块测试不冒充两个真实 Keel 窗口验收。
 - [x] 默认发现损坏库时整批不激活，并写 `extension-startup-status.json`，主程序继续启动；显式指定损坏库仍返回退出码 2。修复后下一次启动恢复加载并清除旧错误。
 
 安装/持久启停/升级/回退需要重启才能更新已运行进程的快照；面板中的启停只影响本进程。禁用的损坏 DLL 不阻止管理操作；卸载移除发现记录但保留不可变文件，不强行删除在用 DLL。原生 DLL 同进程，不构成代码沙箱；校验哈希和有效 PE 不等于信任其代码。
 
-实现入口：`src/app/extensions/native_image_verify.*`、`native/module.*`、`native/session.*`、`package_store.*`、`runtime.cpp`、`palette.cpp`；作者工作流：`tools/extensions/native_archive.py`、`package_store.py`、`pulse_ext.py`；契约与 AI 提示：`docs/native-packages.md`、`sdk/native/api-catalog.json`。
+实现入口：`src/app/extensions/native_image_verify.*`、`native/module.*`、`native/session.*`、`package_store.*`、`runtime.cpp`、`palette.cpp`；作者工作流：`tools/extensions/native_archive.py`、`package_store.py`、`keel_ext.py`；契约与 AI 提示：`docs/native-packages.md`、`sdk/native/api-catalog.json`。
 
 本轮证据目录为 `build-extensions/native-packages-20261105-01`，其中保留定向 C++ 日志、真实包 UI 报告、原始截图、完整命令/退出码和独立副本回滚。旧基线与未提交的其他任务修改均保留。
 
-固定交付：`dist/native-sdk-preview-20261105-03/Pulse-Native-SDK-preview.zip`；SHA256 `bb8a15b98ad00ae1285a26d12c19b13d6b3082f89ba7aaa1be64cc17d0b3c490`。包内原生头文件与 source-04 的 9 份公开头逐字节一致；本轮复用已独立编译的 DLL 验证二进制兼容，没有把复用记作重新编译。
+固定交付：`dist/native-sdk-preview-20261105-03/Keel-Native-SDK-preview.zip`；SHA256 `bb8a15b98ad00ae1285a26d12c19b13d6b3082f89ba7aaa1be64cc17d0b3c490`。包内原生头文件与 source-04 的 9 份公开头逐字节一致；本轮复用已独立编译的 DLL 验证二进制兼容，没有把复用记作重新编译。
 
 最终验收：原生声明/文件校验 82 PASS（符号链接夹具因当前环境权限跳过 1 项，未计为通过）、启动与诊断 17 PASS、真实模块加载/依赖/释放 26 PASS；作者工具 142 项 Python 用例通过。解压后的作者工具与包内宿主完成 39 次命令调用、72 项脚本断言、75 项实际宿主检查、19 张应用内截图，见交付目录 `acceptance/native-packages/report.json`。宿主 `nativeSdk.catalog` 与包内机器清单一致。菜单动作曾被长包名前缀截断，现改为包 ID 优先与右侧独立动作，应用内截图已复核。
 
@@ -216,7 +216,7 @@ Pulse 维护原生组件、稳定接口、内部服务适配和插件生命周�
 
 源码、宿主与 SDK 固定归档于 `dist/native-sdk-directory-20261105-02`。精确命令、字面输出、差异和隔离副本回滚见 `build-extensions/native-directory-20261105-01/VERIFICATION.txt`。原始 Downloads 路线图同步更新，旧版本保留于本轮证据目录。
 
-本轮原生挂载、目录工作台与 AI 作者 MCP 已集成交付：`pulse.ui.mount` V1 的独立 HWND/槽位/回调/DPI 单测通过；Pulse x64 Release 主程序构建通过；目录工作台 DLL Release 构建通过，真实 Pulse 包安装/启用/正常入口验收 14 项通过、0 失败，五张窗口卡片/表格/侧栏/工作区/恢复截图逐张检查，既有夹具哈希未变且 watch 创建项符合预期。MCP 服务自身 6 项单测为 5 通过、1 跳过（Windows 无符号链接权限）；完整七工具 stdio 工作流在独立源码 SDK 目录运行，包含 DLL 编译、同目录 staging/打包校验、测试库安装启用、宿主清单匹配和隔离进程启动。可复核报告分别位于 `build-extensions/native-workbench-host-20261105-02/report.json` 与 `build-extensions/native-author-mcp-acceptance-20261105-08/report.json`。受控文件操作终态保留的 47 项原生 adapter 与 13 项历史/上限定向测试通过。
+本轮原生挂载、目录工作台与 AI 作者 MCP 已集成交付：`keel.ui.mount` V1 的独立 HWND/槽位/回调/DPI 单测通过；Keel x64 Release 主程序构建通过；目录工作台 DLL Release 构建通过，真实 Keel 包安装/启用/正常入口验收 14 项通过、0 失败，五张窗口卡片/表格/侧栏/工作区/恢复截图逐张检查，既有夹具哈希未变且 watch 创建项符合预期。MCP 服务自身 6 项单测为 5 通过、1 跳过（Windows 无符号链接权限）；完整七工具 stdio 工作流在独立源码 SDK 目录运行，包含 DLL 编译、同目录 staging/打包校验、测试库安装启用、宿主清单匹配和隔离进程启动。可复核报告分别位于 `build-extensions/native-workbench-host-20261105-02/report.json` 与 `build-extensions/native-author-mcp-acceptance-20261105-08/report.json`。受控文件操作终态保留的 47 项原生 adapter 与 13 项历史/上限定向测试通过。
 
 此前动态 UI 数据证据保留于 `dist/native-sdk-data-20261105-01/acceptance-summary.json`；JS 清理及安装/升级/回退证据保留于 `dist/native-sdk-native-only-20261105-01/acceptance-summary.json`。历史报告只证明对应版本，不重复计入本轮结果。
 

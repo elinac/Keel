@@ -8,7 +8,7 @@
 #include <cstdlib>
 #include <cwchar>
 
-namespace pulse::app::settings_transfer {
+namespace keel::app::settings_transfer {
 namespace {
 
 struct FileSpec {
@@ -245,7 +245,7 @@ const wchar_t* CategoryKey(Category category) noexcept {
 bool IsMachineLocalPref(std::wstring_view key) noexcept {
     static constexpr std::wstring_view kLocal[] = {
         // System integration: registry state of this PC (启动与集成).
-        L"launch_on_startup", L"open_folders_in_pulse", L"integration_enabled",
+        L"launch_on_startup", L"open_folders_in_keel", L"integration_enabled",
         L"integration_folders", L"integration_win_e", L"integration_this_pc",
         L"integration_recycle_bin", L"integration_folders_compat",
         L"take_over_explorer_windows", L"take_over_win_e", L"take_over_this_pc",
@@ -349,7 +349,7 @@ ParseResult ParseBundle(const std::wstring& input, Bundle& out) {
     const bool walked = json::ForEachMember(files, [&](const std::wstring& name,
                                                        const std::wstring& raw) {
         const FileSpec* spec = FindSpec(name);
-        if (!spec || out.File(name)) return;  // a newer Pulse's extra files are skipped
+        if (!spec || out.File(name)) return;  // a newer Keel's extra files are skipped
         std::wstring content;
         if (!raw.empty() && raw.front() == L'"') {
             size_t position = 0;
@@ -603,4 +603,4 @@ std::wstring DisplayTime(std::wstring_view stamp) {
     return std::wstring(stamp);
 }
 
-} // namespace pulse::app::settings_transfer
+} // namespace keel::app::settings_transfer

@@ -1,6 +1,6 @@
 # Office 与 PDF 正文索引
 
-Pulse 的内容索引和文件夹内容扫描共用文档读取入口。普通文本仍使用原有编码读取器；文档解析仅在需要提取内容时启动 `Pulse.Document.exe`，已有全文索引的查询不加载解析器。
+Keel 的内容索引和文件夹内容扫描共用文档读取入口。普通文本仍使用原有编码读取器；文档解析仅在需要提取内容时启动 `Keel.Document.exe`，已有全文索引的查询不加载解析器。
 
 | 格式 | 提取方式 | 内容范围 |
 | --- | --- | --- |
@@ -33,13 +33,13 @@ PDF 同样进入内容索引格式集合。查询已缓存正文不启动 PDF �
 ## 定向验证
 
 ```powershell
-cmake --build build --target pulse_office_ooxml_test pulse_office_index_test pulse
-.\build\pulse_office_ooxml_test.exe
-.\build\pulse_office_index_test.exe
-.\build\pulse_office_index_test.exe --worker-limits
-.\build\pulse_office_index_test.exe --pdf-task
-.\build\pulse_office_index_test.exe --legacy-filter
-.\build\pulse_office_index_test.exe --document-budget
+cmake --build build --target keel_office_ooxml_test keel_office_index_test keel
+.\build\keel_office_ooxml_test.exe
+.\build\keel_office_index_test.exe
+.\build\keel_office_index_test.exe --worker-limits
+.\build\keel_office_index_test.exe --pdf-task
+.\build\keel_office_index_test.exe --legacy-filter
+.\build\keel_office_index_test.exe --document-budget
 ```
 
 原生解析测试覆盖中文跨文本段拼接、表格、共享字符串引用、缓存值、备注、损坏包、DTD 和大小预算。集成测试覆盖独立进程复用、取消/恢复、全文索引查询、文件变更，以及故意挂起测试子进程后的超时恢复和空闲退出。`--pdf-task` 定向覆盖中文／英文 PDF、PDF 与 Office 交替解析、无文字层／损坏文件、预算、任务结束释放和缓存检索。1.0.29 在本机验证了27份有效XLS与5份DOC的提取和匹配，其他机器仍取决于已安装过滤器。加密拒绝测试目前使用复合文件签名样本，未使用真实加密 Office 文档。

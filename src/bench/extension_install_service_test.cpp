@@ -1,7 +1,7 @@
 #include "../app/extensions/store/install_service.h"
 #include "extension_package_fixture.h"
-#include "pulse_version.h"
-#include "../../sdk/native/include/pulse/abi.h"
+#include "keel_version.h"
+#include "../../sdk/native/include/keel/abi.h"
 #include <condition_variable>
 #include <future>
 #include <iostream>
@@ -9,7 +9,7 @@
 #include <mutex>
 
 namespace fs = std::filesystem;
-using namespace pulse::extensions::store;
+using namespace keel::extensions::store;
 using namespace package_fixture;
 using Phase = InstallServicePhase;
 using namespace std::chrono_literals;
@@ -43,7 +43,7 @@ bool Wait(InstallService& service, uint64_t generation, Phase phase) {
     return true;
 }
 InstallServiceConfig Config(const fs::path& root) {
-    return {root, PULSE_VERSION_STRING_A, static_cast<int>(PULSE_SDK_PREVIEW)};
+    return {root, KEEL_VERSION_STRING_A, static_cast<int>(KEEL_SDK_PREVIEW)};
 }
 std::shared_ptr<const CatalogSnapshot> CatalogFor(const Fixture& a, const Fixture& b) {
     auto snapshot = std::make_shared<CatalogSnapshot>();
@@ -52,8 +52,8 @@ std::shared_ptr<const CatalogSnapshot> CatalogFor(const Fixture& a, const Fixtur
         auto extension = f->extension;
         auto release = f->release;
         release.version = "1.0.0";
-        release.min_pulse = PULSE_VERSION_STRING_A;
-        release.sdk_preview = static_cast<int>(PULSE_SDK_PREVIEW);
+        release.min_keel = KEEL_VERSION_STRING_A;
+        release.sdk_preview = static_cast<int>(KEEL_SDK_PREVIEW);
         extension.versions = {release};
         snapshot->catalog.extensions.push_back(std::move(extension));
     }
@@ -245,9 +245,9 @@ int wmain() {
             for (int mode = 0; mode != 4; ++mode) {
                 auto incompatible = std::make_shared<CatalogSnapshot>(*catalog);
                 auto& release = incompatible->catalog.extensions.front().versions.front();
-                if (mode == 0) release.min_pulse = "999999.0.0";
+                if (mode == 0) release.min_keel = "999999.0.0";
                 if (mode == 1) ++release.sdk_preview;
-                if (mode == 2) release.min_pulse = "1.2.3-extra";
+                if (mode == 2) release.min_keel = "1.2.3-extra";
                 if (mode == 3) incompatible->catalog.extensions.clear();
                 const auto gen = service.Prepare(incompatible, a.extension.id, "1.0.0");
                 Check(Wait(service, gen, Phase::Incompatible) && fake->downloads == 0, "compatibility and catalog selection reject before any download");
@@ -255,34 +255,34 @@ int wmain() {
             const auto gen = service.Prepare({}, a.extension.id, "1.0.0");
             Check(Wait(service, gen, Phase::Incompatible) && fake->downloads == 0, "missing catalog rejected without download");
             auto helper_release = catalog->catalog.extensions.front().versions.front();
-            Check(IsReleaseCompatible(helper_release, PULSE_VERSION_STRING_A, static_cast<int>(PULSE_SDK_PREVIEW)),
+            Check(IsReleaseCompatible(helper_release, KEEL_VERSION_STRING_A, static_cast<int>(KEEL_SDK_PREVIEW)),
                 "public helper accepts exact host version and SDK");
-            Check(!IsReleaseCompatible(helper_release, PULSE_VERSION_STRING_A, static_cast<int>(PULSE_SDK_PREVIEW) + 1) &&
-                !IsReleaseCompatible(helper_release, PULSE_VERSION_STRING_A, 0), "public helper rejects mismatched and invalid SDK");
-            helper_release.min_pulse = "2.10.0";
-            Check(IsReleaseCompatible(helper_release, "2.10.0", static_cast<int>(PULSE_SDK_PREVIEW)) &&
-                IsReleaseCompatible(helper_release, "2.11.0", static_cast<int>(PULSE_SDK_PREVIEW)) &&
-                !IsReleaseCompatible(helper_release, "2.9.99", static_cast<int>(PULSE_SDK_PREVIEW)),
+            Check(!IsReleaseCompatible(helper_release, KEEL_VERSION_STRING_A, static_cast<int>(KEEL_SDK_PREVIEW) + 1) &&
+                !IsReleaseCompatible(helper_release, KEEL_VERSION_STRING_A, 0), "public helper rejects mismatched and invalid SDK");
+            helper_release.min_keel = "2.10.0";
+            Check(IsReleaseCompatible(helper_release, "2.10.0", static_cast<int>(KEEL_SDK_PREVIEW)) &&
+                IsReleaseCompatible(helper_release, "2.11.0", static_cast<int>(KEEL_SDK_PREVIEW)) &&
+                !IsReleaseCompatible(helper_release, "2.9.99", static_cast<int>(KEEL_SDK_PREVIEW)),
                 "public helper compares three numeric components, not strings");
-            helper_release.min_pulse = "002.010.0000";
-            Check(IsReleaseCompatible(helper_release, "2.10.0", static_cast<int>(PULSE_SDK_PREVIEW)),
+            helper_release.min_keel = "002.010.0000";
+            Check(IsReleaseCompatible(helper_release, "2.10.0", static_cast<int>(KEEL_SDK_PREVIEW)),
                 "public helper accepts catalog-valid leading zeros in minimum release version");
-            helper_release.min_pulse = "2.10";
-            Check(!IsReleaseCompatible(helper_release, "2.10.0", static_cast<int>(PULSE_SDK_PREVIEW)),
+            helper_release.min_keel = "2.10";
+            Check(!IsReleaseCompatible(helper_release, "2.10.0", static_cast<int>(KEEL_SDK_PREVIEW)),
                 "public helper returns false for invalid minimum version without throwing");
-            helper_release.min_pulse = "0.0.0";
+            helper_release.min_keel = "0.0.0";
             for (const auto* invalid : {"", "1.2", "1.2.3.4", "01.2.3", "-1.2.3", "18446744073709551616.2.3"}) {
-                Check(!IsReleaseCompatible(helper_release, invalid, static_cast<int>(PULSE_SDK_PREVIEW)),
+                Check(!IsReleaseCompatible(helper_release, invalid, static_cast<int>(KEEL_SDK_PREVIEW)),
                     "public helper returns false for invalid host without throwing");
                 bool rejected = false; auto config = Config(fake->root); config.host_version = invalid;
                 try { InstallService bad(config, fake->Ops()); } catch (const std::invalid_argument&) { rejected = true; }
                 Check(rejected, "invalid host version rejected before worker starts");
             }
             auto padded = std::make_shared<CatalogSnapshot>(*catalog);
-            padded->catalog.extensions.front().versions.front().min_pulse = "000.000.0000";
+            padded->catalog.extensions.front().versions.front().min_keel = "000.000.0000";
             const auto padded_gen = service.Prepare(padded, a.extension.id, "1.0.0");
             Check(Wait(service, padded_gen, Phase::AwaitingPublisherTrust) && fake->downloads == 1,
-                "catalog-valid zero-padded minPulse uses numeric comparison");
+                "catalog-valid zero-padded minKeel uses numeric comparison");
             bool rejected = false;
             try { auto config = Config(L"relative-store"); InstallService bad(config, fake->Ops()); } catch (const std::invalid_argument&) { rejected = true; }
             Check(rejected, "relative store root rejected");

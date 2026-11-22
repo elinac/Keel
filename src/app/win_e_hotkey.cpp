@@ -5,7 +5,7 @@
 #include <objbase.h>
 #include <new>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 constexpr UINT kChordResult = WM_APP + 1;
 
@@ -22,7 +22,7 @@ DWORD OpenNativeExplorer() {
     if (!length || length >= ARRAYSIZE(directory)) return ERROR_PATH_NOT_FOUND;
     const std::wstring executable = std::wstring(directory) + L"\\explorer.exe";
     // An explicit native This PC browse avoids the default Win+E verb, which
-    // may route back to Pulse. A bare explorer.exe can return without a window.
+    // may route back to Keel. A bare explorer.exe can return without a window.
     auto command = L"\"" + executable + L"\" /n,/e,::{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
     STARTUPINFOW startup{}; startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
@@ -90,7 +90,7 @@ void WinEHotkey::Prepare() noexcept {
         if (FAILED(CoCreateGuid(&id))) return;
         static_assert(sizeof(id) == sizeof(next.id));
         std::memcpy(next.id.data(), &id, sizeof(id));
-        next.path = L"pulse:win-e";
+        next.path = L"keel:win-e";
         next.delivery = std::make_shared<std::atomic<SingleInstanceCoordinator::OpenDeliveryState>>(
             SingleInstanceCoordinator::OpenDeliveryState::Pending);
         prepared_delivery_ = next.delivery;

@@ -19,17 +19,17 @@
 #include <map>
 #include <wrl/client.h>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 namespace wire = ipc::picker;
 using Microsoft::WRL::ComPtr;
-// The pulse.exe host's pre-UI local-save check (picker_host_mode.cpp), run by
+// The keel.exe host's pre-UI local-save check (picker_host_mode.cpp), run by
 // the caller so a target the host would decline never crosses the pipe.
 bool BridgeSaveTargetResolves(const wire::Request& body) {
     const auto wide = [](const std::u16string& text) { return std::wstring(text.begin(), text.end()); };
     ui::SaveTargetRequest target;
     target.directory = wide(body.initial_directory);
-    target.filename = body.filename.empty() ? L"pulse-validation" : wide(body.filename);
+    target.filename = body.filename.empty() ? L"keel-validation" : wide(body.filename);
     for (const auto& filter : body.filters) target.filters.push_back({wide(filter.label), wide(filter.pattern)});
     target.filter_index = body.filter_index;
     target.default_extension = wide(body.default_extension);
@@ -137,24 +137,24 @@ public:
             const auto provided = [&](uint32_t feature) {
                 return services_.inprocess_provider && (services_.inprocess_provider->api.implemented_features & feature);
             };
-            // pulse.exe route: basic dialogs only; everything retained for
+            // keel.exe route: basic dialogs only; everything retained for
             // events, custom controls, properties or places stays in-process.
             const bool bridge_route = services_.prefer_bridge && (services_.run_bridge || !services_.executable.empty()) &&
                 subscriptions_.empty() && custom_controls_.empty() && !custom_group_ && !properties_owned_ && places_.empty();
-            // The pulse.exe host carries local-save access and caller-validated
+            // The keel.exe host carries local-save access and caller-validated
             // Open/Save over the pipe; native extended options, places,
             // properties and missing-file Open remain provider features.
             const auto make_context = [&](bool bridge) {
                 PreparationContext c;
-                c.native_options_supported = !bridge && provided(PULSE_PICKER_UI_V2_FEATURE_NATIVE_OPTIONS);
-                c.save_properties_owned = !bridge && properties_owned_ && provided(PULSE_PICKER_UI_V2_FEATURE_PROPERTIES);
+                c.native_options_supported = !bridge && provided(KEEL_PICKER_UI_V2_FEATURE_NATIVE_OPTIONS);
+                c.save_properties_owned = !bridge && properties_owned_ && provided(KEEL_PICKER_UI_V2_FEATURE_PROPERTIES);
                 c.client_state_owned = (bridge || services_.inprocess_provider) && static_cast<bool>(client_state_);
-                c.filesystem_places_owned = !bridge && provided(PULSE_PICKER_UI_V2_FEATURE_FILESYSTEM_PLACES);
-                c.native_save_defaults_supported = bridge || provided(PULSE_PICKER_UI_V2_FEATURE_SAVE_NATIVE_DEFAULTS);
-                c.save_no_test_create_supported = bridge || provided(PULSE_PICKER_UI_V2_FEATURE_SAVE_NO_TEST_CREATE);
-                c.save_caller_validation_supported = bridge || provided(PULSE_PICKER_UI_V2_FEATURE_SAVE_SKIP_ACCESS);
-                c.open_missing_supported = !bridge && provided(PULSE_PICKER_UI_V2_FEATURE_OPEN_MISSING);
-                c.caller_validation_supported = bridge || provided(PULSE_PICKER_UI_V2_FEATURE_OPEN_SKIP_ACCESS);
+                c.filesystem_places_owned = !bridge && provided(KEEL_PICKER_UI_V2_FEATURE_FILESYSTEM_PLACES);
+                c.native_save_defaults_supported = bridge || provided(KEEL_PICKER_UI_V2_FEATURE_SAVE_NATIVE_DEFAULTS);
+                c.save_no_test_create_supported = bridge || provided(KEEL_PICKER_UI_V2_FEATURE_SAVE_NO_TEST_CREATE);
+                c.save_caller_validation_supported = bridge || provided(KEEL_PICKER_UI_V2_FEATURE_SAVE_SKIP_ACCESS);
+                c.open_missing_supported = !bridge && provided(KEEL_PICKER_UI_V2_FEATURE_OPEN_MISSING);
+                c.caller_validation_supported = bridge || provided(KEEL_PICKER_UI_V2_FEATURE_OPEN_SKIP_ACCESS);
                 return c;
             };
             const auto restore_client_folder = [&] {
@@ -213,7 +213,7 @@ public:
             }
             if (!bridge_request) {
                 if (!services_.inprocess_provider && services_.load_inprocess_provider && !native_only_) {
-                    // Deferred provider: only a Show that leaves the pulse.exe
+                    // Deferred provider: only a Show that leaves the keel.exe
                     // route loads the in-process UI; failure keeps it native.
                     std::shared_ptr<const FileDialogInprocessProvider> loaded;
                     try { loaded = services_.load_inprocess_provider(); } catch (...) {}
@@ -270,7 +270,7 @@ public:
                         for (const auto& field : properties_.Fields()) {
                             FileDialogPropertyView view;
                             view.index = static_cast<uint32_t>(property_views.size());
-                            view.kind = field.type == VT_LPWSTR ? PULSE_PICKER_UI_V2_PROPERTY_SCALAR : PULSE_PICKER_UI_V2_PROPERTY_LIST;
+                            view.kind = field.type == VT_LPWSTR ? KEEL_PICKER_UI_V2_PROPERTY_SCALAR : KEEL_PICKER_UI_V2_PROPERTY_LIST;
                             view.label = field.label; view.values = field.values;
                             property_views.push_back(std::move(view));
                         }
@@ -287,25 +287,25 @@ public:
                 result_native_options_ = decision.effective_options.value_or(0);
                 inprocess_ = std::move(session); inprocess_used_ = true; bridge_result_ = true;
                 allow_missing_result_ = decision.allow_missing_open || decision.no_test_file_create;
-                PulsePickerUiV2Callbacks callbacks{}; callbacks.size = sizeof(callbacks);
+                KeelPickerUiV2Callbacks callbacks{}; callbacks.size = sizeof(callbacks);
                 callbacks.context = this; callbacks.callback = InprocessEvent;
                 if (local_save) callbacks.overwrite = InprocessOverwrite;
                 if (result_native_options_ & FOS_SHAREAWARE) callbacks.share_violation = InprocessShareViolation;
-                PulsePickerUiV2Result result{}; std::wstring path;
+                KeelPickerUiV2Result result{}; std::wstring path;
                 inprocess_callback_seen_ = false;
                 const HRESULT shown = inprocess_->Show(callbacks, result, path);
                 if (inprocess_->Closed()) return inprocess_->CloseResult();
                 // Show clears output buffer pointers only after validating the provider's
                 // terminal result. Any callback, even malformed, excludes startup retry.
                 if (FAILED(shown) && shown != HRESULT_FROM_WIN32(ERROR_CANCELLED) &&
-                    result.status == PULSE_PICKER_UI_V2_FAILED && result.terminal_hr == shown &&
+                    result.status == KEEL_PICKER_UI_V2_FAILED && result.terminal_hr == shown &&
                     !result.show_id && !result.flags && !inprocess_callback_seen_ &&
                     !result.path.data && !result.paths.data && !result.path.units && !result.paths.units && !result.path_count) {
                     inprocess_.reset(); inprocess_used_ = false; bridge_result_ = false;
                     ObserveNativeReason("inprocess-startup-native-fallback");
                     return services_.show_native ? services_.show_native(native_.Get(), owner) : native_->Show(owner);
                 }
-                if (FAILED(shown) || result.status != PULSE_PICKER_UI_V2_ACCEPTED) return shown;
+                if (FAILED(shown) || result.status != KEEL_PICKER_UI_V2_ACCEPTED) return shown;
                 const HRESULT materialized = CreatePickerShellItemArray(ResultOperation(), inprocess_->AcceptedPaths(), &items_, allow_missing_result_, result_native_options_);
                 if (FAILED(materialized)) return materialized;
                 const HRESULT first = items_->GetItemAt(0, &item_);
@@ -812,10 +812,10 @@ public:
         return Dialog2Call([&](IFileDialog2* dialog) { return dialog->SetNavigationRoot(root); });
     }
     HRESULT STDMETHODCALLTYPE EnableOpenDropDown(DWORD id) override {
-        return AddContainer(PULSE_PICKER_UI_V2_CONTROL_OPEN_DROPDOWN, id, nullptr);
+        return AddContainer(KEEL_PICKER_UI_V2_CONTROL_OPEN_DROPDOWN, id, nullptr);
     }
     HRESULT STDMETHODCALLTYPE AddMenu(DWORD id, LPCWSTR text) override {
-        return AddContainer(PULSE_PICKER_UI_V2_CONTROL_MENU, id, text);
+        return AddContainer(KEEL_PICKER_UI_V2_CONTROL_MENU, id, text);
     }
     HRESULT STDMETHODCALLTYPE AddPushButton(DWORD id, LPCWSTR text) override {
         return AddCustom(false, id, text);
@@ -842,7 +842,7 @@ public:
         if (hr != S_OK) { MarkNativeOnly("separator-native-failure"); return hr; }
         try {
             FileDialogCustomControl control;
-            control.kind = PULSE_PICKER_UI_V2_CONTROL_SEPARATOR;
+            control.kind = KEEL_PICKER_UI_V2_CONTROL_SEPARATOR;
             control.id = id; control.has_parent = custom_group_;
             control.parent = control.has_parent ? custom_group_id_ : 0;
             if (FindCustom(id) || custom_controls_.size() >= 16) {
@@ -894,7 +894,7 @@ public:
     }
     HRESULT STDMETHODCALLTYPE GetControlItemState(DWORD id, DWORD item, CDCONTROLSTATEF* state) override {
         if (FAILED(Thread())) return RPC_E_WRONG_THREAD;
-        if (auto* control = FindCustom(id); CanCaptureInprocess() && control && control->kind >= PULSE_PICKER_UI_V2_CONTROL_COMBO && control->kind<=6) {
+        if (auto* control = FindCustom(id); CanCaptureInprocess() && control && control->kind >= KEEL_PICKER_UI_V2_CONTROL_COMBO && control->kind<=6) {
             ComPtr<IFileDialogCustomize> native; const HRESULT hr = native_.As(&native);
             return FAILED(hr) ? hr : native->GetControlItemState(id, item, state);
         }
@@ -906,7 +906,7 @@ public:
     HRESULT STDMETHODCALLTYPE GetSelectedControlItem(DWORD id, DWORD* item) override {
         if (FAILED(Thread())) return RPC_E_WRONG_THREAD;
         if (inprocess_ || inprocess_used_) { if(!item) return E_POINTER; const auto* control=FindCustom(id); if(!control || !control->has_selected || control->kind==4) return E_INVALIDARG; *item=control->selected_item_id; return S_OK; }
-        if (auto* control = FindCustom(id); CanCaptureInprocess() && control && control->kind >= PULSE_PICKER_UI_V2_CONTROL_COMBO && control->kind<=6) {
+        if (auto* control = FindCustom(id); CanCaptureInprocess() && control && control->kind >= KEEL_PICKER_UI_V2_CONTROL_COMBO && control->kind<=6) {
             ComPtr<IFileDialogCustomize> native; const HRESULT hr = native_.As(&native);
             return FAILED(hr) ? hr : native->GetSelectedControlItem(id, item);
         }
@@ -925,7 +925,7 @@ public:
         const auto report = [&](HRESULT hr) {
             const auto* control=FindCustom(id);
             const uint32_t kind=control?control->kind:0;
-            const auto feature=kind==PULSE_PICKER_UI_V2_CONTROL_GROUP?PULSE_PICKER_UI_V2_FEATURE_CUSTOM_PROMINENT_GROUP:PULSE_PICKER_UI_V2_FEATURE_CUSTOM_PROMINENT_CONTROL;
+            const auto feature=kind==KEEL_PICKER_UI_V2_CONTROL_GROUP?KEEL_PICKER_UI_V2_FEATURE_CUSTOM_PROMINENT_GROUP:KEEL_PICKER_UI_V2_FEATURE_CUSTOM_PROMINENT_CONTROL;
             char detail[192]{};
             std::snprintf(detail,sizeof(detail),"prominent id=%lu kind=%u parent=%lu nested=%u capture=%u feature=%u hr=%lu",
                 id,kind,static_cast<unsigned long>(control?control->parent:0),control&&control->has_parent?1u:0u,CanCaptureInprocess()?1u:0u,
@@ -934,14 +934,14 @@ public:
             return hr;
         };
         const auto* control=FindCustom(id);
-        const bool supported=control && (control->kind==PULSE_PICKER_UI_V2_CONTROL_GROUP || control->kind==PULSE_PICKER_UI_V2_CONTROL_BUTTON ||
-            control->kind==PULSE_PICKER_UI_V2_CONTROL_COMBO || control->kind==PULSE_PICKER_UI_V2_CONTROL_MENU || control->kind==PULSE_PICKER_UI_V2_CONTROL_CHECK);
-        const bool unchanged=control && (control->kind==PULSE_PICKER_UI_V2_CONTROL_RADIO || control->kind==PULSE_PICKER_UI_V2_CONTROL_EDIT);
+        const bool supported=control && (control->kind==KEEL_PICKER_UI_V2_CONTROL_GROUP || control->kind==KEEL_PICKER_UI_V2_CONTROL_BUTTON ||
+            control->kind==KEEL_PICKER_UI_V2_CONTROL_COMBO || control->kind==KEEL_PICKER_UI_V2_CONTROL_MENU || control->kind==KEEL_PICKER_UI_V2_CONTROL_CHECK);
+        const bool unchanged=control && (control->kind==KEEL_PICKER_UI_V2_CONTROL_RADIO || control->kind==KEEL_PICKER_UI_V2_CONTROL_EDIT);
         if (CanCaptureInprocess() && (supported || unchanged)) {
             if (const auto hr=Mutable(); FAILED(hr)) return hr;
             ComPtr<IFileDialogCustomize> native; HRESULT hr=native_.As(&native); if(FAILED(hr)) return hr;
             hr=native->MakeProminent(id);
-            if(hr==S_OK && supported) FindCustom(id)->state |= PULSE_PICKER_UI_V2_CONTROL_PROMINENT;
+            if(hr==S_OK && supported) FindCustom(id)->state |= KEEL_PICKER_UI_V2_CONTROL_PROMINENT;
             return report(hr);
         }
         return report(CustomizeCall("MakeProminent", false, id, 0, 0, [&](IFileDialogCustomize* customize) { return customize->MakeProminent(id); }));
@@ -1002,7 +1002,7 @@ private:
             if (part == SnapshotPart::Folder && picker_navigation::IsComputerPath(path))
                 return SHGetKnownFolderItem(FOLDERID_ComputerFolder, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(item));
             if (path.empty()) return DiagnosticResult("getter-ShellItem-empty", E_FAIL);
-            if (part == SnapshotPart::Candidate && (!(snapshot.flags & PULSE_PICKER_UI_V2_STATE_CANDIDATE_READY) || snapshot.candidates.size() != 1)) return E_UNEXPECTED;
+            if (part == SnapshotPart::Candidate && (!(snapshot.flags & KEEL_PICKER_UI_V2_STATE_CANDIDATE_READY) || snapshot.candidates.size() != 1)) return E_UNEXPECTED;
             return CreatePickerShellItem(part == SnapshotPart::Folder ? wire::Operation::PickFolder : ResultOperation(), path, item, part != SnapshotPart::Folder && allow_missing_result_, result_native_options_);
         } catch (const std::bad_alloc&) { return E_OUTOFMEMORY; } catch (...) { return E_FAIL; }
     }
@@ -1011,21 +1011,21 @@ private:
         try {
             FileDialogInprocessSnapshot snapshot; const HRESULT hr = inprocess_->Read(snapshot);
             if (FAILED(hr)) return hr;
-            if (result && !(snapshot.flags & PULSE_PICKER_UI_V2_STATE_CANDIDATE_READY)) return E_UNEXPECTED;
+            if (result && !(snapshot.flags & KEEL_PICKER_UI_V2_STATE_CANDIDATE_READY)) return E_UNEXPECTED;
             const auto& paths = result ? snapshot.candidates : snapshot.selections;
             if (paths.empty()) return E_FAIL;
             return CreatePickerShellItemArray(ResultOperation(), paths, items, allow_missing_result_, result_native_options_);
         } catch (const std::bad_alloc&) { return E_OUTOFMEMORY; } catch (...) { return E_FAIL; }
     }
-    static HRESULT WINAPI InprocessOverwrite(void* context, const PulsePickerUiV2OverwriteEvent* event, uint32_t* response) noexcept {
+    static HRESULT WINAPI InprocessOverwrite(void* context, const KeelPickerUiV2OverwriteEvent* event, uint32_t* response) noexcept {
         auto* self = static_cast<FileDialog*>(context);
         self->inprocess_callback_seen_ = true;
         if (!response) return E_POINTER;
-        *response = PULSE_PICKER_UI_V2_OVERWRITE_DEFAULT;
+        *response = KEEL_PICKER_UI_V2_OVERWRITE_DEFAULT;
         try { return event ? self->DispatchOverwrite(*event, response) : E_INVALIDARG; }
         catch (const std::bad_alloc&) { return E_OUTOFMEMORY; } catch (...) { return E_FAIL; }
     }
-    HRESULT DispatchOverwrite(const PulsePickerUiV2OverwriteEvent& event, uint32_t* response) {
+    HRESULT DispatchOverwrite(const KeelPickerUiV2OverwriteEvent& event, uint32_t* response) {
         if (FAILED(Thread()) || !inprocess_) return RPC_E_WRONG_THREAD;
         if (factory_ != DialogFactory::Save) return E_NOTIMPL;
         const HRESULT observed = inprocess_->ObserveOverwrite(event);
@@ -1054,27 +1054,27 @@ private:
             std::snprintf(diagnostic, sizeof(diagnostic), "inprocess-overwrite-sink order=%llu rawhr=0x%08lX response=%u",
                 subscription.order, static_cast<unsigned long>(hr), static_cast<unsigned>(native_response));
             ObserveNativeReason(diagnostic);
-            if (inprocess_->Closed()) { *response = PULSE_PICKER_UI_V2_OVERWRITE_REFUSE; return S_OK; }
+            if (inprocess_->Closed()) { *response = KEEL_PICKER_UI_V2_OVERWRITE_REFUSE; return S_OK; }
             if (hr == E_NOTIMPL) continue;
             if (hr != S_OK) return hr;
-            if (native_response == FDEOR_DEFAULT) *response = PULSE_PICKER_UI_V2_OVERWRITE_DEFAULT;
-            else if (native_response == FDEOR_ACCEPT) *response = PULSE_PICKER_UI_V2_OVERWRITE_ACCEPT;
-            else if (native_response == FDEOR_REFUSE) *response = PULSE_PICKER_UI_V2_OVERWRITE_REFUSE;
+            if (native_response == FDEOR_DEFAULT) *response = KEEL_PICKER_UI_V2_OVERWRITE_DEFAULT;
+            else if (native_response == FDEOR_ACCEPT) *response = KEEL_PICKER_UI_V2_OVERWRITE_ACCEPT;
+            else if (native_response == FDEOR_REFUSE) *response = KEEL_PICKER_UI_V2_OVERWRITE_REFUSE;
             else return E_UNEXPECTED;
             return S_OK; // First handled response wins, including DEFAULT.
         }
         return S_OK; // All E_NOTIMPL leaves the initialized DEFAULT response.
 
     }
-    static HRESULT WINAPI InprocessShareViolation(void* context, const PulsePickerUiV2OverwriteEvent* event, uint32_t* response) noexcept {
+    static HRESULT WINAPI InprocessShareViolation(void* context, const KeelPickerUiV2OverwriteEvent* event, uint32_t* response) noexcept {
         auto* self = static_cast<FileDialog*>(context);
         self->inprocess_callback_seen_ = true;
         if (!response) return E_POINTER;
-        *response = PULSE_PICKER_UI_V2_OVERWRITE_DEFAULT;
+        *response = KEEL_PICKER_UI_V2_OVERWRITE_DEFAULT;
         try { return event ? self->DispatchShareViolation(*event, response) : E_INVALIDARG; }
         catch (const std::bad_alloc&) { return E_OUTOFMEMORY; } catch (...) { return E_FAIL; }
     }
-    HRESULT DispatchShareViolation(const PulsePickerUiV2OverwriteEvent& event, uint32_t* response) {
+    HRESULT DispatchShareViolation(const KeelPickerUiV2OverwriteEvent& event, uint32_t* response) {
         if (FAILED(Thread()) || !inprocess_) return RPC_E_WRONG_THREAD;
         if (!(result_native_options_ & FOS_SHAREAWARE)) return E_NOTIMPL;
         const HRESULT observed = inprocess_->ObserveShareViolation(event);
@@ -1105,19 +1105,19 @@ private:
             std::snprintf(diagnostic, sizeof(diagnostic), "inprocess-share-violation-sink order=%llu rawhr=0x%08lX response=%u",
                 subscription.order, static_cast<unsigned long>(hr), static_cast<unsigned>(native_response));
             ObserveNativeReason(diagnostic);
-            if (inprocess_->Closed()) { *response = PULSE_PICKER_UI_V2_OVERWRITE_REFUSE; return S_OK; }
+            if (inprocess_->Closed()) { *response = KEEL_PICKER_UI_V2_OVERWRITE_REFUSE; return S_OK; }
             if (hr == E_NOTIMPL) continue;
             if (hr != S_OK) return hr;
-            if (native_response == FDESVR_DEFAULT) *response = PULSE_PICKER_UI_V2_OVERWRITE_DEFAULT;
-            else if (native_response == FDESVR_ACCEPT) *response = PULSE_PICKER_UI_V2_OVERWRITE_ACCEPT;
-            else if (native_response == FDESVR_REFUSE) *response = PULSE_PICKER_UI_V2_OVERWRITE_REFUSE;
+            if (native_response == FDESVR_DEFAULT) *response = KEEL_PICKER_UI_V2_OVERWRITE_DEFAULT;
+            else if (native_response == FDESVR_ACCEPT) *response = KEEL_PICKER_UI_V2_OVERWRITE_ACCEPT;
+            else if (native_response == FDESVR_REFUSE) *response = KEEL_PICKER_UI_V2_OVERWRITE_REFUSE;
             else return E_UNEXPECTED;
             return S_OK; // First handled response wins, including DEFAULT.
         }
         return S_OK; // All E_NOTIMPL leaves the initialized DEFAULT response.
 
     }
-    static HRESULT WINAPI InprocessEvent(void* context, const PulsePickerUiV2Event* event) noexcept {
+    static HRESULT WINAPI InprocessEvent(void* context, const KeelPickerUiV2Event* event) noexcept {
         auto* self = static_cast<FileDialog*>(context);
         self->inprocess_callback_seen_ = true;
         char diagnostic[128]{};
@@ -1131,14 +1131,14 @@ private:
         self->ObserveNativeReason(diagnostic);
         return hr;
     }
-    HRESULT DispatchInprocess(const PulsePickerUiV2Event& event) {
+    HRESULT DispatchInprocess(const KeelPickerUiV2Event& event) {
         if (FAILED(Thread()) || !inprocess_) return RPC_E_WRONG_THREAD;
         HRESULT hr = inprocess_->Observe(event);
         DiagnosticResult("inprocess-observe-return", hr);
         if (FAILED(hr)) return hr;
         struct Exit { FileDialogInprocessSession* session; ~Exit() { session->LeaveEvent(); } } exit{inprocess_.get()};
-        if (event.kind == PULSE_PICKER_UI_V2_EVENT_NAVIGATION_COMPLETE) {
-            if (!event.proposed_folder.data || !event.proposed_folder.units || event.proposed_folder.units > PULSE_PICKER_UI_V2_MAX_UNITS) return E_INVALIDARG;
+        if (event.kind == KEEL_PICKER_UI_V2_EVENT_NAVIGATION_COMPLETE) {
+            if (!event.proposed_folder.data || !event.proposed_folder.units || event.proposed_folder.units > KEEL_PICKER_UI_V2_MAX_UNITS) return E_INVALIDARG;
             const std::wstring path(event.proposed_folder.data, event.proposed_folder.units);
             const auto pending = std::find_if(pending_folders_.begin(), pending_folders_.end(), [&](const auto& item) { return item.path == path; });
             if (pending == pending_folders_.end()) return E_UNEXPECTED;
@@ -1159,14 +1159,14 @@ private:
         std::vector<Entry> snapshot;
         for (const auto& [cookie, subscription] : subscriptions_) snapshot.push_back({cookie, subscription.proxy, subscription.order});
         std::sort(snapshot.begin(), snapshot.end(), [](const Entry& a, const Entry& b) { return a.order < b.order; });
-        if (event.kind == PULSE_PICKER_UI_V2_EVENT_READY) return S_OK;
-        if (event.kind == PULSE_PICKER_UI_V2_EVENT_PROPERTY_CHANGED) {
+        if (event.kind == KEEL_PICKER_UI_V2_EVENT_READY) return S_OK;
+        if (event.kind == KEEL_PICKER_UI_V2_EVENT_PROPERTY_CHANGED) {
             if (!properties_owned_ || event.control_id >= properties_.Fields().size() ||
                 event.property_value_count > 16 || (event.property_value_count && !event.property_values)) return E_INVALIDARG;
             std::vector<std::wstring> values;
             for (uint32_t i = 0; i < event.property_value_count; ++i) {
                 const auto& value = event.property_values[i];
-                if (value.units > PULSE_PICKER_UI_V2_MAX_UNITS || (value.units && !value.data)) return E_INVALIDARG;
+                if (value.units > KEEL_PICKER_UI_V2_MAX_UNITS || (value.units && !value.data)) return E_INVALIDARG;
                 values.emplace_back(value.units ? std::wstring(value.data, value.units) : std::wstring());
             }
             const PROPERTYKEY key = properties_.Fields()[event.control_id].key;
@@ -1174,35 +1174,35 @@ private:
         }
         const auto interactive = [&](const FileDialogCustomControl* control) {
             if (!control || (control->state & 3u) != 3u) return false;
-            if (!control->has_parent || (control->state & PULSE_PICKER_UI_V2_CONTROL_PROMINENT)) return true;
+            if (!control->has_parent || (control->state & KEEL_PICKER_UI_V2_CONTROL_PROMINENT)) return true;
             const auto* parent=FindCustom(control->parent);
             return parent && (parent->state & 3u)==3u;
         };
-        if (event.kind == PULSE_PICKER_UI_V2_EVENT_BUTTON_CLICKED) {
+        if (event.kind == KEEL_PICKER_UI_V2_EVENT_BUTTON_CLICKED) {
             const auto* button = FindCustom(event.control_id);
-            if (!interactive(button) || button->kind != PULSE_PICKER_UI_V2_CONTROL_BUTTON) return E_INVALIDARG;
+            if (!interactive(button) || button->kind != KEEL_PICKER_UI_V2_CONTROL_BUTTON) return E_INVALIDARG;
         }
-        if(event.kind==PULSE_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING) {
+        if(event.kind==KEEL_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING) {
             const auto* control=FindCustom(event.control_id);
             if(!interactive(control) || (control->kind!=4 && control->kind!=5)) return E_INVALIDARG;
         }
-        if (event.kind == PULSE_PICKER_UI_V2_EVENT_ITEM_SELECTED || event.kind == PULSE_PICKER_UI_V2_EVENT_OPEN_DROPDOWN_SELECTED) {
+        if (event.kind == KEEL_PICKER_UI_V2_EVENT_ITEM_SELECTED || event.kind == KEEL_PICKER_UI_V2_EVENT_OPEN_DROPDOWN_SELECTED) {
             auto* control = FindCustom(event.control_id);
             auto* item = control ? FindItem(*control, event.item_id) : nullptr;
-            if (!interactive(control) || (event.kind==PULSE_PICKER_UI_V2_EVENT_OPEN_DROPDOWN_SELECTED ? control->kind!=5 : (control->kind!=3 && control->kind!=4 && control->kind!=6)) || !item || item->state != 3) return E_INVALIDARG;
+            if (!interactive(control) || (event.kind==KEEL_PICKER_UI_V2_EVENT_OPEN_DROPDOWN_SELECTED ? control->kind!=5 : (control->kind!=3 && control->kind!=4 && control->kind!=6)) || !item || item->state != 3) return E_INVALIDARG;
             ComPtr<IFileDialogCustomize> native; hr = native_.As(&native);
-            if (SUCCEEDED(hr) && (control->kind == PULSE_PICKER_UI_V2_CONTROL_COMBO || control->kind==6)) hr = native->SetSelectedControlItem(event.control_id, event.item_id);
+            if (SUCCEEDED(hr) && (control->kind == KEEL_PICKER_UI_V2_CONTROL_COMBO || control->kind==6)) hr = native->SetSelectedControlItem(event.control_id, event.item_id);
             if (hr != S_OK) { inprocess_->Close(FAILED(hr) ? hr : E_UNEXPECTED); return hr; }
-            if(control->kind!=PULSE_PICKER_UI_V2_CONTROL_MENU) { control->has_selected = true; control->selected_item_id = event.item_id; }
-            if(event.kind==PULSE_PICKER_UI_V2_EVENT_OPEN_DROPDOWN_SELECTED) return S_OK;
+            if(control->kind!=KEEL_PICKER_UI_V2_CONTROL_MENU) { control->has_selected = true; control->selected_item_id = event.item_id; }
+            if(event.kind==KEEL_PICKER_UI_V2_EVENT_OPEN_DROPDOWN_SELECTED) return S_OK;
         }
-        if(event.kind==PULSE_PICKER_UI_V2_EVENT_CHECK_TOGGLED || event.kind==PULSE_PICKER_UI_V2_EVENT_EDIT_CHANGED) {
+        if(event.kind==KEEL_PICKER_UI_V2_EVENT_CHECK_TOGGLED || event.kind==KEEL_PICKER_UI_V2_EVENT_EDIT_CHANGED) {
             auto* control=FindCustom(event.control_id);
-            const bool text_event=event.kind==PULSE_PICKER_UI_V2_EVENT_EDIT_CHANGED;
+            const bool text_event=event.kind==KEEL_PICKER_UI_V2_EVENT_EDIT_CHANGED;
             if(!interactive(control) || control->kind!=(text_event?8u:7u) || (!text_event && event.item_id>1))return E_INVALIDARG;
             std::wstring value;
             if(text_event) {
-                if(event.control_text.units>PULSE_PICKER_UI_V2_MAX_UNITS || (event.control_text.units && !event.control_text.data))return E_INVALIDARG;
+                if(event.control_text.units>KEEL_PICKER_UI_V2_MAX_UNITS || (event.control_text.units && !event.control_text.data))return E_INVALIDARG;
                 if(event.control_text.units)value.assign(event.control_text.data,event.control_text.units);
                 if(value.find(L'\0')!=value.npos)return E_INVALIDARG;
             }
@@ -1213,8 +1213,8 @@ private:
             control->checked=event.item_id!=0;
         }
         ComPtr<IShellItem> proposed;
-        if (event.kind == PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGING) {
-            if (!event.proposed_folder.data || !event.proposed_folder.units || event.proposed_folder.units > PULSE_PICKER_UI_V2_MAX_UNITS) return E_INVALIDARG;
+        if (event.kind == KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGING) {
+            if (!event.proposed_folder.data || !event.proposed_folder.units || event.proposed_folder.units > KEEL_PICKER_UI_V2_MAX_UNITS) return E_INVALIDARG;
             const std::wstring path(event.proposed_folder.data, event.proposed_folder.units);
             hr = picker_navigation::IsComputerPath(path) ?
                 SHGetKnownFolderItem(FOLDERID_ComputerFolder, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(&proposed)) :
@@ -1232,20 +1232,20 @@ private:
             const BOOL before_visible = IsWindowVisible(event.window);
             const LONG_PTR before_style = GetWindowLongPtrW(event.window, GWL_EXSTYLE);
             switch (event.kind) {
-            case PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGING:
+            case KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGING:
                 hr = entry.proxy->OnFolderChanging(Identity(), proposed.Get());
                 break;
-            case PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGED: hr = entry.proxy->OnFolderChange(Identity()); break;
-            case PULSE_PICKER_UI_V2_EVENT_SELECTION_CHANGED: hr = entry.proxy->OnSelectionChange(Identity()); break;
-            case PULSE_PICKER_UI_V2_EVENT_TYPE_CHANGED: hr = entry.proxy->OnTypeChange(Identity()); break;
-            case PULSE_PICKER_UI_V2_EVENT_FILE_OK: hr = entry.proxy->OnFileOk(Identity()); break;
-            case PULSE_PICKER_UI_V2_EVENT_CHECK_TOGGLED:
-            case PULSE_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING:
-            case PULSE_PICKER_UI_V2_EVENT_ITEM_SELECTED:
-            case PULSE_PICKER_UI_V2_EVENT_BUTTON_CLICKED: {
+            case KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGED: hr = entry.proxy->OnFolderChange(Identity()); break;
+            case KEEL_PICKER_UI_V2_EVENT_SELECTION_CHANGED: hr = entry.proxy->OnSelectionChange(Identity()); break;
+            case KEEL_PICKER_UI_V2_EVENT_TYPE_CHANGED: hr = entry.proxy->OnTypeChange(Identity()); break;
+            case KEEL_PICKER_UI_V2_EVENT_FILE_OK: hr = entry.proxy->OnFileOk(Identity()); break;
+            case KEEL_PICKER_UI_V2_EVENT_CHECK_TOGGLED:
+            case KEEL_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING:
+            case KEEL_PICKER_UI_V2_EVENT_ITEM_SELECTED:
+            case KEEL_PICKER_UI_V2_EVENT_BUTTON_CLICKED: {
                 ComPtr<IFileDialogControlEvents> controls;
                 hr = entry.proxy.As(&controls);
-                if (SUCCEEDED(hr)) hr = event.kind == PULSE_PICKER_UI_V2_EVENT_CHECK_TOGGLED ? controls->OnCheckButtonToggled(static_cast<IFileDialogCustomize*>(this),event.control_id,event.item_id?TRUE:FALSE) : event.kind == PULSE_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING ? controls->OnControlActivating(static_cast<IFileDialogCustomize*>(this),event.control_id) : event.kind == PULSE_PICKER_UI_V2_EVENT_ITEM_SELECTED ?
+                if (SUCCEEDED(hr)) hr = event.kind == KEEL_PICKER_UI_V2_EVENT_CHECK_TOGGLED ? controls->OnCheckButtonToggled(static_cast<IFileDialogCustomize*>(this),event.control_id,event.item_id?TRUE:FALSE) : event.kind == KEEL_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING ? controls->OnControlActivating(static_cast<IFileDialogCustomize*>(this),event.control_id) : event.kind == KEEL_PICKER_UI_V2_EVENT_ITEM_SELECTED ?
                     controls->OnItemSelected(static_cast<IFileDialogCustomize*>(this), event.control_id, event.item_id) :
                     controls->OnButtonClicked(static_cast<IFileDialogCustomize*>(this), event.control_id);
                 break;
@@ -1268,18 +1268,18 @@ private:
             std::snprintf(sink_diagnostic, sizeof(sink_diagnostic), "inprocess-sink-return kind=%lu order=%llu rawhr=0x%08lX",
                 static_cast<unsigned long>(event.kind), entry.order, static_cast<unsigned long>(hr));
             ObserveNativeReason(sink_diagnostic);
-            if (event.kind == PULSE_PICKER_UI_V2_EVENT_BUTTON_CLICKED || event.kind == PULSE_PICKER_UI_V2_EVENT_ITEM_SELECTED || event.kind == PULSE_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING || event.kind == PULSE_PICKER_UI_V2_EVENT_CHECK_TOGGLED) hr = S_OK; // Native ignores all control-event HRESULTs.
+            if (event.kind == KEEL_PICKER_UI_V2_EVENT_BUTTON_CLICKED || event.kind == KEEL_PICKER_UI_V2_EVENT_ITEM_SELECTED || event.kind == KEEL_PICKER_UI_V2_EVENT_CONTROL_ACTIVATING || event.kind == KEEL_PICKER_UI_V2_EVENT_CHECK_TOGGLED) hr = S_OK; // Native ignores all control-event HRESULTs.
             // Native oracle (both Advise orders): E_NOTIMPL is unhandled,
             // not a veto, for these standard events. Preserve every other HR.
-            if (hr == E_NOTIMPL && (event.kind == PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGING || event.kind == PULSE_PICKER_UI_V2_EVENT_TYPE_CHANGED ||
-                event.kind == PULSE_PICKER_UI_V2_EVENT_FOLDER_CHANGED || event.kind == PULSE_PICKER_UI_V2_EVENT_SELECTION_CHANGED ||
-                event.kind == PULSE_PICKER_UI_V2_EVENT_FILE_OK)) hr = S_OK;
+            if (hr == E_NOTIMPL && (event.kind == KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGING || event.kind == KEEL_PICKER_UI_V2_EVENT_TYPE_CHANGED ||
+                event.kind == KEEL_PICKER_UI_V2_EVENT_FOLDER_CHANGED || event.kind == KEEL_PICKER_UI_V2_EVENT_SELECTION_CHANGED ||
+                event.kind == KEEL_PICKER_UI_V2_EVENT_FILE_OK)) hr = S_OK;
             if (inprocess_->Closed()) return S_OK;
             // Native FileOk oracle: Advise order, first non-S_OK stops this round.
             // Other notification aggregation remains experimental, not certified.
-            if (hr != S_OK) return event.kind == PULSE_PICKER_UI_V2_EVENT_FILE_OK ? inprocess_->CompleteFileOk(hr) : hr;
+            if (hr != S_OK) return event.kind == KEEL_PICKER_UI_V2_EVENT_FILE_OK ? inprocess_->CompleteFileOk(hr) : hr;
         }
-        return event.kind == PULSE_PICKER_UI_V2_EVENT_FILE_OK ? inprocess_->CompleteFileOk(S_OK) : S_OK;
+        return event.kind == KEEL_PICKER_UI_V2_EVENT_FILE_OK ? inprocess_->CompleteFileOk(S_OK) : S_OK;
     }
     ~FileDialog() {
         // Final Release already disconnected weak owner access. Releasing a
@@ -1436,8 +1436,8 @@ private:
     }
     static bool EditText(LPCWSTR text,std::wstring& value) {
         if(!text)return false;
-        size_t n=0;while(n<=PULSE_PICKER_UI_V2_MAX_UNITS && text[n])++n;
-        if(n>PULSE_PICKER_UI_V2_MAX_UNITS)return false;
+        size_t n=0;while(n<=KEEL_PICKER_UI_V2_MAX_UNITS && text[n])++n;
+        if(n>KEEL_PICKER_UI_V2_MAX_UNITS)return false;
         value.assign(text,n);return value.find_first_of(L"\r\n") == value.npos;
     }
     HRESULT AddValueControl(uint32_t kind,DWORD id,LPCWSTR text,BOOL checked) {
@@ -1476,7 +1476,7 @@ private:
         }catch(...){if(inprocess_)inprocess_->Close(E_OUTOFMEMORY);else MarkNativeOnly("value-control-allocation");return E_OUTOFMEMORY;}
     }
     HRESULT AddContainer(uint32_t kind, DWORD id, LPCWSTR text) {
-        const auto call = [&](IFileDialogCustomize* c) { return kind == PULSE_PICKER_UI_V2_CONTROL_MENU ? c->AddMenu(id,text) : c->EnableOpenDropDown(id); };
+        const auto call = [&](IFileDialogCustomize* c) { return kind == KEEL_PICKER_UI_V2_CONTROL_MENU ? c->AddMenu(id,text) : c->EnableOpenDropDown(id); };
         if (!CanCaptureInprocess()) return CustomizeCall(kind==4 ? "AddMenu" : "EnableOpenDropDown",false,id,0,0,call);
         if (const auto hr=Mutable(); FAILED(hr)) return hr;
         ComPtr<IFileDialogCustomize> native; HRESULT hr=native_.As(&native); if(FAILED(hr)) return hr;
@@ -1497,7 +1497,7 @@ private:
         if (hr != S_OK) { MarkNativeOnly("combo-native-failure"); return hr; }
         try {
             if (FindCustom(id) || custom_controls_.size() >= 16) { MarkNativeOnly("combo-unrepresentable"); return hr; }
-            FileDialogCustomControl control; control.kind = PULSE_PICKER_UI_V2_CONTROL_COMBO; control.id = id;
+            FileDialogCustomControl control; control.kind = KEEL_PICKER_UI_V2_CONTROL_COMBO; control.id = id;
             control.has_parent = custom_group_; control.parent = control.has_parent ? custom_group_id_ : 0;
             custom_controls_.push_back(std::move(control));
         } catch (...) { MarkNativeOnly("combo-allocation"); }
@@ -1520,7 +1520,7 @@ private:
             operation == ItemMutation::Clear ? "RemoveAllControlItems" : operation == ItemMutation::State ? "SetControlItemState" :
             operation == ItemMutation::Select ? "SetSelectedControlItem" : "SetControlItemText";
         auto* control = FindCustom(id);
-        if (!CanCaptureInprocess() || !control || control->kind < PULSE_PICKER_UI_V2_CONTROL_COMBO || control->kind>6)
+        if (!CanCaptureInprocess() || !control || control->kind < KEEL_PICKER_UI_V2_CONTROL_COMBO || control->kind>6)
             return CustomizeCall(method, false, id, item, state, call);
         const bool structural = operation == ItemMutation::Add || operation == ItemMutation::Remove || operation == ItemMutation::Clear;
         if (inprocess_ && structural) return E_NOTIMPL;
@@ -1531,7 +1531,7 @@ private:
             bool valid = true;
             if (operation == ItemMutation::Add) {
                 FileDialogCustomItem addition; addition.id = item;
-                valid = !changed && next.items.size() < PULSE_PICKER_UI_V2_MAX_CONTROL_ITEMS && CustomLabel(text, addition.label);
+                valid = !changed && next.items.size() < KEEL_PICKER_UI_V2_MAX_CONTROL_ITEMS && CustomLabel(text, addition.label);
                 if (valid) next.items.push_back(std::move(addition));
             } else if (operation == ItemMutation::Clear) { next.items.clear(); next.has_selected = false; next.selected_item_id = 0; }
             else if (!changed) valid = false;
@@ -1579,7 +1579,7 @@ private:
         hr = group ? c->StartVisualGroup(id, text) : c->AddPushButton(id, text);
         if (hr != S_OK) { MarkNativeOnly("custom-model-native-failure"); return hr; }
         try {
-            FileDialogCustomControl control; control.kind = group ? PULSE_PICKER_UI_V2_CONTROL_GROUP : PULSE_PICKER_UI_V2_CONTROL_BUTTON;
+            FileDialogCustomControl control; control.kind = group ? KEEL_PICKER_UI_V2_CONTROL_GROUP : KEEL_PICKER_UI_V2_CONTROL_BUTTON;
             control.id = id; control.has_parent = !group && custom_group_; control.parent = control.has_parent ? custom_group_id_ : 0;
             if (FindCustom(id) || (group && custom_group_) || custom_controls_.size() >= 16 || !CustomLabel(text, control.label)) { MarkNativeOnly("custom-model-unrepresentable"); return hr; }
             custom_controls_.push_back(std::move(control));
@@ -1604,7 +1604,7 @@ private:
         try {
             auto next = *control;
             const bool valid = label ? CustomLabel(text, next.label) : !(state & ~3u);
-            if (!label) next.state = state | (control->state & PULSE_PICKER_UI_V2_CONTROL_PROMINENT);
+            if (!label) next.state = state | (control->state & KEEL_PICKER_UI_V2_CONTROL_PROMINENT);
             if (inprocess_) {
                 if (!valid) return E_INVALIDARG;
                 ComPtr<IFileDialogCustomize> native;
@@ -1803,7 +1803,7 @@ HRESULT WrapNativeFileDialog(DialogFactory factory, IUnknown* native_object,
     catch (...) { return E_FAIL; }
 }
 
-HRESULT CreatePulseFileDialog(DialogFactory factory, const FileDialogBridgeServices& services, REFIID iid, void** output) noexcept {
+HRESULT CreateKeelFileDialog(DialogFactory factory, const FileDialogBridgeServices& services, REFIID iid, void** output) noexcept {
     if (!output) return E_POINTER;
     *output = nullptr;
     if (factory != DialogFactory::Open && factory != DialogFactory::Save) return E_INVALIDARG;

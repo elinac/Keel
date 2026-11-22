@@ -6,21 +6,21 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 enum class PasteSource { TrayBatch, Clipboard };
 
-// Ctrl+C / Ctrl+X in Pulse collect a tray batch and mirror it onto the system
+// Ctrl+C / Ctrl+X in Keel collect a tray batch and mirror it onto the system
 // clipboard, but tray batches outlive that clipboard value (copy batches stay
 // after a release and the tray is saved with the session). A later copy in
-// Explorer, another application or a Pulse command that only writes the
+// Explorer, another application or a Keel command that only writes the
 // clipboard must win, otherwise Ctrl+V pastes the previous batch. The newest
 // batch is used when:
 //   - the clipboard holds no files (text, image, empty), as before;
-//   - the clipboard is still the value Pulse wrote for that batch (sequence
+//   - the clipboard is still the value Keel wrote for that batch (sequence
 //     number unchanged), even if the card was edited afterwards;
 //   - the clipboard files are exactly the batch items with the same intent
-//     (a clipboard manager rewrote it, or Pulse restarted).
+//     (a clipboard manager rewrote it, or Keel restarted).
 struct PasteChoiceInput {
     const std::vector<std::wstring>* batch_paths = nullptr;
     bool batch_move = false;
@@ -36,4 +36,4 @@ PasteSource ChoosePasteSource(const PasteChoiceInput& input);
 // separators and a trailing separator (drive roots keep theirs).
 bool SamePathSet(const std::vector<std::wstring>& a, const std::vector<std::wstring>& b);
 
-} // namespace pulse::app
+} // namespace keel::app

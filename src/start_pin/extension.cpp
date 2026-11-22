@@ -6,7 +6,7 @@
 #include <memory>
 #include <new>
 
-namespace pulse::start_pin {
+namespace keel::start_pin {
 namespace {
 using Microsoft::WRL::ComPtr;
 const CLSID kClsid = {0xb3c9ed45,0x7a51,0x48a2,{0x9d,0xf1,0xd4,0x6b,0xa1,0x87,0xa3,0x12}};
@@ -80,7 +80,7 @@ DWORD WINAPI Run(void* parameter) {
         std::wstring expected(module_path, length);
         const auto slash = expected.find_last_of(L'\\');
         if (slash != std::wstring::npos) expected.resize(slash + 1); else expected.clear();
-        expected += L"pulse_shell.exe";
+        expected += L"keel_shell.exe";
         if (pipe && PeerIs(pipe.value, false, expected)) {
             const auto deadline = GetTickCount64() + kTimeout;
             Request request{}; HRESULT hr = E_INVALIDARG;
@@ -161,9 +161,9 @@ public:
 STDAPI DllGetClassObject(REFCLSID clsid, REFIID iid, void** output) {
     if (!output) return E_POINTER;
     *output = nullptr;
-    if (clsid != pulse::start_pin::kClsid) return CLASS_E_CLASSNOTAVAILABLE;
-    auto factory = new (std::nothrow) pulse::start_pin::Factory;
+    if (clsid != keel::start_pin::kClsid) return CLASS_E_CLASSNOTAVAILABLE;
+    auto factory = new (std::nothrow) keel::start_pin::Factory;
     if (!factory) return E_OUTOFMEMORY;
     const auto hr = factory->QueryInterface(iid, output); factory->Release(); return hr;
 }
-STDAPI DllCanUnloadNow() { return pulse::start_pin::objects == 0 ? S_OK : S_FALSE; }
+STDAPI DllCanUnloadNow() { return keel::start_pin::objects == 0 ? S_OK : S_FALSE; }

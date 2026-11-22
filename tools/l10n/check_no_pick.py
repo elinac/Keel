@@ -55,7 +55,7 @@ def main():
             if is_masked:
                 continue
             for call in CALL.finditer(text, start, end):
-                if call.group(1) not in ("", "l10n::", "pulse::l10n::"):
+                if call.group(1) not in ("", "l10n::", "keel::l10n::"):
                     continue  # other Pick APIs (e.g. ColorPickerPopup::Pick)
                 if parse_pick_call(text, call.end() - 1):
                     line = text.count("\n", 0, call.start()) + 1

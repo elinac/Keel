@@ -27,10 +27,10 @@ class PayloadDictionaryTest(unittest.TestCase):
             length, = struct.unpack_from('<I', raw, 4)
             manifest = json.loads(raw[8:8 + length])
             files = {item['path']: item for item in manifest['files']}
-            self.assertIn('pulse.exe', files)
-            self.assertIn(pointer['directory'] + '/pulse.exe', files)
-            self.assertIn(pointer['directory'] + '/PulseDialogAuto64.dll', files)
-            self.assertNotIn('PulseDialogAuto64.dll', files)
+            self.assertIn('keel.exe', files)
+            self.assertIn(pointer['directory'] + '/keel.exe', files)
+            self.assertIn(pointer['directory'] + '/KeelDialogAuto64.dll', files)
+            self.assertNotIn('KeelDialogAuto64.dll', files)
             self.assertNotIn('manifest.json', files)
             extracted = fixture.base / 'extracted'
             extracted.mkdir()
@@ -56,7 +56,7 @@ class PayloadDictionaryTest(unittest.TestCase):
                 self.assertEqual(pack.payload_dictionary_size(size), expected)
 
     def test_manifest_and_contents_round_trip(self):
-        with tempfile.TemporaryDirectory(prefix='pulse_pack_dictionary_') as directory:
+        with tempfile.TemporaryDirectory(prefix='keel_pack_dictionary_') as directory:
             root = Path(directory)
             contents = [b'MZ' + bytes(range(256)) * 64, b'license\n', b'']
             items = []

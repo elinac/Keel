@@ -1,4 +1,4 @@
-Pulse 后续优化与实机验证（2026-11-02）
+Keel 后续优化与实机验证（2026-11-02）
 
 范围：检查导航重绘，减少详情统计冷启动重复扫描。保留原有功能、动画和用户已有修改。
 测试使用bench_data隔离数据及--test-instance，未使用computer use。
@@ -45,7 +45,7 @@ statistics_cold_current_1..3.log；修改前快照build/folder_statistics_startu
 证据：bench_data/motion-20261102/requests.csv、navigation-instrumented.csv。
 
 实际验证与限制
-最新pulse构建通过；完整定向pulse_folder_statistics_test共15项PASS：冷启动、
+最新keel构建通过；完整定向keel_folder_statistics_test共15项PASS：冷启动、
 未就绪取消、真实递归、A/B/A缓存、稳定订阅、嵌套变更、根替换、单订阅取消、
 共享扫描、partial、未armed、缺失根、offline、退出和配额回收。
 日志：build/statistics_startup_regression.log。

@@ -5,15 +5,15 @@
 
 int wmain(int argc, wchar_t** argv) {
     if (argc != 3) { puts("Usage: raw_pack_host_test <pack-directory> <fixture-directory>"); return 2; }
-    namespace fs = std::filesystem;
-    using namespace pulse;
-    const fs::path root = fs::current_path() / L"bench_data" / (L"raw-host-" + std::to_wstring(GetCurrentProcessId()));
-    const fs::path pack = root / L"Pulse/packs/raw/test";
-    const fs::path fixtures = fs::absolute(argv[2]);
-    fs::create_directories(pack);
-    for (const auto& file : fs::directory_iterator(argv[1])) {
+    namespace stdfs = std::filesystem;
+    using namespace keel;
+    const stdfs::path root = stdfs::current_path() / L"bench_data" / (L"raw-host-" + std::to_wstring(GetCurrentProcessId()));
+    const stdfs::path pack = root / L"Keel/packs/raw/test";
+    const stdfs::path fixtures = stdfs::absolute(argv[2]);
+    stdfs::create_directories(pack);
+    for (const auto& file : stdfs::directory_iterator(argv[1])) {
         if (file.is_regular_file() && (file.path().extension() == L".exe" || file.path().extension() == L".dll"))
-            fs::copy_file(file.path(), pack / file.path().filename());
+            stdfs::copy_file(file.path(), pack / file.path().filename());
     }
     std::ofstream(pack.parent_path() / L"installed.json") << "{\"dir\":\"test\",\"version\":\"test\"}";
     wchar_t previous[32768]{};
@@ -22,9 +22,9 @@ int wmain(int argc, wchar_t** argv) {
     int failed = 0;
     auto check = [&](bool ok, const char* name) { printf("[%s] %s\n", ok ? "PASS" : "FAIL", name); failed += !ok; };
     {
-        pulse_test::Host host;
+        keel_test::Host host;
         check(host.Start(), "RAW preview host starts");
-        pulse_test::Result result;
+        keel_test::Result result;
         check(host.Request((fixtures / L"synthetic-embedded.dng").wstring(), result, MAXDWORD, 128,
                            ipc::PreviewRequestKind::Content, ipc::kPreviewRequestFlagGrid) &&
               result.response.kind == ipc::PreviewContentKind::Bitmap && !result.pixels.empty(),
@@ -42,7 +42,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     SetEnvironmentVariableW(L"LOCALAPPDATA", previous[0] ? previous : nullptr);
     std::error_code error;
-    fs::remove_all(root, error);
+    stdfs::remove_all(root, error);
     check(!error, "isolated RAW host fixtures cleaned");
     return failed ? 1 : 0;
 }

@@ -1,6 +1,6 @@
-// host_window.h - Pulse's hidden process window (multi-window M2).
+// host_window.h - Keel's hidden process window (multi-window M2).
 //
-// One per process, created next to the first Pulse window. It owns the
+// One per process, created next to the first Keel window. It owns the
 // single-instance endpoint (a second launch sends WM_COPYDATA here) and, as
 // M2 continues, the tray icon, global hotkey and service callbacks, handing
 // each to the window it belongs to. It is a hidden top-level window rather
@@ -11,7 +11,7 @@
 #include <functional>
 #include <optional>
 
-namespace pulse::app {
+namespace keel::app {
 
 class HostWindow {
 public:
@@ -36,4 +36,4 @@ private:
     Handler handler_;
 };
 
-}  // namespace pulse::app
+}  // namespace keel::app

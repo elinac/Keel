@@ -1,4 +1,4 @@
-// ai_tools_actions.cpp - pulse.find_actions and pulse.run_actions (P5).
+// ai_tools_actions.cpp - keel.find_actions and keel.run_actions (P5).
 #include "ai_tools_actions.h"
 #include "../common/ai_action_request.h"
 #include "ai_tools_ui.h"
@@ -10,7 +10,7 @@
 #include "../common/localization.h"
 #include <chrono>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 namespace {
 
 namespace A = actions;
@@ -27,7 +27,7 @@ std::wstring Fill(std::wstring text, std::wstring_view key, const std::wstring& 
 ToolOutcome Cancelled() { return ToolOutcome::Fail("cancelled", "The call was cancelled."); }
 
 ToolOutcome NoWindow() {
-    return ToolOutcome::Fail("unsupported", "Pulse has no window open right now; ask the user to open Pulse.", true);
+    return ToolOutcome::Fail("unsupported", "Keel has no window open right now; ask the user to open Keel.", true);
 }
 
 // The row of one action for an AI app: the assistant's row (action_params.h)
@@ -42,10 +42,10 @@ json::Value ActionRow(const A::ActionView& v, const std::array<bool, A::kMcpGrou
     const A::Policy policy = A::AiPolicy(v.id);
     if (group == A::McpGroup::Locked || policy.gate == A::Gate::Locked) {
         row.set("allowed", false);
-        row.set("why_not_allowed", "only the user can do this, in Pulse itself");
+        row.set("why_not_allowed", "only the user can do this, in Keel itself");
     } else if (policy.gate == A::Gate::Plan && !A::IsFileOp(v.id)) {
         row.set("allowed", false);
-        row.set("why_not_allowed", "not available to AI apps; the user does it in Pulse");
+        row.set("why_not_allowed", "not available to AI apps; the user does it in Keel");
     } else if (!allowed[static_cast<size_t>(group)]) {
         row.set("allowed", false);
         row.set("why_not_allowed", "\"" + McpGroupSwitchName(group) + "\" is off for AI apps; the user can turn it on in " +
@@ -70,11 +70,11 @@ std::string McpGroupSwitchName(A::McpGroup group) {
     return Utf8Text(I::AiMcpGroupLocked);
 }
 
-std::string McpSwitchWhere() { return "Pulse: " + Utf8Text(I::AiMcpWhere); }
+std::string McpSwitchWhere() { return "Keel: " + Utf8Text(I::AiMcpWhere); }
 
 ToolOutcome McpNotAllowed(A::McpGroup group, const std::string& what) {
     if (group == A::McpGroup::Locked)
-        return ToolOutcome::Fail("locked", what + " is only the user's to do, in Pulse itself; nothing of this call was done.");
+        return ToolOutcome::Fail("locked", what + " is only the user's to do, in Keel itself; nothing of this call was done.");
     return ToolOutcome::Fail("not_allowed", what + ": \"" + McpGroupSwitchName(group) +
                                                 "\" is off for AI apps, so nothing of this call was done. The user can turn it "
                                                 "on in " + McpSwitchWhere() + ". Tell the user; do not retry.");
@@ -137,7 +137,7 @@ ToolOutcome FindActionsTool(HWND host, const ToolCall& call, const Settings& set
 ToolOutcome RunActionsTool(HWND host, const ToolCall& call, const Settings& settings,
                            std::function<void(AllowRule)> add_rule, std::shared_ptr<McpActionsRun>& finished) {
     if (call.cancelled) return Cancelled();
-    if (const auto error = pulse::ai::ValidateActionRequest(call.args); !error.empty())
+    if (const auto error = keel::ai::ValidateActionRequest(call.args); !error.empty())
         return ToolOutcome::Fail("invalid_args", error);
     auto run = std::make_shared<McpActionsRun>();
     run->client = call.client;
@@ -187,4 +187,4 @@ ToolOutcome RunActionsTool(HWND host, const ToolCall& call, const Settings& sett
     return run->outcome;
 }
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

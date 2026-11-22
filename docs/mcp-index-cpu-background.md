@@ -1,23 +1,23 @@
-# Pulse 隐藏驻留后的 CPU 复测
+# Keel 隐藏驻留后的 CPU 复测
 
 日期：2026-09-18。前一轮主程序退出场景见 docs/mcp-index-cpu-postinstall.md；修复说明见 docs/mcp-index-background-cpu.md。
 
 ## 场景与方法
 
 - 本机 15:41:08 至 15:44:13，12 个约 15 秒区间，有效观测时长 184.783 秒。
-- pulse.exe PID 23900 全程存在；通过只读 EnumWindows / IsWindowVisible / IsIconic 核验，PulseMainWindow 在所有窗口采样中 visible=false、minimized=true。因此此次覆盖主程序隐藏/最小化驻留，而非完全退出。
+- keel.exe PID 23900 全程存在；通过只读 EnumWindows / IsWindowVisible / IsIconic 核验，KeelMainWindow 在所有窗口采样中 visible=false、minimized=true。因此此次覆盖主程序隐藏/最小化驻留，而非完全退出。
 - 服务 PID 27152、网络代理 PID 11304 均与上一轮相同，没有在两次观测之间重启这两个进程。
-- 已安装 pulse.exe 与 Pulse.Index.exe 的 SHA-256 均匹配此次构建，版本仍为 1.0.32。
+- 已安装 keel.exe 与 Keel.Index.exe 的 SHA-256 均匹配此次构建，版本仍为 1.0.32。
 - CPU 使用 Win32_Process 累计用户态和内核态 CPU 时间差，按 6 个逻辑处理器归一化为整机百分比。峰值指约 15 秒区间平均，不是瞬时值。
 - 全程只读观察，没有改变窗口状态、用户设置、服务状态或程序文件，没有启动构建或功能测试。
-- 原始数据保存在本机临时目录 pulse-cpu-background-observation-20260918-9288.json；窗口状态同时记录在命令输出中。
+- 原始数据保存在本机临时目录 keel-cpu-background-observation-20260918-9288.json；窗口状态同时记录在命令输出中。
 
 ## 结果
 
 | 进程 | PID | 平均整机 CPU | 最大区间平均 CPU | CPU 累计时间 | 工作集首末值 |
 | --- | ---: | ---: | ---: | ---: | --- |
 | 索引服务 | 27152 | 0.0536% | 0.1356% | 0.59375 秒 | 330.42 → 333.41 MiB |
-| Pulse 主程序 | 23900 | 0.1099% | 0.2204% | 1.21875 秒 | 103.77 → 114.26 MiB |
+| Keel 主程序 | 23900 | 0.1099% | 0.2204% | 1.21875 秒 | 103.77 → 114.26 MiB |
 | 网络代理 | 11304 | 0.3213% | 0.7967% | 3.56250 秒 | 90.37 → 92.39 MiB |
 
 三个进程平均合计约 0.485% 整机 CPU。主程序工作集在前约一分钟增加后保持约 114 MiB，服务工作集在约 330–335 MiB 范围内波动。工作集不等同于私有提交，不能仅凭三分钟变化判定或排除泄漏。

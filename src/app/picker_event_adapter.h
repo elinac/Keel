@@ -3,7 +3,7 @@
 #include "../ipc/picker_event_state.h"
 #include "../ui/folder_picker_dialog.h"
 
-namespace pulse::app {
+namespace keel::app {
 enum class PickerAdaptResult { Event, SnapshotUpdated, Unchanged, UnsupportedBeforeReady, UnsupportedEvent, Invalid };
 
 // Experimental mapping only; no production UI callback is installed here.

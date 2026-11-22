@@ -1,18 +1,18 @@
 # 原生增强包平台维护指南
 
-[主路线图](../Pulse-增强包开放能力与AI协同实施方案-2026-11-02.md) 是唯一阶段/状态入口；[作者快速开始](../extensions-sdk-quickstart.md) 面向插件开发者。本页只保留实现责任和更新流程，历次声明式阶段记录已移到 `docs/archive`。
+[主路线图](../Keel-增强包开放能力与AI协同实施方案-2026-11-02.md) 是唯一阶段/状态入口；[作者快速开始](../extensions-sdk-quickstart.md) 面向插件开发者。本页只保留实现责任和更新流程，历次声明式阶段记录已移到 `docs/archive`。
 
 ## 维护哪些契约
 
 | 范围 | 来源 | 责任 |
 |---|---|---|
-| C ABI / C++ 封装 | `sdk/native/include/pulse` | 接口版本、结构大小、线程、寿命、失败/取消，禁止私有对象跨边界 |
+| C ABI / C++ 封装 | `sdk/native/include/keel` | 接口版本、结构大小、线程、寿命、失败/取消，禁止私有对象跨边界 |
 | 原生 UI / 事件 | `src/app/extensions/native`、`src/ui/extension_*` | 复用真实控件；结构、更新、事件、代际和回调寿命一致 |
 | 公共文件/资源服务 | `native/files_adapter.*`、`native/resources_adapter.*` 及原服务模块 | 类型化接线与真实执行；内部 JSON 操作不自动计作公开 C++ API |
 | 模块和实例 | `native/module.*`、`native/session.*` | 哈希绑定、按包/窗口归属、停用/排空、销毁及系统依赖搜索 |
 | 包发现与身份 | `runtime.*`、`package_store.*`、`authorization.*` | 固定启动快照、默认/显式存储、主体和故障诊断 |
 | 清单与发现 | `manifest.*`、`schemas/extensions`、`developer_contract.*` | 解析器、schema、生成描述和实际支持一致 |
-| 作者工具 | `tools/extensions/pulse_ext.py`、`package_store.py`、`native_archive.py` | 同一有界快照校验、原子发布、启停/升级/回退及结构化错误 |
+| 作者工具 | `tools/extensions/keel_ext.py`、`package_store.py`、`native_archive.py` | 同一有界快照校验、原子发布、启停/升级/回退及结构化错误 |
 | AI / MCP | `developer_tools.*` 与现有 MCP 适配 | 使用相同发现和校验；执行工作流另行实现，不把发现当授权 |
 | UI 文案 | `tools/l10n/catalog.tsv` | 只改 catalog，再运行生成器；不手改生成资源 |
 
@@ -36,9 +36,9 @@ JSON 清单、声明式 UI 以及 `sdk/typescript` 只描述宿主元数据，�
 
 ## 定向验证入口
 
-- `pulse_extension_manifest_test --legacy-runtime-rejection`：旧清单拒绝。
-- `pulse_extension_developer_contract_test`：公开契约/发现与解析一致。
-- `pulse_extension_native_contract_test`、`pulse_native_package_runtime_test`、`pulse_native_loader_test`：原生包、启动与加载生命周期。
+- `keel_extension_manifest_test --legacy-runtime-rejection`：旧清单拒绝。
+- `keel_extension_developer_contract_test`：公开契约/发现与解析一致。
+- `keel_extension_native_contract_test`、`keel_native_package_runtime_test`、`keel_native_loader_test`：原生包、启动与加载生命周期。
 - `tools/extensions/test_native_packages_ui.py`：独立配置中用真实 DLL 包验证正常入口、并行插件与算法升级回退，保存应用内截图。
 - 对受影响作者工具运行对应 Python 测试；对生成结果运行 `--check`。不默认执行全部历史套件。
 

@@ -14,7 +14,7 @@ int wmain(int argc, wchar_t** argv) {
         failed += !ok;
     };
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-    using namespace pulse::app::media;
+    using namespace keel::app::media;
     Job job;
     job.path = std::filesystem::absolute(argv[1]).wstring();
     job.kind = Kind::Video;

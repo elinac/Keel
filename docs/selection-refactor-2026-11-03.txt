@@ -12,12 +12,12 @@
 修复后该目标扩展为 12 项，普通目录/回收站/搜索的单选、清空、不变恢复、明确指定新文件选择意图全部通过。回收站包含同名称、同原始路径、不同 recycle_path 的条目。
 
 本次实际验证
-1. pulse_list_selection_gesture_test：11 PASS。
-2. pulse_listing_selection_identity_test：12 PASS。
+1. keel_list_selection_gesture_test：11 PASS。
+2. keel_listing_selection_identity_test：12 PASS。
 3. 真实窗口消息流程，内存构造 2500 条带独立身份的回收站记录，按日期分组，只框第 4 至第 7 个可见行，而非全选。点选已选行、未选行、Esc 清空、再点另一行，随后让旧刷新返回并重排快照：12 PASS。检查选择模型及首帧视图模型。
 4. 折叠日期分组后上下两个方向跨屏框选，覆盖正常释放、无按键移动、捕获丢失、快照切换，以及 Esc/Ctrl/Shift/文件拖动准备：26 PASS（其中包含截图保存检查）。
 5. 真正 SendInput 鼠标拖动、边缘自动滚动和单击：连续 3 轮，框选 17 项后立即单选，3 轮均 count=1；保存即时及后续实际屏幕截图，目视检查 physical-immediate-2.bmp 仅一行高亮。此测试共 19 PASS（包含截图检查）。
-6. 生产构建关闭 PULSE_WITH_TEST_HOOKS 与 PULSE_WITH_SELFTEST，构建主程序及对话框宿主并打包；测试 probe 不进入生产构建。
+6. 生产构建关闭 KEEL_WITH_TEST_HOOKS 与 KEEL_WITH_SELFTEST，构建主程序及对话框宿主并打包；测试 probe 不进入生产构建。
 
 测试过程与限制
 - 新窗口 probe 首次使用了非当前窗格布局，修正为 focused pane slot；随后普通测试窗口只有 9 个完整行，未达到用例 10 行前提，改为最大化测试窗口后通过。两次退出 2 不计为功能通过。
@@ -34,7 +34,7 @@ build/listing_identity_fixed_build.log
 build/selection-refactor-release-build.log
 
 安装包
-dist/PulseSetup-1.0.58-test-selection-refactor-20261103.exe
+dist/KeelSetup-1.0.58-test-selection-refactor-20261103.exe
 11796984 字节
 SHA256: bf12655b48ddcf5547813e36e5944000b4245e0df1ec16d6ae01b186e92c0f20
-解包验证 46 个文件哈希、压缩包哈希、版本化组件闭包通过；包内真实主程序与最终生产构建的 pulse.exe 哈希一致。
+解包验证 46 个文件哈希、压缩包哈希、版本化组件闭包通过；包内真实主程序与最终生产构建的 keel.exe 哈希一致。

@@ -12,7 +12,7 @@
 #include <atomic>
 #include <thread>
 
-using namespace pulse;
+using namespace keel;
 namespace {
 int CheckMarqueeClick(AppState& s, FILE* log) {
     const auto pump = [&](ULONGLONG duration) {
@@ -28,7 +28,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
     };
     auto* tab = ActiveTab(s);
     if (!s.isolatedTest || !tab || tab->EntryCount() < 8) return 2;
-    const bool grouped_probe = GetEnvironmentVariableW(L"PULSE_TEST_MARQUEE_GROUPED_ONLY", nullptr, 0) != 0;
+    const bool grouped_probe = GetEnvironmentVariableW(L"KEEL_TEST_MARQUEE_GROUPED_ONLY", nullptr, 0) != 0;
     if (grouped_probe) {
         if (tab->EntryCount() < 2500) {
             fprintf(log, "[ERROR] grouped probe requires 2500 fixture items\n");
@@ -36,7 +36,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
             return 2;
         }
         tab->group_by = 2; // Date grouping, using the fixture's timestamps.
-        if (GetEnvironmentVariableW(L"PULSE_TEST_MARQUEE_COLLAPSED", nullptr, 0)) {
+        if (GetEnvironmentVariableW(L"KEEL_TEST_MARQUEE_COLLAPSED", nullptr, 0)) {
             const auto view = BuildVm(s);
             const auto* groups = view.pane.Groups();
             if (!groups || groups->size() < 2) {
@@ -64,8 +64,8 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
     UpdateWindow(s.hwnd);
     pump(1200);
     int failures = 0;
-    if (grouped_probe || GetEnvironmentVariableW(L"PULSE_TEST_MARQUEE_SCROLL_ONLY", nullptr, 0) ||
-        GetEnvironmentVariableW(L"PULSE_TEST_MARQUEE_PHYSICAL_ONLY", nullptr, 0)) {
+    if (grouped_probe || GetEnvironmentVariableW(L"KEEL_TEST_MARQUEE_SCROLL_ONLY", nullptr, 0) ||
+        GetEnvironmentVariableW(L"KEEL_TEST_MARQUEE_PHYSICAL_ONLY", nullptr, 0)) {
         if (tab->EntryCount() < 100) {
             fprintf(log, "[ERROR] cross-screen/physical fixture requires 100 items; actual=%zu\n", tab->EntryCount());
             fflush(log);
@@ -113,7 +113,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
         const auto mouse = [&](UINT message, WPARAM keys, POINT point) {
             SendMessageW(s.hwnd, message, keys, MAKELPARAM(point.x, point.y));
         };
-        if (GetEnvironmentVariableW(L"PULSE_TEST_MARQUEE_PHYSICAL_ONLY", nullptr, 0)) {
+        if (GetEnvironmentVariableW(L"KEEL_TEST_MARQUEE_PHYSICAL_ONLY", nullptr, 0)) {
             const auto error = [&](const char* stage) {
                 fprintf(log, "[ERROR] physical environment/input stage=%s win32_error=%lu foreground=%p expected=%p\n",
                     stage, GetLastError(), static_cast<void*>(GetForegroundWindow()), static_cast<void*>(s.hwnd));
@@ -259,7 +259,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
                     immediate ? "PASS" : "FAIL", static_cast<size_t>(tab->SelectedCount()), target_source);
                 failures += !immediate;
                 wchar_t immediate_data[32768]{};
-                if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", immediate_data, ARRAYSIZE(immediate_data))) {
+                if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", immediate_data, ARRAYSIZE(immediate_data))) {
                     UpdateWindow(s.hwnd);
                     failures += !screen_capture(std::wstring(immediate_data) + L"\\physical-immediate-" +
                         std::to_wstring(repeat) + L".bmp");
@@ -273,7 +273,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
                     static_cast<size_t>(tab->SelectedCount()), tab->selected_index, target_source, s.listSelection.BandActive(), s.listSelection.PendingBand());
                 failures += !okay;
                 wchar_t data[32768]{};
-                if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data))) {
+                if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data))) {
                     const auto base = std::wstring(data) + L"\\physical-" + std::to_wstring(repeat);
                     const bool screen_fast = screen_capture(base + L"-screen-fast.bmp");
                     const bool fast = s.compositor.SaveSnapshot((base + L"-fast.png").c_str());
@@ -360,7 +360,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
                 static_cast<size_t>(tab->SelectedCount()), tab->selected_index, target_source);
             failures += !okay;
             wchar_t data[32768]{};
-            if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data))) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data))) {
                 const auto base = std::wstring(data) + L"\\cross-screen-" + std::to_wstring(repeat * 2 + int(reverse));
                 const bool fast = s.compositor.SaveSnapshot((base + L"-fast.png").c_str());
                 InvalidateRect(s.hwnd, nullptr, FALSE);
@@ -497,7 +497,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
             UpdateWindow(s.hwnd);
             pump(500);
             wchar_t data[32768]{};
-            if (GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data))) {
+            if (GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data))) {
                 const auto suffix = std::to_wstring(int(reverse) * 2 + int(name)) + L".png";
                 const auto base = std::wstring(data) + L"\\";
                 const bool fast = s.compositor.SaveSnapshot((base + L"marquee-fast-click-" + suffix).c_str());
@@ -543,7 +543,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
                     failures += !okay;
                     // Save every timing/location combination once, plus failures.
                     wchar_t data[32768]{};
-                    if ((repeat == 0 || !okay) && GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data))) {
+                    if ((repeat == 0 || !okay) && GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data))) {
                         const int id = (((repeat * 2 + int(reverse)) * 2 + int(paints)) * 2 + int(slight_move)) * 3 + location;
                         const auto base = std::wstring(data) + L"\\burst-" + std::to_wstring(id);
                         const bool fast = s.compositor.SaveSnapshot((base + L"-fast.png").c_str());
@@ -564,7 +564,7 @@ int CheckMarqueeClick(AppState& s, FILE* log) {
 
 int CheckDeleteSelection(AppState& s, FILE* log) {
     wchar_t data[32768]{};
-    if (!s.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", data, ARRAYSIZE(data))) return 2;
+    if (!s.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", data, ARRAYSIZE(data))) return 2;
     auto* tab = ActiveTab(s);
     const std::wstring fixture = fs::NormalizePath(std::wstring(data) + L"\\files");
     if (!tab || fs::NormalizePath(tab->current_path) != fs::NormalizePath(fixture) || tab->EntryCount() != 5) {
@@ -580,7 +580,7 @@ int CheckDeleteSelection(AppState& s, FILE* log) {
         }
     }
     s.appPrefs.confirm_recycle_delete = false;
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DELETE_LATENCY_ICONS", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DELETE_LATENCY_ICONS", nullptr, 0)) {
         tab->view_mode = ui::ViewMode::LargeIcons;
         ShowWindow(s.hwnd, SW_SHOWNOACTIVATE);
         InvalidateRect(s.hwnd, nullptr, FALSE);
@@ -642,7 +642,7 @@ int CheckDeleteSelection(AppState& s, FILE* log) {
         failures += !okay;
         return okay;
     };
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DELETE_LATENCY_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DELETE_LATENCY_ONLY", nullptr, 0)) {
         if (!remove({0}, 4, L"b.txt", "Del selects b")) return 1;
         if (!remove({}, 3, L"c.txt", "immediate Del selects c")) return 1;
         if (!remove({}, 2, L"d.txt", "immediate Del selects d")) return 1;
@@ -689,7 +689,7 @@ void CheckFilteredRanges(Check check) {
         for (int mode = 0; mode < 5; ++mode) {
             app::Pane pane;
             auto& tab = pane.view;
-            tab.current_path = L"C:\\pulse-selection-fixture";
+            tab.current_path = L"C:\\keel-selection-fixture";
             auto entries = std::make_shared<std::vector<fs::DirEntry>>(3);
             const wchar_t* names[] = {L"a.keep", L"b.secret", L"c.keep"};
             for (int i = 0; i < 3; ++i) {
@@ -838,27 +838,27 @@ int RunBackgroundDragProbe(AppState& s, FILE* log);
 int RunSelectionInputProbe(AppState& s, const wchar_t* output) {
     FILE* log = nullptr;
     if (_wfopen_s(&log, output, L"w") || !log) return 2;
-    if (GetEnvironmentVariableW(L"PULSE_TEST_BACKGROUND_DRAG_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_BACKGROUND_DRAG_ONLY", nullptr, 0)) {
         const int result = RunBackgroundDragProbe(s, log);
         std::fclose(log);
         return result;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_SELECTION_REFRESH_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SELECTION_REFRESH_ONLY", nullptr, 0)) {
         const int result = RunSelectionRefreshProbe(s, log);
         std::fclose(log);
         return result;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_MARQUEE_CLICK_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_MARQUEE_CLICK_ONLY", nullptr, 0)) {
         const int result = CheckMarqueeClick(s, log);
         std::fclose(log);
         return result;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DELETE_SELECTION_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DELETE_SELECTION_ONLY", nullptr, 0)) {
         const int result = CheckDeleteSelection(s, log);
         std::fclose(log);
         return result;
     }
-    if (GetEnvironmentVariableW(L"PULSE_TEST_KEYBOARD_SELECTION_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_KEYBOARD_SELECTION_ONLY", nullptr, 0)) {
         const int result = CheckKeyboardSelection(s, log);
         std::fclose(log);
         return result;
@@ -870,7 +870,7 @@ int RunSelectionInputProbe(AppState& s, const wchar_t* output) {
         failures += !ok;
     };
     CheckFilteredRanges(check);
-    if (GetEnvironmentVariableW(L"PULSE_TEST_FILTERED_SELECTION_ONLY", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_FILTERED_SELECTION_ONLY", nullptr, 0)) {
         extern int RunNavigationAuditProbe(AppState&, FILE*);
         failures += RunNavigationAuditProbe(s, log);
         std::fclose(log);

@@ -2,7 +2,7 @@
 #include "../common/os_version.h"
 #include "../common/windows_compat.h"
 #include <string_view>
-namespace pulse::ui {
+namespace keel::ui {
 enum class WindowEffect { None = 0, Acrylic, Mica, MicaAlt };
 constexpr WindowEffect WindowEffectFromId(std::wstring_view id) noexcept {
     if (id == L"acrylic-material" || id == L"acrylic" || id == L"dwm-blur")
@@ -18,7 +18,7 @@ constexpr bool WindowEffectSupportedOnBuild(WindowEffect effect, unsigned build,
         (effect == WindowEffect::Acrylic || effect == WindowEffect::Mica || effect == WindowEffect::MicaAlt));
 }
 inline bool WindowEffectSupported(WindowEffect effect) noexcept {
-    return WindowEffectSupportedOnBuild(effect, pulse::os::TrueWindowsBuild(), compat::ModernWindows());
+    return WindowEffectSupportedOnBuild(effect, keel::os::TrueWindowsBuild(), compat::ModernWindows());
 }
 inline WindowEffect SupportedWindowEffect(WindowEffect effect) noexcept {
     return WindowEffectSupported(effect) ? effect : WindowEffect::None;

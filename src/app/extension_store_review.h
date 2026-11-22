@@ -2,7 +2,7 @@
 #include "extensions/store/install_service.h"
 #include "extensions/store/installed_store.h"
 #include "extensions/ui_tree.h"
-namespace pulse::app {
+namespace keel::app {
 struct StoreReviewDecision {
     enum class Kind { Ignore, Decline, Trust, MissingConsent, Install };
     Kind kind = Kind::Ignore;

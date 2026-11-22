@@ -1,6 +1,6 @@
 # 搜索高亮、框选与预览载荷优化
 
-基线：pulse58-integrated-fixes/pulse，58整合版，2026-10-30。保留原有未提交改动。本报告只记本轮新增内容。
+基线：keel58-integrated-fixes/keel，58整合版，2026-10-30。保留原有未提交改动。本报告只记本轮新增内容。
 
 ## 搜索高亮
 
@@ -51,9 +51,9 @@ ThumbnailCache::Draw 保留旧 wstring 输出，增加可选不可变共享正�
 
 ## 集成
 
-主程序及相关目标 Release 构建成功。首次集成的新增 payload 测试缺少日志库，出现 LNK2019；补齐 pulse_crash_reporter 后重试成功，不把首次失败算作通过。日志：build/highlight_marquee_payload_build.log 与 build/highlight_marquee_payload_build_retry.log。
+主程序及相关目标 Release 构建成功。首次集成的新增 payload 测试缺少日志库，出现 LNK2019；补齐 keel_crash_reporter 后重试成功，不把首次失败算作通过。日志：build/highlight_marquee_payload_build.log 与 build/highlight_marquee_payload_build_retry.log。
 
 正式目标运行：正文共享22项、框选7项（含57,600帧随机对照）、原缓存绘制26项全部通过；对应日志 preview_payload_regression.log、marquee_selection_regression.log、payload_legacy_cache_regression.log。高亮范围与三视图像素对照此前已通过。本轮没有运行完整历史测试或真实鼠标交互验收，也没有关闭用户程序、安装或重启服务。
 
-已生成 dist/PulseSetup-1.0.58.exe：10,140,416字节（9.67MiB）。完整解压XZ并核对33个发布文件与当前build逐项哈希一致，记录 build/highlight_marquee_payload_package_verified.json。SHA-256：bc128246baf9362ef7f267594d234a0da86cf81b35e43be4da0e09478683311a。包大小仅作交付记录，不宣称本轮进一步压缩安装包。
+已生成 dist/KeelSetup-1.0.58.exe：10,140,416字节（9.67MiB）。完整解压XZ并核对33个发布文件与当前build逐项哈希一致，记录 build/highlight_marquee_payload_package_verified.json。SHA-256：bc128246baf9362ef7f267594d234a0da86cf81b35e43be4da0e09478683311a。包大小仅作交付记录，不宣称本轮进一步压缩安装包。
 

@@ -1,5 +1,5 @@
 from live_dev_check import child_process
-"""Exercise declared workflows in an isolated real Pulse host, including native per-step transfer confirmation."""
+"""Exercise declared workflows in an isolated real Keel host, including native per-step transfer confirmation."""
 import argparse
 import hashlib
 import json
@@ -19,7 +19,7 @@ def digest(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pulse', type=Path, required=True)
+    parser.add_argument('--keel', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--page', choices=('workflow-navigation', 'transfer-workflow', 'all'), default='all')
     args = parser.parse_args()
@@ -48,16 +48,16 @@ def main():
                 manifest['workflows'][0]['steps'] = ['copy', 'copy', 'refresh']
             manifest_path = run / 'manifest.json'
             manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-            env = {key: value for key, value in os.environ.items() if not key.startswith('PULSE_')}
-            env.update(LOCALAPPDATA=str(run / 'local-app-data'), PULSE_TEST_DATA_DIR=str(profile),
-                       PULSE_TEST_EXTENSION_CAPTURE=str(run / 'capture'))
-            validation = subprocess.run([str(args.pulse.resolve()), '--extension-validate-json', str(manifest_path)],
+            env = {key: value for key, value in os.environ.items() if not key.startswith('KEEL_')}
+            env.update(LOCALAPPDATA=str(run / 'local-app-data'), KEEL_TEST_DATA_DIR=str(profile),
+                       KEEL_TEST_EXTENSION_CAPTURE=str(run / 'capture'))
+            validation = subprocess.run([str(args.keel.resolve()), '--extension-validate-json', str(manifest_path)],
                                         env=env, capture_output=True, timeout=30)
             (run / 'validation.json').write_bytes(validation.stdout)
             if validation.returncode or not json.loads(validation.stdout).get('valid'):
                 raise RuntimeError('Native workflow validation failed: ' + page)
             with (run / 'process.log').open('wb') as log:
-                process = subprocess.Popen([str(args.pulse.resolve()), '--test-instance', '--extension-manifest',
+                process = subprocess.Popen([str(args.keel.resolve()), '--test-instance', '--extension-manifest',
                                             str(manifest_path), str(folder)], env=env, stdout=log, stderr=subprocess.STDOUT)
                 try:
                     code = process.wait(timeout=240)
@@ -66,7 +66,7 @@ def main():
                         process.terminate()
                         process.wait(timeout=15)
                     raise
-            if child_process(process.pid, ('pulse.index.exe', 'pulse.content.exe')) is not None:
+            if child_process(process.pid, ('keel.index.exe', 'keel.content.exe')) is not None:
                 raise RuntimeError('Isolated probe left a per-user search helper running')
             report = (run / 'capture/report.txt').read_text(encoding='utf-8')
             images = sorted((run / 'capture').glob('*.png'))

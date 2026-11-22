@@ -60,7 +60,7 @@ int RunOperationSkipTests() {
             Check(std::filesystem::exists(destination / L"follow.bin"), L"next file transfers normally");
             bool temporary = false;
             for (const auto& item : std::filesystem::directory_iterator(destination))
-                temporary |= item.path().filename().wstring().find(L".pulse-") != std::wstring::npos;
+                temporary |= item.path().filename().wstring().find(L".keel-") != std::wstring::npos;
             Check(!temporary, L"skip leaves no unfinished copy or replacement backup");
         } else {
             Check(!std::filesystem::exists(follow), L"next file deletes normally");
@@ -93,7 +93,7 @@ int RunOperationSkipTests() {
         Check(std::filesystem::exists(destination / L"follow.bin"), L"file after paused skip completes");
         bool temporary = false;
         for (const auto& item : std::filesystem::directory_iterator(destination))
-            temporary |= item.path().filename().wstring().find(L".pulse-") != std::wstring::npos;
+            temporary |= item.path().filename().wstring().find(L".keel-") != std::wstring::npos;
         Check(!temporary, L"paused skip cleans its unfinished temporary copy");
     }
     g_ops.Stop();

@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cwchar>
 
-namespace pulse::app {
+namespace keel::app {
 
 bool NetworkRecentList::Touch(const std::wstring& path, uint64_t now) {
     const std::wstring root = UncShareRoot(path);
@@ -56,4 +56,4 @@ bool NetworkRecentList::FromJson(const std::wstring& text) {
     return true;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

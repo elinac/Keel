@@ -3,7 +3,7 @@
 #include "../../common/display_path.h"
 #include "../../common/localization.h"
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 std::wstring ViewModeLabel(ui::ViewMode mode) {
     using I = l10n::StringId;

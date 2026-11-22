@@ -10,7 +10,7 @@
 #include <map>
 #include <unordered_map>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 constexpr UINT_PTR kTransferTimer = 0x455854;
 struct Pending {
@@ -592,10 +592,10 @@ uint64_t LastTransferTask(HWND owner) {
     const auto found = last_tasks.find(owner);
     return found == last_tasks.end() ? 0 : found->second;
 }
-} // namespace pulse::extensions
+} // namespace keel::extensions
 
-namespace pulse::extensions {
+namespace keel::extensions {
 void SetTransferPreparationProbeObserver(std::function<void(const std::vector<std::wstring> &)> observer) {
     preparation_probe_observer = std::move(observer);
 }
-} // namespace pulse::extensions
+} // namespace keel::extensions

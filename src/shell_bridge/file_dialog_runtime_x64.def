@@ -1,4 +1,4 @@
-LIBRARY PulseFileDialogRuntime
+LIBRARY KeelFileDialogRuntime
 EXPORTS
     DetourFinishHelperProcess @1
-    PulseFileDialogRuntimeQuery
+    KeelFileDialogRuntimeQuery

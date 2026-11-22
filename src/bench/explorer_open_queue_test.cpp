@@ -3,7 +3,7 @@
 #include <cstdio>
 #include <thread>
 #include <latch>
-using namespace pulse::app;
+using namespace keel::app;
 using C = SingleInstanceCoordinator;
 namespace {
 int checks = 0, failures = 0;
@@ -18,7 +18,7 @@ bool SubmitNew(const std::shared_ptr<ExplorerSubmissionPort>& port, const std::s
 }
 C::OpenRequest Ordinary(unsigned id) {
     C::OpenRequest r; r.id[0]=static_cast<unsigned char>(id); r.id[1]=static_cast<unsigned char>(id>>8);
-    r.path=L"pulse:win-e"; r.deadline=GetTickCount64()+10000; return r;
+    r.path=L"keel:win-e"; r.deadline=GetTickCount64()+10000; return r;
 }
 }
 int main() {

@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 inline constexpr size_t kAuditQueueRecords = 256;
 inline constexpr size_t kAuditSegmentBytes = 65536;
 inline constexpr size_t kAuditSegments = 4;

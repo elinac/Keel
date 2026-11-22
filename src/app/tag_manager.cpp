@@ -1,4 +1,4 @@
-// tag_manager.cpp — 管理标签 (pulse_tag_redesign §4.6).
+// tag_manager.cpp — 管理标签 (keel_tag_redesign §4.6).
 //
 // The panel (ui::TagManagerPopup) filters, selects and stars tags itself;
 // rename, merge, group, color and delete come back here as actions. Each runs
@@ -15,7 +15,7 @@
 
 #include <algorithm>
 
-namespace pulse {
+namespace keel {
 namespace {
 
 std::vector<ui::TagManagerRow> ManagerRows(const AppState& s,
@@ -341,4 +341,4 @@ bool SaveTagManagerSnapshot(AppState& s, const wchar_t* png_path, bool dark) {
                                                   s.scale, ManagerText(), rows, view);
 }
 
-} // namespace pulse
+} // namespace keel

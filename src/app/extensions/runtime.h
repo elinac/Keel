@@ -5,7 +5,7 @@
 #include <functional>
 #include "../../common/json_value.h"
 
-namespace pulse::extensions {
+namespace keel::extensions {
 
 struct CallerLease {
     std::string ticket;

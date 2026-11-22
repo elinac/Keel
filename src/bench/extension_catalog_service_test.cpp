@@ -4,7 +4,7 @@
 #include <utility>
 
 namespace {
-using namespace pulse::extensions::store;
+using namespace keel::extensions::store;
 using namespace std::chrono_literals;
 int passed = 0, failed = 0;
 void Check(const char* label, bool ok) {

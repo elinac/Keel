@@ -10,7 +10,7 @@ void Check(bool value, const char *label) {
 }
 } // namespace
 int main() {
-    using namespace pulse::extensions;
+    using namespace keel::extensions;
     uint64_t now = 1000;
     authorization::Registry registry({}, [&] { return now; });
     authorization::PackageIdentity first{0, "first", "revision-a", 1}, second{1, "second", "revision-b", 1};

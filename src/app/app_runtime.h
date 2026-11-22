@@ -3,7 +3,7 @@
 #include "app_state.h"
 #include "split_tree_shape.h"
 
-namespace pulse {
+namespace keel {
 
 inline constexpr UINT_PTR kStatusFeedbackTimer = 0x53544154;
 inline void ShowStatusFeedback(AppState& s, std::wstring text) {
@@ -146,7 +146,7 @@ std::wstring TooltipForHover(AppState& s);
 void ApplyHoverTarget(AppState& s, const ui::HitTestResult& hit);
 std::wstring EntryFullPath(const app::Tab& tab, int index);
 std::vector<std::wstring> SelectedFullPaths(const app::Tab& tab);
-// Phone folders (pulse:device:): their file commands are Explorer's own verbs,
+// Phone folders (keel:device:): their file commands are Explorer's own verbs,
 // run by the shell host on the rows' shell ids (DirEntry::shell_id).
 bool IsDeviceTab(const app::Tab* tab);
 // Shell ids of the selected rows; empty if any selected row has none.
@@ -155,8 +155,8 @@ std::vector<std::wstring> SelectedShellIds(const app::Tab& tab);
 bool RunDeviceVerb(AppState& s, std::vector<std::wstring> shell_ids, const wchar_t* verb,
                    bool background = false);
 // Copy / move into or out of a phone (ops::IsShellTransferRequest): sources
-// are phone rows' shell ids or paths, dest a Pulse folder (pulse:device: or
-// local). Pulse's task: progress card, conflicts in Pulse's dialog, the
+// are phone rows' shell ids or paths, dest a Keel folder (keel:device: or
+// local). Keel's task: progress card, conflicts in Keel's dialog, the
 // folders re-listed when it ends. False when nothing was queued.
 bool SubmitDeviceTransfer(AppState& s, std::vector<std::wstring> sources, const std::wstring& dest,
                           bool move, uint64_t* task = nullptr);
@@ -176,9 +176,9 @@ void QueueVisibleTagDiscovery(AppState& s);
 void ApplyTagAdsDiscoveries(AppState& s, const std::vector<TagAdsDiscovery>& discoveries);
 std::wstring SelectedFullPath(AppState& s);
 void SyncSavedSearchSidebar(AppState& s);
-} // namespace pulse
+} // namespace keel
 
-namespace pulse {
+namespace keel {
 void StartSettingsSearch(AppState&);
 void LayoutSettingsSearch(AppState&);
 void SyncSettingsSearch(AppState&);

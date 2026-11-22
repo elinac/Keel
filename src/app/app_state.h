@@ -80,7 +80,7 @@
 #include <unordered_set>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AddressPathOpen;
 
 constexpr UINT kTimerUi = 1;
@@ -297,7 +297,7 @@ struct AppState : AppCoreOwner {
     int settingsReleaseExpanded = 0;   // Settings > About release-note row that is open, -1 none
     app::TabController tabs;
     bool hidden_to_tray = false;       // the close button hid the window (tray_reveal.h)
-    // A window opened by OpenPulseWindow (window_factory.h) starts with one tab
+    // A window opened by OpenKeelWindow (window_factory.h) starts with one tab
     // here ("" = This PC) instead of the saved session or launch path.
     bool has_window_start = false;
     std::wstring window_start_path;
@@ -472,7 +472,7 @@ struct AppState : AppCoreOwner {
     bool paneDragPending = false;
     app::Pane* paneDragPane = nullptr;
     POINT paneDragStartPt{};
-    // Double-click close (pulse::HandleTabDoubleClick): the tab the last press
+    // Double-click close (keel::HandleTabDoubleClick): the tab the last press
     // landed on (strip tab or vertical tab row, never a close button) and when.
     const void* tabPressTab = nullptr;
     LONG tabPressTime = 0;
@@ -588,7 +588,7 @@ struct AppState : AppCoreOwner {
     // Middle-click tabs open after the opener, in click order (browser style).
     const void* backgroundTabOpener = nullptr;
     size_t backgroundTabRun = 0;
-    // Attention pulse on a tab reused instead of opening a duplicate (key is
+    // Attention keel on a tab reused instead of opening a duplicate (key is
     // only compared, never dereferenced).
     const app::LayoutTab* tabFlashKey = nullptr;
     ULONGLONG tabFlashAt = 0;
@@ -621,7 +621,7 @@ struct AppState : AppCoreOwner {
     // to delete them for good.
     std::vector<std::wstring> recycleRefused;
     ops::RecycleRefusal recycleRefusal = ops::RecycleRefusal::None;
-    // A drag from Pulse dropped into a folder a pane shows: its cards land on
+    // A drag from Keel dropped into a folder a pane shows: its cards land on
     // the new rows (drag_drop.h LandDragStack). Times are ui::motion::NowMs.
     struct DragLanding {
         std::wstring dir;
@@ -736,7 +736,7 @@ struct AppState : AppCoreOwner {
     bool tagRenameIgnoreKillFocus = false;
     HFONT editFont = nullptr;
     HBRUSH editBrush = nullptr;
-    AiAssistantState aiAssistant;   // Pulse 助手 (ai_assistant.h)
+    AiAssistantState aiAssistant;   // Keel 助手 (ai_assistant.h)
 
     // Stage 1B-2: Fluent menus, OLE drag & drop, breadcrumb segments.
     std::unique_ptr<ui::FluentMenu> menu;
@@ -954,7 +954,7 @@ struct AppState : AppCoreOwner {
         bool move = false;
         std::wstring dest;           // target folder
     } trayRelease;
-    // Ctrl+C / Ctrl+X inside Pulse only write the system clipboard; the shelf
+    // Ctrl+C / Ctrl+X inside Keel only write the system clipboard; the shelf
     // then offers to stage that copy (剪贴板 N 项 · 收入). The offer is gone
     // once anything else changes the clipboard.
     struct TrayClipOffer {
@@ -1098,4 +1098,4 @@ inline std::wstring ClipboardPath(const std::wstring& p) {
     return path::StripExtendedPathPrefix(p);
 }
 
-} // namespace pulse
+} // namespace keel

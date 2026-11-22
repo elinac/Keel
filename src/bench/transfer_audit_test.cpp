@@ -13,7 +13,7 @@
 #include <iterator>
 #include <optional>
 
-namespace pulse::ipc {
+namespace keel::ipc {
 std::function<void(ShellClient&, uint32_t, uint32_t)> audit_submit;
 bool InterceptShellSubmitForReview(ShellClient& client, uint32_t type, uint32_t id) {
     if (!audit_submit) return false;
@@ -38,7 +38,7 @@ struct ShellClientReviewTestAccess {
     }
 };
 }
-namespace pulse::ops {
+namespace keel::ops {
 std::atomic<unsigned> audit_starts{0};
 std::function<void(OpsManager&, const std::wstring&)> audit_scan;
 std::function<void(const ipc::ShellClient::Callbacks&)> audit_callbacks;
@@ -101,7 +101,7 @@ struct OpsManagerAuditAccess {
 }
 
 namespace {
-using namespace pulse::ops;
+using namespace keel::ops;
 namespace fs = std::filesystem;
 void Write(const fs::path& file, const char* text) { std::ofstream(file) << text; }
 std::string Read(const fs::path& file) { std::ifstream in(file); return {std::istreambuf_iterator<char>(in), {}}; }
@@ -160,7 +160,7 @@ struct DenyAccess {
 }
 
 int main() {
-    using namespace pulse::ops;
+    using namespace keel::ops;
     const auto root = fs::absolute(fs::path(L"bench_data") /
         (L"transfer-audit-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64())));
     fs::create_directories(root);
@@ -517,7 +517,7 @@ int main() {
         manager.Submit(Request(OpType::Copy, source, target));
         check(Wait(manager, 0) && manager.Status().phase == OpPhase::Completed && Read(target / source.filename()) == "allowed file",
               "file copy succeeds with no directory-create permission or UAC");
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
         check(ElevatedHelperProcessIdForTesting() == 0, "permitted operations never launched the authorization helper");
         std::atomic<bool> invalid_cancel{false};
         const auto invalid_name = TransferWithElevatedHelper({source.wstring()}, target.wstring(), false,
@@ -527,7 +527,7 @@ int main() {
 #endif
         manager.Stop();
     }
-#ifdef PULSE_ELEVATED_TEST_CLIENT
+#ifdef KEEL_ELEVATED_TEST_CLIENT
     {
         const auto target = root / L"authorized-partial";
         const auto source = root / L"authorized-first.txt";
@@ -591,8 +591,8 @@ int main() {
         // Last: its protected item starts the authorization helper.
         const std::wstring drive(1, root.wstring()[0]);
         fs::create_directories(root / L"test-data");
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", (root / L"test-data").c_str());
-        SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", drive.c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", (root / L"test-data").c_str());
+        SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", drive.c_str());
         const auto share = root / L"share-delete";
         fs::create_directories(share / L"tree" / L"sub" / L"deeper");
         OpRequest remove; remove.type = OpType::RealDelete;
@@ -688,8 +688,8 @@ int main() {
         }
         manager.Stop();
         ShutdownElevatedTransferHelper();
-        SetEnvironmentVariableW(L"PULSE_TEST_REMOTE_LIKE_DRIVES", nullptr);
-        SetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_REMOTE_LIKE_DRIVES", nullptr);
+        SetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr);
     }
     std::cout << "Fixture: " << root.string() << '\n';
     return failures ? 1 : 0;

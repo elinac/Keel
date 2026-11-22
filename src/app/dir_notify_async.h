@@ -6,7 +6,7 @@
 #include <memory>
 #include <unordered_map>
 
-namespace pulse::app {
+namespace keel::app {
 struct NotifySnapshotGuard {
     const void* owner = nullptr;
     uint64_t view_generation = 0;
@@ -137,4 +137,4 @@ private:
     }
     std::unordered_map<std::wstring, Slot> slots_;
 };
-} // namespace pulse::app
+} // namespace keel::app

@@ -5,7 +5,7 @@
 #include <thread>
 #include "../common/dialog_auto_registration.h"
 namespace { std::atomic<bool> fixture_enabled{false}; }
-namespace pulse::dialog_auto {
+namespace keel::dialog_auto {
 bool IsEnabledFor(const std::wstring&) noexcept { return fixture_enabled.load(); }
 // The existing cases exercise the in-process provider route.
 bool PreferOutOfProcess() noexcept { return false; }
@@ -24,7 +24,7 @@ namespace {
 class UiEvents final : public IFileDialogEvents {
     std::atomic<ULONG> refs_{1};
 public:
-    bool pulse = false, native = false, pulse_visible = false, native_visible = false;
+    bool keel = false, native = false, keel_visible = false, native_visible = false;
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override {
         if (!out) return E_POINTER; *out = nullptr;
         if (iid != IID_IUnknown && iid != IID_IFileDialogEvents) return E_NOINTERFACE;
@@ -38,9 +38,9 @@ public:
         DWORD pid = 0; GetWindowThreadProcessId(hwnd, &pid);
         if (pid != GetCurrentProcessId()) return;
         wchar_t name[128]{}; GetClassNameW(hwnd, name, 128);
-        pulse = pulse || wcscmp(name, L"PulseFolderPickerWindow") == 0;
+        keel = keel || wcscmp(name, L"KeelFolderPickerWindow") == 0;
         native = native || wcscmp(name, L"#32770") == 0;
-        pulse_visible |= wcscmp(name, L"PulseFolderPickerWindow") == 0 && IsWindowVisible(hwnd);
+        keel_visible |= wcscmp(name, L"KeelFolderPickerWindow") == 0 && IsWindowVisible(hwnd);
         native_visible |= wcscmp(name, L"#32770") == 0 && IsWindowVisible(hwnd);
     }
     HRESULT STDMETHODCALLTYPE OnFileOk(IFileDialog*) override { return S_OK; }
@@ -66,7 +66,7 @@ void CALLBACK CancelTimer(HWND, UINT, UINT_PTR, DWORD) {
             }
             return TRUE;
         }, reinterpret_cast<LPARAM>(active_events));
-        if (active_events->pulse_visible || active_events->native_visible) {
+        if (active_events->keel_visible || active_events->native_visible) {
             const auto closed = active_dialog->Close(HRESULT_FROM_WIN32(ERROR_CANCELLED));
             std::printf("[CLOSE] hr=%08lx\n", static_cast<unsigned long>(closed));
             if (active_events->native_visible) EnumWindows([](HWND hwnd, LPARAM) -> BOOL {
@@ -84,7 +84,7 @@ void CALLBACK CancelTimer(HWND, UINT, UINT_PTR, DWORD) {
 int UiFixture() {
     wchar_t temp[MAX_PATH]{};
     if (!GetTempPathW(MAX_PATH, temp)) return 1;
-    const auto folder = std::filesystem::path(temp) / (L"pulse-auto-ui-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+    const auto folder = std::filesystem::path(temp) / (L"keel-auto-ui-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     if (!CreateDirectoryW(folder.c_str(), nullptr)) return 1;
     const auto sample = folder / L"sample.txt";
     HANDLE file = CreateFileW(sample.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -120,8 +120,8 @@ int UiFixture() {
         if (timer) KillTimer(nullptr, timer);
         active_dialog = nullptr; active_events = nullptr;
         if (cookie) dialog->Unadvise(cookie);
-        const bool ok = timer && hr == HRESULT_FROM_WIN32(ERROR_CANCELLED) && (pass == 2 ? events->native_visible && !events->pulse : events->pulse_visible && !events->native);
-        std::printf("[%s] actual UI save=%u pass=%d pulse=%u native=%u hr=%08lx\n", ok ? "PASS" : "FAIL", save, pass, events->pulse, events->native, static_cast<unsigned long>(hr));
+        const bool ok = timer && hr == HRESULT_FROM_WIN32(ERROR_CANCELLED) && (pass == 2 ? events->native_visible && !events->keel : events->keel_visible && !events->native);
+        std::printf("[%s] actual UI save=%u pass=%d keel=%u native=%u hr=%08lx\n", ok ? "PASS" : "FAIL", save, pass, events->keel, events->native, static_cast<unsigned long>(hr));
         failures += !ok;
     }
     { std::lock_guard<std::mutex> lock(mutex); done = true; } cv.notify_one(); watchdog.join();
@@ -179,7 +179,7 @@ int wmain(int argc, wchar_t** argv) {
             if (wcscmp(argv[1], L"--picker-host-ui") == 0) {
                 // Exercise real provider UI independently of elevated test-runner admission.
                 services = {};
-                const auto executable = std::filesystem::absolute(L"build/pulse.exe").wstring();
+                const auto executable = std::filesystem::absolute(L"build/keel.exe").wstring();
                 check(SUCCEEDED(Provider(executable, services.inprocess_provider)), "real UI provider loads");
                 services.on_native_reason = [](const char* reason, const IID*) { std::printf("REASON %s\n", reason); };
                 services.observe_contract = [](const shell::ContractDecision& d, bool native, bool, size_t) { std::printf("CONTRACT reason=%u native=%u\n", unsigned(d.reason), native); };
@@ -192,7 +192,7 @@ int wmain(int argc, wchar_t** argv) {
             ComPtr<IFileDialog> routed;
             const auto created = shell::WrapNativeFileDialog(clsid == CLSID_FileOpenDialog ? shell::DialogFactory::Open : shell::DialogFactory::Save,
                 native.Get(), services, IID_PPV_ARGS(&routed));
-            check(created == S_OK && routed, "system picker uses Pulse wrapper");
+            check(created == S_OK && routed, "system picker uses Keel wrapper");
             ComPtr<IObjectWithSite> site;
             if (routed) routed.As(&site);
             check(bool(site), "wrapper exposes site contract");
@@ -223,7 +223,7 @@ int wmain(int argc, wchar_t** argv) {
                 if (folder) routed->SetFolder(folder.Get());
                 routed->SetOptions(FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_DONTADDTORECENT | FOS_NOCHANGEDIR |
                     (clsid == CLSID_FileOpenDialog ? FOS_FILEMUSTEXIST : FOS_OVERWRITEPROMPT | FOS_NOREADONLYRETURN));
-                routed->SetTitle(L"Pulse isolated PickerHost regression");
+                routed->SetTitle(L"Keel isolated PickerHost regression");
                 ComPtr<UiEvents> events; events.Attach(new UiEvents);
                 active_dialog = routed.Get(); active_events = events.Get();
                 const auto timer = SetTimer(nullptr, 0, 800, [](HWND window, UINT message, UINT_PTR id, DWORD tick) {
@@ -233,8 +233,8 @@ int wmain(int argc, wchar_t** argv) {
                 const auto shown = timer ? routed->Show(nullptr) : E_FAIL;
                 if (timer) KillTimer(nullptr, timer);
                 active_dialog = nullptr; active_events = nullptr;
-                check(shown == HRESULT_FROM_WIN32(ERROR_CANCELLED) && events->pulse_visible && !events->native,
-                    "Pulse picker window becomes visible and cancellation returns unchanged");
+                check(shown == HRESULT_FROM_WIN32(ERROR_CANCELLED) && events->keel_visible && !events->native,
+                    "Keel picker window becomes visible and cancellation returns unchanged");
             }
         }
         CoUninitialize();
@@ -262,7 +262,7 @@ int wmain(int argc, wchar_t** argv) {
         }
         fixture_enabled = false;
         auto services = Services(); shell::FileDialogBridgeServices resolved;
-        check(!services.resolve_on_show(resolved), "disabled at Show rejects Pulse routing");
+        check(!services.resolve_on_show(resolved), "disabled at Show rejects Keel routing");
         ComPtr<IFileDialog> native;
         ComPtr<IClassFactory> native_factory;
         hr = Native(clsid, CLSCTX_INPROC_SERVER, nullptr, IID_PPV_ARGS(&native_factory));

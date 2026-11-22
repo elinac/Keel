@@ -10,7 +10,7 @@
 #include <map>
 #include <memory>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::string Utf8(const std::wstring& text) {
     const int n = WideCharToMultiByte(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0, nullptr, nullptr);

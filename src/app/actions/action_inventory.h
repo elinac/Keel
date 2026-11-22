@@ -1,4 +1,4 @@
-// action_inventory.h - Every action Pulse can do, as one list (全面打通 P0).
+// action_inventory.h - Every action Keel can do, as one list (全面打通 P0).
 //
 // The list the action registry (P1) is built from: each action's stable id
 // and how much it may do without asking. Every keyboard action and every
@@ -9,12 +9,12 @@
 //
 // Risk, lowest first; the registry turns it into run / confirm / refuse:
 //   Read      reads state only
-//   View      changes what Pulse shows (panes, tabs, view, selection); undo
-//   Organize  Pulse's own data (tags, favorites, tray, aliases); undo
+//   View      changes what Keel shows (panes, tabs, view, selection); undo
+//   Organize  Keel's own data (tags, favorites, tray, aliases); undo
 //   Create    new files only, nothing overwritten; undo
 //   Move      moves or renames files: a plan the user accepts once
 //   System    changes Windows (startup, default file manager, drives)
-//   External  effects Pulse cannot know (third-party menu items, Git, other
+//   External  effects Keel cannot know (third-party menu items, Git, other
 //             programs): confirmed every time, never "always allow"
 //   Delete    to the Recycle Bin: confirmed every time
 //   PermanentDelete  red second confirm; system folders never
@@ -30,7 +30,7 @@
 #include <cstdint>
 #include <string_view>
 
-namespace pulse::app::actions {
+namespace keel::app::actions {
 
 enum class ActionRisk : uint8_t {
     Read, View, Organize, Create, Move, System, External, Delete, PermanentDelete, UserOnly
@@ -99,7 +99,7 @@ inline constexpr ActionEntry kActions[] = {
     {"details.toggle", ActionRisk::View},
     {"app.settings_page", ActionRisk::View},
     {"app.shortcut_help", ActionRisk::View},
-    {"app.exit", ActionRisk::UserOnly},    // the palette only: the assistant never quits Pulse
+    {"app.exit", ActionRisk::UserOnly},    // the palette only: the assistant never quits Keel
     // 视图
     {"view.mode", ActionRisk::View},
     {"view.icon_size", ActionRisk::View},
@@ -112,6 +112,7 @@ inline constexpr ActionEntry kActions[] = {
     {"view.apply_all", ActionRisk::Organize},
     {"view.filter", ActionRisk::View},
     {"view.compare", ActionRisk::View},
+    {"view.sync", ActionRisk::View},
     // 选择
     {"select.items", ActionRisk::View},
     {"select.all", ActionRisk::View},
@@ -137,6 +138,9 @@ inline constexpr ActionEntry kActions[] = {
     {"file.zip", ActionRisk::Create},
     {"file.recycle", ActionRisk::Delete},
     {"file.delete_permanent", ActionRisk::PermanentDelete},
+    {"file.fast_recycle", ActionRisk::View},
+    {"file.verify_copies", ActionRisk::View},
+    {"file.space", ActionRisk::View},
     {"recycle.restore", ActionRisk::Move},
     {"recycle.empty", ActionRisk::PermanentDelete},
     {"file.properties", ActionRisk::View},
@@ -366,6 +370,10 @@ inline constexpr MenuCmdLink kMenuCmdLinks[] = {
     {CmdShortcutHelp, {"app.shortcut_help"}},
     {CmdCompareSideBySide, {"view.compare"}},
     {CmdCompareToggle, {"view.compare"}},
+    {CmdSyncBrowse, {"view.sync"}},
+    {CmdFastRecycle, {"file.fast_recycle"}},
+    {CmdVerifyCopies, {"file.verify_copies"}},
+    {CmdSpaceBreakdown, {"file.space"}},
     {CmdCompareDiffOnly, {"view.compare"}},
     {CmdGroupNone, {"view.group"}},
     {CmdGroupName, {"view.group"}},
@@ -379,7 +387,7 @@ inline constexpr MenuCmdLink kMenuCmdLinks[] = {
     {CmdApplyGroupToAllFolders, {"view.apply_all"}},
     {CmdCustomizeToolbar, {"toolbar.customize"}},
     {CmdNewMarkdownFile, {"file.new_file"}},
-    {CmdExitPulse, {"app.exit"}},
+    {CmdExitKeel, {"app.exit"}},
     {CmdRecentBase, {"nav.go"}},
     {CmdEjectDrive, {"drive.eject"}},
     {CmdDisconnectDrive, {"drive.disconnect"}},
@@ -441,4 +449,4 @@ constexpr const ActionEntry* FindAction(std::string_view id) noexcept {
     return nullptr;
 }
 
-} // namespace pulse::app::actions
+} // namespace keel::app::actions

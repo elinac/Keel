@@ -5,7 +5,7 @@
 #include <new>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 constexpr DWORD kUnsupportedAttributes = FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_OFFLINE |
     0x00040000u /* RECALL_ON_OPEN */ | 0x00400000u /* RECALL_ON_DATA_ACCESS */;

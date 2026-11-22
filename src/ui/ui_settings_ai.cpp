@@ -3,7 +3,7 @@
 #include "ui_renderer_internal.h"
 #include "../common/localization.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Settings > 增强包 > AI 与 MCP (kSettingsPageAi). Geometry: LayoutSettingsAi; texts:
 // ai_text (settings_ai_layout.h); clicks: SettingsAi (AiHit).
@@ -215,4 +215,4 @@ void MainRenderer::DrawSettingsAi(const WindowViewModel& vm, const D2D1_RECT_F& 
     }
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

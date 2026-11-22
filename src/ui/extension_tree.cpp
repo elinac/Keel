@@ -19,7 +19,7 @@
 #include <uxtheme.h>
 #include <windowsx.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 using extensions::UiNode;
 using extensions::UiNodeType;
 namespace {
@@ -522,7 +522,7 @@ struct ExtensionTreeView::Impl {
             FluentMenuItem choice;
             choice.command = static_cast<int>(index) + 1;
             choice.text = Wide(node.options[index]);
-            // Like Pulse's own dropdowns: the check alone marks the choice (radio adds a dot to every row).
+            // Like Keel's own dropdowns: the check alone marks the choice (radio adds a dot to every row).
             choice.checked = selected == static_cast<int>(index);
             choices.push_back(std::move(choice));
         }
@@ -1337,7 +1337,7 @@ struct ExtensionTreeView::Impl {
             style &= ~static_cast<DWORD>(WS_TABSTOP);
         if (type) {
             HWND child = (node.type == UiNodeType::TextInput || node.type == UiNodeType::CommandSearch)
-                             ? CreatePulsePaintedChildEdit(host, Wide(node.text).c_str(),
+                             ? CreateKeelPaintedChildEdit(host, Wide(node.text).c_str(),
                                    node.input_kind == "password" ? static_cast<DWORD>(ES_PASSWORD) : 0)
                              : CreateWindowExW(0, type, Wide(node.text).c_str(), style, 0, 0, 1, 1, host, nullptr,
                                                GetModuleHandleW(nullptr), nullptr);
@@ -1576,7 +1576,7 @@ bool ExtensionTreeView::Create(HWND parent, const extensions::UiTree &tree, Exte
     WNDCLASSW type{};
     type.lpfnWndProc = Impl::Proc;
     type.hInstance = GetModuleHandleW(nullptr);
-    type.lpszClassName = L"PulseExtensionTree";
+    type.lpszClassName = L"KeelExtensionTree";
     type.hCursor = LoadCursorW(nullptr, IDC_ARROW);
     RegisterClassW(&type);
     CreateWindowExW(WS_EX_CONTROLPARENT, type.lpszClassName, L"", WS_CHILD | WS_VISIBLE | WS_CLIPCHILDREN, 0, 0, 1, 1,
@@ -2097,4 +2097,4 @@ bool ExtensionTreeView::PaintTo(HDC target, int x, int y) {
     readable->Unmap();
     return true;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

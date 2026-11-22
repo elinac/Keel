@@ -3,7 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
-using namespace pulse::setup;
+using namespace keel::setup;
 int ModuleFallback(bool end_owner = false) {
     unsigned checks = 0, failures = 0;
     auto check = [&](bool ok, const char* text) { ++checks; if (!ok) ++failures; std::cout << (ok ? "[PASS] " : "[FAIL] ") << text << '\n'; };
@@ -15,7 +15,7 @@ int ModuleFallback(bool end_owner = false) {
     check(CopyFileW((std::filesystem::path(system) / L"version.dll").c_str(), file.c_str(), TRUE) != FALSE,
         "copy DLL only into isolated module fixture");
     const auto original_size = std::filesystem::file_size(file);
-    const auto ready_name = L"Local\\PulseModuleReady" + suffix, release_name = L"Local\\PulseModuleRelease" + suffix;
+    const auto ready_name = L"Local\\KeelModuleReady" + suffix, release_name = L"Local\\KeelModuleRelease" + suffix;
     HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, ready_name.c_str());
     HANDLE release = CreateEventW(nullptr, TRUE, FALSE, release_name.c_str());
     wchar_t exe[32768]{}; GetModuleFileNameW(nullptr, exe, 32768);
@@ -85,18 +85,18 @@ int wmain(int argc, wchar_t** argv) {
     const auto root = std::filesystem::absolute(std::filesystem::path(L"bench_data") / (L"setup-locks-" + suffix));
     if (!CreateDirectoryW(root.c_str(), nullptr)) { std::cerr << "Cannot create unique fixture root\n"; return 2; }
     if (!CreateDirectoryW((root / L"DialogBridge").c_str(), nullptr)) { RemoveDirectoryW(root.c_str()); return 2; }
-    const auto file = root / L"DialogBridge" / L"pulse.exe";
+    const auto file = root / L"DialogBridge" / L"keel.exe";
     { std::ofstream out(file, std::ios::binary); out << "original-component"; }
-    const std::wstring ready_name = L"Local\\PulseSetupLockReady" + suffix, release_name = L"Local\\PulseSetupLockRelease" + suffix;
+    const std::wstring ready_name = L"Local\\KeelSetupLockReady" + suffix, release_name = L"Local\\KeelSetupLockRelease" + suffix;
     HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, ready_name.c_str());
     HANDLE release = CreateEventW(nullptr, TRUE, FALSE, release_name.c_str());
     wchar_t exe[32768]{}; GetModuleFileNameW(nullptr, exe, 32768);
     std::wstring command = L"\"" + std::wstring(exe) + L"\" --hold \"" + file.wstring() + L"\" " + ready_name + L" " + release_name;
     STARTUPINFOW startup{sizeof(startup)}; PROCESS_INFORMATION child{};
     const bool started = CreateProcessW(exe, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &startup, &child) != FALSE;
-    check(started, "isolated non-pulse.exe holder starts");
+    check(started, "isolated non-keel.exe holder starts");
     check(started && WaitForSingleObject(ready, 10000) == WAIT_OBJECT_0, "holder acquires read-only no-delete lease");
-    const auto locked = InspectReplacementLocks(root.wstring(), {L"DialogBridge\\pulse.exe", L"missing.dll"});
+    const auto locked = InspectReplacementLocks(root.wstring(), {L"DialogBridge\\keel.exe", L"missing.dll"});
     check(!locked.Ready() && locked.error == ERROR_SUCCESS && locked.files.size() == 1 && locked.files[0] == file.wstring(), "nested component lock detected before replacement");
     bool identified = false;
     for (const auto& program : locked.programs) if (program.pid == child.dwProcessId) identified = true;
@@ -121,7 +121,7 @@ int wmain(int argc, wchar_t** argv) {
     }
     SetEvent(release);
     if (started) { check(WaitForSingleObject(child.hProcess, 10000) == WAIT_OBJECT_0, "holder releases normally"); CloseHandle(child.hThread); CloseHandle(child.hProcess); }
-    check(InspectReplacementLocks(root.wstring(), {L"DialogBridge\\pulse.exe", L"missing.dll"}).Ready(), "retry succeeds after release");
+    check(InspectReplacementLocks(root.wstring(), {L"DialogBridge\\keel.exe", L"missing.dll"}).Ready(), "retry succeeds after release");
     check(InspectReplacementLocks(root.wstring(), {L"..\\outside"}).error == ERROR_INVALID_NAME, "reject escaping payload path");
     { std::ifstream in(file, std::ios::binary); std::string contents((std::istreambuf_iterator<char>(in)), {}); check(contents == "original-component", "successful probe also preserves original bytes"); }
     CloseHandle(ready); CloseHandle(release);

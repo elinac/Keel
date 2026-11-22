@@ -14,7 +14,7 @@
 #include <vector>
 #include <future>
 
-namespace pulse::fs {
+namespace keel::fs {
 struct DirNotifyEvent;
 // Overflow supersedes all pending details for this path. Keep one queue item
 // while a UI consumer is paused, instead of accumulating repeated refreshes.
@@ -103,4 +103,4 @@ private:
     std::vector<std::pair<std::wstring, std::shared_future<void>>> retiring_;
 };
 
-} // namespace pulse::fs
+} // namespace keel::fs

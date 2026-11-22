@@ -1,5 +1,6 @@
 #include "../../app/extensions/native/dispatch_adapter.h"
 #include "../../app/extensions/native/ui_adapter.h"
+#include "../../../sdk/native/include/keel/ui_model.h"
 #include "../../common/json_value.h"
 #include "../../common/windows_compat.h"
 #include "../../ui/extension_panel.h"
@@ -23,7 +24,7 @@ int64_t Tick() {
     QueryPerformanceCounter(&value);
     return value.QuadPart;
 }
-PulseStringView S(const char *value) { return {value, static_cast<uint32_t>(std::strlen(value))}; }
+KeelStringView S(const char *value) { return {value, static_cast<uint32_t>(std::strlen(value))}; }
 std::atomic<const char *> phase{"startup"};
 std::atomic<size_t> ui_samples{0}, dispatch_samples{0};
 ULONGLONG deadline = 0;
@@ -62,7 +63,7 @@ struct Watchdog {
         worker = std::thread([this, directory] {
             if (WaitForSingleObject(finished, 120000) == WAIT_OBJECT_0)
                 return;
-            auto record = pulse::json::Value::Object();
+            auto record = keel::json::Value::Object();
             record.set("ok", false);
             record.set("error", "benchmark_hard_timeout");
             record.set("phase", phase.load());
@@ -72,9 +73,9 @@ struct Watchdog {
             record.set("requiredDispatchSamples", static_cast<int>(kDispatchSamples));
             record.set("hardBudgetMilliseconds", 120000);
             std::ofstream diagnostic(directory / "timeout.json", std::ios::binary);
-            diagnostic << pulse::json::Serialize(record) << '\n';
+            diagnostic << keel::json::Serialize(record) << '\n';
             diagnostic.flush();
-            // Only this standalone benchmark process is terminated. Never used by Pulse production code.
+            // Only this standalone benchmark process is terminated. Never used by Keel production code.
             TerminateProcess(GetCurrentProcess(), 3);
         });
     }
@@ -102,10 +103,10 @@ struct Handle {
             CloseHandle(value);
     }
 };
-pulse::json::Value Memory() {
+keel::json::Value Memory() {
     PROCESS_MEMORY_COUNTERS_EX counters{};
     counters.cb = sizeof(counters);
-    auto result = pulse::json::Value::Object();
+    auto result = keel::json::Value::Object();
     const bool ok = GetProcessMemoryInfo(GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS *>(&counters),
                                          sizeof(counters)) != FALSE;
     result.set("available", ok);
@@ -113,10 +114,10 @@ pulse::json::Value Memory() {
         result.set("privateBytes", std::to_string(counters.PrivateUsage));
     return result;
 }
-pulse::json::Value Stats(const std::vector<int64_t> &ticks, int64_t frequency) {
+keel::json::Value Stats(const std::vector<int64_t> &ticks, int64_t frequency) {
     auto sorted = ticks;
     std::sort(sorted.begin(), sorted.end());
-    auto result = pulse::json::Value::Object();
+    auto result = keel::json::Value::Object();
     result.set("samples", static_cast<int>(ticks.size()));
     if (!sorted.empty()) {
         const double us = 1000000.0 / static_cast<double>(frequency);
@@ -127,16 +128,16 @@ pulse::json::Value Stats(const std::vector<int64_t> &ticks, int64_t frequency) {
     }
     return result;
 }
-pulse::json::Value Environment(int64_t frequency) {
-    auto result = pulse::json::Value::Object();
+keel::json::Value Environment(int64_t frequency) {
+    auto result = keel::json::Value::Object();
     result.set("qpcFrequencyHz", frequency);
     result.set("processId", static_cast<int64_t>(GetCurrentProcessId()));
     result.set("pointerBits", static_cast<int>(sizeof(void *) * 8));
 #ifdef _MSC_VER
     result.set("msvcVersion", _MSC_VER);
 #endif
-#ifdef PULSE_NATIVE_PERF_BUILD_MODE
-    result.set("buildConfiguration", PULSE_NATIVE_PERF_BUILD_MODE);
+#ifdef KEEL_NATIVE_PERF_BUILD_MODE
+    result.set("buildConfiguration", KEEL_NATIVE_PERF_BUILD_MODE);
 #endif
 #ifdef NDEBUG
     result.set("compilationMode", "NDEBUG");
@@ -171,21 +172,21 @@ struct DispatchItem {
     int64_t begin = 0, elapsed = 0;
     HANDLE done = nullptr;
 };
-void PULSE_CALL Arrived(void *user) {
+void KEEL_CALL Arrived(void *user) {
     auto &item = *static_cast<DispatchItem *>(user);
     item.elapsed = Tick() - item.begin;
     SetEvent(item.done);
 }
-pulse::json::Value DispatchBenchmark(int64_t frequency, bool &success, std::ofstream &log) {
-    using pulse::extensions::native::DispatchAdapter;
-    auto result = pulse::json::Value::Object();
+keel::json::Value DispatchBenchmark(int64_t frequency, bool &success, std::ofstream &log) {
+    using keel::extensions::native::DispatchAdapter;
+    auto result = keel::json::Value::Object();
     result.set("requiredSamples", static_cast<int>(kDispatchSamples));
     result.set("warmup", static_cast<int>(kDispatchWarmup));
     result.set("inFlight", 1);
     DispatchAdapter adapter([] { return true; });
-    PulseDispatchV1 api{};
+    KeelDispatchV1 api{};
     Handle done{CreateEventW(nullptr, FALSE, FALSE, nullptr)}, finished{CreateEventW(nullptr, TRUE, FALSE, nullptr)};
-    if (!done.value || !finished.value || adapter.Query(PULSE_DISPATCH_VERSION, &api, sizeof(api)) != PULSE_OK) {
+    if (!done.value || !finished.value || adapter.Query(KEEL_DISPATCH_VERSION, &api, sizeof(api)) != KEEL_OK) {
         success = false;
         result.set("error", "dispatch_initialization_failed");
         return result;
@@ -204,7 +205,7 @@ pulse::json::Value DispatchBenchmark(int64_t frequency, bool &success, std::ofst
             }
             uint64_t token = 0;
             item.begin = Tick();
-            if (api.post(api.context, Arrived, &item, &token) != PULSE_OK ||
+            if (api.post(api.context, Arrived, &item, &token) != KEEL_OK ||
                 WaitForSingleObject(done.value, 5000) != WAIT_OBJECT_0) {
                 failed.store(true);
                 break;
@@ -253,9 +254,9 @@ pulse::json::Value DispatchBenchmark(int64_t frequency, bool &success, std::ofst
 }
 } // namespace
 int wmain(int argc, wchar_t **argv) {
-    using namespace pulse;
+    using namespace keel;
     if (argc != 2 || !std::filesystem::path(argv[1]).is_absolute() || std::filesystem::exists(argv[1])) {
-        std::fprintf(stderr, "Usage: pulse_native_ui_performance_test ABSOLUTE-NEW-OUTPUT-DIRECTORY\n");
+        std::fprintf(stderr, "Usage: keel_native_ui_performance_test ABSOLUTE-NEW-OUTPUT-DIRECTORY\n");
         return 2;
     }
     const std::filesystem::path directory(argv[1]);
@@ -307,29 +308,29 @@ int wmain(int argc, wchar_t **argv) {
         Progress(log, "direct_panel_show");
         const bool direct_created = direct.Show(owner, std::move(spec), false, D2D1::ColorF(0x0078d4), 1);
         extensions::native::UiAdapter adapter(owner, false, D2D1::ColorF(0x0078d4), 1, [] { return true; });
-        PulseUiModelV1 api{};
-        const bool queried = adapter.QueryModel(PULSE_UI_MODEL_VERSION, &api, sizeof(api)) == PULSE_OK;
-        std::array<PulseUiModelNode, 3> nodes{};
+        KeelUiModelV1 api{};
+        const bool queried = adapter.QueryModel(KEEL_UI_MODEL_VERSION, &api, sizeof(api)) == KEEL_OK;
+        std::array<KeelUiModelNode, 3> nodes{};
         for (auto &node : nodes) {
             node.size = sizeof(node);
         }
-        nodes[0].type = PULSE_UI_MODEL_STACK;
+        nodes[0].type = KEEL_UI_MODEL_STACK;
         nodes[0].id = S("root");
         nodes[0].children = {1, nodes.data() + 1, 2};
         nodes[0].gap = {1, 12};
-        nodes[1].type = PULSE_UI_MODEL_TEXT_INPUT;
+        nodes[1].type = KEEL_UI_MODEL_TEXT_INPUT;
         nodes[1].id = S("input");
         nodes[1].text = {1, S("Value")};
         nodes[1].state = {1, S("value")};
-        nodes[2].type = PULSE_UI_MODEL_TEXT;
+        nodes[2].type = KEEL_UI_MODEL_TEXT;
         nodes[2].id = S("label");
         nodes[2].binding = {1, S("state.value")};
-        PulseUiState initial{S("value"), S("initial")};
-        PulseUiModelTree description{}; description.size = sizeof(description); description.root = nodes.data(); description.states = &initial; description.state_count = 1;
+        KeelUiState initial{S("value"), S("initial")};
+        KeelUiModelTree description{}; description.size = sizeof(description); description.root = nodes.data(); description.states = &initial; description.state_count = 1;
         uint64_t panel = 0;
         Progress(log, "public_panel_create");
         const bool public_created =
-            queried && api.create(api.context, S("State update baseline"), &description, &panel) == PULSE_OK;
+            queried && api.create(api.context, S("State update baseline"), &description, &panel) == KEEL_OK;
         check(direct_created && public_created,
               "create identical real input and bound text controls through both paths");
         if (direct_created && public_created) {
@@ -339,7 +340,7 @@ int wmain(int argc, wchar_t **argv) {
             values.reserve(total);
             std::vector<std::vector<extensions::UiStateEntry>> direct_changes;
             direct_changes.reserve(total);
-            std::vector<PulseUiState> public_changes;
+            std::vector<KeelUiState> public_changes;
             public_changes.reserve(total);
             for (size_t i = 0; i < total; ++i)
                 values.push_back("value-" + std::to_string(i));
@@ -353,7 +354,7 @@ int wmain(int argc, wchar_t **argv) {
                 phase.store("warmup_direct_set_states");
                 success &= direct.SetTreeStates(direct_changes[i]);
                 phase.store("warmup_public_set_states");
-                success &= api.set_states(api.context, panel, &public_changes[i], 1) == PULSE_OK;
+                success &= api.set_states(api.context, panel, &public_changes[i], 1) == KEEL_OK;
                 ++warmup_completed;
                 if (!Pump())
                     break;
@@ -378,7 +379,7 @@ int wmain(int argc, wchar_t **argv) {
                 auto public_call = [&] {
                     phase.store("public_set_states");
                     const auto begin = Tick();
-                    const bool ok = api.set_states(api.context, panel, &public_changes[i], 1) == PULSE_OK;
+                    const bool ok = api.set_states(api.context, panel, &public_changes[i], 1) == KEEL_OK;
                     public_ticks.push_back(Tick() - begin);
                     public_ok += ok ? 1u : 0u;
                 };
@@ -418,7 +419,7 @@ int wmain(int argc, wchar_t **argv) {
             const std::string expected = direct_ticks.empty()
                                              ? (warmup_completed ? values[warmup_completed - 1] : "initial")
                                              : values[kWarmup + direct_ticks.size() - 1];
-            check(read == PULSE_OK && direct.TreeStateValue("value") == expected &&
+            check(read == KEEL_OK && direct.TreeStateValue("value") == expected &&
                       std::string(bytes, length) == expected,
                   "direct and public paths retain identical expected final state");
         }

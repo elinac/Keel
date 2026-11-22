@@ -5,20 +5,20 @@
 #include <thread>
 #include <type_traits>
 #include <vector>
-using namespace pulse;
-using namespace pulse::extensions;
-using namespace pulse::extensions::native;
-static_assert(std::is_standard_layout_v<PulseFilesV1> && std::is_trivially_copyable_v<PulseFilesReply>);
-static_assert(sizeof(void *) != 8 || sizeof(PulseFilesV1) == 72);
-static_assert(sizeof(void *) != 8 || offsetof(PulseFileEntry, size_bytes) == 32);
+using namespace keel;
+using namespace keel::extensions;
+using namespace keel::extensions::native;
+static_assert(std::is_standard_layout_v<KeelFilesV1> && std::is_trivially_copyable_v<KeelFilesReply>);
+static_assert(sizeof(void *) != 8 || sizeof(KeelFilesV1) == 72);
+static_assert(sizeof(void *) != 8 || offsetof(KeelFileEntry, size_bytes) == 32);
 namespace {
 int failures = 0;
 void Check(bool ok, const char *label) {
     std::printf("[%s] %s\n", ok ? "PASS" : "FAIL", label);
     failures += !ok;
 }
-PulseStringView View(const std::string &text) { return {text.data(), static_cast<uint32_t>(text.size())}; }
-std::string Copy(PulseStringView text) { return text.length ? std::string(text.data, text.length) : std::string(); }
+KeelStringView View(const std::string &text) { return {text.data(), static_cast<uint32_t>(text.size())}; }
+std::string Copy(KeelStringView text) { return text.length ? std::string(text.data, text.length) : std::string(); }
 json::Value Success(json::Value data) {
     auto result = json::Value::Object();
     result.set("ok", true);
@@ -48,12 +48,12 @@ bool Pump(const std::function<bool()> &done) {
 }
 struct Capture {
     unsigned calls = 0;
-    PulseStatus status = -1;
+    KeelStatus status = -1;
     uint32_t operation = 0, count = 0, flags = 0, terminal = 0, completed = 0, accepted = 0;
     uint64_t request = 0, number = 0;
     std::string error, name, token;
-    std::function<void(const PulseFilesReply &)> hook;
-    static void PULSE_CALL Done(void *context, const PulseFilesReply *reply) {
+    std::function<void(const KeelFilesReply &)> hook;
+    static void KEEL_CALL Done(void *context, const KeelFilesReply *reply) {
         auto &self = *static_cast<Capture *>(context);
         ++self.calls;
         self.status = reply->status;
@@ -61,9 +61,9 @@ struct Capture {
         self.request = reply->request_id;
         self.error = Copy(reply->error);
         self.accepted = reply->cancel_accepted;
-        if (reply->operation == PULSE_FILES_CONTEXT)
+        if (reply->operation == KEEL_FILES_CONTEXT)
             self.name = Copy(reply->directory.directory);
-        if (reply->operation == PULSE_FILES_LIST) {
+        if (reply->operation == KEEL_FILES_LIST) {
             self.count = reply->page.count;
             self.token = Copy(reply->page.next_cursor);
             if (reply->page.count) {
@@ -72,14 +72,14 @@ struct Capture {
                 self.flags = reply->page.entries[0].flags;
             }
         }
-        if (reply->operation == PULSE_FILES_PREPARE_RENAME) {
+        if (reply->operation == KEEL_FILES_PREPARE_RENAME) {
             self.count = reply->plan.count;
             self.token = Copy(reply->plan.plan_id);
             if (reply->plan.count)
                 self.name = Copy(reply->plan.rows[0].new_leaf_name);
         }
-        if (reply->operation == PULSE_FILES_COMMIT_RENAME || reply->operation == PULSE_FILES_TASK_GET ||
-            reply->operation == PULSE_FILES_TASK_CANCEL) {
+        if (reply->operation == KEEL_FILES_COMMIT_RENAME || reply->operation == KEEL_FILES_TASK_GET ||
+            reply->operation == KEEL_FILES_TASK_CANCEL) {
             self.number = reply->task.task_id;
             self.terminal = reply->task.terminal;
             self.completed = reply->task.completed;
@@ -190,33 +190,33 @@ int main() {
     if (!caller || !other_caller)
         return 2;
     FilesAdapter adapter(*caller, backend.Functions()), other(*other_caller, backend.Functions());
-    PulseFilesV1 files{};
-    Check(adapter.Query(1, &files, sizeof(files)) == PULSE_OK && files.size == sizeof(files) && files.version == 1,
+    KeelFilesV1 files{};
+    Check(adapter.Query(1, &files, sizeof(files)) == KEEL_OK && files.size == sizeof(files) && files.version == 1,
           "versioned C table is copied into caller-owned storage");
-    Check(adapter.Query(2, &files, sizeof(files)) == PULSE_ERROR_ABI &&
-              adapter.Query(1, &files, sizeof(files) - 1) == PULSE_ERROR_ARGUMENT,
+    Check(adapter.Query(2, &files, sizeof(files)) == KEEL_ERROR_ABI &&
+              adapter.Query(1, &files, sizeof(files) - 1) == KEEL_ERROR_ARGUMENT,
           "unsupported version and short table fail closed");
     Capture capture;
     uint64_t request = 0;
-    Check(files.current_directory(files.context, Capture::Done, &capture, &request) == PULSE_OK && request &&
+    Check(files.current_directory(files.context, Capture::Done, &capture, &request) == KEEL_OK && request &&
               !capture.calls,
           "accepted request does not invoke DLL callback inline");
-    Check(Pump([&] { return capture.calls == 1; }) && capture.status == PULSE_OK && capture.name == "C:\\fixture",
+    Check(Pump([&] { return capture.calls == 1; }) && capture.status == KEEL_OK && capture.name == "C:\\fixture",
           "typed current-directory result is delivered on a later UI message");
     capture = {};
     std::string cursor = "original-cursor";
-    Check(files.list(files.context, View(cursor), 2, Capture::Done, &capture, &request) == PULSE_OK,
+    Check(files.list(files.context, View(cursor), 2, Capture::Done, &capture, &request) == KEEL_OK,
           "paged list accepts an opaque cursor");
     cursor.assign("changed-after-call");
     Check(Pump([&] { return capture.calls == 1; }) && backend.last.get_string("cursor") == "original-cursor" &&
               capture.number == UINT64_MAX && capture.token == "cursor-next" &&
-              capture.flags == PULSE_FILE_REPARSE_POINT,
+              capture.flags == KEEL_FILE_REPARSE_POINT,
           "cursor is copied and uint64 metadata is not rounded through JavaScript numbers");
     const auto copied_name = capture.name;
     capture = {};
     std::string entry = "entry-a", name = "custom-\xCE\xB2.txt";
-    PulseRenameInput input{View(entry), View(name)};
-    Check(files.prepare_rename(files.context, &input, 1, Capture::Done, &capture, &request) == PULSE_OK,
+    KeelRenameInput input{View(entry), View(name)};
+    Check(files.prepare_rename(files.context, &input, 1, Capture::Done, &capture, &request) == KEEL_OK,
           "DLL supplies its own mapping without a fixed naming rule");
     name.assign("changed");
     entry.assign("changed");
@@ -225,21 +225,21 @@ int main() {
           "input and retained callback copies do not borrow destroyed storage");
     capture = {};
     const std::string plan = "opaque-plan";
-    Check(files.commit_rename(files.context, View(plan), Capture::Done, &capture, &request) == PULSE_OK &&
+    Check(files.commit_rename(files.context, View(plan), Capture::Done, &capture, &request) == KEEL_OK &&
               Pump([&] { return capture.calls == 1; }) && capture.number == UINT64_MAX,
           "commit delegates plan identity and returns exact submitted task ID");
     capture = {};
-    Check(files.task_get(files.context, UINT64_MAX, Capture::Done, &capture, &request) == PULSE_OK &&
+    Check(files.task_get(files.context, UINT64_MAX, Capture::Done, &capture, &request) == KEEL_OK &&
               Pump([&] { return capture.calls == 1; }) && capture.terminal && capture.completed && capture.count == 1,
           "typed task query exposes actual terminal and per-item outcome fields");
     capture = {};
-    Check(files.task_cancel(files.context, 77, Capture::Done, &capture, &request) == PULSE_OK &&
+    Check(files.task_cancel(files.context, 77, Capture::Done, &capture, &request) == KEEL_OK &&
               Pump([&] { return capture.calls == 1; }) && capture.accepted && backend.cancelled_tasks.back() == 77,
           "task cancellation delegates only the supplied scoped task ID");
     backend.denied = true;
     capture = {};
     files.current_directory(files.context, Capture::Done, &capture, &request);
-    Check(Pump([&] { return capture.calls == 1; }) && capture.status != PULSE_OK &&
+    Check(Pump([&] { return capture.calls == 1; }) && capture.status != KEEL_OK &&
               capture.error == "permission_denied",
           "host permission failure remains a typed failure with stable machine code");
     backend.denied = false;
@@ -250,29 +250,29 @@ int main() {
           "malformed overflowing host metadata is rejected without a partial payload");
     backend.malformed = false;
     request = 99;
-    Check(files.list(files.context, {}, 257, Capture::Done, &capture, &request) == PULSE_ERROR_ARGUMENT && !request,
+    Check(files.list(files.context, {}, 257, Capture::Done, &capture, &request) == KEEL_ERROR_ARGUMENT && !request,
           "list bounds reject before dispatch and clear request ID");
     const char invalid_utf8[] = {'\xC0', '\xAF'};
-    PulseRenameInput invalid{{"e", 1}, {invalid_utf8, 2}};
-    Check(files.prepare_rename(files.context, &invalid, 1, Capture::Done, &capture, &request) == PULSE_ERROR_ARGUMENT &&
+    KeelRenameInput invalid{{"e", 1}, {invalid_utf8, 2}};
+    Check(files.prepare_rename(files.context, &invalid, 1, Capture::Done, &capture, &request) == KEEL_ERROR_ARGUMENT &&
               !request,
           "malformed UTF-8 is rejected at the ABI boundary");
-    Check(files.prepare_rename(files.context, nullptr, 65, Capture::Done, &capture, &request) == PULSE_ERROR_ARGUMENT &&
-              files.task_get(files.context, 0, Capture::Done, &capture, &request) == PULSE_ERROR_ARGUMENT,
+    Check(files.prepare_rename(files.context, nullptr, 65, Capture::Done, &capture, &request) == KEEL_ERROR_ARGUMENT &&
+              files.task_get(files.context, 0, Capture::Done, &capture, &request) == KEEL_ERROR_ARGUMENT,
           "rename batch and task-ID bounds fail without callbacks");
-    PulseStatus wrong_thread = PULSE_OK;
+    KeelStatus wrong_thread = KEEL_OK;
     std::thread worker([&] {
         uint64_t id = 0;
         wrong_thread = files.current_directory(files.context, Capture::Done, &capture, &id);
     });
     worker.join();
-    Check(wrong_thread == PULSE_ERROR_STATE, "off-thread ABI calls cannot enter the UI service");
+    Check(wrong_thread == KEEL_ERROR_STATE, "off-thread ABI calls cannot enter the UI service");
     backend.hold = true;
     capture = {};
     files.current_directory(files.context, Capture::Done, &capture, &request);
     Check(Pump([&] { return !backend.completions.empty(); }), "pending backend request remains asynchronous");
     const auto cancel_before = backend.cancels;
-    Check(files.cancel_request(files.context, request) == PULSE_OK && backend.cancels == cancel_before + 1,
+    Check(files.cancel_request(files.context, request) == KEEL_OK && backend.cancels == cancel_before + 1,
           "cancel_request invokes only its host cancellation closure");
     auto late = std::move(backend.completions.back());
     backend.completions.clear();
@@ -284,7 +284,7 @@ int main() {
     const auto other_files = other.Table();
     uint64_t other_request = 0;
     other_files.current_directory(other_files.context, Capture::Done, &other_capture, &other_request);
-    Check(files.cancel_request(files.context, other_request) == PULSE_ERROR_STATE &&
+    Check(files.cancel_request(files.context, other_request) == KEEL_ERROR_STATE &&
               Pump([&] { return other_capture.calls == 1; }) && backend.observed_owners.back() == *second,
           "one adapter cannot cancel another owner request or substitute its principal");
     const auto dispatched = backend.dispatches;
@@ -297,11 +297,11 @@ int main() {
     std::vector<uint64_t> bounded;
     for (unsigned i = 0; i < 64; ++i) {
         uint64_t id = 0;
-        if (files.current_directory(files.context, Capture::Done, &capture, &id) == PULSE_OK)
+        if (files.current_directory(files.context, Capture::Done, &capture, &id) == KEEL_OK)
             bounded.push_back(id);
     }
     Check(bounded.size() == 64 &&
-              files.current_directory(files.context, Capture::Done, &capture, &request) == PULSE_ERROR_STATE,
+              files.current_directory(files.context, Capture::Done, &capture, &request) == KEEL_ERROR_STATE,
           "pending request admission is bounded at 64");
     for (auto id : bounded)
         files.cancel_request(files.context, id);
@@ -312,18 +312,18 @@ int main() {
     const auto cancelled_before_close = backend.cancelled_tasks.size();
     capture = {};
     bool active_inside = false;
-    PulseStatus close_inside = PULSE_OK;
-    capture.hook = [&](const PulseFilesReply &) {
+    KeelStatus close_inside = KEEL_OK;
+    capture.hook = [&](const KeelFilesReply &) {
         active_inside = adapter.CallbackActive();
         close_inside = adapter.Close();
     };
     files.current_directory(files.context, Capture::Done, &capture, &request);
-    Check(Pump([&] { return capture.calls == 1; }) && active_inside && close_inside == PULSE_ERROR_STATE &&
+    Check(Pump([&] { return capture.calls == 1; }) && active_inside && close_inside == KEEL_ERROR_STATE &&
               !adapter.CallbackActive(),
           "close during callback suppresses future delivery but signals loader to defer DLL unload");
     Check(backend.cancelled_tasks.size() == cancelled_before_close + 1 && backend.cancelled_tasks.back() == 123,
           "close requests cancellation only for this adapter's unobserved submitted task");
-    Check(files.current_directory(files.context, Capture::Done, &capture, &request) == PULSE_ERROR_STATE && !request,
+    Check(files.current_directory(files.context, Capture::Done, &capture, &request) == KEEL_ERROR_STATE && !request,
           "cached interface cannot issue operations after close");
     other.Close();
     return failures ? 1 : 0;

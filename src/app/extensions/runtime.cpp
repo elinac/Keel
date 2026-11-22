@@ -16,7 +16,7 @@
 #include <utility>
 #include <unordered_map>
 
-namespace pulse::extensions {
+namespace keel::extensions {
 namespace {
 struct RuntimePackage {
     Manifest manifest;
@@ -63,13 +63,13 @@ bool LocalDrivePath(const std::filesystem::path& path) {
 }
 
 StartupResult Fail(const std::string& error) {
-    const std::string diagnostic = "Pulse extension: " + error + "\n";
+    const std::string diagnostic = "Keel extension: " + error + "\n";
     std::fputs(diagnostic.c_str(), stderr);
     OutputDebugStringA(diagnostic.c_str());
     return {true, 2};
 }
 void RecordDefaultStoreStatus(const std::filesystem::path& store, const std::string& error) {
-    const std::string diagnostic = "Pulse extension default store: " +
+    const std::string diagnostic = "Keel extension default store: " +
         (error.empty() ? std::string("loaded") : std::string("disabled: ") + error) + "\n";
     OutputDebugStringA(diagnostic.c_str());
     try {
@@ -87,7 +87,7 @@ void RecordDefaultStoreStatus(const std::filesystem::path& store, const std::str
         HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, OPEN_ALWAYS,
             FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
         if (file == INVALID_HANDLE_VALUE) {
-            OutputDebugStringA("Pulse extension default store: cannot_write_startup_status\n");
+            OutputDebugStringA("Keel extension default store: cannot_write_startup_status\n");
             return;
         }
         BY_HANDLE_FILE_INFORMATION information{};
@@ -97,20 +97,20 @@ void RecordDefaultStoreStatus(const std::filesystem::path& store, const std::str
             SetEndOfFile(file) && WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &written, nullptr) &&
             written == bytes.size();
         CloseHandle(file);
-        if (!saved) OutputDebugStringA("Pulse extension default store: cannot_write_startup_status\n");
+        if (!saved) OutputDebugStringA("Keel extension default store: cannot_write_startup_status\n");
     } catch (...) {
-        OutputDebugStringA("Pulse extension default store: cannot_write_startup_status\n");
+        OutputDebugStringA("Keel extension default store: cannot_write_startup_status\n");
     }
 }
 void StartAudit(bool isolated) {
     wchar_t base[32768]{};
-    const DWORD length = GetEnvironmentVariableW(isolated ? L"PULSE_TEST_DATA_DIR" : L"LOCALAPPDATA", base, 32768);
+    const DWORD length = GetEnvironmentVariableW(isolated ? L"KEEL_TEST_DATA_DIR" : L"LOCALAPPDATA", base, 32768);
     if (!length || length >= 32768) {
         SetPersistentExtensionAuditStartupFailure(true);
         return;
     }
     const auto root = std::filesystem::path(base) /
-        (isolated ? std::filesystem::path(L"extension-audit") : std::filesystem::path(L"Pulse") / L"extension-audit");
+        (isolated ? std::filesystem::path(L"extension-audit") : std::filesystem::path(L"Keel") / L"extension-audit");
     try { StartPersistentExtensionAudit(root.wstring()); }
     catch (...) { SetPersistentExtensionAuditStartupFailure(false); }
 }
@@ -226,10 +226,10 @@ StartupResult PrepareStartup(int argc, wchar_t** argv) {
     std::wstring discovered_store;
     if (!manifest_path) {
         wchar_t base[32768]{};
-        const DWORD length = GetEnvironmentVariableW(isolated ? L"PULSE_TEST_DATA_DIR" : L"LOCALAPPDATA", base, 32768);
+        const DWORD length = GetEnvironmentVariableW(isolated ? L"KEEL_TEST_DATA_DIR" : L"LOCALAPPDATA", base, 32768);
         if (!length || length >= 32768) return {};
         const auto root = std::filesystem::path(base) /
-            (isolated ? std::filesystem::path(L"extensions") : std::filesystem::path(L"Pulse") / L"extensions");
+            (isolated ? std::filesystem::path(L"extensions") : std::filesystem::path(L"Keel") / L"extensions");
         if (!root.is_absolute()) return {};
         std::error_code error;
         if (!std::filesystem::exists(root / L"registry.json", error)) return {};
@@ -275,16 +275,16 @@ StartupResult PrepareStartup(int argc, wchar_t** argv) {
         std::wstring diagnostic;
         if (developer_mode) {
             wchar_t profile[32768]{};
-            const DWORD length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", profile, 32768);
+            const DWORD length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", profile, 32768);
             if (!isolated || !length || length >= 32768)
-                return Fail("--extension-dev requires --test-instance and an existing absolute PULSE_TEST_DATA_DIR.");
+                return Fail("--extension-dev requires --test-instance and an existing absolute KEEL_TEST_DATA_DIR.");
             const std::filesystem::path directory(profile);
             if (!directory.is_absolute())
-                return Fail("PULSE_TEST_DATA_DIR must be an existing absolute directory for extension development.");
+                return Fail("KEEL_TEST_DATA_DIR must be an existing absolute directory for extension development.");
             if (!LocalDrivePath(path) || !LocalDrivePath(directory))
                 return Fail("Extension development requires local drive paths; UNC and network drives are not supported.");
             if (!std::filesystem::is_directory(directory))
-                return Fail("PULSE_TEST_DATA_DIR must be an existing absolute directory for extension development.");
+                return Fail("KEEL_TEST_DATA_DIR must be an existing absolute directory for extension development.");
             diagnostic = (directory / L"extension-dev-status.json").wstring();
         }
         std::ifstream input(path, std::ios::binary | std::ios::ate);
@@ -325,7 +325,7 @@ bool StartDevelopmentReload() {
                 packages[i].trust_revoked = true;
                 SetPackageEnabled(i, false);
             }
-            OutputDebugStringA("Pulse extension trust: worker_start_failed\n");
+            OutputDebugStringA("Keel extension trust: worker_start_failed\n");
             return false;
         }
     }
@@ -350,7 +350,7 @@ bool PollDevelopmentReload(const std::function<void()>& revoke_old_ui) {
                 changed = true;
             }
             if (changed && revoke_old_ui) revoke_old_ui();
-            if (changed) OutputDebugStringA("Pulse extension trust: active_package_revoked\n");
+            if (changed) OutputDebugStringA("Keel extension trust: active_package_revoked\n");
             if (changed) return true;
         }
     }
@@ -365,7 +365,7 @@ bool PollDevelopmentReload(const std::function<void()>& revoke_old_ui) {
     if (!update->manifest) return false;
     // Native modules retain their startup revision until the next process launch.
     if (packages[0].manifest.native || update->manifest->native) {
-        OutputDebugStringA("Pulse extension native: manifest_update_requires_restart\n");
+        OutputDebugStringA("Keel extension native: manifest_update_requires_restart\n");
         return false;
     }
     // No UI ever sees the replacement while a popup still owns old command IDs.

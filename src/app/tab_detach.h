@@ -6,7 +6,7 @@
 #include <windows.h>
 #include <cstddef>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 namespace ui {
 struct HitTestResult;
@@ -53,12 +53,12 @@ int TabDropIndex(const TabSpan* spans, size_t span_count, size_t count, POINT pt
 // WM_BEGIN_TAB_DETACH: runs the system move loop for `s` while the button is
 // still down. `from` is the window the tab came from and `index` its old
 // position (nullptr: the whole window was dragged by its only tab). After Esc
-// the tab goes back and `s` is destroyed. Released over another Pulse
+// the tab goes back and `s` is destroyed. Released over another Keel
 // window's tab strip, a window with one tab merges into it there (M6b).
 void RunDetachedTabMove(AppState& s, HWND from, size_t index);
 
 // WM_MOVING: while `s` is in a move loop, marks where its tabs would land on
-// the tab strip of the Pulse window under the cursor (M6b, M6c).
+// the tab strip of the Keel window under the cursor (M6b, M6c).
 void TrackTabDrop(AppState& s);
 // WM_ENTERSIZEMOVE / WM_EXITSIZEMOVE of a title-bar drag (M6c). Released on
 // another window's tab strip (not after Esc), EndWindowMove posts
@@ -67,4 +67,4 @@ void TrackTabDrop(AppState& s);
 void BeginWindowMove(AppState& s);
 void EndWindowMove(AppState& s);
 void FinishWindowMerge(AppState& s, HWND target, size_t index);
-}  // namespace pulse
+}  // namespace keel

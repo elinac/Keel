@@ -69,7 +69,7 @@ int main(int argc,char** argv){
     HANDLE locked = argc > 1 && std::string(argv[1]) == "--locked" ? CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr) : INVALID_HANDLE_VALUE;
     const wchar_t* names[]={L"missing.txt",L"exists.txt",L"absent\\missing.txt",L"missing.txt",L"missing.txt"};
     for(unsigned i=argc>1?1u:0u;i<3;++i){
-        std::printf("PHASE create case=%u\n",i);ComPtr<IUnknown> native;HRESULT hr=pulse::shell_bridge::CreateSystemLegacyDialog(true,&native);ComPtr<IFileSaveDialog> dialog;if(SUCCEEDED(hr))hr=native.As(&dialog);if(FAILED(hr))return 2;
+        std::printf("PHASE create case=%u\n",i);ComPtr<IUnknown> native;HRESULT hr=keel::shell_bridge::CreateSystemLegacyDialog(true,&native);ComPtr<IFileSaveDialog> dialog;if(SUCCEEDED(hr))hr=native.As(&dialog);if(FAILED(hr))return 2;
         std::printf("PHASE options\n");hr=dialog->SetOptions(static_cast<FILEOPENDIALOGOPTIONS>(0x1000a));std::printf("PHASE item\n");ComPtr<IShellItem> folder;SHCreateItemFromParsingName(root.c_str(),nullptr,IID_PPV_ARGS(&folder));std::printf("PHASE folder\n");dialog->SetFolder(folder.Get());std::printf("PHASE filename\n");dialog->SetFileName(names[i]);
         FILEOPENDIALOGOPTIONS options{};dialog->GetOptions(&options);Events events;events.veto=false;DWORD cookie=0;std::printf("PHASE advise\n");dialog->Advise(&events,&cookie);
         std::printf("BEGIN case=%u name=%ls set=%08lx options=%lx\n",i,names[i],hr,options);const auto cwd=std::filesystem::current_path();

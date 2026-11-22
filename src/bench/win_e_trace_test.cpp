@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 struct WinETraceTestPeer {
     static std::unique_ptr<WinETrace> Gated(HANDLE gate) {
         return std::unique_ptr<WinETrace>(new WinETrace(gate));
@@ -29,7 +29,7 @@ bool Event(const std::string& line, const char* name) {
 }
 }
 int main() {
-    using namespace pulse;
+    using namespace keel;
     using Record = app::WinETraceRecord;
     namespace log = diagnostics::runtime;
     const auto root = std::filesystem::absolute(std::filesystem::path(L"bench_data") /

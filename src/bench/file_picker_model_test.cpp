@@ -12,7 +12,7 @@
 #include <cstring>
 #include <wrl/client.h>
 
-using namespace pulse::ui;
+using namespace keel::ui;
 namespace {
 int failures = 0;
 void Check(bool ok, const char* name) {
@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
                 PickerLoader loader(window, kListing, kValidation);
                 loader.Validate(1, L"", {recycle}, PickerMode::Folder, options);
                 auto result = WaitValidation(window);
-                Check(result && !result->error && result->paths.size() == 1 && pulse::picker_shell::IsParsingName(result->paths.front()), "worker accepts virtual folder with Shell identity");
+                Check(result && !result->error && result->paths.size() == 1 && keel::picker_shell::IsParsingName(result->paths.front()), "worker accepts virtual folder with Shell identity");
                 loader.Validate(2, L"", {recycle}, PickerMode::File, options);
                 result = WaitValidation(window);
                 Check(result && !result->error && result->navigate == recycle && result->paths.empty(), "virtual folder in Open mode navigates instead of becoming file");
@@ -145,11 +145,11 @@ int main(int argc, char** argv) {
     if (argc == 2 && std::string_view(argv[1]) == "--open-filter-separators") {
         for (const auto* pattern : {L"*.zip;", L"*.zip;;", L";*.zip", L"*.zip;;*.rar;"}) {
             PickerOptions options; options.filters = {{L"Generic",pattern}};
-            Check(pulse::picker_filter::OpenPattern(std::wstring_view(pattern)), "generic empty-segment Open mask admitted");
+            Check(keel::picker_filter::OpenPattern(std::wstring_view(pattern)), "generic empty-segment Open mask admitted");
             Check(PickerMatchesFilter(L"allowed.zip", PickerMode::File, options) && !PickerMatchesFilter(L"blocked.txt", PickerMode::File, options), "empty segment does not turn filter into match-all");
-            Check(pulse::picker_filter::FirstLiteralExtension(std::wstring_view(pattern)) == L"zip", "first nonempty literal extension retained");
+            Check(keel::picker_filter::FirstLiteralExtension(std::wstring_view(pattern)) == L"zip", "first nonempty literal extension retained");
         }
-        Check(!pulse::picker_filter::OpenPattern(std::wstring_view(L";;;")), "empty-only filter rejected");
+        Check(!keel::picker_filter::OpenPattern(std::wstring_view(L";;;")), "empty-only filter rejected");
         std::cout << "failures=" << failures << '\n'; return failures ? 1 : 0;
     }
     if (argc == 2 && std::string_view(argv[1]) == "--open-missing") {
@@ -185,7 +185,7 @@ int main(int argc, char** argv) {
                 Check(result&&result->error==ERROR_NOT_SUPPORTED,"missing requires explicit skip access policy");
                 options.skip_access_validation=true;result=validate({L"missing.txt"},PickerMode::Folder);
                 Check(result&&result->error==ERROR_NOT_SUPPORTED,"folder cannot use missing Open policy");
-                for(const auto* invalid:{L"bad?.txt",L"\\\\.\\pipe\\pulse-missing"}){result=validate({invalid});Check(result&&result->error&&result->paths.empty(),"invalid or device path cannot become a missing result");}
+                for(const auto* invalid:{L"bad?.txt",L"\\\\.\\pipe\\keel-missing"}){result=validate({invalid});Check(result&&result->error&&result->paths.empty(),"invalid or device path cannot become a missing result");}
                 loader.Validate(generation++,base.wstring(),std::vector<std::wstring>(1024,L"missing.txt"),PickerMode::File,options);
                 const uint64_t newest=generation++;loader.Validate(newest,base.wstring(),{L"exists.txt"},PickerMode::File,options);
                 result=WaitValidation(window);if(result&&result->generation!=newest)result=WaitValidation(window);
@@ -207,7 +207,7 @@ int main(int argc, char** argv) {
         HANDLE fixture = CreateFileW(file.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
         Check(fixture != INVALID_HANDLE_VALUE, "Computer navigation ordinary file fixture");
         if (fixture != INVALID_HANDLE_VALUE) CloseHandle(fixture);
-        const auto computer = ReadPickerListing(L"pulse:computer", PickerMode::File);
+        const auto computer = ReadPickerListing(L"keel:computer", PickerMode::File);
         Check(computer.error == ERROR_SUCCESS && !computer.entries.empty(), "Computer token enumerates drive rows");
         const auto drive = base.root_path().wstring();
         bool found = false;
@@ -228,7 +228,7 @@ int main(int argc, char** argv) {
                 loader.Validate(1, base.wstring(), {L"ordinary.txt"}, PickerMode::File, options);
                 auto accepted = WaitValidation(window);
                 Check(accepted && !accepted->error && accepted->paths.size() == 1 && accepted->paths[0] == file.wstring(), "local file remains selectable after Computer navigation");
-                loader.Validate(2, base.wstring(), {L"pulse:computer"}, PickerMode::File, options);
+                loader.Validate(2, base.wstring(), {L"keel:computer"}, PickerMode::File, options);
                 auto rejected = WaitValidation(window);
                 Check(rejected && rejected->error && rejected->paths.empty(), "Computer token cannot become an accepted file");
             }
@@ -793,7 +793,7 @@ int main(int argc, char** argv) {
     Check(NormalizePickerInput(L"\\\\?\\UNC\\server\\share\\file") == L"\\\\server\\share\\file", "UNC extended prefix normalization");
     Check(PickerParent(L"\\\\server\\share") == L"", "UNC share root parent");
 
-    const auto base = std::filesystem::temp_directory_path() / (L"pulse-picker-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
+    const auto base = std::filesystem::temp_directory_path() / (L"keel-picker-test-" + std::to_wstring(GetCurrentProcessId()) + L"-" + std::to_wstring(GetTickCount64()));
     std::filesystem::create_directories(base / L"folder");
     struct Cleanup { std::filesystem::path path; ~Cleanup() { std::error_code error; std::filesystem::remove_all(path, error); } } cleanup{std::filesystem::path(L"\\\\?\\" + base.wstring())};
     std::ofstream(base / L"a file.txt") << "hello";
@@ -810,11 +810,11 @@ int main(int argc, char** argv) {
         loader.Validate(201, base.wstring(), {L"folder"}, PickerMode::Folder);
         result = WaitValidation(window);
         Check(result && result->paths.size() == 1 && result->navigate.empty(), "folder mode confirms directory");
-        SetEnvironmentVariableW(L"PULSE_PICKER_TEST_ROOT", base.c_str());
-        loader.Validate(202, L"", {L"%PULSE_PICKER_TEST_ROOT%\\LICENSE"}, PickerMode::File);
+        SetEnvironmentVariableW(L"KEEL_PICKER_TEST_ROOT", base.c_str());
+        loader.Validate(202, L"", {L"%KEEL_PICKER_TEST_ROOT%\\LICENSE"}, PickerMode::File);
         result = WaitValidation(window);
         Check(result && result->paths.size() == 1, "environment path expansion");
-        SetEnvironmentVariableW(L"PULSE_PICKER_TEST_ROOT", nullptr);
+        SetEnvironmentVariableW(L"KEEL_PICKER_TEST_ROOT", nullptr);
         auto long_path = base;
         for (int part = 0; part < 6; ++part) {
             long_path /= std::wstring(48, L'x') + std::to_wstring(part);

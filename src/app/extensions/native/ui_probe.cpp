@@ -14,8 +14,8 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
-void Render(pulse::AppState&);
-namespace pulse::extensions::native {
+void Render(keel::AppState&);
+namespace keel::extensions::native {
 namespace {
 bool Wait(const std::function<bool()>& ready, DWORD timeout = 15000) {
     const auto deadline = GetTickCount64() + timeout;
@@ -56,7 +56,7 @@ bool RunUiProbe(AppState& owner, const std::wstring& directory) {
         return RunReactiveProbe(owner, directory);
     if (const auto* manifest = CurrentManifest(); manifest && manifest->id == "sample.native-inspector")
         return RunInspectorProbe(owner, directory);
-    if (!owner.isolatedTest || !GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0)) return false;
+    if (!owner.isolatedTest || !GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0)) return false;
     auto* ui = OwnerUi(owner.hwnd);
     if (!ui || !OwnerActive(owner.hwnd)) return false;
     const std::filesystem::path output(directory);

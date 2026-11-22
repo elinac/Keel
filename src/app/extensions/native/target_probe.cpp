@@ -11,7 +11,7 @@
 #include <functional>
 #include <iterator>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::function<void(HWND)> dialog_action;
 void CALLBACK DialogTimer(HWND window, UINT, UINT_PTR timer, DWORD) {
@@ -45,11 +45,11 @@ std::string Bytes(const std::filesystem::path& path) {
 bool RunTargetProbe(AppState& owner, const std::wstring& directory) {
     namespace fs = std::filesystem;
     wchar_t profile[32768]{};
-    const auto length = GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", profile, 32768);
+    const auto length = GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", profile, 32768);
     const fs::path output(directory), root = fs::path(profile) / L"fixture", target = fs::path(profile) / L"target";
     const auto relative = output.lexically_normal().lexically_relative(fs::path(profile).lexically_normal());
     if (!owner.isolatedTest || !length || length >= 32768 || relative.empty() || relative.is_absolute() ||
-        *relative.begin() == L".." || relative == L"." || !GetEnvironmentVariableW(L"PULSE_TEST_NATIVE_CASE", nullptr, 0)) return false;
+        *relative.begin() == L".." || relative == L"." || !GetEnvironmentVariableW(L"KEEL_TEST_NATIVE_CASE", nullptr, 0)) return false;
     auto* ui = OwnerUi(owner.hwnd);
     if (!ui || !OwnerActive(owner.hwnd)) return false;
     fs::create_directories(output);

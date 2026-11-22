@@ -1,4 +1,4 @@
-"""Summarize exported Pulse Runtime JSONL without treating observations as global coverage."""
+"""Summarize exported Keel Runtime JSONL without treating observations as global coverage."""
 import argparse
 from collections import Counter
 import json

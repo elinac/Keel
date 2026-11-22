@@ -1,6 +1,6 @@
 #include "verification_worker.h"
 #include <chrono>
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 struct FileLease { HANDLE value; ~FileLease() { if (value != INVALID_HANDLE_VALUE) CloseHandle(value); } };
 bool Stamp(HANDLE file, VerificationStamp& out, DWORD& error) {

@@ -8,7 +8,7 @@
 #include <unordered_map>
 #include <vector>
 
-namespace pulse::preview {
+namespace keel::preview {
 namespace {
 
 constexpr uint32_t kMaxEntries = 200000;
@@ -49,7 +49,7 @@ struct Walk {
 };
 
 bool IsPlaceholder(DWORD attrs) {
-    return ::pulse::fs::IsCloudPlaceholder(attrs);
+    return ::keel::fs::IsCloudPlaceholder(attrs);
 }
 
 std::wstring ExtensionKey(const std::wstring& name) {
@@ -249,11 +249,11 @@ bool MakeFolderListing(const std::wstring& path, uint32_t budget_ms, bool final_
     const wchar_t* final_state = w.timed_out && !final_pass && !w.capped && !w.scan_error ? L"2" :
         (scan_limit || w.scan_error || w.display_limit) ? L"1" : L"0";
     // Extra header fields distinguish unknown statistics from a display-only prefix.
-    const std::wstring header = std::wstring(L"PULSEARC\t1\tDIR\t-\t") + final_state + L'\t' +
+    const std::wstring header = std::wstring(L"KEELARC\t1\tDIR\t-\t") + final_state + L'\t' +
         (w.scan_error ? L"scan-error" : scan_limit ? L"scan-limit" : w.display_limit ? L"display-limit" : L"complete") +
         L'\t' + ((!w.scan_error && !scan_limit) ? std::to_wstring(w.seen) : L"0");
     text.insert(0, header + L'\n');
     return true;
 }
 
-} // namespace pulse::preview
+} // namespace keel::preview

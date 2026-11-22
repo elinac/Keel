@@ -35,7 +35,7 @@
 #include <wrl/client.h>
 #include "known_extensions.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
@@ -199,33 +199,33 @@ void ClearTextWidthCache() {
     }
 
     std::wstring FormatListType(const std::wstring& name, bool isDir) {
-        using pulse::l10n::StringId;
-        if (isDir) return pulse::l10n::Get(StringId::TypeFolder);
+        using keel::l10n::StringId;
+        if (isDir) return keel::l10n::Get(StringId::TypeFolder);
         const size_t dot = name.find_last_of(L'.');
         if (dot == std::wstring::npos || dot == 0 || dot + 1 >= name.size())
-            return pulse::l10n::Get(StringId::TypeFile);
+            return keel::l10n::Get(StringId::TypeFile);
         std::wstring ext = name.substr(dot + 1);
         for (auto& c : ext) c = std::towlower(c);
-        if (ext == L"txt" || ext == L"md" || ext == L"log") return pulse::l10n::Get(StringId::TypeTextDocument);
-        if (ext == L"png" || ext == L"jpg" || ext == L"jpeg" || ext == L"gif" || ext == L"bmp" || ext == L"webp") return pulse::l10n::Get(StringId::TypeImage);
-        if (ext == L"mp4" || ext == L"mkv" || ext == L"avi" || ext == L"mov") return pulse::l10n::Get(StringId::TypeVideo);
-        if (ext == L"mp3" || ext == L"wav" || ext == L"flac") return pulse::l10n::Get(StringId::TypeAudio);
-        if (ext == L"zip" || ext == L"rar" || ext == L"7z") return pulse::l10n::Get(StringId::TypeArchive);
-        if (ext == L"exe" || ext == L"msi") return pulse::l10n::Get(StringId::TypeApplication);
-        if (ext == L"dwg") return L"AutoCAD " + pulse::l10n::Get(StringId::TypeFile);
-        return pulse::l10n::Get(StringId::TypeFile);
+        if (ext == L"txt" || ext == L"md" || ext == L"log") return keel::l10n::Get(StringId::TypeTextDocument);
+        if (ext == L"png" || ext == L"jpg" || ext == L"jpeg" || ext == L"gif" || ext == L"bmp" || ext == L"webp") return keel::l10n::Get(StringId::TypeImage);
+        if (ext == L"mp4" || ext == L"mkv" || ext == L"avi" || ext == L"mov") return keel::l10n::Get(StringId::TypeVideo);
+        if (ext == L"mp3" || ext == L"wav" || ext == L"flac") return keel::l10n::Get(StringId::TypeAudio);
+        if (ext == L"zip" || ext == L"rar" || ext == L"7z") return keel::l10n::Get(StringId::TypeArchive);
+        if (ext == L"exe" || ext == L"msi") return keel::l10n::Get(StringId::TypeApplication);
+        if (ext == L"dwg") return L"AutoCAD " + keel::l10n::Get(StringId::TypeFile);
+        return keel::l10n::Get(StringId::TypeFile);
     }
 
     // "This PC" rows: the drive kind instead of "Folder".
     inline std::wstring DriveTypeText(uint8_t drive_type) {
-        using pulse::l10n::StringId;
+        using keel::l10n::StringId;
         switch (drive_type) {
-        case DRIVE_FIXED: return pulse::l10n::Get(StringId::LocalDisk);
-        case DRIVE_REMOVABLE: return pulse::l10n::Get(StringId::RemovableDisk);
-        case DRIVE_REMOTE: return pulse::l10n::Get(StringId::NetworkDrive);
-        case DRIVE_CDROM: return pulse::l10n::Get(StringId::CdDrive);
-        case DRIVE_RAMDISK: return pulse::l10n::Get(StringId::RamDisk);
-        default: return pulse::l10n::Get(StringId::Drive);
+        case DRIVE_FIXED: return keel::l10n::Get(StringId::LocalDisk);
+        case DRIVE_REMOVABLE: return keel::l10n::Get(StringId::RemovableDisk);
+        case DRIVE_REMOTE: return keel::l10n::Get(StringId::NetworkDrive);
+        case DRIVE_CDROM: return keel::l10n::Get(StringId::CdDrive);
+        case DRIVE_RAMDISK: return keel::l10n::Get(StringId::RamDisk);
+        default: return keel::l10n::Get(StringId::Drive);
         }
     }
 
@@ -331,13 +331,13 @@ void ClearTextWidthCache() {
         // Explorer does (an empty one reads 0 B, not a blank that looks
         // unknown); it is no longer at its path for a folder-size scan.
         entry.size_text = penetrated
-            ? (source.link_target_is_dir ? L"" : pulse::format::ByteSize(source.link_target_size, true))
+            ? (source.link_target_is_dir ? L"" : keel::format::ByteSize(source.link_target_size, true))
             : ((source.is_dir && source.recycle_path.empty()) || source.pc_launcher
-                   ? L"" : pulse::format::ByteSize(source.size, source.recycle_path.empty() || !source.is_dir));
+                   ? L"" : keel::format::ByteSize(source.size, source.recycle_path.empty() || !source.is_dir));
         // A zero FILETIME means "no time" (drives, servers, index rows without
         // it), not 1601-01-01.
         const auto list_time = [](const FILETIME& time) {
-            return time.dwLowDateTime || time.dwHighDateTime ? pulse::format::LocalFileTime(time)
+            return time.dwLowDateTime || time.dwHighDateTime ? keel::format::LocalFileTime(time)
                                                              : std::wstring();
         };
         const auto time_value = [](const FILETIME& time) {
@@ -373,7 +373,7 @@ void ClearTextWidthCache() {
                 known_kind = recent->kind;
             if (known_kind != app::PlaceItemKind::Unknown)
                 entry.is_dir = known_kind == app::PlaceItemKind::Folder;
-            entry.type_text = pulse::l10n::Get(pulse::l10n::StringId::Unavailable);
+            entry.type_text = keel::l10n::Get(keel::l10n::StringId::Unavailable);
         } else {
             entry.type_text = FormatListType(
                 penetrated ? fs::StripLnkSuffix(source.name) : source.name, entry.is_dir);
@@ -381,7 +381,7 @@ void ClearTextWidthCache() {
         if (source.drive_type != 0)
             entry.type_text = DriveTypeText(source.drive_remote_like ? static_cast<uint8_t>(DRIVE_REMOTE) : source.drive_type);
         if (source.drive_type != 0 && source.drive_locked)
-            entry.type_text += L" \u00B7 " + pulse::l10n::Get(pulse::l10n::StringId::DriveBitLockerLocked);
+            entry.type_text += L" \u00B7 " + keel::l10n::Get(keel::l10n::StringId::DriveBitLockerLocked);
         else if (source.drive_type != 0 && !source.drive_fs.empty())
             entry.type_text += L" \u00B7 " + source.drive_fs;   // 本地磁盘 · NTFS
         entry.drive_row = source.drive_type != 0;
@@ -403,7 +403,7 @@ void ClearTextWidthCache() {
         if (source.pc_launcher) {
             // 网盘程序入口: brand tint, and "打开百度网盘程序" as the type.
             entry.launcher_rgb = source.pc_launcher == 2 ? 0x2F8CF0u : source.pc_launcher == 3 ? 0x2F6FD6u : 0x60A5FAu;
-            std::wstring text = pulse::l10n::Get(pulse::l10n::StringId::ThisPcLauncherOpensApp);
+            std::wstring text = keel::l10n::Get(keel::l10n::StringId::ThisPcLauncherOpensApp);
             if (const size_t at = text.find(L"{name}"); at != std::wstring::npos) {
                 std::wstring name = source.name;
                 // CJK text around a Latin name gets a space ("打开 WPS网盘程序").
@@ -416,15 +416,15 @@ void ClearTextWidthCache() {
         }
         if (source.pc_device & fs::kPcDevicePlaceholder) {
             entry.device = source.pc_device;  // no phone: how to connect one
-            entry.type_text = pulse::l10n::Get(pulse::l10n::StringId::DeviceNoneHint);
+            entry.type_text = keel::l10n::Get(keel::l10n::StringId::DeviceNoneHint);
         } else if (source.pc_device) {
             // Phones: 手机 / iPhone · 只读, then 未解锁 while waiting for Allow / Trust.
             entry.device = source.pc_device;
             const bool iphone = (source.pc_device & fs::kPcDeviceIPhone) != 0;
-            entry.type_text = iphone ? L"iPhone \u00B7 " + pulse::l10n::Get(pulse::l10n::StringId::DeviceReadOnlyChip)
-                                     : pulse::l10n::Get(pulse::l10n::StringId::DeviceKindPhone);
+            entry.type_text = iphone ? L"iPhone \u00B7 " + keel::l10n::Get(keel::l10n::StringId::DeviceReadOnlyChip)
+                                     : keel::l10n::Get(keel::l10n::StringId::DeviceKindPhone);
             if (source.pc_device & fs::kPcDeviceLocked)
-                entry.type_text += L" \u00B7 " + pulse::l10n::Get(pulse::l10n::StringId::DeviceLockedChip);
+                entry.type_text += L" \u00B7 " + keel::l10n::Get(keel::l10n::StringId::DeviceLockedChip);
             // Storages from the registry's listing; This PC re-lists on every change.
             for (const auto& device : app::DeviceRegistry::Instance().Devices()) {
                 if (fs::FormatDevicePath(fs::DevicePath{device.key, L"", {}}) != source.full_path) continue;
@@ -436,8 +436,8 @@ void ClearTextWidthCache() {
                         bar.used = static_cast<float>(static_cast<double>(storage.total - free_bytes) /
                                                       static_cast<double>(storage.total));
                         wchar_t left[96]{};
-                        swprintf_s(left, pulse::l10n::Get(pulse::l10n::StringId::DeviceStorageFreeFormat).c_str(),
-                                   pulse::format::ByteSize(free_bytes).c_str());
+                        swprintf_s(left, keel::l10n::Get(keel::l10n::StringId::DeviceStorageFreeFormat).c_str(),
+                                   keel::format::ByteSize(free_bytes).c_str());
                         bar.free_text = left;
                     }
                     // FAT32 cards cannot take files over 4 GB (copy checks it, D5).
@@ -462,7 +462,7 @@ void ClearTextWidthCache() {
             }
         }
         if (!source.recycle_path.empty()) {
-            const auto label = pulse::l10n::Get(pulse::l10n::StringId::RecycleBin);
+            const auto label = keel::l10n::Get(keel::l10n::StringId::RecycleBin);
             entry.badge = label;
             entry.badge_color = HexColor(0x808080);
             entry.type_text = label + L" \u00B7 " + entry.type_text;
@@ -916,13 +916,13 @@ void ClearTextWidthCache() {
             const float cy = top + 20.0f * s;
             const float x0 = panel.left + 13.0f * s;
             g.strip_icon = D2D1::RectF(x0, cy - 8.0f * s, x0 + 16.0f * s, cy + 8.0f * s);
-            const float title_w = measure(pulse::l10n::Get(pulse::l10n::StringId::TrayShelfTitle), false);
+            const float title_w = measure(keel::l10n::Get(keel::l10n::StringId::TrayShelfTitle), false);
             g.strip_title = D2D1::RectF(g.strip_icon.right + 9.0f * s, cy - 10.0f * s,
                                         g.strip_icon.right + 9.0f * s + title_w, cy + 10.0f * s);
             float hint_r = R;
             if (deck.clip_count > 0) {
                 // padding 10 + icon 13 + gap 5 + label (11.5 bold) + padding 10.
-                std::wstring label = pulse::l10n::Get(pulse::l10n::StringId::TrayClipStrip);
+                std::wstring label = keel::l10n::Get(keel::l10n::StringId::TrayClipStrip);
                 if (size_t at = label.find(L"{n}"); at != std::wstring::npos)
                     label.replace(at, 3, std::to_wstring(deck.clip_count));
                 const float w = std::min(R - g.strip_title.right - 9.0f * s,
@@ -932,8 +932,8 @@ void ClearTextWidthCache() {
             }
             g.strip_hint = D2D1::RectF(g.strip_title.right + 9.0f * s, cy - 10.0f * s,
                                        std::max(g.strip_title.right + 9.0f * s, hint_r), cy + 10.0f * s);
-            const float hint_w = measure(pulse::l10n::Get(pulse::l10n::StringId::TrayStripHint), true);
-            const float kbd_w = measure(pulse::l10n::Get(pulse::l10n::StringId::TrayStripKbd), true) + 10.0f * s;
+            const float hint_w = measure(keel::l10n::Get(keel::l10n::StringId::TrayStripHint), true);
+            const float kbd_w = measure(keel::l10n::Get(keel::l10n::StringId::TrayStripKbd), true) + 10.0f * s;
             const float kx = g.strip_hint.left + hint_w + 4.0f * s;
             if (kx + kbd_w <= hint_r)
                 g.strip_kbd = D2D1::RectF(kx, cy - 8.5f * s, kx + kbd_w, cy + 8.5f * s);
@@ -979,7 +979,7 @@ void ClearTextWidthCache() {
             g.go = D2D1::RectF(g.split.left, g.split.top, g.dd.left, g.split.bottom);
 
             const float y3 = y2 + 34.0f * s + 9.0f * s;
-            const float lb_w = measure(pulse::l10n::Get(pulse::l10n::StringId::TraySendTo), true);
+            const float lb_w = measure(keel::l10n::Get(keel::l10n::StringId::TraySendTo), true);
             g.send_label = D2D1::RectF(L + 2.0f * s, y3, L + 2.0f * s + lb_w, y3 + 26.0f * s);
             float x = g.send_label.right + 2.0f * s + 5.0f * s;
             const float pick_w = 30.0f * s;
@@ -1023,12 +1023,12 @@ void ClearTextWidthCache() {
     template <class Measure>
     TrayOpenGeom TrayOpenGeometry(const TrayDeckView& d, const D2D1_RECT_F& panel, float s,
                                   Measure&& measure) {
-        using pulse::l10n::StringId;
+        using keel::l10n::StringId;
         TrayOpenGeom g;
         const float L = panel.left, R = panel.right, top = panel.top;
         // .oh: padding 11 10 6 14; 14 px bold title, 12 px count, collapse ib 30.
         const float cy = top + 26.0f * s;
-        const std::wstring title = pulse::l10n::Get(StringId::TrayShelfTitle);
+        const std::wstring title = keel::l10n::Get(StringId::TrayShelfTitle);
         const float tw = measure(title, false) * (14.0f / 13.0f) + 1.0f * s;
         g.title = D2D1::RectF(L + 14.0f * s, cy - 10.0f * s, L + 14.0f * s + tw, cy + 10.0f * s);
         g.collapse = D2D1::RectF(R - 10.0f * s - 30.0f * s, cy - 15.0f * s, R - 10.0f * s, cy + 15.0f * s);
@@ -1047,7 +1047,7 @@ void ClearTextWidthCache() {
             int shown = 0;
             for (int f = 0; f < 4; ++f) {
                 if (f > 0 && d.filter_counts[f] == 0) continue;
-                text_w[f] = measure(pulse::l10n::Get(names[f]) + L" " + std::to_wstring(d.filter_counts[f]), true) *
+                text_w[f] = measure(keel::l10n::Get(names[f]) + L" " + std::to_wstring(d.filter_counts[f]), true) *
                             (11.5f / 12.0f) + (d.filter == f ? 4.0f * s : 0.0f);
                 need += text_w[f];
                 ++shown;
@@ -1069,15 +1069,15 @@ void ClearTextWidthCache() {
         const float fy = g.footer.top + 9.0f * s;
         g.selinfo = D2D1::RectF(L + 10.0f * s, fy, R - 10.0f * s, fy + 18.0f * s);
         if (d.checked > 0) {
-            std::wstring prefix = pulse::l10n::Get(StringId::TraySelectedFormat);
+            std::wstring prefix = keel::l10n::Get(StringId::TraySelectedFormat);
             if (size_t at = prefix.find(L"{n}"); at != std::wstring::npos) prefix.replace(at, 3, std::to_wstring(d.checked));
             prefix += L" \u00B7 ";
             const float px = g.selinfo.left + measure(prefix, true) * (11.5f / 12.0f);
-            const float lw = measure(pulse::l10n::Get(StringId::Cancel), true) * (11.5f / 12.0f) + 2.0f * s;
+            const float lw = measure(keel::l10n::Get(StringId::Cancel), true) * (11.5f / 12.0f) + 2.0f * s;
             g.none_link = D2D1::RectF(px, fy - 2.0f * s, px + lw, fy + 20.0f * s);
         }
         if (d.checked == 2) {
-            const float w = measure(pulse::l10n::Get(StringId::TrayCompareThese), true) * (11.5f / 12.0f) + 18.0f * s;
+            const float w = measure(keel::l10n::Get(StringId::TrayCompareThese), true) * (11.5f / 12.0f) + 18.0f * s;
             g.cmp = D2D1::RectF(g.selinfo.right - w, fy, g.selinfo.right, fy + 18.0f * s);
         }
         const float sy = fy + 18.0f * s + 8.0f * s;
@@ -1093,7 +1093,7 @@ void ClearTextWidthCache() {
             const float k = row.out_t > 0.0f ? std::max(0.0f, 1.0f - row.out_t) : 1.0f;
             if (row.group_start) {
                 g.heads.push_back(D2D1::RectF(L + 8.0f * s, y, R - 8.0f * s, y + 27.0f * s));
-                const float ow = measure(pulse::l10n::Get(StringId::TrayGroupOpen), true) * (11.0f / 12.0f) + 4.0f * s;
+                const float ow = measure(keel::l10n::Get(StringId::TrayGroupOpen), true) * (11.0f / 12.0f) + 4.0f * s;
                 g.head_open.push_back(D2D1::RectF(R - 14.0f * s - ow, y + 6.0f * s, R - 12.0f * s, y + 25.0f * s));
                 y += 27.0f * s;
             } else {
@@ -1163,18 +1163,18 @@ void ClearTextWidthCache() {
     }
 
     std::wstring PaneBannerActionLabel(PaneBannerAction action) {
-        using I = pulse::l10n::StringId;
+        using I = keel::l10n::StringId;
         switch (action) {
-        case PaneBannerAction::Retry: return pulse::l10n::Get(I::IntegrationRetry);
-        case PaneBannerAction::GoUp: return pulse::l10n::Get(I::BannerGoUp);
-        case PaneBannerAction::Reconnect: return pulse::l10n::Get(I::BannerReconnect);
-        case PaneBannerAction::Unlock: return pulse::l10n::Get(I::BannerUnlock);
-        case PaneBannerAction::Refresh: return pulse::l10n::Get(I::Refresh);
-        case PaneBannerAction::ManageIndex: return pulse::l10n::Get(I::ContentManageShort);
-        case PaneBannerAction::AddNetworkIndex: return pulse::l10n::Get(I::NetworkLiveAdd);
-        case PaneBannerAction::NetworkSettings: return pulse::l10n::Get(I::Settings);
-        case PaneBannerAction::LanRescan: return pulse::l10n::Get(I::HintActLanRescan);
-        case PaneBannerAction::DupCancel: return pulse::l10n::Get(I::Cancel);
+        case PaneBannerAction::Retry: return keel::l10n::Get(I::IntegrationRetry);
+        case PaneBannerAction::GoUp: return keel::l10n::Get(I::BannerGoUp);
+        case PaneBannerAction::Reconnect: return keel::l10n::Get(I::BannerReconnect);
+        case PaneBannerAction::Unlock: return keel::l10n::Get(I::BannerUnlock);
+        case PaneBannerAction::Refresh: return keel::l10n::Get(I::Refresh);
+        case PaneBannerAction::ManageIndex: return keel::l10n::Get(I::ContentManageShort);
+        case PaneBannerAction::AddNetworkIndex: return keel::l10n::Get(I::NetworkLiveAdd);
+        case PaneBannerAction::NetworkSettings: return keel::l10n::Get(I::Settings);
+        case PaneBannerAction::LanRescan: return keel::l10n::Get(I::HintActLanRescan);
+        case PaneBannerAction::DupCancel: return keel::l10n::Get(I::Cancel);
         default: return {};
         }
     }
@@ -1227,9 +1227,9 @@ void ClearTextWidthCache() {
         if (pane.compare_active && !pane.is_content_search) {
             // Counts are drawn as colored chips by the caller, so narrow panes still fit.
             out.bar.kind = fluent::InfoBarKind::Neutral;
-            out.labels[0] = pulse::l10n::Get(pane.compare_diff_only ? pulse::l10n::StringId::CompareShowAll
-                                                                    : pulse::l10n::StringId::CompareDiffOnly);
-            out.labels[1] = pulse::l10n::Get(pulse::l10n::StringId::CompareExit);
+            out.labels[0] = keel::l10n::Get(pane.compare_diff_only ? keel::l10n::StringId::CompareShowAll
+                                                                    : keel::l10n::StringId::CompareDiffOnly);
+            out.labels[1] = keel::l10n::Get(keel::l10n::StringId::CompareExit);
             out.regions[0] = HitTestResult::CompareDiffToggle;
             out.regions[1] = HitTestResult::CompareExit;
             out.indices[0] = out.indices[1] = pane_index;
@@ -1278,8 +1278,12 @@ void ClearTextWidthCache() {
         return pane.this_pc_columns && pane.drive_overview.On() ? kDriveOverviewDip * scale : 0.0f;
     }
 
+    // The path sits in the pane header, to the left of the view buttons, so it
+    // adds no second row under the header.
+    inline float PaneAddressHeight(float) { return 0.0f; }
+
     float PaneExtraTop(const PaneViewModel& pane, float scale, float width, Compositor* compositor) {
-        return PaneBannerHeight(pane, width, scale, compositor) + TagQueryBarHeight(pane, scale) +
+        return PaneAddressHeight(scale) + PaneBannerHeight(pane, width, scale, compositor) + TagQueryBarHeight(pane, scale) +
                DupFunnelHeight(pane, scale) + DriveOverviewHeight(pane, scale) +
                (pane.is_recent ? kRecentControlsDip * scale : 0.0f) +
                (pane.is_query_search ? kSearchFiltersDip * scale : 0.0f) +
@@ -1290,77 +1294,77 @@ void ClearTextWidthCache() {
         const app::AdvancedSearchSpec spec = app::ParseSearchQuery(query);
         auto kind_label = [&] {
             switch (spec.kind) {
-            case pulse::index::SearchKind::Folder:
-                return pulse::l10n::Get(pulse::l10n::StringId::KindFolder);
-            case pulse::index::SearchKind::Document:
-                return pulse::l10n::Get(pulse::l10n::StringId::KindDocument);
-            case pulse::index::SearchKind::Image:
-                return pulse::l10n::Get(pulse::l10n::StringId::KindImage);
-            case pulse::index::SearchKind::Video:
-                return pulse::l10n::Get(pulse::l10n::StringId::KindVideo);
-            case pulse::index::SearchKind::Audio:
-                return pulse::l10n::Get(pulse::l10n::StringId::KindAudio);
-            case pulse::index::SearchKind::Archive:
-                return pulse::l10n::Get(pulse::l10n::StringId::KindArchive);
-            case pulse::index::SearchKind::Code:
-                return pulse::l10n::Get(pulse::l10n::StringId::KindCode);
-            case pulse::index::SearchKind::Custom:
+            case keel::index::SearchKind::Folder:
+                return keel::l10n::Get(keel::l10n::StringId::KindFolder);
+            case keel::index::SearchKind::Document:
+                return keel::l10n::Get(keel::l10n::StringId::KindDocument);
+            case keel::index::SearchKind::Image:
+                return keel::l10n::Get(keel::l10n::StringId::KindImage);
+            case keel::index::SearchKind::Video:
+                return keel::l10n::Get(keel::l10n::StringId::KindVideo);
+            case keel::index::SearchKind::Audio:
+                return keel::l10n::Get(keel::l10n::StringId::KindAudio);
+            case keel::index::SearchKind::Archive:
+                return keel::l10n::Get(keel::l10n::StringId::KindArchive);
+            case keel::index::SearchKind::Code:
+                return keel::l10n::Get(keel::l10n::StringId::KindCode);
+            case keel::index::SearchKind::Custom:
                 return spec.custom_exts.empty()
-                    ? pulse::l10n::Get(pulse::l10n::StringId::KindCustom)
+                    ? keel::l10n::Get(keel::l10n::StringId::KindCustom)
                     : spec.custom_exts;
             default:
-                return pulse::l10n::Get(pulse::l10n::StringId::SearchChipType);
+                return keel::l10n::Get(keel::l10n::StringId::SearchChipType);
             }
         };
         auto date_label = [&] {
             switch (spec.date) {
             case app::DatePreset::Today:
-                return pulse::l10n::Get(pulse::l10n::StringId::DateToday);
+                return keel::l10n::Get(keel::l10n::StringId::DateToday);
             case app::DatePreset::Yesterday:
-                return pulse::l10n::Get(pulse::l10n::StringId::DateYesterday);
+                return keel::l10n::Get(keel::l10n::StringId::DateYesterday);
             case app::DatePreset::ThisWeek:
-                return pulse::l10n::Get(pulse::l10n::StringId::DateThisWeek);
+                return keel::l10n::Get(keel::l10n::StringId::DateThisWeek);
             case app::DatePreset::ThisMonth:
-                return pulse::l10n::Get(pulse::l10n::StringId::DateThisMonth);
+                return keel::l10n::Get(keel::l10n::StringId::DateThisMonth);
             case app::DatePreset::ThisYear:
-                return pulse::l10n::Get(pulse::l10n::StringId::DateThisYear);
+                return keel::l10n::Get(keel::l10n::StringId::DateThisYear);
             default:
-                return pulse::l10n::Get(pulse::l10n::StringId::SearchChipDate);
+                return keel::l10n::Get(keel::l10n::StringId::SearchChipDate);
             }
         };
         auto size_label = [&] {
             switch (spec.size) {
             case app::SizePreset::Empty:
-                return pulse::l10n::Get(pulse::l10n::StringId::SizeEmpty);
+                return keel::l10n::Get(keel::l10n::StringId::SizeEmpty);
             case app::SizePreset::Lt1MB:
-                return pulse::l10n::Get(pulse::l10n::StringId::SizeLt1MB);
+                return keel::l10n::Get(keel::l10n::StringId::SizeLt1MB);
             case app::SizePreset::From1To10MB:
-                return pulse::l10n::Get(pulse::l10n::StringId::Size1To10MB);
+                return keel::l10n::Get(keel::l10n::StringId::Size1To10MB);
             case app::SizePreset::Gt10MB:
-                return pulse::l10n::Get(pulse::l10n::StringId::SizeGt10MB);
+                return keel::l10n::Get(keel::l10n::StringId::SizeGt10MB);
             case app::SizePreset::Gt100MB:
-                return pulse::l10n::Get(pulse::l10n::StringId::SizeGt100MB);
+                return keel::l10n::Get(keel::l10n::StringId::SizeGt100MB);
             case app::SizePreset::Gt1GB:
-                return pulse::l10n::Get(pulse::l10n::StringId::SizeGt1GB);
+                return keel::l10n::Get(keel::l10n::StringId::SizeGt1GB);
             default:
-                return pulse::l10n::Get(pulse::l10n::StringId::SearchChipSize);
+                return keel::l10n::Get(keel::l10n::StringId::SearchChipSize);
             }
         };
         labels[0] = kind_label();
         labels[1] = date_label();
         labels[2] = size_label();
         if (spec.content.empty()) {
-            labels[3] = pulse::l10n::Get(pulse::l10n::StringId::SearchChipContent);
+            labels[3] = keel::l10n::Get(keel::l10n::StringId::SearchChipContent);
         } else {
             // "Contents: word" so the chip says what the word filters.
             std::wstring text(spec.content.size() + 64, L'\0');
             const int n = swprintf_s(text.data(), text.size(),
-                pulse::l10n::Get(pulse::l10n::StringId::SearchChipContentFormat).c_str(),
+                keel::l10n::Get(keel::l10n::StringId::SearchChipContentFormat).c_str(),
                 spec.content.c_str());
             text.resize(n > 0 ? static_cast<size_t>(n) : 0);
             labels[3] = text.empty() ? spec.content : text;
         }
-        labels[4] = pulse::l10n::Get(pulse::l10n::StringId::AdvancedSearch);
+        labels[4] = keel::l10n::Get(keel::l10n::StringId::AdvancedSearch);
     }
 
     // The Advanced chip leads the row so it is never the one clipped by a narrow pane.
@@ -1409,7 +1413,7 @@ void ClearTextWidthCache() {
     }
 
     bool SidebarItemHasUnpin(const SidebarItem& item) {
-        return item.tab_row || (item.indent == 0 && item.path.starts_with(L"pulse:workspace:"));
+        return item.tab_row || (item.indent == 0 && item.path.starts_with(L"keel:workspace:"));
     }
 
     D2D1_RECT_F WorkspaceUnpinRect(const D2D1_RECT_F& row, float scale) {
@@ -1438,8 +1442,8 @@ void ClearTextWidthCache() {
         // Sidebar items hold normalized paths (\\?\C:\..., \\?\UNC\...), while the
         // pane path is display text without that prefix; compare both as display
         // text or file-system rows never match.
-        const std::wstring root = pulse::path::FriendlyPathText(root_in);
-        const std::wstring path = pulse::path::FriendlyPathText(path_in);
+        const std::wstring root = keel::path::FriendlyPathText(root_in);
+        const std::wstring path = keel::path::FriendlyPathText(path_in);
         if (root.empty() || path.empty()) return false;
         if (_wcsicmp(root.c_str(), path.c_str()) == 0) return true;
         std::wstring prefix = root;
@@ -1657,19 +1661,19 @@ void ClearTextWidthCache() {
 
     // Display order: 基本信息 / 标签 / 属性 / 安全 / 其他. Collapsed state is
     // keyed by def.id, so reordering is safe.
-    struct DetailsSectionDef { int id; pulse::l10n::StringId label; };
+    struct DetailsSectionDef { int id; keel::l10n::StringId label; };
     constexpr DetailsSectionDef kDetailsSections[] = {
-        { 0, pulse::l10n::StringId::DetailsBasic },
-        { 2, pulse::l10n::StringId::DetailsTags },
-        { 1, pulse::l10n::StringId::DetailsAttributes },
-        { 3, pulse::l10n::StringId::DetailsSecurity },
-        { 4, pulse::l10n::StringId::DetailsOther },
+        { 0, keel::l10n::StringId::DetailsBasic },
+        { 2, keel::l10n::StringId::DetailsTags },
+        { 1, keel::l10n::StringId::DetailsAttributes },
+        { 3, keel::l10n::StringId::DetailsSecurity },
+        { 4, keel::l10n::StringId::DetailsOther },
     };
 
     // Button row labels, shared between layout (width measurement) and drawing.
-    constexpr pulse::l10n::StringId kDetailsButtonLabels[4] = {
-        pulse::l10n::StringId::Open, pulse::l10n::StringId::OpenNewTab,
-        pulse::l10n::StringId::CopyPath, pulse::l10n::StringId::More,
+    constexpr keel::l10n::StringId kDetailsButtonLabels[4] = {
+        keel::l10n::StringId::Open, keel::l10n::StringId::OpenNewTab,
+        keel::l10n::StringId::CopyPath, keel::l10n::StringId::More,
     };
 
     // Manual divider minimums and fallback widths (DIP). Automatic layouts
@@ -1690,7 +1694,7 @@ void ClearTextWidthCache() {
     constexpr float kTypeChipGapDip = 6.0f;
 
     std::wstring WeekdayName(int day) {
-        const std::wstring all = pulse::l10n::Get(pulse::l10n::StringId::DateWeekdays);
+        const std::wstring all = keel::l10n::Get(keel::l10n::StringId::DateWeekdays);
         size_t start = 0;
         for (int i = 0; i < day; ++i) {
             const size_t comma = all.find(L',', start);
@@ -1713,7 +1717,7 @@ void ClearTextWidthCache() {
 
     std::wstring LastWeekdayName(int day) {
         wchar_t text[64];
-        swprintf_s(text, pulse::l10n::Get(pulse::l10n::StringId::DateLastWeekFormat).c_str(),
+        swprintf_s(text, keel::l10n::Get(keel::l10n::StringId::DateLastWeekFormat).c_str(),
                    WeekdayName(day).c_str());
         return text;
     }
@@ -1739,17 +1743,17 @@ void ClearTextWidthCache() {
         const long long diff = day_number(now) - day_number(st);
         wchar_t hm[16];
         swprintf_s(hm, L"%02u:%02u", st.wHour, st.wMinute);
-        using pulse::l10n::StringId;
+        using keel::l10n::StringId;
         switch (ClassifyRecentDay(diff, now.wDayOfWeek, FirstDayOfWeek())) {
-        case RecentDayLabel::Today: return pulse::l10n::Get(StringId::DateToday) + L" " + hm;
-        case RecentDayLabel::Yesterday: return pulse::l10n::Get(StringId::DateYesterday) + L" " + hm;
+        case RecentDayLabel::Today: return keel::l10n::Get(StringId::DateToday) + L" " + hm;
+        case RecentDayLabel::Yesterday: return keel::l10n::Get(StringId::DateYesterday) + L" " + hm;
         case RecentDayLabel::ThisWeek: return WeekdayName(st.wDayOfWeek) + L" " + hm;
         case RecentDayLabel::LastWeek: return LastWeekdayName(st.wDayOfWeek) + L" " + hm;
         case RecentDayLabel::Date: break;
         }
         wchar_t text[64];
         if (diff > 0 && st.wYear == now.wYear) {
-            swprintf_s(text, pulse::l10n::Get(StringId::DateMonthDayFormat).c_str(), st.wMonth, st.wDay);
+            swprintf_s(text, keel::l10n::Get(StringId::DateMonthDayFormat).c_str(), st.wMonth, st.wDay);
             return std::wstring(text) + L" " + hm;
         }
         if (diff < 0) {
@@ -1762,16 +1766,16 @@ void ClearTextWidthCache() {
 
     // Widest strings SmartListDate can produce (column fitting).
     std::vector<std::wstring> SmartDateSamples() {
-        using pulse::l10n::StringId;
-        std::vector<std::wstring> out{pulse::l10n::Get(StringId::DateToday) + L" 23:59",
-                                      pulse::l10n::Get(StringId::DateYesterday) + L" 23:59",
+        using keel::l10n::StringId;
+        std::vector<std::wstring> out{keel::l10n::Get(StringId::DateToday) + L" 23:59",
+                                      keel::l10n::Get(StringId::DateYesterday) + L" 23:59",
                                       L"2026-12-30"};
         for (int day = 0; day < 7; ++day) {
             out.push_back(WeekdayName(day) + L" 23:59");
             out.push_back(LastWeekdayName(day) + L" 23:59");
         }
         wchar_t text[64];
-        swprintf_s(text, pulse::l10n::Get(StringId::DateMonthDayFormat).c_str(), 12u, 30u);
+        swprintf_s(text, keel::l10n::Get(StringId::DateMonthDayFormat).c_str(), 12u, 30u);
         out.push_back(std::wstring(text) + L" 23:59");
         return out;
     }
@@ -1931,7 +1935,7 @@ void ClearTextWidthCache() {
                 float needed_total = 0.0f;
                 for (int i = 0; i < 4; ++i) {
                     bw[i] = MeasureLayoutText(compositor, dwrite, small_fmt,
-                                              pulse::l10n::Get(kDetailsButtonLabels[i]))
+                                              keel::l10n::Get(kDetailsButtonLabels[i]))
                         + 12.0f * s; // 4s text padding + slack around the label
                     needed_total += bw[i];
                 }
@@ -2113,7 +2117,7 @@ StatusBarMetrics MakeStatusBarMetrics(const WindowViewModel& vm, const D2D1_RECT
     StatusBarMetrics m;
     m.bar = D2D1::RectF(full.left, full.bottom - status_height, full.right, full.bottom);
     m.pad = kStatusBarPadDip * scale;
-    // The AI chip (Pulse 助手) takes the far left; the status text starts
+    // The AI chip (Keel 助手) takes the far left; the status text starts
     // right of it.
     D2D1_RECT_F rect = full;
     rect.right = std::max(rect.left, rect.right - PaneLayoutStripWidth(vm, full.right-full.left, scale, factory, small_format) -
@@ -2236,7 +2240,7 @@ fluent::BadgeKind IndexVolumeBadgeKind(const std::wstring& state) {
     // model keeps it next to the localized label); Traditional is accepted too.
     const auto has = [&state](const wchar_t* simplified) {
         return state.find(simplified) != std::wstring::npos ||
-               state.find(pulse::l10n::Cn(simplified)) != std::wstring::npos;
+               state.find(keel::l10n::Cn(simplified)) != std::wstring::npos;
     };
     if (has(L"失败")) return fluent::BadgeKind::Danger;
     if (has(L"非 NTFS") || has(L"不支持")) return fluent::BadgeKind::Warning;
@@ -2485,8 +2489,8 @@ constexpr int kSettingsNavGroups = 5;
 // index::kSystemExclusionGroups, 5-6 are always skipped by the index.
 constexpr int kSystemGroupRows = 7;
 constexpr int kSystemGroupConfigurable = 5;
-inline pulse::l10n::StringId SystemGroupLabel(int group) {
-    using I = pulse::l10n::StringId;
+inline keel::l10n::StringId SystemGroupLabel(int group) {
+    using I = keel::l10n::StringId;
     static constexpr I kLabels[kSystemGroupRows] = {I::SystemGroupWindows, I::SystemGroupTemp,
                                     I::SystemGroupOld, I::SystemGroupProgramData,
                                     I::SystemGroupNodeModules, I::SystemGroupRecycle,
@@ -2512,65 +2516,65 @@ inline bool SystemGroupChipVisible(const WindowViewModel& vm, int group) {
     return SystemGroupEnabled(vm, group);
 }
 
-inline app::BuiltinMenuSurface PulseMenuSurface(const WindowViewModel& vm) {
+inline app::BuiltinMenuSurface KeelMenuSurface(const WindowViewModel& vm) {
     return vm.settings_context_tab == 1 ? app::BuiltinMenuSurface::Background
          : vm.settings_context_tab == 2 ? app::BuiltinMenuSurface::RowButtons
                                         : app::BuiltinMenuSurface::Item;
 }
 // Preview metrics (DIP), shared by layout and drawing.
-inline constexpr float kPulsePreviewTitle = 24.0f, kPulsePreviewRow = 34.0f,
-    kPulsePreviewSwatches = 34.0f, kPulsePreviewSeparator = 9.0f, kPulsePreviewPad = 5.0f;
+inline constexpr float kKeelPreviewTitle = 24.0f, kKeelPreviewRow = 34.0f,
+    kKeelPreviewSwatches = 34.0f, kKeelPreviewSeparator = 9.0f, kKeelPreviewPad = 5.0f;
 // Hint line under the preview box ("drag to reorder").
-inline constexpr float kPulsePreviewHint = 26.0f;
-// Switch rows of the Pulse menu card (系统右键菜单 rows are kSysCtxRowDip).
-inline constexpr float kPulseMenuRowDip = 48.0f;
-inline const wchar_t* PulseMenuSideNote() {
+inline constexpr float kKeelPreviewHint = 26.0f;
+// Switch rows of the Keel menu card (系统右键菜单 rows are kSysCtxRowDip).
+inline constexpr float kKeelMenuRowDip = 48.0f;
+inline const wchar_t* KeelMenuSideNote() {
     return l10n::Get(l10n::StringId::ThePreviewUsesTheSameDataAsTheRealMenuCommandsFromWindowsAnd).c_str();
 }
-inline const app::BuiltinMenuOrder& PulseMenuOrder(const WindowViewModel& vm) {
-    return vm.settings_builtin_order[static_cast<size_t>(PulseMenuSurface(vm))];
+inline const app::BuiltinMenuOrder& KeelMenuOrder(const WindowViewModel& vm) {
+    return vm.settings_builtin_order[static_cast<size_t>(KeelMenuSurface(vm))];
 }
-inline bool PulseMenuOrderCustom(const WindowViewModel& vm, app::BuiltinMenuSurface surface) {
+inline bool KeelMenuOrderCustom(const WindowViewModel& vm, app::BuiltinMenuSurface surface) {
     const auto& order = vm.settings_builtin_order[static_cast<size_t>(surface)];
     return !order.empty() && app::NormalizeBuiltinMenuOrder(surface, order) != app::BuiltinMenuDefaultOrder(surface);
 }
-inline float PulseMenuPreviewHeight(const WindowViewModel& vm, float scale) {
-    if (vm.settings_context_tab == 2) return (kPulsePreviewTitle + 56.0f + kPulsePreviewHint) * scale;
-    float h = 2 * kPulsePreviewPad;
-    for (const auto& r : app::BuiltinMenuVisibleRows(PulseMenuSurface(vm), vm.settings_builtin_hidden, PulseMenuOrder(vm))) {
-        h += kPulsePreviewRow;
-        if (r.row.item == app::BuiltinMenuItem::Tags) h += kPulsePreviewSwatches;
-        if (r.separator_after) h += kPulsePreviewSeparator;
+inline float KeelMenuPreviewHeight(const WindowViewModel& vm, float scale) {
+    if (vm.settings_context_tab == 2) return (kKeelPreviewTitle + 56.0f + kKeelPreviewHint) * scale;
+    float h = 2 * kKeelPreviewPad;
+    for (const auto& r : app::BuiltinMenuVisibleRows(KeelMenuSurface(vm), vm.settings_builtin_hidden, KeelMenuOrder(vm))) {
+        h += kKeelPreviewRow;
+        if (r.row.item == app::BuiltinMenuItem::Tags) h += kKeelPreviewSwatches;
+        if (r.separator_after) h += kKeelPreviewSeparator;
     }
-    return (kPulsePreviewTitle + h + kPulsePreviewHint) * scale;
+    return (kKeelPreviewTitle + h + kKeelPreviewHint) * scale;
 }
-// The menu box inside l.pulse_preview (below the title, above the hint).
-inline D2D1_RECT_F PulsePreviewBox(const D2D1_RECT_F& preview, float scale) {
-    return D2D1::RectF(preview.left, preview.top + kPulsePreviewTitle * scale,
-                       preview.right, preview.bottom - kPulsePreviewHint * scale);
+// The menu box inside l.keel_preview (below the title, above the hint).
+inline D2D1_RECT_F KeelPreviewBox(const D2D1_RECT_F& preview, float scale) {
+    return D2D1::RectF(preview.left, preview.top + kKeelPreviewTitle * scale,
+                       preview.right, preview.bottom - kKeelPreviewHint * scale);
 }
-inline int PulseMenuRowHit(const app::BuiltinMenuRow& row) {
+inline int KeelMenuRowHit(const app::BuiltinMenuRow& row) {
     return row.fixed != app::BuiltinFixedRow::None ? kSettingsMenuFixedHit + static_cast<int>(row.fixed)
                                                    : kSettingsMenuRowHit + static_cast<int>(row.item);
 }
 
 // One preview row (the tag swatches belong to the 标签... row) or, on the
 // row-buttons tab, one hover button.
-struct PulsePreviewRow {
+struct KeelPreviewRow {
     app::BuiltinMenuRow row{};
     D2D1_RECT_F rect{};
     bool separator_after = false;
 };
-struct PulsePreviewLayout {
-    std::vector<PulsePreviewRow> rows; // without the dragged row while dragging
+struct KeelPreviewLayout {
+    std::vector<KeelPreviewRow> rows; // without the dragged row while dragging
     bool dragging = false;
     app::BuiltinMenuRow drag_row{};
     D2D1_RECT_F ghost{}, gap{};        // floating row; the slot it would land in
     app::BuiltinMenuOrder order;       // order a drop now would give
 };
-inline std::vector<PulsePreviewRow> LayoutPulsePreviewRows(const WindowViewModel& vm, const app::BuiltinMenuOrder& order,
+inline std::vector<KeelPreviewRow> LayoutKeelPreviewRows(const WindowViewModel& vm, const app::BuiltinMenuOrder& order,
                                                            const D2D1_RECT_F& box, float s) {
-    std::vector<PulsePreviewRow> out;
+    std::vector<KeelPreviewRow> out;
     if (vm.settings_context_tab == 2) {
         const auto visible = app::BuiltinMenuVisibleRows(app::BuiltinMenuSurface::RowButtons, vm.settings_builtin_hidden, order);
         const auto row = D2D1::RectF(box.left + 8 * s, box.top + 12 * s, box.right - 8 * s, box.bottom - 12 * s);
@@ -2582,29 +2586,29 @@ inline std::vector<PulsePreviewRow> LayoutPulsePreviewRows(const WindowViewModel
         }
         return out;
     }
-    float y = box.top + kPulsePreviewPad * s;
+    float y = box.top + kKeelPreviewPad * s;
     const float x0 = box.left + 6 * s, x1 = box.right - 6 * s;
-    for (const auto& v : app::BuiltinMenuVisibleRows(PulseMenuSurface(vm), vm.settings_builtin_hidden, order)) {
-        const float h = (kPulsePreviewRow + (v.row.item == app::BuiltinMenuItem::Tags ? kPulsePreviewSwatches : 0.0f)) * s;
+    for (const auto& v : app::BuiltinMenuVisibleRows(KeelMenuSurface(vm), vm.settings_builtin_hidden, order)) {
+        const float h = (kKeelPreviewRow + (v.row.item == app::BuiltinMenuItem::Tags ? kKeelPreviewSwatches : 0.0f)) * s;
         out.push_back({ v.row, D2D1::RectF(x0, y, x1, y + h), v.separator_after });
         y += h;
-        if (v.separator_after) y += kPulsePreviewSeparator * s;
+        if (v.separator_after) y += kKeelPreviewSeparator * s;
     }
     return out;
 }
 // While a row is dragged, every landing place is tried and the one whose
 // slot is nearest the floating row wins; the rows are laid out as that drop
 // would leave them, so separators and groups preview truthfully.
-inline PulsePreviewLayout LayoutPulsePreview(const WindowViewModel& vm, const D2D1_RECT_F& box, float s) {
-    PulsePreviewLayout l;
-    const auto surface = PulseMenuSurface(vm);
+inline KeelPreviewLayout LayoutKeelPreview(const WindowViewModel& vm, const D2D1_RECT_F& box, float s) {
+    KeelPreviewLayout l;
+    const auto surface = KeelMenuSurface(vm);
     const bool horizontal = vm.settings_context_tab == 2;
-    l.order = app::NormalizeBuiltinMenuOrder(surface, PulseMenuOrder(vm));
-    l.rows = LayoutPulsePreviewRows(vm, l.order, box, s);
+    l.order = app::NormalizeBuiltinMenuOrder(surface, KeelMenuOrder(vm));
+    l.rows = LayoutKeelPreviewRows(vm, l.order, box, s);
     if (vm.settings_menu_drag < 0 || vm.settings_menu_drag >= app::kBuiltinMenuItemCount) return l;
     const auto dragged = static_cast<app::BuiltinMenuItem>(vm.settings_menu_drag);
-    auto movable = [&](const PulsePreviewRow& r) { return r.row.fixed == app::BuiltinFixedRow::None && r.row.item < app::BuiltinMenuItem::Count; };
-    const auto held = std::find_if(l.rows.begin(), l.rows.end(), [&](const PulsePreviewRow& r) { return movable(r) && r.row.item == dragged; });
+    auto movable = [&](const KeelPreviewRow& r) { return r.row.fixed == app::BuiltinFixedRow::None && r.row.item < app::BuiltinMenuItem::Count; };
+    const auto held = std::find_if(l.rows.begin(), l.rows.end(), [&](const KeelPreviewRow& r) { return movable(r) && r.row.item == dragged; });
     if (held == l.rows.end()) return l;
     app::BuiltinMenuOrder rest = l.order;
     rest.erase(std::remove(rest.begin(), rest.end(), dragged), rest.end());
@@ -2620,8 +2624,8 @@ inline PulsePreviewLayout LayoutPulsePreview(const WindowViewModel& vm, const D2
         auto at = p < rest_visible.size() ? std::find(candidate.begin(), candidate.end(), rest_visible[p])
                                           : std::find(candidate.begin(), candidate.end(), rest_visible.back()) + 1;
         candidate.insert(at, dragged);
-        auto rows = LayoutPulsePreviewRows(vm, candidate, box, s);
-        const auto slot = std::find_if(rows.begin(), rows.end(), [&](const PulsePreviewRow& r) { return movable(r) && r.row.item == dragged; });
+        auto rows = LayoutKeelPreviewRows(vm, candidate, box, s);
+        const auto slot = std::find_if(rows.begin(), rows.end(), [&](const KeelPreviewRow& r) { return movable(r) && r.row.item == dragged; });
         if (slot == rows.end()) continue;
         const float d = std::abs((horizontal ? slot->rect.left : slot->rect.top) - start);
         if (d >= best) continue;
@@ -2647,18 +2651,18 @@ struct SettingsLayout {
     D2D1_RECT_F search_box{};
     D2D1_RECT_F search_clear{}, search_empty_clear{};
     std::vector<D2D1_RECT_F> search_results;
-    // Rows of vm.settings_items; only Pulse's own commands (group 5) are laid
+    // Rows of vm.settings_items; only Keel's own commands (group 5) are laid
     // out. Windows and other software are managed on 系统右键菜单 (page 6).
     std::vector<D2D1_RECT_F> context_rows;
-    // Three columns like 系统右键菜单: pulse_tabs is the left card with the
-    // surfaces (pulse_tab) under group label pulse_group[0]; pulse_card the
+    // Three columns like 系统右键菜单: keel_tabs is the left card with the
+    // surfaces (keel_tab) under group label keel_group[0]; keel_card the
     // switch list (head, presets 3 = 自定义 display only, fixed rows);
-    // pulse_side the live preview card, present on wide pages only.
-    D2D1_RECT_F pulse_card{}, pulse_restore{}, pulse_preset[4]{}, pulse_tabs{}, pulse_tab[3]{},
-        pulse_fixed[2]{}, pulse_preview{}, pulse_order_reset{};
-    D2D1_RECT_F pulse_group[2]{}, pulse_head{}, pulse_rows_top{}, pulse_side{}, pulse_side_tab{},
-        pulse_side_note{};
-    // The left card's last row, under pulse_group[1]: where the entries of
+    // keel_side the live preview card, present on wide pages only.
+    D2D1_RECT_F keel_card{}, keel_restore{}, keel_preset[4]{}, keel_tabs{}, keel_tab[3]{},
+        keel_fixed[2]{}, keel_preview{}, keel_order_reset{};
+    D2D1_RECT_F keel_group[2]{}, keel_head{}, keel_rows_top{}, keel_side{}, keel_side_tab{},
+        keel_side_note{};
+    // The left card's last row, under keel_group[1]: where the entries of
     // Windows and other software went (opens page 6).
     D2D1_RECT_F context_system_hint{};
     D2D1_RECT_F duplicate_options{};
@@ -2753,7 +2757,7 @@ struct SettingsLayout {
     D2D1_RECT_F nav{};
     D2D1_RECT_F content{};
     D2D1_RECT_F nav_row[kSettingsNavCount]{};
-    // 右键菜单 (page 2): intro and the layer cards, 0 = Pulse 右键菜单 (current),
+    // 右键菜单 (page 2): intro and the layer cards, 0 = Keel 右键菜单 (current),
     // 1 = 系统右键菜单; page 6 has its own (sysctx.local_card / system_card).
     D2D1_RECT_F ctx_intro{}, ctx_layer[2]{};
     SysCtxLayout sysctx;  // page 6, see LayoutSettingsSysCtx
@@ -2790,8 +2794,8 @@ struct SettingsLayout {
     D2D1_RECT_F tab_layout_card{}, tab_layout_choices[3]{}, tab_rows_card{}, tab_rows_choices[3]{};
     D2D1_RECT_F new_tab_open_card{};
     D2D1_RECT_F new_tab_open_row[2]{};
-    D2D1_RECT_F open_pulse_icon_card{};
-    D2D1_RECT_F open_pulse_icon_row[3]{};
+    D2D1_RECT_F open_keel_icon_card{};
+    D2D1_RECT_F open_keel_icon_row[3]{};
     D2D1_RECT_F new_window_shows_card{};
     D2D1_RECT_F new_window_shows_row[3]{};
     D2D1_RECT_F arrange_minimized_row{};
@@ -3064,7 +3068,7 @@ HitTestResult::Region StatusBarHitRegion(const WindowViewModel& vm, const D2D1_R
                                     : HitTestResult::StatusBar;
 }
 
-// Tag view condition bar (pulse_tag_redesign §5). Row 1: the terms, the 位置
+// Tag view condition bar (keel_tag_redesign §5). Row 1: the terms, the 位置
 // chip, ＋ 条件 and 保存视图 (kept at the end of the row; terms that do not fit before them
 // get an empty rect); neighboring 任一 chips have 或 between them. Row 2:
 // 细分, then the refinement chips that fit.
@@ -3109,7 +3113,7 @@ TagQueryBarLayout LayoutTagQueryBar(Compositor* compositor, const PaneViewModel&
     float limit = right;
     for (const Chip& chip : pane.tag_query_chips)
         if (chip.kind >= Chip::Add) limit -= chip_w(chip) + gap;
-    const float or_w = text_w(pulse::l10n::Get(pulse::l10n::StringId::TagOr)) + 8.0f * scale;
+    const float or_w = text_w(keel::l10n::Get(keel::l10n::StringId::TagOr)) + 8.0f * scale;
     float x = bounds.left + 10.0f * scale;
     bool full = false;
     for (size_t i = 0; i < n; ++i) {
@@ -3138,7 +3142,7 @@ TagQueryBarLayout LayoutTagQueryBar(Compositor* compositor, const PaneViewModel&
     if (m == 0) return out;
     const float refine_h = 24.0f * scale;
     const float ry = top + kTagQueryRowDip * scale + (kTagQueryRefineDip * scale - refine_h) * 0.5f - 4.0f * scale;
-    const std::wstring& label = pulse::l10n::Get(pulse::l10n::StringId::TagRefineLabel);
+    const std::wstring& label = keel::l10n::Get(keel::l10n::StringId::TagRefineLabel);
     float rx = bounds.left + 12.0f * scale;
     out.refine_label = D2D1::RectF(rx, ry, rx + text_w(label) + 2.0f * scale, ry + refine_h);
     rx = out.refine_label.right + 8.0f * scale;
@@ -3499,4 +3503,4 @@ ScrollbarMetrics ComputeScrollbar(float viewH, float totalH, float scrollY, floa
 }
 } // namespace
 
-} // namespace pulse::ui
+} // namespace keel::ui

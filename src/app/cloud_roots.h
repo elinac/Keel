@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Every location is a root + subkey so tests can point the reader at a private
 // HKCU fixture instead of the machine's registry.
@@ -85,9 +85,9 @@ struct ThisPcLauncher {
     uint8_t brand = 1;   // fs::DirEntry::pc_launcher: 1 other, 2 Baidu, 3 WPS
 };
 std::vector<ThisPcLauncher> ReadThisPcLaunchers(const CloudRegistry& registry);
-// The machine's launchers; a test instance reads its PULSE_TEST_CLOUD_REG fixture.
+// The machine's launchers; a test instance reads its KEEL_TEST_CLOUD_REG fixture.
 std::vector<ThisPcLauncher> CurrentThisPcLaunchers();
 // full_path of a launcher row: this prefix + its CLSID.
 constexpr wchar_t kThisPcLauncherPrefix[] = L"shell:::";
 
-} // namespace pulse::app
+} // namespace keel::app

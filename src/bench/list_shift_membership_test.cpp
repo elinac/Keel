@@ -12,7 +12,7 @@ inline BOOL TestAnimationSetting(UINT, UINT, PVOID value, UINT) {
 
 int main(int argc, char** argv) {
     const bool baseline = argc == 2 && std::strcmp(argv[1], "--baseline") == 0;
-    using pulse::ui::motion::ListShiftMotion;
+    using keel::ui::motion::ListShiftMotion;
     bool ok = true;
     const auto check = [&](bool value, const char* label) {
         std::printf("[%s] %s\n", value ? "PASS" : "FAIL", label); ok &= value;

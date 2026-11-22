@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::app::rename {
+namespace keel::app::rename {
 
 enum class NameFormat { DateTypeSubject, TypeSubjectDate, LikeFolder };
 enum class NameLanguage { Chinese, English, FollowText };
@@ -45,4 +45,4 @@ bool ParseContentReply(const std::string& utf8, std::vector<ContentSuggestion>& 
 // no trailing dots or spaces, at most max_chars.
 std::wstring CleanName(const std::wstring& name, size_t max_chars = 80);
 
-} // namespace pulse::app::rename
+} // namespace keel::app::rename

@@ -6,7 +6,7 @@
 #include <ocidl.h>
 #include <wrl/client.h>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 using Microsoft::WRL::ComPtr;
 bool Sta() {

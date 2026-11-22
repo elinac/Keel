@@ -1,7 +1,7 @@
 // ai_tools_fs.h - The AI tools' file system side (ai_tools.h registers them).
 //
 // Functions of a call's JSON arguments with no AppState and no UI, safe on
-// any worker thread, so pulse_ai_tools_test runs them on fixtures. Paths from
+// any worker thread, so keel_ai_tools_test runs them on fixtures. Paths from
 // AI clients are untrusted: only absolute drive or UNC paths are accepted,
 // normalized (".." resolved), without wildcards, streams or device forms.
 // Results describe items; they never carry file contents.
@@ -13,7 +13,7 @@
 #include <vector>
 #include <windows.h>
 
-namespace pulse::app::ai {
+namespace keel::app::ai {
 
 // An absolute path argument made usable (no trailing separator except on a
 // drive root). False with `error` (invalid_args) when refused.
@@ -39,7 +39,7 @@ ToolOutcome ListFolder(const json::Value& args, const std::atomic<bool>& cancell
 // Initializes COM on the calling thread for the call.
 ToolOutcome GetProperties(const json::Value& args, const std::atomic<bool>& cancelled);
 
-// search {query, folder?, type?, modified_after?, limit?} as Pulse's own
+// search {query, folder?, type?, modified_after?, limit?} as Keel's own
 // search syntax: type becomes type:/file:/folders_only, modified_after a
 // dm: range, folder the path prefix.
 struct SearchPlan {
@@ -73,4 +73,4 @@ std::wstring ZipTargetFolder(const json::Value& args);
 // size, files. Recording the undo step is the caller's.
 ToolOutcome RunZip(const ZipPlan& plan, const std::atomic<bool>& cancelled);
 
-} // namespace pulse::app::ai
+} // namespace keel::app::ai

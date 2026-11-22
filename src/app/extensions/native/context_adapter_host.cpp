@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <stdexcept>
 #include <filesystem>
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 namespace {
 std::string Utf8(const std::wstring &text) {
     if (text.empty()) return {};
@@ -56,28 +56,28 @@ ContextBackend Backend(AppState &owner) {
             value.selection_name = Utf8(tab->EntryAt(static_cast<size_t>(selected)).name);
         return value;
     };
-    backend.capture_selection = [window](ContextSelection &value) -> PulseStatus {
+    backend.capture_selection = [window](ContextSelection &value) -> KeelStatus {
         auto *state = IsWindow(window) ? reinterpret_cast<AppState *>(GetWindowLongPtrW(window, GWLP_USERDATA)) : nullptr;
         const auto *tab = state ? ActiveTab(*state) : nullptr;
-        if (!tab || tab->loading || !tab->snapshot || tab->snapshot_path != tab->current_path) return PULSE_ERROR_STATE;
+        if (!tab || tab->loading || !tab->snapshot || tab->snapshot_path != tab->current_path) return KEEL_ERROR_STATE;
         if (tab->content_results || tab->search_entries || !std::filesystem::path(tab->current_path).is_absolute())
-            return PULSE_ERROR_UNAVAILABLE;
-        if (tab->SelectedCount() > 4096) return PULSE_ERROR_UNAVAILABLE;
+            return KEEL_ERROR_UNAVAILABLE;
+        if (tab->SelectedCount() > 4096) return KEEL_ERROR_UNAVAILABLE;
         value.directory = Utf8(tab->current_path);
         size_t bytes = value.directory.size();
         const auto indices = tab->SelectedIndices();
-        if (indices.size() > 4096) return PULSE_ERROR_UNAVAILABLE;
+        if (indices.size() > 4096) return KEEL_ERROR_UNAVAILABLE;
         for (const int index : indices) {
-            if (index < 0 || static_cast<size_t>(index) >= tab->EntryCount() || !tab->IsSelected(index)) return PULSE_ERROR_STATE;
+            if (index < 0 || static_cast<size_t>(index) >= tab->EntryCount() || !tab->IsSelected(index)) return KEEL_ERROR_STATE;
             const auto &entry = tab->EntryAt(static_cast<size_t>(index));
             const auto full_path = EntryFullPath(*tab, index);
-            if (!std::filesystem::path(full_path).is_absolute()) return PULSE_ERROR_UNAVAILABLE;
+            if (!std::filesystem::path(full_path).is_absolute()) return KEEL_ERROR_UNAVAILABLE;
             ContextSelectionEntry item{Utf8(full_path), Utf8(entry.name), entry.is_dir};
             bytes += item.path.size() + item.name.size();
-            if (bytes > 4 * 1024 * 1024) return PULSE_ERROR_UNAVAILABLE;
+            if (bytes > 4 * 1024 * 1024) return KEEL_ERROR_UNAVAILABLE;
             value.entries.push_back(std::move(item));
         }
-        return PULSE_OK;
+        return KEEL_OK;
     };
     return backend;
 }

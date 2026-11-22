@@ -1,4 +1,4 @@
-LIBRARY PulsePickerUiProof
+LIBRARY KeelPickerUiProof
 EXPORTS
-    PulsePickerUiGetApi
-    PulsePickerUiGetApiV2
+    KeelPickerUiGetApi
+    KeelPickerUiGetApiV2

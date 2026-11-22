@@ -10,7 +10,7 @@
 #include <thread>
 #include <vector>
 
-using namespace pulse;
+using namespace keel;
 
 namespace {
 
@@ -94,11 +94,11 @@ void PumpClient(index::ContentSearchClient& client, int polls,
 
 int wmain(int argc, wchar_t** argv) {
     const bool fixture_only = argc > 1 && std::wstring_view(argv[1]) == L"--fixture-only";
-    namespace fs = std::filesystem;
+    namespace stdfs = std::filesystem;
     const std::wstring root = FixtureRoot();
     std::error_code ignored;
-    fs::remove_all(root, ignored);
-    fs::create_directories(fs::path(root) / L"nested", ignored);
+    stdfs::remove_all(root, ignored);
+    stdfs::create_directories(stdfs::path(root) / L"nested", ignored);
 
     const std::vector<uint8_t> utf8{
         0xEF, 0xBB, 0xBF, 'f', 'i', 'r', 's', 't', '\n',
@@ -251,8 +251,8 @@ int wmain(int argc, wchar_t** argv) {
     }
     request.minimum_file_bytes = 0;
 
-    const fs::path skip_root = fs::path(root) / L"skip-root";
-    fs::create_directories(skip_root / L"Windows", ignored);
+    const stdfs::path skip_root = stdfs::path(root) / L"skip-root";
+    stdfs::create_directories(skip_root / L"Windows", ignored);
     const std::vector<uint8_t> hidden{'h', 'i', 'd'};
     Check(WriteBytes((skip_root / L"Windows" / L"hidden.bin").wstring(), hidden),
           L"write skipped Windows child");
@@ -278,10 +278,10 @@ int wmain(int argc, wchar_t** argv) {
     Check(hits.size() == 1 && hits[0].name == L"hidden.bin",
           L"folder root inside Windows is not skipped");
 
-    const fs::path left = fs::path(root) / L"left";
-    const fs::path right = fs::path(root) / L"right";
-    fs::create_directories(left, ignored);
-    fs::create_directories(right, ignored);
+    const stdfs::path left = stdfs::path(root) / L"left";
+    const stdfs::path right = stdfs::path(root) / L"right";
+    stdfs::create_directories(left, ignored);
+    stdfs::create_directories(right, ignored);
     const std::vector<uint8_t> shared(4096, 'z');
     Check(WriteBytes((left / L"a.bin").wstring(), shared), L"write left duplicate");
     Check(WriteBytes((right / L"b.bin").wstring(), shared), L"write right duplicate");
@@ -304,8 +304,8 @@ int wmain(int argc, wchar_t** argv) {
     Check(!text::IsOfflinePlaceholder(0x00400000 | 0x00080000),
           L"pinned recall file is searchable");
 
-    const fs::path cycle = fs::path(root) / L"cycle";
-    fs::create_directories(cycle / L"inner", ignored);
+    const stdfs::path cycle = stdfs::path(root) / L"cycle";
+    stdfs::create_directories(cycle / L"inner", ignored);
     Check(WriteBytes((cycle / L"keep-a.bin").wstring(), large), L"write cycle keep a");
     Check(WriteBytes((cycle / L"keep-b.bin").wstring(), large), L"write cycle keep b");
     Check(MakeJunction((cycle / L"inner" / L"loop").wstring(), cycle.wstring()),
@@ -346,8 +346,8 @@ int wmain(int argc, wchar_t** argv) {
         Check(cycle_keep == 2, L"junction tree still finds local duplicates");
     }
 
-    const fs::path many = fs::path(root) / L"many";
-    fs::create_directories(many, ignored);
+    const stdfs::path many = stdfs::path(root) / L"many";
+    stdfs::create_directories(many, ignored);
     bool wrote_many = true;
     for (int i = 0; i < 40; ++i) {
         const std::wstring name = L"n" + std::to_wstring(i) + L".bin";
@@ -471,10 +471,10 @@ int wmain(int argc, wchar_t** argv) {
         Check(listed > 0, L"content agent duplicate listing on C:\\ reports files");
     }
     client.Stop();
-    Check(!std::filesystem::exists(isolated_profile / L"Pulse" / L"ContentIndex"), L"transient-only client never starts persistent index" );
+    Check(!std::filesystem::exists(isolated_profile / L"Keel" / L"ContentIndex"), L"transient-only client never starts persistent index" );
     SetEnvironmentVariableW(L"LOCALAPPDATA", saved_length ? saved_local_appdata : nullptr);
 
-    fs::remove_all(root, ignored);
+    stdfs::remove_all(root, ignored);
     wprintf(L"%d passed, %d failed\n", passed, failed);
     return failed == 0 ? 0 : 1;
 }

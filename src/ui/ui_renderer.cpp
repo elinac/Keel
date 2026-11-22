@@ -24,11 +24,11 @@
 #include "bloom_accent_picker.h"
 #include "typography.h"
 #include "../app/resource.h"
-#ifdef PULSE_STARTUP_TRACE_DIAGNOSTICS
+#ifdef KEEL_STARTUP_TRACE_DIAGNOSTICS
 #include "../app/startup_trace.h"
-#define PULSE_SCENE_MARK(label) app::startup_trace::Mark(label)
+#define KEEL_SCENE_MARK(label) app::startup_trace::Mark(label)
 #else
-#define PULSE_SCENE_MARK(label) ((void)0)
+#define KEEL_SCENE_MARK(label) ((void)0)
 #endif
 #include "../app/places.h"
 #include "../common/text_format.h"
@@ -42,7 +42,7 @@
 #include <cwctype>
 #include <string_view>
 
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 // Tokens the three status-bar mockups use that Theme has no slot for
 // (pane_layout / drag_undo / file_ops_mockup.html :root): the accent made
@@ -149,7 +149,7 @@ void MainRenderer::InvalidateTypography() {
     painter_.InvalidateTypography();
 }
 void MainRenderer::SetIconNotifyWindow(HWND hwnd) {
-    // The caches may be shared by every Pulse window (RenderCaches): each
+    // The caches may be shared by every Keel window (RenderCaches): each
     // renderer registers its own window and leaves the others in place.
     if (notify_hwnd_ && notify_hwnd_ != hwnd) {
         ReleaseWallViews();
@@ -379,7 +379,8 @@ ToolbarLayout MainRenderer::ToolbarLayoutAt(float w, float create_width, float f
     if (!vertical_tabs_)
         return MakeToolbarLayout(w, scale_, title_bar_height_, margin_, create_width, left, filter_expand,
                                  search_hidden_ ? -1.0f : search_min_dip_, group_width, sort_width, filter_width, pin_count_,
-                                 selection_span, pins, navigation_can_forward_);
+                                 selection_span, pins, navigation_can_forward_, !embedded_,
+                                 FavoritesButtonShown() ? 36.0f * scale_ : 0.0f);
     // Command row directly under the title bar; address row centered in it,
     // stopping short of the settings button.
     ToolbarLayout out = MakeToolbarLayout(w, scale_, title_bar_height_ - 46.0f * scale_, margin_,
@@ -442,7 +443,7 @@ float MainRenderer::TitleBrandWidth(const WindowViewModel& vm, float w) const {
     }
     const auto* name = vm.window_identity && !vm.window_identity_name.empty() ? &vm.window_identity_name : nullptr;
     const float name_width = MeasureTextWidth(compositor_->DwriteFactory(), compositor_->HeaderFormat(),
-        name ? *name : std::wstring(L"Pulse"));
+        name ? *name : std::wstring(L"Keel"));
     const float named = 88 * scale_ + (std::min)(name_width + (name ? 22 * scale_ : 0), 140 * scale_);
     float natural = 0, groups = 0;
     int count = 0;
@@ -565,9 +566,9 @@ float MainRenderer::NewButtonWidthPx(bool compact) const {
     return painter_.MeasureButtonWidth(NewButtonLabel(), NewButtonGlyph(), true) + 12.0f * scale_;
 }
 std::wstring MainRenderer::NewButtonLabel() const {
-    if (new_primary_ == 2) return pulse::l10n::Get(pulse::l10n::StringId::New);
-    if (new_primary_ == 1 && new_last_text_) return pulse::l10n::Get(pulse::l10n::StringId::NewTextDocument);
-    return pulse::l10n::Get(pulse::l10n::StringId::NewFolder);
+    if (new_primary_ == 2) return keel::l10n::Get(keel::l10n::StringId::New);
+    if (new_primary_ == 1 && new_last_text_) return keel::l10n::Get(keel::l10n::StringId::NewTextDocument);
+    return keel::l10n::Get(keel::l10n::StringId::NewFolder);
 }
 const wchar_t* MainRenderer::NewButtonGlyph() const {
     if (new_primary_ == 2) return L"\xE710";                       // Add
@@ -585,7 +586,7 @@ void SetDeviceCrumbResolver(DeviceCrumbResolver resolver) { g_device_crumbs = re
 // storage level: its name segment opens the storage, as This PC does.
 static void AppendDeviceCrumbs(const std::wstring& path, std::vector<BreadcrumbSegment>& out) {
     BreadcrumbSegment pc;
-    pc.text = pulse::l10n::Get(pulse::l10n::StringId::ThisPc);
+    pc.text = keel::l10n::Get(keel::l10n::StringId::ThisPc);
     pc.path = L"";
     out.push_back(pc);
     const auto where = fs::ParseDevicePath(path);
@@ -595,7 +596,7 @@ static void AppendDeviceCrumbs(const std::wstring& path, std::vector<BreadcrumbS
     fs::DevicePath walk{where->device, L"", {}};
     BreadcrumbSegment device;
     device.text = info.known && !info.name.empty()
-        ? info.name : std::wstring(pulse::l10n::Get(pulse::l10n::StringId::DeviceKindPhone));
+        ? info.name : std::wstring(keel::l10n::Get(keel::l10n::StringId::DeviceKindPhone));
     if (info.skips_storage && !where->storage.empty()) walk.storage = where->storage;
     device.path = fs::FormatDevicePath(walk);
     out.push_back(device);
@@ -624,22 +625,22 @@ std::vector<BreadcrumbSegment> SplitBreadcrumb(const std::wstring& path) {
     while (p.size() > 1 && p.back() == L'\\') p.pop_back();
     // The view model carries This PC as its display name (DisplayPath), not
     // "": kept as a folder name, clicking the crumb a second time opened
-    // "C:\Program Files\Pulse\此电脑" relative to the working directory.
-    if (p.empty() || p == pulse::l10n::Get(pulse::l10n::StringId::ThisPc)) {
+    // "C:\Program Files\Keel\此电脑" relative to the working directory.
+    if (p.empty() || p == keel::l10n::Get(keel::l10n::StringId::ThisPc)) {
         // Empty path = This PC: a single segment that navigates to "".
         BreadcrumbSegment seg;
-        seg.text = pulse::l10n::Get(pulse::l10n::StringId::ThisPc);
+        seg.text = keel::l10n::Get(keel::l10n::StringId::ThisPc);
         seg.path = L"";
         out.push_back(seg);
         return out;
     }
-    std::wstring pulse_kind, pulse_rest;
-    if (app::ParsePulsePath(p, &pulse_kind, &pulse_rest)) {
-        if (pulse_kind == L"device") {
+    std::wstring keel_kind, keel_rest;
+    if (app::ParseKeelPath(p, &keel_kind, &keel_rest)) {
+        if (keel_kind == L"device") {
             AppendDeviceCrumbs(p, out);
             return out;
         }
-        if (pulse_kind == L"ftp") {
+        if (keel_kind == L"ftp") {
             const auto parsed = fs::ParseFtpPath(p);
             if (!parsed) {
                 BreadcrumbSegment seg;
@@ -664,34 +665,34 @@ std::vector<BreadcrumbSegment> SplitBreadcrumb(const std::wstring& path) {
             }
             return out;
         }
-        if (pulse_kind == L"recycle") {
+        if (keel_kind == L"recycle") {
             BreadcrumbSegment pc;
-            pc.text = pulse::l10n::Get(pulse::l10n::StringId::ThisPc);
+            pc.text = keel::l10n::Get(keel::l10n::StringId::ThisPc);
             pc.path = L"";
             out.push_back(pc);
             BreadcrumbSegment bin;
-            bin.text = pulse::l10n::Get(pulse::l10n::StringId::RecycleBin);
-            bin.path = L"pulse:recycle";
+            bin.text = keel::l10n::Get(keel::l10n::StringId::RecycleBin);
+            bin.path = L"keel:recycle";
             out.push_back(bin);
             return out;
         }
         BreadcrumbSegment seg;
         seg.path = path;
-        if (pulse_kind == L"search" || pulse_kind == L"saved-search")
-            seg.text = pulse::l10n::Get(pulse::l10n::StringId::Search);
-        else if (pulse_kind == L"starred")
-            seg.text = pulse::l10n::Get(pulse::l10n::StringId::StarredItems);
-        else if (pulse_kind == L"recent")
-            seg.text = pulse::l10n::Get(pulse::l10n::StringId::Recent);
-        else if (pulse_kind == L"settings")
-            seg.text = pulse::l10n::Get(pulse::l10n::StringId::Settings);
-        else if (pulse_kind == L"tag")
-            seg.text = pulse_rest.empty()
-                ? pulse::l10n::Get(pulse::l10n::StringId::Tag) : pulse_rest;
-        else if (pulse_kind == L"tags")
-            seg.text = pulse::l10n::Get(pulse::l10n::StringId::Tag);
+        if (keel_kind == L"search" || keel_kind == L"saved-search")
+            seg.text = keel::l10n::Get(keel::l10n::StringId::Search);
+        else if (keel_kind == L"starred")
+            seg.text = keel::l10n::Get(keel::l10n::StringId::StarredItems);
+        else if (keel_kind == L"recent")
+            seg.text = keel::l10n::Get(keel::l10n::StringId::Recent);
+        else if (keel_kind == L"settings")
+            seg.text = keel::l10n::Get(keel::l10n::StringId::Settings);
+        else if (keel_kind == L"tag")
+            seg.text = keel_rest.empty()
+                ? keel::l10n::Get(keel::l10n::StringId::Tag) : keel_rest;
+        else if (keel_kind == L"tags")
+            seg.text = keel::l10n::Get(keel::l10n::StringId::Tag);
         else
-            seg.text = pulse_kind;
+            seg.text = keel_kind;
         out.push_back(seg);
         return out;
     }
@@ -701,7 +702,7 @@ std::vector<BreadcrumbSegment> SplitBreadcrumb(const std::wstring& path) {
     if (p.size() >= 2 && p[1] == L':') {
         // Explorer-style: drives live under This PC.
         BreadcrumbSegment pc;
-        pc.text = pulse::l10n::Get(pulse::l10n::StringId::ThisPc);
+        pc.text = keel::l10n::Get(keel::l10n::StringId::ThisPc);
         pc.path = L"";
         out.push_back(pc);
         // Drive root, e.g. "C:\": single segment with the drive icon text.
@@ -763,16 +764,13 @@ constexpr float kSuggestPadDip = 5.0f;
 constexpr float kSuggestHeadDip = 24.0f;
 }
 
-D2D1_RECT_F MainRenderer::AddressSuggestionsRect(float w, size_t count) const {
-    const D2D1_RECT_F addr = AddressBarRect(w);
-    const float top = addr.bottom + 4.0f * scale_;
-    const float h = (2.0f * kSuggestPadDip + kSuggestHeadDip + kSuggestRowDip * static_cast<float>(count)) * scale_;
-    return D2D1::RectF(addr.left, top, addr.right, top + h);
+D2D1_RECT_F MainRenderer::AddressSuggestionsRect(const D2D1_RECT_F& anchor, size_t count) const {
+    return SuggestionCardRect(anchor, scale_, count);
 }
 
-int MainRenderer::AddressSuggestionAt(float w, size_t count, float x, float y) const {
+int MainRenderer::AddressSuggestionAt(const D2D1_RECT_F& anchor, size_t count, float x, float y) const {
     if (count == 0) return -1;
-    const D2D1_RECT_F rc = AddressSuggestionsRect(w, count);
+    const D2D1_RECT_F rc = AddressSuggestionsRect(anchor, count);
     if (x < rc.left || x >= rc.right || y < rc.top || y >= rc.bottom) return -1;
     const float rows_top = rc.top + (kSuggestPadDip + kSuggestHeadDip) * scale_;
     if (y < rows_top) return -2;  // the header
@@ -784,7 +782,16 @@ void MainRenderer::DrawAddressSuggestions(const WindowViewModel& vm, const D2D1_
                                           const Theme& theme) {
     ID2D1DeviceContext* dc = compositor_->Dc();
     const size_t count = vm.address_suggestions.size();
-    const D2D1_RECT_F card = AddressSuggestionsRect(rect.right - rect.left, count);
+    const D2D1_RECT_F anchor = FocusedPaneAddress(vm);
+    if (anchor.right - anchor.left < 8.0f * scale_) return;
+    D2D1_RECT_F card = AddressSuggestionsRect(anchor, count);
+    const float limit = rect.right - 8.0f * scale_;
+    if (card.right > limit) {
+        const float shift = card.right - limit;
+        card.left -= shift;
+        card.right -= shift;
+        if (card.left < 8.0f * scale_) card.left = 8.0f * scale_;
+    }
     const SnackPalette pal = MakeSnackPalette(theme, IsHighContrast());
     DrawSnackPlate(dc, card, 8.0f * scale_, pal, scale_, IsHighContrast());
     const D2D1_COLOR_F saved_bg = text_background_;
@@ -905,15 +912,62 @@ void MainRenderer::DrawFilterTagSuggestions(const WindowViewModel& vm, const D2D
     text_background_ = saved_bg;
 }
 
+D2D1_RECT_F MainRenderer::PaneAddressRect(const D2D1_RECT_F& pane, const PaneViewModel& model, bool zoomed) const {
+    const float left = pane.left + 8.0f * scale_;
+    float right = zoomed ? PaneZoomChipRect(model, pane).left - 8.0f * scale_ : PaneHeaderTitleRight(model, pane);
+    const float badge = compositor_ ? ChangeBadgeWidth(model.title_change_badge, scale_, compositor_) : 0.0f;
+    if (badge > 0.0f && right - left > badge + 64.0f * scale_) right -= badge + 4.0f * scale_;
+    right = std::max(left, std::min(right, pane.right - 8.0f * scale_));
+    const float top = pane.top + 4.0f * scale_;
+    const float bottom = pane.top + pane_header_height_ - 4.0f * scale_;
+    if (bottom <= top || right <= left) return {};
+    return D2D1::RectF(left, top, right, bottom);
+}
+
+D2D1_RECT_F MainRenderer::PaneAddressBand(const D2D1_RECT_F& pane, const PaneViewModel& model, bool zoomed) const {
+    const D2D1_RECT_F field = PaneAddressRect(pane, model, zoomed);
+    if (field.right <= field.left) return {};
+    return D2D1::RectF(pane.left, pane.top, field.right, pane.top + pane_header_height_);
+}
+
+D2D1_RECT_F MainRenderer::FocusedPaneAddress(const WindowViewModel& vm) const {
+    const bool zoomed = vm.layout_controls.zoom_index >= 0;
+    for (const auto& slot : vm.pane_slots)
+        if (slot.focused && slot.rect.bottom > slot.rect.top) return PaneAddressRect(slot.rect, slot.pane, zoomed);
+    if (!vm.pane_slots.empty()) return PaneAddressRect(vm.pane_slots.front().rect, vm.pane_slots.front().pane, zoomed);
+    return {};
+}
+
 void MainRenderer::BreadcrumbLayout(const PaneViewModel& vm, float w,
                                     std::vector<BreadcrumbPlaced>& out, BreadcrumbStrip* strip) const {
+    BreadcrumbLayoutIn(vm, ToolbarLayoutAt(w, 0).address_text, true, out, strip);
+}
+
+void MainRenderer::BreadcrumbLayoutIn(const PaneViewModel& vm, const D2D1_RECT_F& addr, bool track_scroll,
+                                      std::vector<BreadcrumbPlaced>& out, BreadcrumbStrip* strip) const {
+    struct RestoreScroll {
+        float& scroll;
+        float& shown;
+        std::wstring& key;
+        float saved_scroll;
+        float saved_shown;
+        std::wstring saved_key;
+        bool on;
+        ~RestoreScroll() {
+            if (!on) return;
+            scroll = saved_scroll;
+            shown = saved_shown;
+            key = std::move(saved_key);
+        }
+    } restore{crumb_scroll_, crumb_scroll_shown_, crumb_scroll_key_,
+              crumb_scroll_, crumb_scroll_shown_, crumb_scroll_key_, !track_scroll};
     out.clear();
     if (strip) *strip = BreadcrumbStrip{};
     auto segments = SplitBreadcrumb(vm.is_query_search && vm.has_search_origin ? vm.search_origin : vm.path);
     // 别名: a folder on the way shows its alias; the click still goes to the real path.
     if (!app::AliasStore::Instance().Empty()) {
         for (auto& seg : segments) {
-            if (seg.path.empty() || seg.path.starts_with(L"pulse:")) continue;
+            if (seg.path.empty() || seg.path.starts_with(L"keel:")) continue;
             if (std::wstring alias = app::AliasStore::Instance().Shown(seg.path); !alias.empty()) {
                 seg.text = std::move(alias);
                 seg.alias = app::AliasStore::Instance().ShowMark();   // the mark is optional
@@ -922,7 +976,7 @@ void MainRenderer::BreadcrumbLayout(const PaneViewModel& vm, float w,
     }
     if (vm.is_query_search && vm.has_search_origin) {
         BreadcrumbSegment search;
-        search.text = vm.search_crumb.empty() ? pulse::l10n::Get(pulse::l10n::StringId::Search) : vm.search_crumb;
+        search.text = vm.search_crumb.empty() ? keel::l10n::Get(keel::l10n::StringId::Search) : vm.search_crumb;
         search.path = vm.path;
         segments.push_back(std::move(search));
     }
@@ -946,17 +1000,15 @@ void MainRenderer::BreadcrumbLayout(const PaneViewModel& vm, float w,
         }
     }
     if (segments.empty()) return;
-    D2D1_RECT_F addr = ToolbarLayoutAt(w, 0).address_text;
     const float segPad = 8.0f * scale_;
     const float chevronW = 14.0f * scale_;
-    const float hint = FavoritesButtonShown() ? 28.0f * scale_ : 0.0f;   // the ★⌄ button
-    const float avail = std::max(0.0f, addr.right - addr.left - 2 * margin_ - hint);
+    const float avail = std::max(0.0f, addr.right - addr.left - 2 * margin_);
 
     IDWriteFactory2* dwrite = compositor_ ? compositor_->DwriteFactory() : nullptr;
     IDWriteTextFormat* fmt = compositor_ ? compositor_->AddressFormat() : nullptr;
 
-    const auto navigation = ToolbarLayoutAt(w, 0);
-    const size_t keep = navigation.merged_search ? 1 : navigation.navigation_tier == NavigationTier::Narrow ? 2 : 0;
+    const float dip_w = scale_ > 0.0f ? (addr.right - addr.left) / scale_ : 0.0f;
+    const size_t keep = dip_w < 220.0f ? 1 : dip_w < 360.0f ? 2 : 0;
     if (keep && !segments.empty()) {
         const bool folded = segments.size() > keep;
         const size_t first = folded ? segments.size() - keep : 0;
@@ -1065,24 +1117,43 @@ void MainRenderer::BreadcrumbLayout(const PaneViewModel& vm, float w,
 
 bool MainRenderer::ScrollBreadcrumb(const WindowViewModel& vm, float window_w, float x, float y, float steps) {
     if (vm.address_editing || vm.address_searching || steps == 0.0f) return false;
+    const PaneViewModel* pane = &vm.pane;
+    D2D1_RECT_F addr{};
+    for (const auto& slot : vm.pane_slots) {
+        if (!slot.focused) continue;
+        pane = &slot.pane;
+        addr = PaneAddressRect(slot.rect, slot.pane, vm.layout_controls.zoom_index >= 0);
+        break;
+    }
+    if (addr.right <= addr.left) addr = AddressBarRect(window_w);
+    if (addr.right <= addr.left || x < addr.left || x >= addr.right || y < addr.top || y >= addr.bottom)
+        return false;
     std::vector<BreadcrumbPlaced> placed;
     BreadcrumbStrip strip;
-    BreadcrumbLayout(vm.pane, window_w, placed, &strip);
-    const D2D1_RECT_F addr = AddressBarRect(window_w);
-    if (strip.overflow <= 0.0f || x < addr.left || x >= strip.view.right || y < addr.top || y >= addr.bottom)
+    BreadcrumbLayoutIn(*pane, addr, true, placed, &strip);
+    if (strip.overflow <= 0.0f || x >= strip.view.right)
         return false;
     // About one segment a notch; a precision touchpad sends fractions.
     crumb_scroll_ = std::clamp(crumb_scroll_ + steps * 72.0f * scale_, 0.0f, strip.overflow);
     crumb_hover_left_ = 0;
-    if (!motion::SystemAnimationsEnabled() || IsHighContrast()) crumb_scroll_shown_ = crumb_scroll_;
+    crumb_scroll_shown_ = crumb_scroll_;
     return true;
 }
 
 bool MainRenderer::DragScrollBreadcrumb(const WindowViewModel& vm, float window_w, float x) {
     if (vm.address_editing || vm.address_searching) return false;
+    const PaneViewModel* pane = &vm.pane;
+    D2D1_RECT_F addr{};
+    for (const auto& slot : vm.pane_slots) {
+        if (!slot.focused) continue;
+        pane = &slot.pane;
+        addr = PaneAddressRect(slot.rect, slot.pane, vm.layout_controls.zoom_index >= 0);
+        break;
+    }
+    if (addr.right <= addr.left) addr = AddressBarRect(window_w);
     std::vector<BreadcrumbPlaced> placed;
     BreadcrumbStrip strip;
-    BreadcrumbLayout(vm.pane, window_w, placed, &strip);
+    BreadcrumbLayoutIn(*pane, addr, true, placed, &strip);
     if (strip.overflow <= 0.0f) return false;
     const float zone = 28.0f * scale_;
     float dir = 0.0f;
@@ -1093,7 +1164,7 @@ bool MainRenderer::DragScrollBreadcrumb(const WindowViewModel& vm, float window_
     crumb_drag_tick_ = now;
     crumb_scroll_ = std::clamp(crumb_scroll_ + dir * 36.0f * scale_, 0.0f, strip.overflow);
     crumb_hover_left_ = 0;
-    if (!motion::SystemAnimationsEnabled() || IsHighContrast()) crumb_scroll_shown_ = crumb_scroll_;
+    crumb_scroll_shown_ = crumb_scroll_;
     return true;
 }
 
@@ -1323,7 +1394,7 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
     if (!compositor_ || !compositor_->Dc()) return;
     const auto perf_start = std::chrono::steady_clock::now();
     frame_perf_ = {};
-    PULSE_SCENE_MARK("scene_enter");
+    KEEL_SCENE_MARK("scene_enter");
     ++motion_frame_;
     asst_drawn_ = false;   // DrawSettingsAssistant sets it again
     last_frame_overlay_ = OverlayUp(vm);
@@ -1372,7 +1443,7 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
             collapse_value_ = std::clamp(collapse_from_ + (target - collapse_from_) * p, 0.0f, 1.0f);
         }
     }
-    // Pulse 助手: the docked column width is frame-stable like the sidebar's.
+    // Keel 助手: the docked column width is frame-stable like the sidebar's.
     ai_panel_.Tick(motion_now_);
     if (details_anim_) {
         const float ms = static_cast<float>(motion_now_ - details_anim_start_);
@@ -1391,7 +1462,7 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
     UpdateBrushes(theme);
     text_background_ = theme.bg;
     painter_.BeginFrame(theme, IsHighContrast());
-    PULSE_SCENE_MARK("scene_resources");
+    KEEL_SCENE_MARK("scene_resources");
 
     // None effect + selected image: the (optionally blurred) wallpaper covers
     // the window base; the title scrim, one shared sheet and the pane cards
@@ -1409,7 +1480,7 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
             dc, rect, vm.window_effect, vm.dark,
             (vm.window_effect == WindowEffect::None) ? std::wstring{} : vm.background_image);
     }
-    PULSE_SCENE_MARK("scene_backdrop");
+    KEEL_SCENE_MARK("scene_backdrop");
     const LayerAlphas layers = ComputeLayerAlphas(image_mode, backdrop_drawn,
         vm.backdrop_enabled, vm.dark, vm.wallpaper_look, vm.wallpaper_blur, vm.frame_transparency);
     if (!backdrop_drawn && !vm.backdrop_enabled) {
@@ -1448,7 +1519,7 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
     }
 
     if (!embedded_) DrawTitleBar(vm, rect, theme);
-    PULSE_SCENE_MARK("scene_title");
+    KEEL_SCENE_MARK("scene_title");
     // Over a wallpaper or Mica the docked AI panel is a card like the pane.
     ai_panel_.SetGlass(!embedded_ && card_alpha_ < 0.999f && !IsHighContrast(), card_alpha_,
                        CardFrameColor(theme, vm.dark, card_alpha_));
@@ -1471,11 +1542,11 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
         DrawStatusBar(vm, rect, theme);
     } else {
         DrawToolbar(vm, rect, theme);
-        PULSE_SCENE_MARK("scene_toolbar");
+        KEEL_SCENE_MARK("scene_toolbar");
         if (favorites_bar_) DrawFavoritesBar(vm, rect, theme);
         const bool peek = SidebarPeekVisible(rect.right);
         if (!peek) DrawSidebar(vm, rect, theme);
-        PULSE_SCENE_MARK("scene_sidebar");
+        KEEL_SCENE_MARK("scene_sidebar");
         const auto pane_start = std::chrono::steady_clock::now();
         const bool layoutPreview=vm.layout_controls.preview_preset>=0;
         if(layoutPreview) dc->PushLayer(D2D1::LayerParameters(ContentRect(rect.right,rect.bottom),nullptr,
@@ -1485,7 +1556,7 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
         DrawPaneZoomMotion(vm, rect);
         frame_perf_.pane_us = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
             std::chrono::steady_clock::now() - pane_start).count());
-        PULSE_SCENE_MARK("scene_panes");
+        KEEL_SCENE_MARK("scene_panes");
         if (vm.details_visible) DrawDetailsPanel(vm, rect, theme);
         else details_preview_bounds_ = {};
         if (ai_panel_.Visible()) {
@@ -1537,7 +1608,7 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
         std::wstring panes;
         if (ghost.panes > 1) {
             wchar_t buffer[64]{};
-            swprintf_s(buffer, pulse::l10n::Get(pulse::l10n::StringId::DropPaneCount).c_str(), ghost.panes);
+            swprintf_s(buffer, keel::l10n::Get(keel::l10n::StringId::DropPaneCount).c_str(), ghost.panes);
             panes = buffer;
         }
         const float titleW = (std::min)(MeasureLayoutText(compositor_, factory, tabFmt, ghost.title), 220.0f * scale_);
@@ -1641,7 +1712,7 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
             begin = end + 1;
         }
         content.top = rc.bottom - 38 * scale_; content.bottom = rc.bottom - 8 * scale_;
-        painter_.DrawText(pulse::l10n::Get(pulse::l10n::StringId::ChangeView), content, compositor_->TextFormat(), theme.accent);
+        painter_.DrawText(keel::l10n::Get(keel::l10n::StringId::ChangeView), content, compositor_->TextFormat(), theme.accent);
     }
     if (vm.address_editing && !vm.address_searching && !vm.address_suggestions.empty())
         DrawAddressSuggestions(vm, rect, theme);
@@ -2042,7 +2113,7 @@ ID2D1Bitmap* MainRenderer::LogoBitmap() {
     // frame: the small frames are pixel-fitted, and a 2x decode would blur them.
     const int px = std::max(16, static_cast<int>(24.0f * scale_ + 0.5f));
     HICON icon = nullptr;
-    if (FAILED(LoadIconWithScaleDown(ResourceModule(), MAKEINTRESOURCEW(IDI_PULSE), px, px, &icon)) ||
+    if (FAILED(LoadIconWithScaleDown(ResourceModule(), MAKEINTRESOURCEW(IDI_KEEL), px, px, &icon)) ||
         !icon) {
         return nullptr;
     }
@@ -2126,12 +2197,12 @@ void MainRenderer::DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& re
             DrawTextRect(dc, markFmt.get(), brAccentText_.get(), L"P", x, markY, mark, mark);
         }
     }
-    PULSE_SCENE_MARK("scene_title_logo");
+    KEEL_SCENE_MARK("scene_title_logo");
     x += mark + 8.0f * scale_;
     const float brandRight = (std::min)(brand_width - 12.0f * scale_, toggleRc.left - 4.0f * scale_);
     const float nameWidth = MeasureLayoutText(compositor_, compositor_->DwriteFactory(),
-        compositor_->HeaderFormat(), L"Pulse");
-    PULSE_SCENE_MARK("scene_title_measure");
+        compositor_->HeaderFormat(), L"Keel");
+    KEEL_SCENE_MARK("scene_title_measure");
     const WindowIdentityGeometry identity = WindowIdentityLayout(vm, right);
     if (identity.hit.right > identity.hit.left && !identity.compact) {
         // Multi-window M7c: this window's dot and name instead of the product name.
@@ -2148,11 +2219,11 @@ void MainRenderer::DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& re
                             vm.window_identity_name, text_x, 0.0f, identity.hit.right - 6.0f * scale_ - text_x, h);
     } else if (title_brand_name_ && x + nameWidth <= brandRight) {
         MakeBrush(dc, theme.text, brText_);
-        DrawTextRect(dc, compositor_->HeaderFormat(), brText_.get(), L"Pulse",
+        DrawTextRect(dc, compositor_->HeaderFormat(), brText_.get(), L"Keel",
             x, 0.0f, nameWidth + 1.0f * scale_, h);
     }
 
-    PULSE_SCENE_MARK("scene_title_brand");
+    KEEL_SCENE_MARK("scene_title_brand");
     if (identity.compact && identity.hit.right > identity.hit.left) {
         // M7c on the rail: the window's dot on the corner of the mark (or of
         // the toggle), ringed in the title bar's color so it stands apart.
@@ -2287,7 +2358,7 @@ void MainRenderer::DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& re
             // (the tooltip names it).
             DrawIconText(left, tabY, tabW, tabH,
                 vm.tabs[i].title.empty() ? kIconFolder
-                    : vm.tabs[i].title == pulse::l10n::Get(pulse::l10n::StringId::Settings)
+                    : vm.tabs[i].title == keel::l10n::Get(keel::l10n::StringId::Settings)
                         ? kIconSettings : kIconFolder, L"[]",
                 active ? theme.icon_folder : theme.text_secondary, 0.85f);
             return;
@@ -2299,7 +2370,7 @@ void MainRenderer::DrawTitleBar(const WindowViewModel& vm, const D2D1_RECT_F& re
                 tabY + tabH * 0.5f), 3.0f * scale_, 3.0f * scale_), brAccent_.get());
         }
         DrawIconText(left + 6.0f * scale_ + markerReserve, tabY, 16.0f * scale_, tabH,
-            vm.tabs[i].title == pulse::l10n::Get(pulse::l10n::StringId::Settings)
+            vm.tabs[i].title == keel::l10n::Get(keel::l10n::StringId::Settings)
                 ? kIconSettings : kIconFolder, L"[]",
             active ? theme.icon_folder : theme.text_secondary, 0.85f);
         // .tab / .tab.on: inactive titles step back to the secondary text in
@@ -2936,7 +3007,7 @@ void MainRenderer::DrawStatusBar(const WindowViewModel& vm, const D2D1_RECT_F& f
     rect.right = sb.content_right;
     if (sb.ai_chip.right > sb.ai_chip.left) {
         // The AI chip (ai_panel_view.h): "✦ AI", what the assistant or an
-        // outside client is doing, and whether Pulse 助手 is open.
+        // outside client is doing, and whether Keel 助手 is open.
         AiStatusChipView chip;
         chip.label = vm.status.ai_label;
         chip.text = vm.status.ai_text;
@@ -2956,7 +3027,7 @@ void MainRenderer::DrawStatusBar(const WindowViewModel& vm, const D2D1_RECT_F& f
         chip.pressed = chip.hover && vm.status.ai_pressed;
         chip.dark = vm.dark;
         ai_panel_.DrawStatusChip(compositor_, theme, chip, sb.ai_chip, scale_, motion_now_);
-        // Pulse 助手 closed and done: the bubble over the chip (.peek).
+        // Keel 助手 closed and done: the bubble over the chip (.peek).
         ai_panel_.DrawPeek(compositor_, vm.ai_panel, theme, sb.ai_chip, scale_, motion_now_);
     }
     const bool centered_progress = vm.status.query_active || vm.status.task_is_update;
@@ -3593,4 +3664,4 @@ bool MainRenderer::ReleaseTabWidths() {
     return true;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

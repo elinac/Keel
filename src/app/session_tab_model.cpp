@@ -5,7 +5,7 @@
 #include <memory>
 #include <unordered_set>
 
-namespace pulse::app {
+namespace keel::app {
 
 namespace {
 
@@ -177,4 +177,4 @@ void RestoreWindowTabs(WindowTabs& tabs,
     NormalizeGroupRuns(tabs);
 }
 
-} // namespace pulse::app
+} // namespace keel::app

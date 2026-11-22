@@ -1,6 +1,6 @@
 #pragma once
 #include <windows.h>
-namespace pulse::app {
+namespace keel::app {
 // Endpoint samples, not a claim that every intermediate frame was observed.
 struct ExplorerSourceObservation {
     bool alive = false, visible = false, enabled = false, alpha_read = false;

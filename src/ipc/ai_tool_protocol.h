@@ -1,5 +1,5 @@
-// ai_tool_protocol.h - The pipe between pulse.exe's tool broker (ai_broker.h)
-// and Pulse.AI.exe. Header-only; both sides include it.
+// ai_tool_protocol.h - The pipe between keel.exe's tool broker (ai_broker.h)
+// and Keel.AI.exe. Header-only; both sides include it.
 //
 // Frames are a uint32 little-endian length followed by that many bytes of
 // UTF-8 JSON, at most kMaxFrameBytes. Each JSON object has a "type":
@@ -21,7 +21,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::ipc::ai {
+namespace keel::ipc::ai {
 
 inline constexpr uint32_t kMaxFrameBytes = 4u << 20;
 // Once a frame's length has arrived, the rest has to follow within this.
@@ -36,7 +36,7 @@ inline constexpr char kProgress[] = "progress";
 inline constexpr char kResult[] = "result";
 inline constexpr char kWaitingUser[] = "waiting_user";
 
-// \\.\pipe\Pulse.Tools.<session>.<hash of user SID and LOCALAPPDATA>, so
+// \\.\pipe\Keel.Tools.<session>.<hash of user SID and LOCALAPPDATA>, so
 // another user or session never meets this one, and test instances (which
 // redirect LOCALAPPDATA) never meet the real one.
 inline std::wstring ToolPipeName(DWORD session, std::wstring_view user_sid, std::wstring_view local_app_data) {
@@ -53,7 +53,7 @@ inline std::wstring ToolPipeName(DWORD session, std::wstring_view user_sid, std:
     mix(local_app_data);
     wchar_t text[17];
     swprintf_s(text, L"%016llx", static_cast<unsigned long long>(hash));
-    return L"\\\\.\\pipe\\Pulse.Tools." + std::to_wstring(session) + L"." + text;
+    return L"\\\\.\\pipe\\Keel.Tools." + std::to_wstring(session) + L"." + text;
 }
 
 enum class FrameStatus { Ok, Closed, TooLarge, BadJson, Failed };
@@ -151,4 +151,4 @@ inline json::Value MakeError(int64_t id, std::string_view code, std::string_view
     return m;
 }
 
-} // namespace pulse::ipc::ai
+} // namespace keel::ipc::ai

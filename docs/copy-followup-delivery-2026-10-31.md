@@ -1,6 +1,6 @@
 # 复制提速后续交付（2026-10-31）
 
-基于 pulse58-integrated-fixes 工作区，保留上一轮 copy-pipeline 安装包。原方案仍有未完成验收项，不能把本次交付等同于全部方案完成。
+基于 keel58-integrated-fixes 工作区，保留上一轮 copy-pipeline 安装包。原方案仍有未完成验收项，不能把本次交付等同于全部方案完成。
 
 ## 本轮启用
 
@@ -8,7 +8,7 @@
 2. 直接 UNC 小文件恢复受控四路并发，同一逻辑服务器的不同共享共用额度。普通/大文件额度仍为一路；未知、映射盘及可识别 WebDAV 不放宽。服务器别名及 DFS 后端不能据此合并为同一物理设备。
 3. 修复原生 API 已自动删除半成品后，清理误报失败而阻止安全降级重试的问题。仅文件/路径已不存在视为清理完成；占用、权限和身份不符仍拒绝。重试继续 FAIL_IF_EXISTS，不能覆盖抢占名称的新文件。
 
-回退：PULSE_LARGE_VERIFY_OVERLAP=0、PULSE_REMOTE_COPY_BUDGET=0。流式枚举 PULSE_STREAMING_ENUMERATION 继续默认关闭；PULSE_COPY_PHASE_PROFILE 默认关闭，仅启用诊断且显式设置为 1 时采样。
+回退：KEEL_LARGE_VERIFY_OVERLAP=0、KEEL_REMOTE_COPY_BUDGET=0。流式枚举 KEEL_STREAMING_ENUMERATION 继续默认关闭；KEEL_COPY_PHASE_PROFILE 默认关闭，仅启用诊断且显式设置为 1 时采样。
 
 ## 实测收益与边界
 
@@ -48,9 +48,9 @@ SMB 经本机现有 \\localhost\C$ 共享真实传输，不是外部 NAS/网络�
 
 ## 最终构建与包校验
 
-- 安装包：[PulseSetup-1.0.58-copy-followup.exe](../dist/PulseSetup-1.0.58-copy-followup.exe)，10,186,152 字节（9.71 MiB）。保留 copy-pipeline 旧包，未安装。
+- 安装包：[KeelSetup-1.0.58-copy-followup.exe](../dist/KeelSetup-1.0.58-copy-followup.exe)，10,186,152 字节（9.71 MiB）。保留 copy-pipeline 旧包，未安装。
 - 包 SHA256：`f901ff6ad44cba4f43497cb7ddae16ce4c430db1b26dad8c84e6fb2c99b31303`。
-- pulse.exe SHA256：`972116d03ca086104c10b6bf2b97e9d889217f0c1a9cf2189e19b49a4d141beb`。
+- keel.exe SHA256：`972116d03ca086104c10b6bf2b97e9d889217f0c1a9cf2189e19b49a4d141beb`。
 - Release 主程序及提权进程构建通过，相关构建日志未检出 MSVC 警告/错误。安装包 33 个文件与当前 build 逐字节及 SHA256 核对通过，压缩块、manifest、stub 和尾部校验通过。
 - 默认配置 2×257 MiB 带校验复制及直接 UNC 1024 小文件内容冒烟通过；诊断确认大文件重叠开关默认开启。此次冒烟不替代五轮性能数据。
 - 首次默认 UNC 冒烟误把源、目标设为同一物理目录，独立 GUID 防冲突检查正确拒绝；保留 copy_followup_default_smb.log。换独立目标后 copy_followup_default_smb_fixed.log 通过，无产品代码或断言放宽。

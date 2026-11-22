@@ -5,13 +5,13 @@
 #include <mutex>
 #include <utility>
 
-namespace pulse::ops::test {
+namespace keel::ops::test {
 // One-shot observer for isolated real-I/O acceptance; never part of the extension ABI.
 inline std::mutex controlled_probe_mutex;
 inline std::function<void(uint64_t)> controlled_probe;
 inline void SetControlledTransferProbe(std::function<void(uint64_t)> observer) {
-    if (observer && (!GetEnvironmentVariableW(L"PULSE_TEST_DATA_DIR", nullptr, 0) ||
-        !GetEnvironmentVariableW(L"PULSE_TEST_EXTENSION_CAPTURE", nullptr, 0))) return;
+    if (observer && (!GetEnvironmentVariableW(L"KEEL_TEST_DATA_DIR", nullptr, 0) ||
+        !GetEnvironmentVariableW(L"KEEL_TEST_EXTENSION_CAPTURE", nullptr, 0))) return;
     std::lock_guard lock(controlled_probe_mutex);
     controlled_probe = std::move(observer);
 }

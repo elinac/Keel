@@ -3,7 +3,7 @@
 #include <vector>
 #include <string_view>
 
-namespace pulse::shell_bridge {
+namespace keel::shell_bridge {
 namespace {
 bool ValidDirectory(std::wstring_view path) noexcept {
     if (path.empty() || path.size() >= 32768) return false;
@@ -50,7 +50,7 @@ std::wstring ProcessIdentity() {
 }
 }
 FileDialogClientState::FileDialogClientState()
-    : FileDialogClientState(ProcessIdentity(), L"Software\\Pulse\\FileDialogClients") {}
+    : FileDialogClientState(ProcessIdentity(), L"Software\\Keel\\FileDialogClients") {}
 FileDialogClientState::FileDialogClientState(std::wstring app_identity, std::wstring registry_root) {
     if (app_identity.empty() || registry_root.empty()) return;
     constexpr wchar_t digits[] = L"0123456789abcdef";

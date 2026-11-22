@@ -13,11 +13,11 @@
 #include <set>
 #include <stdexcept>
 
-namespace pulse::extensions::store {
+namespace keel::extensions::store {
 namespace {
 namespace fs = std::filesystem;
 using json::Value;
-#ifdef PULSE_EXTENSION_INSTALL_TRANSACTION_TESTING
+#ifdef KEEL_EXTENSION_INSTALL_TRANSACTION_TESTING
 thread_local const testing::InstallHooks* install_hooks = nullptr;
 #endif
 struct Handle {
@@ -245,7 +245,7 @@ void RenameHandle(HANDLE handle, const fs::path& target, bool replace, const std
         if (!cancelled || attempt == 8 || (code != ERROR_ACCESS_DENIED && code != ERROR_SHARING_VIOLATION && code != ERROR_LOCK_VIOLATION)) {
             SetLastError(code); Io("install_atomic_rename");
         }
-#ifdef PULSE_EXTENSION_INSTALL_TRANSACTION_TESTING
+#ifdef KEEL_EXTENSION_INSTALL_TRANSACTION_TESTING
         if (install_hooks && install_hooks->rename_retry) install_hooks->rename_retry(target, code);
 #endif
         Sleep(25 * (attempt + 1));
@@ -318,7 +318,7 @@ void Payload(Session& session, const VerifiedPackage& package, const std::atomic
         ImmutableFile(session, temporary.path / file.name, file.bytes, cancelled, false);
     }
     CheckCancel(cancelled);
-#ifdef PULSE_EXTENSION_INSTALL_TRANSACTION_TESTING
+#ifdef KEEL_EXTENSION_INSTALL_TRANSACTION_TESTING
     if (install_hooks && install_hooks->before_payload_publish) install_hooks->before_payload_publish(temporary.path);
 #endif
     RenameHandle(temporary.handle->value, target, false, &cancelled);
@@ -578,7 +578,7 @@ bool CommitStoreChange(const fs::path& root, const StoreChangeReview& review, co
     const std::atomic<bool>& cancelled, StoreChangeResult& out, std::string& error) {
     return CommitChangePublic(root, review, consent, cancelled, out, error, {});
 }
-#ifdef PULSE_EXTENSION_INSTALLED_STORE_TESTING
+#ifdef KEEL_EXTENSION_INSTALLED_STORE_TESTING
 namespace testing {
 bool CommitStoreChangeWithHook(const fs::path& root, const StoreChangeReview& review, const StoreChangeConsent& consent,
     const std::atomic<bool>& cancelled, StoreChangeResult& out, std::string& error, const std::function<void()>& hook) {
@@ -647,7 +647,7 @@ bool CommitInstall(const fs::path& root, const VerifiedPackage& package, const I
     const InstallConsent& consent, const std::atomic<bool>& cancelled, InstallResult& out, std::string& error) {
     return CommitPublic(root, package, review, consent, cancelled, out, error, {});
 }
-#ifdef PULSE_EXTENSION_INSTALL_TRANSACTION_TESTING
+#ifdef KEEL_EXTENSION_INSTALL_TRANSACTION_TESTING
 namespace testing {
 bool CommitInstallWithHooks(const fs::path& root, const VerifiedPackage& package, const InstallReview& review,
     const InstallConsent& consent, const std::atomic<bool>& cancelled, InstallResult& out, std::string& error,

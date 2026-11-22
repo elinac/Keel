@@ -8,7 +8,7 @@
 #include <new>
 #include <unordered_map>
 #include <utility>
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 using namespace extensions;
 struct Handle {
@@ -106,7 +106,7 @@ DWORD OpenOutput(HANDLE directory, std::wstring& name, Handle& file, bool create
     if (create) {
     std::array<uint8_t, 16> random{};
     if (!authorization::SecureRandomBytes(random)) return ERROR_GEN_FAILURE;
-    name = L".pulse-stage-";
+    name = L".keel-stage-";
     constexpr wchar_t hex[] = L"0123456789abcdef";
     for (auto byte : random) { name.push_back(hex[byte >> 4]); name.push_back(hex[byte & 15]); }
     }

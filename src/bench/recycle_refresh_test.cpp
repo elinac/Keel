@@ -7,7 +7,7 @@
 
 namespace {
 constexpr UINT kChanged = WM_APP + 19;
-pulse::app::RecycleRefreshGate gate;
+keel::app::RecycleRefreshGate gate;
 unsigned changes = 0;
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == kChanged) {
@@ -40,8 +40,8 @@ int main() {
         std::cout << (passed ? "[PASS] " : "[FAIL] ") << label << '\n';
         if (!passed) ++failures;
     };
-    check(pulse::app::IsHostRoutedMessage(WM_RECYCLE_SHELL_CHANGED) &&
-        pulse::app::IsHostRoutedMessage(pulse::WM_RECYCLE_INFO),
+    check(keel::app::IsHostRoutedMessage(WM_RECYCLE_SHELL_CHANGED) &&
+        keel::app::IsHostRoutedMessage(keel::WM_RECYCLE_INFO),
         "hidden service host forwards both recycle notifications and query results");
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     const auto root = std::filesystem::absolute(std::filesystem::path("bench_data") /
@@ -49,7 +49,7 @@ int main() {
     std::filesystem::create_directories(root);
     WNDCLASSW klass{};
     klass.lpfnWndProc = WindowProc; klass.hInstance = GetModuleHandleW(nullptr);
-    klass.lpszClassName = L"PulseIsolatedRecycleWatchTest";
+    klass.lpszClassName = L"KeelIsolatedRecycleWatchTest";
     RegisterClassW(&klass);
     HWND window = CreateWindowExW(0, klass.lpszClassName, L"", WS_OVERLAPPED,
         0, 0, 0, 0, nullptr, nullptr, klass.hInstance, nullptr);
@@ -57,7 +57,7 @@ int main() {
     check(window && SUCCEEDED(SHParseDisplayName(root.c_str(), nullptr, &pidl, 0, nullptr)),
         "prepare hidden window and isolated directory PIDL");
     if (!window || !pidl) return 2;
-    pulse::app::RecycleShellWatch watch(window);
+    keel::app::RecycleShellWatch watch(window);
     watch.Register(kChanged, pidl);
     CoTaskMemFree(pidl);
     check(watch.Active(), "register actual Shell notifications only for the isolated fixture");

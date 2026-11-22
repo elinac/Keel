@@ -12,7 +12,7 @@
 #include <cmath>
 #include <commctrl.h>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct DetailsPreviewProbe {
     static uint64_t Generation(QuickPreviewWindow& preview) { return preview.generation_; }
     static void LogState(QuickPreviewWindow& preview, FILE* log) {
@@ -208,8 +208,8 @@ LRESULT CALLBACK CountDetailsPaint(HWND hwnd, UINT message, WPARAM wp, LPARAM lp
 
 } // namespace
 
-int RunDetailsPreviewProbe(pulse::AppState& s, const wchar_t* report) {
-    using namespace pulse;
+int RunDetailsPreviewProbe(keel::AppState& s, const wchar_t* report) {
+    using namespace keel;
     FILE* log = nullptr; _wfopen_s(&log, report, L"w");
     if (!log || !s.isolatedTest) return 2;
     int failures = 0;
@@ -227,8 +227,8 @@ int RunDetailsPreviewProbe(pulse::AppState& s, const wchar_t* report) {
             Sleep(1);
         }
     };
-    const bool occlusion_only = GetEnvironmentVariableW(L"PULSE_TEST_DETAILS_PREVIEW_OCCLUSION", nullptr, 0) != 0;
-    const bool sync_only = GetEnvironmentVariableW(L"PULSE_TEST_DETAILS_PREVIEW_SYNC", nullptr, 0) != 0;
+    const bool occlusion_only = GetEnvironmentVariableW(L"KEEL_TEST_DETAILS_PREVIEW_OCCLUSION", nullptr, 0) != 0;
+    const bool sync_only = GetEnvironmentVariableW(L"KEEL_TEST_DETAILS_PREVIEW_SYNC", nullptr, 0) != 0;
     auto* tab = ActiveTab(s);
     if (!tab || tab->EntryCount() < (occlusion_only || sync_only ? 1u : 2u)) { fclose(log); return 3; }
     const auto folder = std::filesystem::path(report).parent_path();
@@ -508,7 +508,7 @@ int RunDetailsPreviewProbe(pulse::AppState& s, const wchar_t* report) {
     check(ui::DetailsPreviewProbe::Opacity(preview) == 1.0f, "sidebar playback controls remain visible when idle");
     check(ui::DetailsPreviewProbe::Capture(preview, (folder / L"sidebar-dark-narrow.png").wstring()),
           "dark narrow sidebar screenshot saved");
-    if (GetEnvironmentVariableW(L"PULSE_TEST_DETAILS_PREVIEW_HOLD", nullptr, 0)) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_DETAILS_PREVIEW_HOLD", nullptr, 0)) {
         fprintf(log, "[STATE] visual inspection ready\n"); fflush(log);
         pump(60000);
     }

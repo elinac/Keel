@@ -136,7 +136,7 @@
       "pattern": "^[A-Za-z0-9._-]+$"
     },
     "uiNode": {
-      "description": "General-purpose Pulse controls. Host additionally validates UTF-8 budgets, IDs, state/command references and layout bounds. Shell controls remain internal.",
+      "description": "General-purpose Keel controls. Host additionally validates UTF-8 budgets, IDs, state/command references and layout bounds. Shell controls remain internal.",
       "oneOf": [
         {
           "type": "object",
@@ -2823,5 +2823,5 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$comment": "Shared UiTree semantic constraints, not a JSON/native execution transport. Native model data_source/context bindings/data operations remain UNAVAILABLE. pulse.ui.data separately binds providers to existing empty model data nodes; see api-catalog."
+  "$comment": "Shared UiTree semantic constraints, not a JSON/native execution transport. Native model data_source/context bindings/data operations remain UNAVAILABLE. keel.ui.data separately binds providers to existing empty model data nodes; see api-catalog."
 }

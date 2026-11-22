@@ -14,7 +14,7 @@
 #include <cstring>
 #include <string>
 
-using namespace pulse::app;
+using namespace keel::app;
 
 namespace {
 
@@ -53,7 +53,7 @@ SessionSnapshot SampleSession() {
     work.split_ratios = {0.4f};
     PaneFolderSnapshot left, right;
     left.path = L"D:\\项目\\设计稿";
-    left.view = pulse::ui::ViewMode::Details;
+    left.view = keel::ui::ViewMode::Details;
     right.path = L"\\\\nas\\share\\交付";
     work.panes = {left, right};
 
@@ -154,7 +154,7 @@ SessionSnapshot SampleThreeWindows() {
 }
 
 // ASCII-only C++ wide literal of `text` (one L"..." chunk per line), used to
-// regenerate session_window_v7_fixture.inc with PULSE_SESSION_DUMP=1.
+// regenerate session_window_v7_fixture.inc with KEEL_SESSION_DUMP=1.
 std::string ToWideLiteral(const std::wstring& text) {
     std::string out = "L\"";
     size_t column = 0;
@@ -220,9 +220,9 @@ int main(int argc, char** argv) {
     const SessionSnapshot sample = SampleSession();
     const std::wstring json = SessionToJson(sample);
     wchar_t dump[4]{};
-    // PULSE_SESSION_DUMP=1: the writer's output (session_window_v7_fixture.inc);
+    // KEEL_SESSION_DUMP=1: the writer's output (session_window_v7_fixture.inc);
     // =2: that output parsed and written again.
-    if (GetEnvironmentVariableW(L"PULSE_SESSION_DUMP", dump, ARRAYSIZE(dump)) == 1) {
+    if (GetEnvironmentVariableW(L"KEEL_SESSION_DUMP", dump, ARRAYSIZE(dump)) == 1) {
         SessionSnapshot reparsed;
         if (dump[0] == L'2') ParseSessionJson(json, reparsed);
         std::fputs(ToWideLiteral(dump[0] == L'2' ? SessionToJson(reparsed) : json).c_str(), stdout);

@@ -3,7 +3,7 @@
 
 namespace {
 using namespace package_fixture;
-namespace app = pulse::app;
+namespace app = keel::app;
 int passed = 0, failed = 0;
 void Check(const std::string& label, bool ok, const std::string& error = {}) {
     std::printf("[%s] %s%s%s\n", ok ? "PASS" : "FAIL", label.c_str(), ok || error.empty() ? "" : ": ", ok ? "" : error.c_str());

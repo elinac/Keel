@@ -137,10 +137,10 @@ await fs.mkdir(path.join(cache, 'mathml'), { recursive: true });
 for (const item of results) if (item.katexAccepted)
     await fs.writeFile(path.join(cache, 'mathml', `${item.id}.mathml`), item.mathml + '\n');
 const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pulse / KaTeX ${escape(katex.version)} reference</title>
+<title>Keel / KaTeX ${escape(katex.version)} reference</title>
 <link rel="stylesheet" href="katex-${escape(katex.version)}/dist/katex.min.css">
 <style>body{font:16px system-ui;margin:32px auto;max-width:1100px;padding:0 20px;color:#20232a;background:#fafafa}section{background:white;border:1px solid #d8dde4;border-radius:8px;padding:20px;margin:18px 0;overflow:auto}code{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}h2{font-size:18px}.meta{color:#58616e;font-size:13px}.error{color:#a51616}.render{padding:16px 0;min-height:40px}button{padding:8px 12px}body.dark{background:#121820;color:#e7edf4}body.dark section{background:#1b2430;border-color:#39485a}body.dark .meta{color:#a5b2c3}</style>
-<h1>KaTeX ${escape(katex.version)} development reference</h1><p>This is an independent reference, not the Pulse renderer. ${summary.accepted} accepted, ${summary.rejected} rejected. Original formulas; no product dependency. Corpus SHA-256: <code>${summary.corpusSha256}</code>.</p>
+<h1>KaTeX ${escape(katex.version)} development reference</h1><p>This is an independent reference, not the Keel renderer. ${summary.accepted} accepted, ${summary.rejected} rejected. Original formulas; no product dependency. Corpus SHA-256: <code>${summary.corpusSha256}</code>.</p>
 <button onclick="document.body.classList.toggle('dark')">Toggle reference theme</button>
 ${results.map(item => `<section id="${item.id}"><h2>${escape(item.id)}</h2><p class="meta">${escape(item.expectation)} · ${item.display ? 'display' : 'inline'} · KaTeX ${item.katexAccepted ? 'accepted' : 'rejected'}</p><code>${escape(item.source)}</code><div class="render">${item.katexAccepted ? item.html : `<p class="error">${escape(item.error)}</p>`}</div><p class="meta">${escape(JSON.stringify(item.mathmlTags))}</p></section>`).join('\n')}</html>`;
 await fs.writeFile(path.join(cache, 'reference.html'), page);

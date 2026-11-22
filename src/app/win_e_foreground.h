@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <cwchar>
 
-namespace pulse::app {
+namespace keel::app {
 enum class WinEForegroundKind : unsigned { Windowed, Fullscreen, Unknown };
 // Diagnostic classification only. Window geometry never controls Win+E routing.
 inline WinEForegroundKind ClassifyWinEForeground(bool known, const RECT& window, const RECT& monitor) noexcept {

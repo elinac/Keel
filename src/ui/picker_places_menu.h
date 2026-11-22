@@ -6,7 +6,7 @@
 #include "../common/picker_places_snapshot.h"
 #include <algorithm>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 // Commands 100+i and 200+i retain the original snapshot/hidden-path indices.
 inline std::vector<FluentMenuItem> BuildPickerPlacesMenu(
@@ -14,7 +14,7 @@ inline std::vector<FluentMenuItem> BuildPickerPlacesMenu(
     const std::vector<std::wstring>& hidden_paths, bool mutations_available,
     bool is_folder = true) {
     using Id = l10n::StringId;
-    constexpr wchar_t group_prefix[] = L"pulse:star-group:";
+    constexpr wchar_t group_prefix[] = L"keel:star-group:";
     const auto item = [](int command, Id text, bool enabled = true) {
         FluentMenuItem row;
         row.command = command;
@@ -99,4 +99,4 @@ inline std::vector<FluentMenuItem> BuildPickerPlacesMenu(
     return rows;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

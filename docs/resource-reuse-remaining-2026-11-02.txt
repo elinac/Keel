@@ -1,6 +1,6 @@
-Pulse 审查剩余项处理与总对照（2026-11-02）
+Keel 审查剩余项处理与总对照（2026-11-02）
 
-依据：Downloads/Pulse-资源复用与代码减负审查-2026-11-01.md。
+依据：Downloads/Keel-资源复用与代码减负审查-2026-11-01.md。
 本轮处理此前按“先画像”保留的O3、O4b、O6、O7；全部性能测量串行进行，
 不与本任务构建并跑。实际文件只使用工作区bench_data隔离夹具，无computer use。
 
@@ -13,7 +13,7 @@ O3 回收站批次scratch
   复用：  扩容26次，删除6991.327ms，线程创建8次、调用合计0.196ms。
 单组前后耗时不作为稳定吞吐提升承诺；计数证明数组扩容减少。
 线程时间仅计std::thread构造调用，不包含完整生命周期CPU；未据此推导常驻池收益。
-证据：build/recycle-batch-reuse.log；入口pulse_recycle_batch_reuse_test。
+证据：build/recycle-batch-reuse.log；入口keel_recycle_batch_reuse_test。
 
 O4b 重复critical快照
 首条/新类别立即提交；只对已知类别的重复计数按250ms窗口合并，Flush和退出强制。
@@ -23,7 +23,7 @@ O4b 重复critical快照
 不是严格250ms落盘保证。并发、首条、新类别、Flush精确201、退出203、失败保留旧证据、
 原有日志轮转及写失败回归通过。
 证据：build/o4b-baseline-measure.log、o4b-after-measure.log、o4b-regression.log。
-修改前快照：build/o4b-baseline；入口pulse_runtime_log_test --critical-burst。
+修改前快照：build/o4b-baseline；入口keel_runtime_log_test --critical-burst。
 
 O6 永久删除ThreadpoolWork
 一次DeleteNative最多懒创建一个work；单项直接执行；创建失败本任务不反复尝试，
@@ -35,8 +35,8 @@ O6 永久删除ThreadpoolWork
 只确认管理对象减少，不能声称总体删除变快。失败创建、进度异常、取消、混合单项批次
 生命周期验证通过。原定向删除测试通过；符号链接创建因权限1314跳过，junction不跟随通过。
 证据：build/native_delete_reuse_comparison.log、native_delete_reuse_summary.json、
-native_delete_reuse_regression.log。持久回归已纳入pulse_native_delete_stream_test，
-不依赖临时baseline快照；可选pulse_native_delete_reuse_bench --verify-only。
+native_delete_reuse_regression.log。持久回归已纳入keel_native_delete_stream_test，
+不依赖临时baseline快照；可选keel_native_delete_reuse_bench --verify-only。
 
 O7 手机/MTP菜单日志
 普通HostLog保留原即时写实现。菜单head（含原生行数）也立即写；后续明细使用
@@ -46,7 +46,7 @@ O7 手机/MTP菜单日志
 独立真实日志文件的1000行对照：1000 opens/writes→16；283323us→6047us。
 跨12次轮转时两代文件内容一致，批量28 opens/writes；时间280181us→25048us。
 这是日志helper测量，不是手机菜单端到端加速倍数。
-证据：build/host-log-batch-baseline.txt；入口pulse_host_log_batch_test。
+证据：build/host-log-batch-baseline.txt；入口keel_host_log_batch_test。
 首条和失败概要仍即时；硬终止/进程崩溃可丢失尚未Flush的最多64行明细，这是批量的
 持久化边界，不能宣称每条崩溃前都已落盘。无真实手机端到端验证。
 
@@ -87,15 +87,15 @@ S4：仅flash=true复制旧名称。
 这些是明确处置，不记作已经实现的性能优化或已通过的硬件场景。
 
 最终接入验证
-最新pulse、pulse_shell及对应测试目标构建通过。构建中app_input.cpp:2049仍有
+最新keel、keel_shell及对应测试目标构建通过。构建中app_input.cpp:2049仍有
 用户原有pointer_moved未使用警告，本轮未修改该文件。
-pulse_host_log_batch_test最终版本通过，包括400条并发即时/批量共锁完整性、
+keel_host_log_batch_test最终版本通过，包括400条并发即时/批量共锁完整性、
 open后分配异常释放handle，以及跨轮转已提交block后异常重试不重复记录。
 最终1000行对照仍为1000→16 opens/writes（273971us→6478us），
 12次轮转批量28 opens/writes，内容两代完全一致。
-pulse_native_delete_stream_test新增持久用例与既有相关用例通过；符号链接1314仍为SKIP，
-未把跳过记为通过。pulse_native_delete_reuse_bench --verify-only全部通过。
-pulse_resource_thread_test线程失败、同步取消、预算、20001文件和占用部分失败全部通过。
+keel_native_delete_stream_test新增持久用例与既有相关用例通过；符号链接1314仍为SKIP，
+未把跳过记为通过。keel_native_delete_reuse_bench --verify-only全部通过。
+keel_resource_thread_test线程失败、同步取消、预算、20001文件和占用部分失败全部通过。
 最终日志：build/host-log-batch-final.log、native-delete-final.log、
 native-delete-work-final.log、recycle-resource-final.log。
 最新主程序使用隔离设置实际开窗、A/B两轮往返、观察5秒并退出0；

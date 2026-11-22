@@ -4,7 +4,7 @@
 #include <memory>
 #include <mutex>
 
-namespace pulse::ops {
+namespace keel::ops {
 // Tokens bind a click to one in-flight item. An old click must never cancel
 // the next file, even if the worker advances before the UI receives progress.
 class OperationItemControl {

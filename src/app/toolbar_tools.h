@@ -3,7 +3,7 @@
 // the catalog in app_commands.cpp (kToolbarTools, same order as the ids here).
 //
 // Prefs before this list had a 5-bit mask, toolbar_pins: bit i pinned
-// kToolbarToolIds[i]. It is still written, from the list, so an older Pulse
+// kToolbarToolIds[i]. It is still written, from the list, so an older Keel
 // keeps the pins it knows.
 #pragma once
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include <string_view>
 #include <vector>
 
-namespace pulse::app {
+namespace keel::app {
 
 // Saved in prefs: never rename or reorder. Append new tools at the end.
 inline constexpr std::wstring_view kToolbarToolIds[] = {
@@ -25,7 +25,7 @@ inline constexpr std::wstring_view kToolbarToolIds[] = {
     L"outline", L"sidebar", L"theme",
     // Toolbar picker T3d (the v3 prototype's whole catalog): the commands that
     // were fixed buttons (cut .. delete, split / details / columns), then the
-    // rest of the prototype's tools Pulse has commands for.
+    // rest of the prototype's tools Keel has commands for.
     L"cut", L"copy", L"paste", L"rename", L"delete", L"split", L"details", L"columns",
     L"select_all", L"invert", L"select_wild", L"new_md", L"recent", L"apply_all",
     L"search_all", L"adv_search", L"recycle", L"map_drive", L"shortcuts", L"settings",
@@ -44,7 +44,7 @@ inline constexpr size_t kMaxToolbarTools = kToolbarToolCount;
 inline constexpr int kToolbarToolsVersion = 2;
 
 // A separator between two tools (自定义工具栏 → 在后面加分隔符). An older
-// Pulse drops the id it does not know, so it keeps every tool.
+// Keel drops the id it does not know, so it keeps every tool.
 inline bool IsNativeToolbarTool(std::wstring_view id) noexcept {
     if (!id.starts_with(L"native:")) return false;
     id.remove_prefix(7);
@@ -292,4 +292,4 @@ inline uint32_t LegacyPinsFromToolbarTools(const std::vector<std::wstring>& tool
     return pins;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

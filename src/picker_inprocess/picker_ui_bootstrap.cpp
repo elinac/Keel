@@ -24,11 +24,11 @@ struct LifecycleBusyScope {
 thread_local HMODULE module = nullptr;
 thread_local HANDLE activation = INVALID_HANDLE_VALUE;
 thread_local LANGID prior_language = 0;
-thread_local pulse::app::PickerAppearanceSnapshot appearance;
+thread_local keel::app::PickerAppearanceSnapshot appearance;
 struct Frame {
     HWND window = nullptr;
     HANDLE cancel = nullptr;
-    PulsePickerUiCallbacks callbacks{};
+    KeelPickerUiCallbacks callbacks{};
     HRESULT callback_error = S_OK;
     ~Frame() { if (cancel) CloseHandle(cancel); }
 };
@@ -74,8 +74,8 @@ HRESULT WINAPI Initialize(uint32_t flags) {
     }
     prior_language = GetThreadUILanguage();
     try {
-        appearance = pulse::app::ReadUserPickerAppearanceReadOnly().snapshot;
-        pulse::l10n::Initialize(module, appearance.language);
+        appearance = keel::app::ReadUserPickerAppearanceReadOnly().snapshot;
+        keel::l10n::Initialize(module, appearance.language);
     }
     catch (...) {
         ReleaseActCtx(activation); activation = INVALID_HANDLE_VALUE;
@@ -108,7 +108,7 @@ HRESULT WINAPI Close() {
     return S_OK;
 }
 bool CopyString(const wchar_t* text, uint32_t count, std::wstring& value) {
-    if (count > PULSE_PICKER_UI_MAX_UNITS || (count && !text)) return false;
+    if (count > KEEL_PICKER_UI_MAX_UNITS || (count && !text)) return false;
     for (uint32_t i = 0; i < count; ++i) {
         const auto c = static_cast<uint16_t>(text[i]);
         if (!c) return false;
@@ -119,34 +119,34 @@ bool CopyString(const wchar_t* text, uint32_t count, std::wstring& value) {
     if (count) value.assign(text, count); else value.clear();
     return true;
 }
-HRESULT Notify(Frame& frame, uint32_t kind, HWND window, const pulse::ui::FilePickerResult* candidate = nullptr) {
+HRESULT Notify(Frame& frame, uint32_t kind, HWND window, const keel::ui::FilePickerResult* candidate = nullptr) {
     frame.window = window;
     if (!frame.callbacks.callback) return S_OK;
-    PulsePickerUiEvent event{}; event.size = sizeof(event); event.kind = kind; event.window = window;
+    KeelPickerUiEvent event{}; event.size = sizeof(event); event.kind = kind; event.window = window;
     if (candidate) {
-        if (candidate->paths.size() != 1 || candidate->paths.front().size() > PULSE_PICKER_UI_MAX_UNITS) return E_UNEXPECTED;
+        if (candidate->paths.size() != 1 || candidate->paths.front().size() > KEEL_PICKER_UI_MAX_UNITS) return E_UNEXPECTED;
         event.path = candidate->paths.front().c_str(); event.path_units = static_cast<uint32_t>(candidate->paths.front().size());
         event.filter_index = static_cast<uint32_t>(candidate->filter_index);
     }
     HRESULT hr = E_FAIL;
     try { hr = frame.callbacks.callback(frame.callbacks.context, &event); }
     catch (...) { hr = E_FAIL; }
-    if (hr != S_OK && !(kind == PULSE_PICKER_UI_FILE_OK && hr == S_FALSE)) {
+    if (hr != S_OK && !(kind == KEEL_PICKER_UI_FILE_OK && hr == S_FALSE)) {
         frame.callback_error = FAILED(hr) ? hr : E_UNEXPECTED;
         return frame.callback_error;
     }
     return hr;
 }
-HRESULT WINAPI Show(const PulsePickerUiConfig* config, const PulsePickerUiCallbacks* callbacks, PulsePickerUiResult* result) {
+HRESULT WINAPI Show(const KeelPickerUiConfig* config, const KeelPickerUiCallbacks* callbacks, KeelPickerUiResult* result) {
     if (reserved_v2 || lifecycle_busy) return HRESULT_FROM_WIN32(ERROR_BUSY);
     if (!initialized) return CO_E_NOTINITIALIZED;
     if (active) return HRESULT_FROM_WIN32(ERROR_BUSY);
     if (!config || !callbacks || !result) return E_POINTER;
     // Test size before reading any later member (including version/pointers).
     if (config->size != sizeof(*config) || callbacks->size != sizeof(*callbacks) || result->size != sizeof(*result)) return E_INVALIDARG;
-    if (config->version != PULSE_PICKER_UI_ABI || config->reserved || callbacks->reserved ||
-        (config->flags & ~PULSE_PICKER_UI_DARK) || !result->path || result->path_capacity < PULSE_PICKER_UI_MAX_UNITS + 1) return E_INVALIDARG;
-    result->status = PULSE_PICKER_UI_FAILED; result->win32_error = ERROR_GEN_FAILURE; result->path_units = 0; result->path[0] = 0;
+    if (config->version != KEEL_PICKER_UI_ABI || config->reserved || callbacks->reserved ||
+        (config->flags & ~KEEL_PICKER_UI_DARK) || !result->path || result->path_capacity < KEEL_PICKER_UI_MAX_UNITS + 1) return E_INVALIDARG;
+    result->status = KEEL_PICKER_UI_FAILED; result->win32_error = ERROR_GEN_FAILURE; result->path_units = 0; result->path[0] = 0;
     LifecycleBusyScope busy;
     ThreadDpiScope dpi_scope;
     const DWORD dpi_error = dpi_scope.Enter();
@@ -158,23 +158,23 @@ HRESULT WINAPI Show(const PulsePickerUiConfig* config, const PulsePickerUiCallba
     struct ActivationScope { ULONG_PTR cookie; ~ActivationScope() { DeactivateActCtx(0, cookie); } } scope{cookie};
     Frame frame; frame.callbacks = *callbacks;
     try {
-        pulse::PickerOwnerGuard owner_guard(config->owner);
+        keel::PickerOwnerGuard owner_guard(config->owner);
         if (owner_guard.Error()) { result->win32_error = owner_guard.Error(); return HRESULT_FROM_WIN32(owner_guard.Error()); }
-        pulse::ui::FolderPickerSpec spec; spec.mode = pulse::ui::PickerMode::File;
-        pulse::app::ApplyPickerAppearanceToSpec(appearance, spec);
+        keel::ui::FolderPickerSpec spec; spec.mode = keel::ui::PickerMode::File;
+        keel::app::ApplyPickerAppearanceToSpec(appearance, spec);
         struct TypographyScope {
-            int scale = pulse::ui::typography::UiFontScalePercent();
-            pulse::ui::typography::TextRenderMode mode = pulse::ui::typography::CurrentTextRenderMode();
+            int scale = keel::ui::typography::UiFontScalePercent();
+            keel::ui::typography::TextRenderMode mode = keel::ui::typography::CurrentTextRenderMode();
             ~TypographyScope() {
-                pulse::ui::typography::SetUiFontScale(scale);
-                pulse::ui::typography::SetTextRenderMode(mode);
+                keel::ui::typography::SetUiFontScale(scale);
+                keel::ui::typography::SetTextRenderMode(mode);
             }
         } typography_scope;
-        pulse::ui::typography::SetUiFontScale(appearance.ui_font_scale);
-        pulse::ui::typography::SetTextRenderMode(static_cast<pulse::ui::typography::TextRenderMode>(appearance.text_render));
+        keel::ui::typography::SetUiFontScale(appearance.ui_font_scale);
+        keel::ui::typography::SetTextRenderMode(static_cast<keel::ui::typography::TextRenderMode>(appearance.text_render));
         auto request_appearance = appearance;
-        if (config->flags & PULSE_PICKER_UI_DARK) request_appearance.theme_mode = 2;
-        const auto colors = pulse::app::ResolveSystemPickerAppearanceColors(request_appearance);
+        if (config->flags & KEEL_PICKER_UI_DARK) request_appearance.theme_mode = 2;
+        const auto colors = keel::app::ResolveSystemPickerAppearanceColors(request_appearance);
         if (!CopyString(config->directory, config->directory_units, spec.initial_path) ||
             !CopyString(config->filename, config->filename_units, spec.filename) || spec.initial_path.empty() ||
             spec.filename.find_first_of(L"\\/:*?\"<>|") != spec.filename.npos) return E_INVALIDARG;
@@ -188,32 +188,32 @@ HRESULT WINAPI Show(const PulsePickerUiConfig* config, const PulsePickerUiCallba
             }
         });
         spec.cancel_event = frame.cancel; spec.module_instance = module;
-        spec.pulse_painted_plain_child = true;
-        spec.on_ready = [&](HWND window) { return Notify(frame, PULSE_PICKER_UI_READY, window); };
-        spec.on_file_ok = [&](HWND window, const pulse::ui::FilePickerResult& candidate) { return Notify(frame, PULSE_PICKER_UI_FILE_OK, window, &candidate); };
+        spec.keel_painted_plain_child = true;
+        spec.on_ready = [&](HWND window) { return Notify(frame, KEEL_PICKER_UI_READY, window); };
+        spec.on_file_ok = [&](HWND window, const keel::ui::FilePickerResult& candidate) { return Notify(frame, KEEL_PICKER_UI_FILE_OK, window, &candidate); };
         active = &frame;
         struct ActiveScope { ~ActiveScope() { active = nullptr; } } live;
-        const auto outcome = pulse::ui::ShowFilePickerDetailed(config->owner, spec, colors.dark, pulse::ui::HexColor(colors.accent_rgb));
+        const auto outcome = keel::ui::ShowFilePickerDetailed(config->owner, spec, colors.dark, keel::ui::HexColor(colors.accent_rgb));
         frame.window = nullptr;
         if (FAILED(frame.callback_error)) { result->win32_error = ERROR_FUNCTION_FAILED; return frame.callback_error; }
-        if (!owner_guard.Alive() || outcome.status == pulse::ui::FilePickerStatus::Cancelled) {
-            result->status = PULSE_PICKER_UI_CANCELLED; result->win32_error = ERROR_SUCCESS;
+        if (!owner_guard.Alive() || outcome.status == keel::ui::FilePickerStatus::Cancelled) {
+            result->status = KEEL_PICKER_UI_CANCELLED; result->win32_error = ERROR_SUCCESS;
             return HRESULT_FROM_WIN32(ERROR_CANCELLED);
         }
-        if (outcome.status != pulse::ui::FilePickerStatus::Accepted || outcome.result.paths.size() != 1) {
+        if (outcome.status != keel::ui::FilePickerStatus::Accepted || outcome.result.paths.size() != 1) {
             result->win32_error = outcome.error ? outcome.error : ERROR_INVALID_DATA;
             return HRESULT_FROM_WIN32(result->win32_error);
         }
         const auto& path = outcome.result.paths.front();
         if (path.size() >= result->path_capacity) { result->win32_error = ERROR_INSUFFICIENT_BUFFER; return HRESULT_FROM_WIN32(ERROR_INSUFFICIENT_BUFFER); }
         std::copy(path.begin(), path.end(), result->path); result->path[path.size()] = 0;
-        result->path_units = static_cast<uint32_t>(path.size()); result->status = PULSE_PICKER_UI_ACCEPTED; result->win32_error = ERROR_SUCCESS;
+        result->path_units = static_cast<uint32_t>(path.size()); result->status = KEEL_PICKER_UI_ACCEPTED; result->win32_error = ERROR_SUCCESS;
         return S_OK;
     } catch (const std::bad_alloc&) { return E_OUTOFMEMORY; }
     catch (...) { return E_FAIL; }
 }
 }
-namespace pulse::picker_inprocess {
+namespace keel::picker_inprocess {
 HRESULT AcquireEnvironment(Environment& output) {
     if (initialized || reserved_v2) return HRESULT_FROM_WIN32(ERROR_BUSY);
     const LANGID caller_language = GetThreadUILanguage();
@@ -239,9 +239,9 @@ HRESULT ReleaseEnvironment() {
 }
 }
 
-extern "C" HRESULT WINAPI PulsePickerUiGetApi(uint32_t version, uint32_t size, PulsePickerUiApi* api) {
+extern "C" HRESULT WINAPI KeelPickerUiGetApi(uint32_t version, uint32_t size, KeelPickerUiApi* api) {
     if (!api) return E_POINTER;
-    if (version != PULSE_PICKER_UI_ABI || size != sizeof(*api)) return E_INVALIDARG;
-    *api = {sizeof(*api), PULSE_PICKER_UI_ABI, Initialize, Show, GetWindow, Close, Shutdown};
+    if (version != KEEL_PICKER_UI_ABI || size != sizeof(*api)) return E_INVALIDARG;
+    *api = {sizeof(*api), KEEL_PICKER_UI_ABI, Initialize, Show, GetWindow, Close, Shutdown};
     return S_OK;
 }

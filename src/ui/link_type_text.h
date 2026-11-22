@@ -2,7 +2,7 @@
 #include "../fs/fs_enum.h"
 #include "../common/localization.h"
 
-namespace pulse::ui {
+namespace keel::ui {
 
 inline std::wstring LinkTypeText(fs::LinkKind kind) {
     if (kind == fs::LinkKind::SymbolicLink) return l10n::Get(l10n::StringId::SymbolicLink).c_str();
@@ -10,4 +10,4 @@ inline std::wstring LinkTypeText(fs::LinkKind kind) {
     return {};
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

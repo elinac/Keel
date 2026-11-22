@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <vector>
 
-namespace pulse {
+namespace keel {
 struct AppState;
 struct WindowMergeUndo;
 
@@ -43,4 +43,4 @@ size_t MovePinnedTabsInto(AppState& src, AppState& dst);
 // WM_UNDO_WINDOW_MERGE: the windows of the last merge into `dst` open again
 // where they were, with their layouts and their tabs, groups and active tabs.
 void UndoWindowMerge(AppState& dst);
-}  // namespace pulse
+}  // namespace keel

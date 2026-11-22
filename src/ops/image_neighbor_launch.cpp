@@ -9,7 +9,7 @@
 #include <winrt/Windows.System.h>
 #include <thread>
 
-namespace pulse::ops {
+namespace keel::ops {
 namespace {
 ImageNeighborLaunchResult Run(const std::wstring& path, HWND owner, bool launch) noexcept {
     ImageNeighborLaunchResult result;

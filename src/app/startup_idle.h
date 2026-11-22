@@ -1,7 +1,7 @@
 #pragma once
 #include "app_messages.h"
 
-namespace pulse::app {
+namespace keel::app {
 inline constexpr UINT_PTR kStartupIdleTimer = 0x5354;
 
 // WM_TIMER runs after queued input, directory results and paint messages.

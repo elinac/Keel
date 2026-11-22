@@ -10,7 +10,7 @@
 #include <userenv.h>
 #include <vector>
 
-namespace pulse::extension_host {
+namespace keel::extension_host {
 namespace {
 bool TraceLoader(HANDLE process, DWORD process_id) {
     const ULONGLONG deadline = GetTickCount64() + 10000;
@@ -142,10 +142,10 @@ bool Isolation::Create() {
     if (!api.create || !api.remove)
         return Fail(L"profile-api-unavailable", api.error);
     static std::atomic_uint64_t next_profile{0};
-    profile_ = L"Pulse.Isolation.Probe." + std::to_wstring(GetCurrentProcessId()) + L"." +
+    profile_ = L"Keel.Isolation.Probe." + std::to_wstring(GetCurrentProcessId()) + L"." +
                std::to_wstring(GetTickCount64()) + L"." + std::to_wstring(++next_profile);
     const HRESULT hr =
-        api.create(profile_.c_str(), L"Pulse isolation probe",
+        api.create(profile_.c_str(), L"Keel isolation probe",
                                   L"Temporary native isolation test; no scripts", nullptr, 0, &sid_);
     if (FAILED(hr)) {
         profile_.clear(); // Never delete an existing profile we did not create.
@@ -336,4 +336,4 @@ bool Isolation::RemoveContainerProfile() {
     profile_.clear();
     return true;
 }
-} // namespace pulse::extension_host
+} // namespace keel::extension_host

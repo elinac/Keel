@@ -9,7 +9,7 @@
 #include <map>
 #include <unordered_map>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 namespace {
 
@@ -49,7 +49,7 @@ std::vector<StripDivider> StripDividers(const ColumnStripLayout& strip, const D2
     return out;
 }
 
-// Column view motion (animation phase 4a, pulse_motion_v2). Drawing only:
+// Column view motion (animation phase 4a, keel_motion_v2). Drawing only:
 // hit-testing keeps the settled layout and scroll.
 //  - the selected folder's contents cascade in: each row fades in and slides
 //    8 dip from the left, 9 ms after the one above (capped at 10 rows);
@@ -143,7 +143,7 @@ ColumnStripLayout MainRenderer::ColumnStripGeometry(const PaneViewModel& vm,
         out.body = pane_bounds;
         return out;
     }
-    return LayoutColumnStrip(pane_bounds, pane_bounds.top + pane_header_height_,
+    return LayoutColumnStrip(pane_bounds, pane_bounds.top + pane_header_height_ + PaneAddressHeight(scale_),
                              cs.ancestors.size(), cs.has_child, cs.widths_dip, scale_,
                              cs.scroll_from_right_dip);
 }
@@ -542,4 +542,4 @@ bool MainRenderer::HitTestColumnStrip(const PaneViewModel& vm, const D2D1_RECT_F
     return false;
 }
 
-} // namespace pulse::ui
+} // namespace keel::ui

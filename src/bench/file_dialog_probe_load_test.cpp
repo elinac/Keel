@@ -83,9 +83,9 @@ HMODULE ObjectModule(IUnknown* object) {
         reinterpret_cast<LPCWSTR>(vtable), &module);
     return module;
 }
-PulseBridgeProbeState State(const PulseBridgeProbeApi& api) {
-    PulseBridgeProbeState state{};
-    state.size = sizeof(state); state.version = PULSE_BRIDGE_PROBE_ABI_VERSION; state.machine = kMachine;
+KeelBridgeProbeState State(const KeelBridgeProbeApi& api) {
+    KeelBridgeProbeState state{};
+    state.size = sizeof(state); state.version = KEEL_BRIDGE_PROBE_ABI_VERSION; state.machine = kMachine;
     const HRESULT hr = api.get_state(&state);
     Check(SUCCEEDED(hr), "read C ABI state", hr);
     std::cout << "[STATE] flags=0x" << std::hex << state.flags << " last_status=0x"
@@ -93,27 +93,27 @@ PulseBridgeProbeState State(const PulseBridgeProbeApi& api) {
               << " active=" << state.active_native_shows << " barrier_error=" << state.last_probe_error << std::endl;
     return state;
 }
-bool Pinned(const PulseBridgeProbeState& state) { return (state.flags & PULSE_BRIDGE_PROBE_PINNED) != 0; }
+bool Pinned(const KeelBridgeProbeState& state) { return (state.flags & KEEL_BRIDGE_PROBE_PINNED) != 0; }
 
 
-namespace picker = pulse::ipc::picker;
-PulseBridgeProbeFixtureState FixtureStateHeader() {
-    PulseBridgeProbeFixtureState value{};
-    value.size = sizeof(value); value.version = PULSE_BRIDGE_PROBE_FIXTURE_VERSION; value.machine = kMachine;
+namespace picker = keel::ipc::picker;
+KeelBridgeProbeFixtureState FixtureStateHeader() {
+    KeelBridgeProbeFixtureState value{};
+    value.size = sizeof(value); value.version = KEEL_BRIDGE_PROBE_FIXTURE_VERSION; value.machine = kMachine;
     return value;
 }
-bool FixtureApi(HMODULE module, PulseBridgeProbeFixtureApi& api) {
-    const auto get = reinterpret_cast<PulseBridgeProbeGetFixtureApiFn>(GetProcAddress(module, "PulseBridgeProbeGetFixtureApi"));
+bool FixtureApi(HMODULE module, KeelBridgeProbeFixtureApi& api) {
+    const auto get = reinterpret_cast<KeelBridgeProbeGetFixtureApiFn>(GetProcAddress(module, "KeelBridgeProbeGetFixtureApi"));
     Check(get != nullptr, "independent undecorated fixture export exists");
     if (!get) return false;
     std::memset(&api, 0x5a, sizeof(api)); const auto unchanged = api;
-    Check(FAILED(get(PULSE_BRIDGE_PROBE_FIXTURE_VERSION + 1, sizeof(api), &api)) &&
+    Check(FAILED(get(KEEL_BRIDGE_PROBE_FIXTURE_VERSION + 1, sizeof(api), &api)) &&
         std::memcmp(&api, &unchanged, sizeof(api)) == 0, "fixture API unknown version leaves output untouched");
-    Check(FAILED(get(PULSE_BRIDGE_PROBE_FIXTURE_VERSION, sizeof(api) - 1, &api)) &&
+    Check(FAILED(get(KEEL_BRIDGE_PROBE_FIXTURE_VERSION, sizeof(api) - 1, &api)) &&
         std::memcmp(&api, &unchanged, sizeof(api)) == 0, "fixture API short table leaves output untouched");
-    Check(FAILED(get(PULSE_BRIDGE_PROBE_FIXTURE_VERSION, sizeof(api), nullptr)), "fixture API rejects null output");
-    const HRESULT hr = get(PULSE_BRIDGE_PROBE_FIXTURE_VERSION, sizeof(api), &api);
-    const bool valid = SUCCEEDED(hr) && api.size == sizeof(api) && api.version == PULSE_BRIDGE_PROBE_FIXTURE_VERSION &&
+    Check(FAILED(get(KEEL_BRIDGE_PROBE_FIXTURE_VERSION, sizeof(api), nullptr)), "fixture API rejects null output");
+    const HRESULT hr = get(KEEL_BRIDGE_PROBE_FIXTURE_VERSION, sizeof(api), &api);
+    const bool valid = SUCCEEDED(hr) && api.size == sizeof(api) && api.version == KEEL_BRIDGE_PROBE_FIXTURE_VERSION &&
         api.machine == kMachine && !api.reserved && api.set_fixture && api.clear_fixture && api.get_state;
     Check(valid, "independent fixture function table matches version size and architecture", hr);
     return valid;
@@ -128,12 +128,12 @@ std::vector<uint8_t> FixtureBytes(picker::Operation operation, uint8_t id) {
     Check(picker::Encode(message, bytes) == picker::CodecError::None, "encode representative fixture Request with existing codec");
     return bytes;
 }
-PulseBridgeProbeFixture FixtureHeader(const std::vector<uint8_t>& bytes) {
-    PulseBridgeProbeFixture value{}; value.size = sizeof(value); value.version = PULSE_BRIDGE_PROBE_FIXTURE_VERSION;
+KeelBridgeProbeFixture FixtureHeader(const std::vector<uint8_t>& bytes) {
+    KeelBridgeProbeFixture value{}; value.size = sizeof(value); value.version = KEEL_BRIDGE_PROBE_FIXTURE_VERSION;
     value.machine = kMachine; value.bytes = bytes.data(); value.byte_count = static_cast<uint32_t>(bytes.size());
     return value;
 }
-void FixtureGuard(const PulseBridgeProbeFixtureApi& api) {
+void FixtureGuard(const KeelBridgeProbeFixtureApi& api) {
     SYSTEM_INFO system{}; GetSystemInfo(&system);
     const size_t page = system.dwPageSize;
     auto* allocation = static_cast<std::byte*>(VirtualAlloc(nullptr, page * 2, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
@@ -144,15 +144,15 @@ void FixtureGuard(const PulseBridgeProbeFixtureApi& api) {
     const bool protected_page = VirtualProtect(allocation + page, page, PAGE_NOACCESS, &previous) != FALSE;
     Check(protected_page, "protect fixture trailing page");
     if (protected_page) {
-        Check(api.set_fixture(reinterpret_cast<const PulseBridgeProbeFixture*>(size)) == E_INVALIDARG && *size == sizeof(uint32_t),
+        Check(api.set_fixture(reinterpret_cast<const KeelBridgeProbeFixture*>(size)) == E_INVALIDARG && *size == sizeof(uint32_t),
             "SetFixture checks size before reading inaccessible version");
-        Check(api.get_state(reinterpret_cast<PulseBridgeProbeFixtureState*>(size)) == E_INVALIDARG && *size == sizeof(uint32_t),
+        Check(api.get_state(reinterpret_cast<KeelBridgeProbeFixtureState*>(size)) == E_INVALIDARG && *size == sizeof(uint32_t),
             "fixture query checks size before reading inaccessible version");
     }
     Check(VirtualFree(allocation, 0, MEM_RELEASE) != FALSE, "release fixture guard allocation");
 }
 void PrePinFixture(HMODULE module) {
-    PulseBridgeProbeFixtureApi api{}; if (!FixtureApi(module, api)) return;
+    KeelBridgeProbeFixtureApi api{}; if (!FixtureApi(module, api)) return;
     FixtureGuard(api);
     const auto zero = FixtureStateHeader(); auto state = zero;
     Check(SUCCEEDED(api.get_state(&state)) && std::memcmp(&state, &zero, sizeof(state)) == 0,
@@ -169,8 +169,8 @@ void PrePinFixture(HMODULE module) {
     Check(SUCCEEDED(api.get_state(&state)) && std::memcmp(&state, &zero, sizeof(state)) == 0 && api.clear_fixture() == S_FALSE,
         "rejected pre-PIN fixture leaves no selected profile");
 }
-void PinnedFixture(HMODULE module, const PulseBridgeProbeApi& base) {
-    PulseBridgeProbeFixtureApi api{}; if (!FixtureApi(module, api)) return;
+void PinnedFixture(HMODULE module, const KeelBridgeProbeApi& base) {
+    KeelBridgeProbeFixtureApi api{}; if (!FixtureApi(module, api)) return;
     FixtureGuard(api);
     const auto query = [&] { auto state = FixtureStateHeader(); Check(SUCCEEDED(api.get_state(&state)), "query selected fixture generation"); return state; };
     const auto zero = FixtureStateHeader();
@@ -196,7 +196,7 @@ void PinnedFixture(HMODULE module, const PulseBridgeProbeApi& base) {
     Check(SUCCEEDED(registration), "PIN permits exact bounded Open wire without trailing read", registration);
     Check(VirtualFree(guarded_bytes, 0, MEM_RELEASE) != FALSE, "release caller wire storage immediately after SetFixture");
     const auto selected = query();
-    auto expected = zero; expected.flags = PULSE_BRIDGE_PROBE_FIXTURE_PRESENT; expected.generation = selected.generation;
+    auto expected = zero; expected.flags = KEEL_BRIDGE_PROBE_FIXTURE_PRESENT; expected.generation = selected.generation;
     expected.fixture_request_id[0] = 72;
     Check(selected.generation != 0 && std::memcmp(&selected, &expected, sizeof(expected)) == 0,
         "Open registration starts one generation with zero activity and exact request ID");
@@ -204,7 +204,7 @@ void PinnedFixture(HMODULE module, const PulseBridgeProbeApi& base) {
     auto after_source_release = query();
     Check(std::memcmp(&after_source_release, &selected, sizeof(selected)) == 0, "fixture state survives caller byte-buffer overwrite and release");
     auto valid_bytes = FixtureBytes(picker::Operation::OpenFiles, 73); fixture = FixtureHeader(valid_bytes);
-    const auto reject = [&](const PulseBridgeProbeFixture& bad, const char* label) {
+    const auto reject = [&](const KeelBridgeProbeFixture& bad, const char* label) {
         const HRESULT hr = api.set_fixture(&bad); const auto after = query();
         Check(FAILED(hr) && std::memcmp(&after, &selected, sizeof(selected)) == 0, label, hr);
     };
@@ -214,7 +214,7 @@ void PinnedFixture(HMODULE module, const PulseBridgeProbeApi& base) {
     reject(bad, "fixture wrong machine preserves selected generation");
     bad = fixture; bad.flags = 1; reject(bad, "fixture nonzero flags preserve selected generation");
     bad = fixture; bad.reserved[2] = 1; reject(bad, "fixture reserved field preserves selected generation");
-    bad = fixture; bad.byte_count = PULSE_BRIDGE_PROBE_MAX_FIXTURE_BYTES + 1;
+    bad = fixture; bad.byte_count = KEEL_BRIDGE_PROBE_MAX_FIXTURE_BYTES + 1;
     reject(bad, "fixture excessive length rejected before reading caller buffer");
     bad = fixture; bad.bytes = nullptr; reject(bad, "fixture null payload rejected atomically");
     bad = fixture; bad.byte_count = 0; reject(bad, "fixture empty payload rejected atomically");
@@ -250,14 +250,14 @@ void PinnedFixture(HMODULE module, const PulseBridgeProbeApi& base) {
     }
     auto save = FixtureBytes(picker::Operation::SaveFile, 76); fixture = FixtureHeader(save);
     Check(SUCCEEDED(api.set_fixture(&fixture)), "PIN permits Save Request replacement");
-    auto replacement = query(); expected = zero; expected.flags = PULSE_BRIDGE_PROBE_FIXTURE_PRESENT;
+    auto replacement = query(); expected = zero; expected.flags = KEEL_BRIDGE_PROBE_FIXTURE_PRESENT;
     expected.generation = replacement.generation; expected.fixture_request_id[0] = 76;
     Check(replacement.generation != selected.generation && replacement.generation != 0 &&
         std::memcmp(&replacement, &expected, sizeof(expected)) == 0, "query returns only current replacement generation with reset counters");
-    PulseBridgeProbeConfig no_host{}; no_host.size = sizeof(no_host); no_host.version = PULSE_BRIDGE_PROBE_ABI_VERSION;
-    no_host.machine = kMachine; no_host.flags = PULSE_BRIDGE_PROBE_ENABLE; no_host.target_exe = GetModuleHandleW(nullptr);
+    KeelBridgeProbeConfig no_host{}; no_host.size = sizeof(no_host); no_host.version = KEEL_BRIDGE_PROBE_ABI_VERSION;
+    no_host.machine = kMachine; no_host.flags = KEEL_BRIDGE_PROBE_ENABLE; no_host.target_exe = GetModuleHandleW(nullptr);
     Check(FAILED(base.install(&no_host)), "selected fixture cannot enable bridge without absolute host path");
-    no_host.host_path = L"pulse.exe"; no_host.host_path_units = 9;
+    no_host.host_path = L"keel.exe"; no_host.host_path_units = 9;
     Check(FAILED(base.install(&no_host)), "selected fixture cannot enable bridge with relative host path");
     const auto no_dispatch = query();
     Check(std::memcmp(&no_dispatch, &replacement, sizeof(replacement)) == 0, "rejected installation causes no validation or host dispatch");
@@ -268,17 +268,17 @@ void PinnedFixture(HMODULE module, const PulseBridgeProbeApi& base) {
 }
 
 bool PrePinReload(const std::filesystem::path& path, HMODULE& module,
-                  PulseBridgeProbeGetApiFn& get_api, PulseBridgeProbeApi& api) {
+                  KeelBridgeProbeGetApiFn& get_api, KeelBridgeProbeApi& api) {
     const auto initial = State(api);
-    const uint32_t live_flags = PULSE_BRIDGE_PROBE_INSTALLED | PULSE_BRIDGE_PROBE_PINNED | PULSE_BRIDGE_PROBE_ENABLED;
+    const uint32_t live_flags = KEEL_BRIDGE_PROBE_INSTALLED | KEEL_BRIDGE_PROBE_PINNED | KEEL_BRIDGE_PROBE_ENABLED;
     Check(!(initial.flags & live_flags) && !initial.native_show_calls && !initial.active_native_shows && !initial.last_probe_error,
         "fresh pre-PIN load has no live routing or probe activity");
     wchar_t empty_path[2] = {L'!', L'!'};
     uint32_t required = 0;
     Check(SUCCEEDED(api.copy_host_path(empty_path, 2, &required)) && required == 1 && empty_path[0] == 0,
         "pre-PIN read-only path query returns empty state");
-    PulseBridgeProbeConfig rejected{};
-    rejected.size = sizeof(rejected); rejected.version = PULSE_BRIDGE_PROBE_ABI_VERSION;
+    KeelBridgeProbeConfig rejected{};
+    rejected.size = sizeof(rejected); rejected.version = KEEL_BRIDGE_PROBE_ABI_VERSION;
     rejected.machine = kMachine; rejected.target_exe = GetModuleHandleW(nullptr); rejected.flags = 2;
     const HRESULT rejection = api.install(&rejected);
     Check(FAILED(rejection), "pre-PIN invalid install records rejection without installation", rejection);
@@ -315,9 +315,9 @@ bool PrePinReload(const std::filesystem::path& path, HMODULE& module,
     Check(!resident, "pre-PIN DLL actually unloads after read-only and rejected calls");
     if (!freed || resident) return false;
     module = LoadLibraryW(path.c_str());
-    get_api = module ? reinterpret_cast<PulseBridgeProbeGetApiFn>(GetProcAddress(module, "PulseBridgeProbeGetApi")) : nullptr;
-    const HRESULT acquired = get_api ? get_api(PULSE_BRIDGE_PROBE_ABI_VERSION, sizeof(api), &api) : E_FAIL;
-    const bool valid = SUCCEEDED(acquired) && api.size == sizeof(api) && api.version == PULSE_BRIDGE_PROBE_ABI_VERSION &&
+    get_api = module ? reinterpret_cast<KeelBridgeProbeGetApiFn>(GetProcAddress(module, "KeelBridgeProbeGetApi")) : nullptr;
+    const HRESULT acquired = get_api ? get_api(KEEL_BRIDGE_PROBE_ABI_VERSION, sizeof(api), &api) : E_FAIL;
+    const bool valid = SUCCEEDED(acquired) && api.size == sizeof(api) && api.version == KEEL_BRIDGE_PROBE_ABI_VERSION &&
         api.machine == kMachine && !api.reserved && api.install && api.deactivate && api.get_state && api.copy_host_path && api.set_show_barrier;
     Check(valid, "reload DLL and acquire fresh C ABI table", acquired);
     if (!valid) return false;
@@ -332,7 +332,7 @@ bool PrePinReload(const std::filesystem::path& path, HMODULE& module,
     return true;
 }
 
-void ShortHeaderGuardTest(const PulseBridgeProbeApi& api) {
+void ShortHeaderGuardTest(const KeelBridgeProbeApi& api) {
     SYSTEM_INFO info{};
     GetSystemInfo(&info);
     const size_t page_size = static_cast<size_t>(info.dwPageSize);
@@ -348,10 +348,10 @@ void ShortHeaderGuardTest(const PulseBridgeProbeApi& api) {
     if (guarded) {
         // The only supplied readable field is size. Any eager version/machine
         // read crosses into NOACCESS; this case runs only against the fixed DLL.
-        const HRESULT install = api.install(reinterpret_cast<const PulseBridgeProbeConfig*>(size));
+        const HRESULT install = api.install(reinterpret_cast<const KeelBridgeProbeConfig*>(size));
         Check(install == E_INVALIDARG && *size == sizeof(DWORD),
             "Install rejects four-byte header without reading next page or writing size", install);
-        const HRESULT state = api.get_state(reinterpret_cast<PulseBridgeProbeState*>(size));
+        const HRESULT state = api.get_state(reinterpret_cast<KeelBridgeProbeState*>(size));
         Check(state == E_INVALIDARG && *size == sizeof(DWORD),
             "GetState rejects four-byte header without reading next page or writing size", state);
     }
@@ -363,32 +363,32 @@ int Run(const std::filesystem::path& dll_path, const std::filesystem::path& inco
     HMODULE module = LoadLibraryW(dll_path.c_str());
     Check(module != nullptr, "load explicitly named matching DLL", HRESULT_FROM_WIN32(GetLastError()));
     if (!module) return 2;
-    auto get_api = reinterpret_cast<PulseBridgeProbeGetApiFn>(GetProcAddress(module, "PulseBridgeProbeGetApi"));
+    auto get_api = reinterpret_cast<KeelBridgeProbeGetApiFn>(GetProcAddress(module, "KeelBridgeProbeGetApi"));
     Check(get_api != nullptr, "stable undecorated C export exists");
     if (!get_api) { FreeLibrary(module); return 2; }
-    PulseBridgeProbeApi api{};
+    KeelBridgeProbeApi api{};
     std::memset(&api, 0x5a, sizeof(api));
     const auto untouched_api = api;
-    Check(FAILED(get_api(PULSE_BRIDGE_PROBE_ABI_VERSION + 1, sizeof(api), &api)) &&
+    Check(FAILED(get_api(KEEL_BRIDGE_PROBE_ABI_VERSION + 1, sizeof(api), &api)) &&
         std::memcmp(&api, &untouched_api, sizeof(api)) == 0, "unknown API version rejected without output writes");
-    Check(FAILED(get_api(PULSE_BRIDGE_PROBE_ABI_VERSION, sizeof(api) - 1, &api)) &&
+    Check(FAILED(get_api(KEEL_BRIDGE_PROBE_ABI_VERSION, sizeof(api) - 1, &api)) &&
         std::memcmp(&api, &untouched_api, sizeof(api)) == 0, "wrong API size rejected without output writes");
-    const HRESULT acquired = get_api(PULSE_BRIDGE_PROBE_ABI_VERSION, sizeof(api), &api);
-    const bool valid_api = SUCCEEDED(acquired) && api.size == sizeof(api) && api.version == PULSE_BRIDGE_PROBE_ABI_VERSION &&
+    const HRESULT acquired = get_api(KEEL_BRIDGE_PROBE_ABI_VERSION, sizeof(api), &api);
+    const bool valid_api = SUCCEEDED(acquired) && api.size == sizeof(api) && api.version == KEEL_BRIDGE_PROBE_ABI_VERSION &&
         api.machine == kMachine && api.reserved == 0 && api.install && api.deactivate && api.get_state && api.copy_host_path && api.set_show_barrier;
     Check(valid_api, "matching C ABI table returned", acquired);
     if (!valid_api) { FreeLibrary(module); return 2; }
     if (!PrePinReload(dll_path, module, get_api, api)) { if (module) FreeLibrary(module); return 1; }
     ShortHeaderGuardTest(api);
-    PulseBridgeProbeState invalid_state{};
-    invalid_state.size = sizeof(invalid_state); invalid_state.version = PULSE_BRIDGE_PROBE_ABI_VERSION;
+    KeelBridgeProbeState invalid_state{};
+    invalid_state.size = sizeof(invalid_state); invalid_state.version = KEEL_BRIDGE_PROBE_ABI_VERSION;
     invalid_state.machine = kMachine; invalid_state.reserved[0] = 1;
     Check(FAILED(api.get_state(&invalid_state)), "GetState rejects reserved input fields");
     invalid_state.reserved[0] = 0; --invalid_state.size;
     Check(FAILED(api.get_state(&invalid_state)), "GetState rejects wrong input size");
     invalid_state.size = sizeof(invalid_state); ++invalid_state.version;
     Check(FAILED(api.get_state(&invalid_state)), "GetState rejects wrong input version");
-    invalid_state.version = PULSE_BRIDGE_PROBE_ABI_VERSION;
+    invalid_state.version = KEEL_BRIDGE_PROBE_ABI_VERSION;
     invalid_state.machine = kMachine == IMAGE_FILE_MACHINE_I386 ? IMAGE_FILE_MACHINE_AMD64 : IMAGE_FILE_MACHINE_I386;
     Check(FAILED(api.get_state(&invalid_state)), "GetState rejects wrong input machine");
     Check(FAILED(api.set_show_barrier(nullptr, nullptr, 1)), "incomplete barrier configuration rejected");
@@ -396,10 +396,10 @@ int Run(const std::filesystem::path& dll_path, const std::filesystem::path& inco
     void* original = ReadSlot(slot);
     Check(slot && original, "locate actual EXE static CoCreateInstance slot by PE imports");
     if (!slot || !original) { FreeLibrary(module); return 2; }
-    PulseBridgeProbeConfig config{};
-    config.size = sizeof(config); config.version = PULSE_BRIDGE_PROBE_ABI_VERSION; config.machine = kMachine;
+    KeelBridgeProbeConfig config{};
+    config.size = sizeof(config); config.version = KEEL_BRIDGE_PROBE_ABI_VERSION; config.machine = kMachine;
     config.target_exe = GetModuleHandleW(nullptr);
-    const auto reject = [&](PulseBridgeProbeConfig bad, const char* label) {
+    const auto reject = [&](KeelBridgeProbeConfig bad, const char* label) {
         const HRESULT hr = api.install(&bad);
         Check(FAILED(hr) && ReadSlot(slot) == original, label, hr);
         State(api); // A failure must not be misreported as proof of non-pinning.
@@ -410,20 +410,20 @@ int Run(const std::filesystem::path& dll_path, const std::filesystem::path& inco
     reject(bad, "wrong machine rejected before patching");
     bad = config; bad.reserved[4] = 1; reject(bad, "reserved config data rejected");
     bad = config; bad.flags = 2; reject(bad, "unknown flags rejected");
-    bad = config; bad.host_path = L"x"; bad.host_path_units = PULSE_BRIDGE_PROBE_MAX_PATH_UNITS + 1;
+    bad = config; bad.host_path = L"x"; bad.host_path_units = KEEL_BRIDGE_PROBE_MAX_PATH_UNITS + 1;
     reject(bad, "oversized bounded string rejected");
     bad = config; bad.host_path_units = 1; reject(bad, "null bounded string rejected");
     const wchar_t embedded[] = {L'a', 0, L'b'};
     bad = config; bad.host_path = embedded; bad.host_path_units = 3; reject(bad, "embedded NUL rejected");
     bad = config; bad.target_exe = module; reject(bad, "DLL target rejected instead of patching foreign module");
 
-    std::wstring host = L"C:\\PulseProbeFixture\\host-\x6D4B\x8BD5.exe";
+    std::wstring host = L"C:\\KeelProbeFixture\\host-\x6D4B\x8BD5.exe";
     const auto expected_host = host;
     config.host_path = host.data(); config.host_path_units = static_cast<uint32_t>(host.size());
     HRESULT hr = api.install(&config);
     auto state = State(api);
-    const bool installed_disabled = SUCCEEDED(hr) && (state.flags & PULSE_BRIDGE_PROBE_INSTALLED) &&
-        !(state.flags & PULSE_BRIDGE_PROBE_ENABLED) && Pinned(state) && (state.flags & PULSE_BRIDGE_PROBE_PROTECTION_RESTORED);
+    const bool installed_disabled = SUCCEEDED(hr) && (state.flags & KEEL_BRIDGE_PROBE_INSTALLED) &&
+        !(state.flags & KEEL_BRIDGE_PROBE_ENABLED) && Pinned(state) && (state.flags & KEEL_BRIDGE_PROBE_PROTECTION_RESTORED);
     Check(installed_disabled, "default disabled install succeeds with truthful pinned state", hr);
     if (!installed_disabled) { api.deactivate(); FreeLibrary(module); return 1; }
     void* disabled_slot = ReadSlot(slot);
@@ -455,10 +455,10 @@ int Run(const std::filesystem::path& dll_path, const std::filesystem::path& inco
     Check(SUCCEEDED(api.copy_host_path(copied.data(), static_cast<uint32_t>(copied.size()), &required)) &&
         copied.back() == 0 && std::wstring(copied.data()) == expected_host, "last successful copied host remains after deactivation");
 
-    config.flags = PULSE_BRIDGE_PROBE_ENABLE;
+    config.flags = KEEL_BRIDGE_PROBE_ENABLE;
     config.host_path = expected_host.data(); config.host_path_units = static_cast<uint32_t>(expected_host.size());
     hr = api.install(&config); state = State(api);
-    const bool enabled = SUCCEEDED(hr) && (state.flags & PULSE_BRIDGE_PROBE_INSTALLED) && (state.flags & PULSE_BRIDGE_PROBE_ENABLED);
+    const bool enabled = SUCCEEDED(hr) && (state.flags & KEEL_BRIDGE_PROBE_INSTALLED) && (state.flags & KEEL_BRIDGE_PROBE_ENABLED);
     Check(enabled && ReadSlot(slot) != original, "enabled installation changes actual import slot", hr);
     if (!enabled) { api.deactivate(); FreeLibrary(module); return 1; }
     const auto delayed = reinterpret_cast<CreateFunction>(ReadSlot(slot));
@@ -508,13 +508,13 @@ int Run(const std::filesystem::path& dll_path, const std::filesystem::path& inco
         Check(worker_wrapped && worker_result == HRESULT_FROM_WIN32(ERROR_CANCELLED), "in-flight Show finishes safely after deactivation");
     } else { Check(false, "install finite duplicated-handle barrier", barrier_hr); api.deactivate(); }
     const auto final_state = State(api);
-    Check(Pinned(final_state) && !(final_state.flags & PULSE_BRIDGE_PROBE_INSTALLED) && !final_state.active_native_shows &&
+    Check(Pinned(final_state) && !(final_state.flags & KEEL_BRIDGE_PROBE_INSTALLED) && !final_state.active_native_shows &&
         !final_state.last_probe_error, "deactivated DLL remains pinned with no active shows or barrier errors");
     if (Pinned(final_state)) {
         PinnedFixture(module, api);
         const auto after_fixture = State(api);
         Check(after_fixture.native_show_calls == final_state.native_show_calls && !after_fixture.active_native_shows &&
-            !(after_fixture.flags & PULSE_BRIDGE_PROBE_INSTALLED), "fixture API tests never invoke Show or install routing");
+            !(after_fixture.flags & KEEL_BRIDGE_PROBE_INSTALLED), "fixture API tests never invoke Show or install routing");
     }
     if (!Pinned(final_state)) old_wrapper.Reset();
     Check(FreeLibrary(module) != FALSE, "release explicit DLL load reference");
@@ -548,7 +548,7 @@ int Run(const std::filesystem::path& dll_path, const std::filesystem::path& inco
 int wmain(int argc, wchar_t** argv) {
     if (argc < 2 || argc > 3 || !std::filesystem::path(argv[1]).is_absolute() ||
         (argc == 3 && !std::filesystem::path(argv[2]).is_absolute())) {
-        std::cerr << "Usage: pulse_file_dialog_probe_load_test <absolute matching DLL> [absolute wrong-bitness DLL]\n";
+        std::cerr << "Usage: keel_file_dialog_probe_load_test <absolute matching DLL> [absolute wrong-bitness DLL]\n";
         return 2;
     }
     Handle finished{CreateEventW(nullptr, TRUE, FALSE, nullptr)};

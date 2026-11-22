@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::fs {
+namespace keel::fs {
 
 enum class CloudPinAction : unsigned char {
     Keep, // 始终保留在此设备上: set PINNED, clear UNPINNED
@@ -43,4 +43,4 @@ struct CloudPinResult {
 CloudPinResult ApplyCloudPin(const std::vector<std::wstring>& paths, CloudPinAction action,
                              const std::atomic<bool>* cancel = nullptr);
 
-} // namespace pulse::fs
+} // namespace keel::fs

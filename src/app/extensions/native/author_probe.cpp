@@ -7,7 +7,7 @@
 #include <filesystem>
 #include <fstream>
 
-namespace pulse::extensions::native {
+namespace keel::extensions::native {
 bool RunAuthorProbe(AppState& owner, const std::wstring& directory) {
     if (!owner.isolatedTest || PackageCount() != 1 || PackageManifest(0)->id != "independent.number-lens") return false;
     const std::filesystem::path output(directory);

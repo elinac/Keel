@@ -10,7 +10,7 @@
 #include <set>
 #include <utility>
 
-using namespace pulse;
+using namespace keel;
 
 int RunSelectionRefreshProbe(AppState& s, FILE* log) {
     auto* tab = ActiveTab(s);
@@ -35,9 +35,9 @@ int RunSelectionRefreshProbe(AppState& s, FILE* log) {
     s.appPrefs.single_click_open = false;
     s.shot.active = false;
     ShowWindow(s.hwnd, SW_SHOWMAXIMIZED);
-    const bool pixels_only = GetEnvironmentVariableW(L"PULSE_TEST_SELECTION_PIXELS", nullptr, 0) != 0;
+    const bool pixels_only = GetEnvironmentVariableW(L"KEEL_TEST_SELECTION_PIXELS", nullptr, 0) != 0;
     wchar_t pixel_case_text[8]{};
-    GetEnvironmentVariableW(L"PULSE_TEST_SELECTION_PIXEL_CASE", pixel_case_text, ARRAYSIZE(pixel_case_text));
+    GetEnvironmentVariableW(L"KEEL_TEST_SELECTION_PIXEL_CASE", pixel_case_text, ARRAYSIZE(pixel_case_text));
     const int pixel_case = std::clamp(_wtoi(pixel_case_text), 0, 4);
     if (pixels_only) {
         // This synchronous probe intentionally does not dispatch background
@@ -54,12 +54,12 @@ int RunSelectionRefreshProbe(AppState& s, FILE* log) {
     for (int i = 0; i < 2500; ++i) {
         auto& entry = (*entries)[i];
         entry.name = L"duplicate.txt";
-        entry.full_path = L"C:\\pulse-fixture-only\\duplicate.txt";
-        entry.recycle_path = L"C:\\pulse-fixture-only\\$R" + std::to_wstring(i);
+        entry.full_path = L"C:\\keel-fixture-only\\duplicate.txt";
+        entry.recycle_path = L"C:\\keel-fixture-only\\$R" + std::to_wstring(i);
         entry.attrs = FILE_ATTRIBUTE_NORMAL;
         entry.mtime = now;
     }
-    tab->current_path = tab->snapshot_path = L"pulse:recycle";
+    tab->current_path = tab->snapshot_path = L"keel:recycle";
     tab->view_mode = ui::ViewMode::Details;
     tab->group_by = 2;
     tab->SetSnapshot(entries);

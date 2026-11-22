@@ -4,11 +4,11 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 struct ExtensionStoreItem {
     std::wstring name, summary, publisher, version, status, button_label;
     bool action_enabled = false;
-    bool official = false; // listed under "Pulse official" instead of the community section
+    bool official = false; // listed under "Keel official" instead of the community section
     std::wstring icon_glyph, size; // size: "1.0 MB"
     uint32_t icon_color = 0x527D70; // 0xRRGGBB tile color
 };
@@ -32,4 +32,4 @@ struct ExtensionStoreView {
     bool installed_busy = false; // Local mutation/review only; independent of catalog network loading.
     std::wstring installed_error;
 };
-} // namespace pulse::ui
+} // namespace keel::ui

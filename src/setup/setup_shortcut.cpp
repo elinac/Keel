@@ -10,7 +10,7 @@
 #include <filesystem>
 
 
-namespace pulse::setup {
+namespace keel::setup {
 namespace {
 
 template <class T>
@@ -44,7 +44,7 @@ HRESULT SetAppIdentity(IShellLinkW* link) {
 bool EnsureShortcut(const std::wstring& lnk, const std::wstring& target, const std::wstring& args,
                     const std::wstring& workdir, const std::wstring& description, std::wstring& error) {
     const bool application = (args.empty() || args == L"--activate") && EqualsNoCase(
-        std::filesystem::path(target).filename().wstring(), L"pulse.exe");
+        std::filesystem::path(target).filename().wstring(), L"keel.exe");
     const std::wstring effective_args = application ? L"--activate" : args;
     Com<IShellLinkW> link;
     HRESULT hr = CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&link));
@@ -99,4 +99,4 @@ bool EnsureShortcut(const std::wstring& lnk, const std::wstring& target, const s
     return true;
 }
 
-}  // namespace pulse::setup
+}  // namespace keel::setup

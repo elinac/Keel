@@ -19,7 +19,7 @@ int main(){std::setvbuf(stdout,nullptr,_IONBF,0);CoInitializeEx(nullptr,COINIT_A
  const auto root=std::filesystem::absolute(std::filesystem::path(L"bench_data")/(L"native-filter-tail-"+std::to_wstring(GetCurrentProcessId())));if(!CreateDirectoryW(root.c_str(),nullptr))return 2;
  for(const auto* name:{L"allowed.zip",L"blocked.txt"}){HANDLE f=CreateFileW((root/name).c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);if(f==INVALID_HANDLE_VALUE)return 2;CloseHandle(f);}
  for(const auto* pattern:{L";*.zip",L"*.zip;;*.rar;"}){
-  ComPtr<IUnknown> native;ComPtr<IFileOpenDialog> dialog;pulse::shell_bridge::CreateSystemLegacyDialog(false,&native);if(!native||FAILED(native.As(&dialog)))return 2;
+  ComPtr<IUnknown> native;ComPtr<IFileOpenDialog> dialog;keel::shell_bridge::CreateSystemLegacyDialog(false,&native);if(!native||FAILED(native.As(&dialog)))return 2;
   dialog->SetOptions(FOS_FORCEFILESYSTEM|FOS_NOCHANGEDIR|FOS_FILEMUSTEXIST|FOS_PATHMUSTEXIST);COMDLG_FILTERSPEC filter{L"Owned filter",pattern};const auto set=dialog->SetFileTypes(1,&filter);
   ComPtr<IShellItem> folder;SHCreateItemFromParsingName(root.c_str(),nullptr,IID_PPV_ARGS(&folder));dialog->SetFolder(folder.Get());State run;run.dialog=dialog.Get();state=&run;
   UINT_PTR timer=SetTimer(nullptr,0,2000,Inspect);const auto hr=dialog->Show(nullptr);KillTimer(nullptr,timer);state=nullptr;

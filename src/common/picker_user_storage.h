@@ -5,7 +5,7 @@
 #include <utility>
 
 // User-selected filesystem objects only. Never use this policy to authorize DLL loading.
-namespace pulse::picker_user_storage {
+namespace keel::picker_user_storage {
 struct Path {
     std::wstring value;
     std::wstring root;

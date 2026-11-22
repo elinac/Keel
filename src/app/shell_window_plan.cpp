@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <utility>
 
-namespace pulse::app {
+namespace keel::app {
 namespace {
 
 bool SamePath(const std::wstring& a, const std::wstring& b) {
@@ -100,4 +100,4 @@ SourceCloseStep DecideSourceClose(const SourceCloseProbe& probe) {
     return SourceCloseStep::Close;
 }
 
-} // namespace pulse::app
+} // namespace keel::app

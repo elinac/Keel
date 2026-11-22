@@ -1,6 +1,6 @@
 #pragma once
 #include "runtime.h"
-namespace pulse::extensions {
+namespace keel::extensions {
 // UI thread: bounded session records plus a nonblocking host-only persistence mirror.
 // ReadExtensionAudit remains scoped to the current caller/owner session.
 // No file paths, request payloads or secrets are logged.

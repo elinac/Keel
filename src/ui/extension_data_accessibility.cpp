@@ -2,7 +2,7 @@
 #include <atomic>
 #include <new>
 #include <utility>
-namespace pulse::ui {
+namespace keel::ui {
 namespace {
 class DataAccessible final : public IAccessible {
   public:
@@ -416,4 +416,4 @@ HRESULT CreateExtensionDataAccessible(HWND window, DataAccessibleCallbacks callb
     *result = new (std::nothrow) DataAccessible(window, std::move(callbacks));
     return *result ? S_OK : E_OUTOFMEMORY;
 }
-} // namespace pulse::ui
+} // namespace keel::ui

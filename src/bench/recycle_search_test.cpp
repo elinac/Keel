@@ -1,7 +1,7 @@
 #include "../app/recycle_search.h"
 #include <cstdio>
 
-namespace pulse::fs {
+namespace keel::fs {
 int recycle_enumerations = 0;
 bool recycle_cancel_forwarded = false;
 void EnumerateRecycleBin(std::vector<DirEntry>& out, RecycleBinInfo* info, const std::function<bool()>& cancelled) {
@@ -13,7 +13,7 @@ void EnumerateRecycleBin(std::vector<DirEntry>& out, RecycleBinInfo* info, const
 }
 
 int main() {
-    using namespace pulse;
+    using namespace keel;
     int failures = 0;
     auto check = [&](bool value, const char* label) {
         std::printf("[%s] %s\n", value ? "PASS" : "FAIL", label);
@@ -41,7 +41,7 @@ int main() {
     query.needle = L"report";
     query.path_prefix = L"C:\\Documents";
     check(app::SearchRecycleEntries(query, entries).total == 0, "ordinary folder scope does not include deleted items");
-    query.path_prefix = L"pulse:recycle";
+    query.path_prefix = L"keel:recycle";
     check(app::SearchRecycleEntries(query, entries).total == 2, "explicit recycle scope matches");
     result = app::SearchRecycleEntries(query, entries, [] { return true; });
     check(result.error == ERROR_CANCELLED && result.hits.empty(), "cancellation publishes no partial candidates");

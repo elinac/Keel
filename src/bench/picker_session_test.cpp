@@ -3,7 +3,7 @@
 #include <iostream>
 #include <string>
 
-using namespace pulse::ipc::picker;
+using namespace keel::ipc::picker;
 namespace {
 constexpr WaitOptions kWait{nullptr, 5000};
 int checks = 0;

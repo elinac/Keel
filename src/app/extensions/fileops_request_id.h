@@ -2,7 +2,7 @@
 #include <atomic>
 #include <cstdint>
 #include <limits>
-namespace pulse::extensions {
+namespace keel::extensions {
 inline uint64_t NextFileOperationRequestId() noexcept {
     static std::atomic<uint64_t> next{0};
     auto value = next.load();

@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::dialog_launcher {
+namespace keel::dialog_launcher {
 struct ComponentIdentity {
     uint32_t volume = 0;
     uint64_t file = 0, size = 0, modified = 0;

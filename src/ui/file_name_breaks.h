@@ -13,7 +13,7 @@
 #include <string>
 #include <vector>
 
-namespace pulse::ui {
+namespace keel::ui {
 
 inline bool IsCjkNameChar(wchar_t c) {
     return (c >= 0x2E80 && c <= 0x9FFF) || (c >= 0xAC00 && c <= 0xD7AF) ||
@@ -130,4 +130,4 @@ inline BrokenFileName BreakFileName(const std::function<float(const std::wstring
     return out;
 }
 
-}  // namespace pulse::ui
+}  // namespace keel::ui

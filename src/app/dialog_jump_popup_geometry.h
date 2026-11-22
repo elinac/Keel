@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace pulse::app {
+namespace keel::app {
 struct DialogJumpPopupPosition {
     RECT rect{};
     bool above = false;
@@ -25,4 +25,4 @@ inline DialogJumpPopupPosition PlaceDialogJumpPopup(const RECT& bar, const RECT&
         static_cast<int>(work.bottom)-height);
     return {{x,y,x+width,y+height},above};
 }
-} // namespace pulse::app
+} // namespace keel::app

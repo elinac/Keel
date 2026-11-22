@@ -2,7 +2,7 @@
 #include <filesystem>
 #include <memory>
 #include <cstdio>
-namespace config = pulse::shell_bridge::runtime;
+namespace config = keel::shell_bridge::runtime;
 int main() {
     unsigned checks = 0, failures = 0;
     auto check = [&](bool ok, const char* text) {

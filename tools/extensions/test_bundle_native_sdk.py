@@ -23,28 +23,28 @@ class NativeBundleTests(unittest.TestCase):
             self.assertEqual(test_native_sdk.validate(extracted), extracted.resolve())
             self.assertFalse(manifest["hostIncluded"])
             self.assertTrue(all(not name.startswith("src/") for name in manifest["files"]))
-            for name in ("sdk/native/include/pulse/preview.h",
-                         "sdk/native/include/pulse/settings_pages.h",
+            for name in ("sdk/native/include/keel/preview.h",
+                         "sdk/native/include/keel/settings_pages.h",
                          "sdk/native/samples/archive/archive_settings.h",
                          "sdk/native/samples/archive/archive_settings.cpp",
                          "sdk/native/samples/archive/archive_reader.h",
                          "sdk/native/samples/archive/archive_reader.cpp",
                          "sdk/native/samples/archive/archive_reader_test.cpp",
-                         "sdk/native/include/pulse/ui_data.h", "sdk/native/README.md",
-                         "sdk/native/include/pulse/directories.h", "sdk/native/include/pulse/context.h",
+                         "sdk/native/include/keel/ui_data.h", "sdk/native/README.md",
+                         "sdk/native/include/keel/directories.h", "sdk/native/include/keel/context.h",
                          "sdk/native/README.md", "sdk/native/README.md",
                          "examples/native/directory-browser/CMakeLists.txt",
                          "examples/native/directory-browser/plugin.cpp", "examples/native/directory-browser/provider_test.cpp",
                          "examples/native/directory-browser/manifest.json", "examples/native/directory-browser/README.md",
                          "examples/native/directory-transfer/CMakeLists.txt", "examples/native/directory-transfer/plugin.cpp",
                          "examples/native/directory-transfer/manifest.json", "examples/native/directory-transfer/README.md",
-                         "sdk/native/include/pulse/ui_mount.h", "sdk/native/README.md",
+                         "sdk/native/include/keel/ui_mount.h", "sdk/native/README.md",
                          "sdk/native/README.md", "sdk/native/README.md",
                          "tools/extensions/native_author_mcp.py", "examples/native/directory-workbench/plugin.cpp",
                          "examples/native/directory-workbench/manifest.json", "examples/native/directory-workbench/README.md"):
                 self.assertIn(name, manifest["files"])
                 self.assertEqual((extracted / name).read_bytes(), bundle_native_sdk.source_bytes(bundle_native_sdk.ROOT, name))
-            result = subprocess.run([sys.executable, str(extracted / "tools/extensions/pulse_ext.py"), "--json", "native-manifest", "--help"],
+            result = subprocess.run([sys.executable, str(extracted / "tools/extensions/keel_ext.py"), "--json", "native-manifest", "--help"],
                                     capture_output=True, timeout=10)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("--library", json.loads(result.stdout)["help"])
@@ -63,7 +63,7 @@ class NativeBundleTests(unittest.TestCase):
             for name in ("manifest.schema.json", "ui-model.schema.json"):
                 shutil.copyfile(bundle_native_sdk.ROOT / "schemas/extensions" / name, schemas / name)
             expected = generate_native_catalog.outputs()
-            for path in (root / "sdk/native/include/pulse").iterdir():
+            for path in (root / "sdk/native/include/keel").iterdir():
                 data = path.read_bytes().replace(b"\r\n", b"\n")
                 path.write_bytes(data.replace(b"\n", b"\r\n"))
             with patch.object(generate_native_catalog, "ROOT", root):
@@ -118,7 +118,7 @@ class NativeBundleTests(unittest.TestCase):
             archive = root / "sdk.zip"
             bundle_native_sdk.bundle(archive)
             extracted = test_native_sdk.extract(archive, root / "sdk")
-            (extracted / "sdk/native/include/pulse/abi.h").write_text("tampered")
+            (extracted / "sdk/native/include/keel/abi.h").write_text("tampered")
             with self.assertRaises(ValueError):
                 test_native_sdk.validate(extracted)
 
@@ -130,7 +130,7 @@ class NativeBundleTests(unittest.TestCase):
             extracted = test_native_sdk.extract(archive, root / "sdk")
             catalog_path = extracted / "sdk/native/api-catalog.json"
             catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-            data = next(item for item in catalog["interfaces"] if item["name"] == "pulse.ui.data")
+            data = next(item for item in catalog["interfaces"] if item["name"] == "keel.ui.data")
             data["headerContract"]["sha256"] = "0" * 64
             catalog_path.write_text(json.dumps(catalog), encoding="utf-8")
             manifest_path = extracted / "native-sdk-manifest.json"
@@ -149,47 +149,47 @@ class NativeBundleTests(unittest.TestCase):
         self.assertNotIn("mutuallyExclusiveWith", catalog["packageStore"])
         self.assertEqual(catalog["packageStore"]["removedManifestFields"], ["runtime", "commands", "toolbar", "palette", "workflows", "panel"])
         self.assertEqual(catalog["packageStore"]["removedCapabilities"], ["runtime.invoke"])
-        resources = next(item for item in catalog["interfaces"] if item["name"] == "pulse.resources")
+        resources = next(item for item in catalog["interfaces"] if item["name"] == "keel.resources")
         self.assertEqual([item["name"] for item in resources["operations"]],
                          ["stat", "settings_get", "settings_set", "audit_list"])
 
     def test_native_directory_context_discovery_matches_public_contracts(self):
         catalog = bundle_native_sdk.catalog()
         for name, filename, operations in (
-                ("pulse.directories", "directories.h", ["open", "refresh", "list", "open_entry", "watch", "unwatch", "close", "cancel"]),
-                ("pulse.context", "context.h", ["get", "subscribe", "unsubscribe", "get_selection"]),
-                ("pulse.commands", "commands.h", ["register_command", "unregister_command"]),
-                ("pulse.preview", "preview.h", ["register_provider", "unregister_provider"]),
-                ("pulse.tasks", "tasks.h", ["create", "cancel", "get", "release"])):
+                ("keel.directories", "directories.h", ["open", "refresh", "list", "open_entry", "watch", "unwatch", "close", "cancel"]),
+                ("keel.context", "context.h", ["get", "subscribe", "unsubscribe", "get_selection"]),
+                ("keel.commands", "commands.h", ["register_command", "unregister_command"]),
+                ("keel.preview", "preview.h", ["register_provider", "unregister_provider"]),
+                ("keel.tasks", "tasks.h", ["create", "cancel", "get", "release"])):
             with self.subTest(interface=name):
                 interface = next(item for item in catalog["interfaces"] if item["name"] == name)
-                header = bundle_native_sdk.source_bytes(bundle_native_sdk.ROOT, "sdk/native/include/pulse/" + filename)
+                header = bundle_native_sdk.source_bytes(bundle_native_sdk.ROOT, "sdk/native/include/keel/" + filename)
                 self.assertEqual(interface["headerContract"]["sha256"], hashlib.sha256(header).hexdigest())
                 self.assertEqual(interface["headerContract"]["text"], header.decode("utf-8"))
                 self.assertEqual(interface["operations"], operations)
                 self.assertEqual(interface["version"], 1)
                 self.assertEqual(interface["status"], "developer-preview")
-        directories = next(item for item in catalog["interfaces"] if item["name"] == "pulse.directories")
-        self.assertEqual(directories["requestOperations"], {"PULSE_DIRECTORY_OPEN": 1, "PULSE_DIRECTORY_REFRESH": 2, "PULSE_DIRECTORY_LIST": 3, "PULSE_DIRECTORY_OPEN_ENTRY": 4})
-        self.assertEqual(directories["changeKinds"], {"PULSE_DIRECTORY_WATCH_READY": 1, "PULSE_DIRECTORY_INVALIDATED": 2, "PULSE_DIRECTORY_WATCH_ERROR": 3})
-        self.assertEqual(directories["entryFlags"], {"PULSE_DIRECTORY_ENTRY_FOLDER": 1, "PULSE_DIRECTORY_ENTRY_REPARSE": 2})
+        directories = next(item for item in catalog["interfaces"] if item["name"] == "keel.directories")
+        self.assertEqual(directories["requestOperations"], {"KEEL_DIRECTORY_OPEN": 1, "KEEL_DIRECTORY_REFRESH": 2, "KEEL_DIRECTORY_LIST": 3, "KEEL_DIRECTORY_OPEN_ENTRY": 4})
+        self.assertEqual(directories["changeKinds"], {"KEEL_DIRECTORY_WATCH_READY": 1, "KEEL_DIRECTORY_INVALIDATED": 2, "KEEL_DIRECTORY_WATCH_ERROR": 3})
+        self.assertEqual(directories["entryFlags"], {"KEEL_DIRECTORY_ENTRY_FOLDER": 1, "KEEL_DIRECTORY_ENTRY_REPARSE": 2})
         self.assertEqual(directories["limits"]["snapshotRows"], 65536)
         self.assertEqual(directories["limits"]["snapshotNamesUtf8Bytes"], 16 * 1024 * 1024)
         self.assertEqual(directories["resourceDeclarations"]["open_entry"], ["files.readDirectory", "files.open"])
-        context = next(item for item in catalog["interfaces"] if item["name"] == "pulse.context")
-        self.assertEqual(context["changeFlags"], {"PULSE_CONTEXT_INITIAL": 1, "PULSE_CONTEXT_NAVIGATION": 2, "PULSE_CONTEXT_SELECTION": 4, "PULSE_CONTEXT_VIEW": 8})
+        context = next(item for item in catalog["interfaces"] if item["name"] == "keel.context")
+        self.assertEqual(context["changeFlags"], {"KEEL_CONTEXT_INITIAL": 1, "KEEL_CONTEXT_NAVIGATION": 2, "KEEL_CONTEXT_SELECTION": 4, "KEEL_CONTEXT_VIEW": 8})
         self.assertEqual(context["limits"], {"subscriptionsPerAttachment": 16, "coalescingTickMs": 30, "selectionEntries": 4096, "selectionUtf8Bytes": 4194304})
         self.assertEqual(context["resourceDeclarations"]["subscribe"], ["context.read", "context.events"])
         schema = json.loads((bundle_native_sdk.ROOT / "schemas/extensions/manifest.schema.json").read_text(encoding="utf-8"))
         self.assertEqual(catalog["resourceDeclarations"], schema["properties"]["resources"])
 
     def test_native_preview_worker_contract(self):
-        preview = next(item for item in bundle_native_sdk.catalog()["interfaces"] if item["name"] == "pulse.preview")
+        preview = next(item for item in bundle_native_sdk.catalog()["interfaces"] if item["name"] == "keel.preview")
         self.assertEqual(preview["results"], ["archive", "bitmap", "ui_model"])
         self.assertEqual(preview["limits"]["concurrentCallsPerInstance"], 2)
         self.assertEqual(preview["limits"]["archiveEntries"], 4096)
         self.assertEqual(preview["limits"]["bitmapBytes"], 16 * 1024 * 1024)
-        self.assertEqual(preview["resultKinds"], {"PULSE_PREVIEW_ARCHIVE": 1, "PULSE_PREVIEW_BITMAP": 2, "PULSE_PREVIEW_UI_MODEL": 3})
+        self.assertEqual(preview["resultKinds"], {"KEEL_PREVIEW_ARCHIVE": 1, "KEEL_PREVIEW_BITMAP": 2, "KEEL_PREVIEW_UI_MODEL": 3})
         self.assertEqual(preview["limits"]["modelNodes"], 128)
         self.assertEqual(preview["limits"]["modelDepth"], 8)
         self.assertEqual(preview["limits"]["modelBytes"], 65536)
@@ -198,7 +198,7 @@ class NativeBundleTests(unittest.TestCase):
         self.assertIn("synchronously copies", preview["publish"])
 
     def test_native_directory_context_header_catalog_mismatch_rejected(self):
-        for interface_name in ("pulse.directories", "pulse.context", "pulse.commands", "pulse.preview"):
+        for interface_name in ("keel.directories", "keel.context", "keel.commands", "keel.preview"):
             with self.subTest(interface=interface_name), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 archive = root / "sdk.zip"
@@ -218,21 +218,21 @@ class NativeBundleTests(unittest.TestCase):
 
     def test_native_data_discovery_matches_public_contract(self):
         catalog = bundle_native_sdk.catalog()
-        data = next(item for item in catalog["interfaces"] if item["name"] == "pulse.ui.data")
-        header = bundle_native_sdk.source_bytes(bundle_native_sdk.ROOT, "sdk/native/include/pulse/ui_data.h")
+        data = next(item for item in catalog["interfaces"] if item["name"] == "keel.ui.data")
+        header = bundle_native_sdk.source_bytes(bundle_native_sdk.ROOT, "sdk/native/include/keel/ui_data.h")
         self.assertEqual(data["headerContract"]["sha256"], hashlib.sha256(header).hexdigest())
         self.assertEqual(data["headerContract"]["text"], header.decode("utf-8"))
         self.assertEqual(data["version"], 1)
         self.assertEqual(data["status"], "developer-preview")
         self.assertEqual(data["operations"], ["register_provider", "unregister_provider", "bind", "unbind", "request", "publish"])
-        self.assertEqual(data["requestOperations"], {"PULSE_UI_DATA_REFRESH": 0, "PULSE_UI_DATA_NEXT_PAGE": 1, "PULSE_UI_DATA_CANCEL": 2})
-        self.assertEqual(data["pageStatuses"], {"PULSE_UI_DATA_LOADING": 0, "PULSE_UI_DATA_READY": 1, "PULSE_UI_DATA_ERROR": 2})
-        self.assertEqual(data["pageModes"], {"PULSE_UI_DATA_SNAPSHOT": 0, "PULSE_UI_DATA_DELTA": 1})
+        self.assertEqual(data["requestOperations"], {"KEEL_UI_DATA_REFRESH": 0, "KEEL_UI_DATA_NEXT_PAGE": 1, "KEEL_UI_DATA_CANCEL": 2})
+        self.assertEqual(data["pageStatuses"], {"KEEL_UI_DATA_LOADING": 0, "KEEL_UI_DATA_READY": 1, "KEEL_UI_DATA_ERROR": 2})
+        self.assertEqual(data["pageModes"], {"KEEL_UI_DATA_SNAPSHOT": 0, "KEEL_UI_DATA_DELTA": 1})
         self.assertEqual(data["targets"], ["virtualList", "tree", "dataTable"])
         self.assertEqual(data["limits"]["inboxPages"], 64)
         self.assertEqual(data["limits"]["pageSizeMax"], 256)
         self.assertEqual(data["limits"]["displayedRows"], 4096)
-        model = next(item for item in catalog["interfaces"] if item["name"] == "pulse.ui.model")
+        model = next(item for item in catalog["interfaces"] if item["name"] == "keel.ui.model")
         self.assertIn("non-null data_source", model["unavailable"])
         self.assertIn("context.* bindings", model["unavailable"])
         self.assertIn("non-null action.data_operation", model["unavailable"])

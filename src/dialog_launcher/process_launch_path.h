@@ -2,7 +2,7 @@
 #include <string>
 #include <string_view>
 
-namespace pulse::dialog_launcher {
+namespace keel::dialog_launcher {
 // Keep identity/security checks on canonical paths. Only the process-facing
 // spelling of ordinary short DOS paths is changed; extended-only names stay so.
 inline std::wstring ProcessLaunchPath(std::wstring_view canonical) {

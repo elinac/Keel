@@ -4,9 +4,9 @@
 #include <string>
 
 namespace {
-using pulse::shell_bridge::FileDialogInprocessProvider;
-using pulse::shell_bridge::LoadFileDialogUiProvider;
-constexpr wchar_t module_name[] = L"PulsePickerUiProof.dll";
+using keel::shell_bridge::FileDialogInprocessProvider;
+using keel::shell_bridge::LoadFileDialogUiProvider;
+constexpr wchar_t module_name[] = L"KeelPickerUiProof.dll";
 unsigned checks = 0, failures = 0;
 void Check(bool value, const char* label) {
     ++checks; if (!value) ++failures;
@@ -31,7 +31,7 @@ int wmain(int argc, wchar_t** argv) {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     const std::wstring executable = argv[1];
     if (executable.size() < 3 || executable[1] != L':' || executable[2] != L'\\') {
-        std::printf("absolute local pulse.exe argument required\n"); return 2;
+        std::printf("absolute local keel.exe argument required\n"); return 2;
     }
     Check(GetModuleHandleW(module_name) == nullptr, "fresh process has no proof module");
     if (failures) return 1;
@@ -41,10 +41,10 @@ int wmain(int argc, wchar_t** argv) {
     Check(default_hr == HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED) && !output, "omitted gate refuses and resets output");
     Check(GetModuleHandleW(module_name) == nullptr, "default gate leaves proof module unloaded");
     Rejected(executable, false, HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED), "explicit disabled gate refuses actual executable");
-    Rejected(L"pulse.exe", true, HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED), "relative executable rejected");
-    Rejected(L"\\\\localhost\\not-contacted\\pulse.exe", true, HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED), "UNC rejected before remote access");
+    Rejected(L"keel.exe", true, HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED), "relative executable rejected");
+    Rejected(L"\\\\localhost\\not-contacted\\keel.exe", true, HRESULT_FROM_WIN32(ERROR_NOT_SUPPORTED), "UNC rejected before remote access");
     const auto parent = executable.substr(0, executable.find_last_of(L'\\'));
-    Rejected(parent + L"\\not-pulse.exe", true, E_INVALIDARG, "wrong executable leaf rejected before load");
+    Rejected(parent + L"\\not-keel.exe", true, E_INVALIDARG, "wrong executable leaf rejected before load");
     const HRESULT loaded = LoadFileDialogUiProvider(executable, output, true);
     std::printf("EXPLICIT hr=%08lX output=%d\n", static_cast<unsigned long>(loaded), output != nullptr);
     Check(loaded == S_OK && output, "explicit proof gate loads actual sibling UI module");
@@ -52,7 +52,7 @@ int wmain(int argc, wchar_t** argv) {
         const HMODULE module = GetModuleHandleW(module_name); // Observation never increments module refcount.
         Check(module != nullptr && output->module_lifetime, "provider holds loaded module lifetime");
         const auto& api = output->api;
-        Check(api.size == sizeof(api) && api.version == PULSE_PICKER_UI_V2_VERSION && api.reserved == 0,
+        Check(api.size == sizeof(api) && api.version == KEEL_PICKER_UI_V2_VERSION && api.reserved == 0,
             "actual complete versioned API metadata");
         Check(api.capabilities == 0 && output->allow_unverified_proof,
             "cap-zero implementation is explicitly proof-only, not production certification");

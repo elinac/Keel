@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-using namespace pulse::app::sysctx;
+using namespace keel::app::sysctx;
 
 namespace {
 
@@ -139,7 +139,7 @@ int Scan(const wchar_t* out_path) {
 
 int wmain(int argc, wchar_t** argv) {
     if (argc == 3 && wcscmp(argv[1], L"--scan") == 0) return Scan(argv[2]);
-    g_base = L"Software\\PulseTest\\SysCtx_" + std::to_wstring(GetCurrentProcessId());
+    g_base = L"Software\\KeelTest\\SysCtx_" + std::to_wstring(GetCurrentProcessId());
     Roots roots;
     roots.user = HKEY_CURRENT_USER;
     roots.user_classes = g_base + L"\\User";
@@ -152,12 +152,12 @@ int wmain(int argc, wchar_t** argv) {
     roots.resolve_strings = false;
     wchar_t tmp[MAX_PATH];
     GetTempPathW(MAX_PATH, tmp);
-    roots.sendto_dir = std::wstring(tmp) + L"pulse_sysctx_sendto_" + std::to_wstring(GetCurrentProcessId());
+    roots.sendto_dir = std::wstring(tmp) + L"keel_sysctx_sendto_" + std::to_wstring(GetCurrentProcessId());
     SetVelocitySupportedForTesting(1);
 
     // ---- fixtures --------------------------------------------------------
     SetString(L"User\\*\\shell\\FooVerb", L"MUIVerb", L"Foo");
-    SetString(L"User\\*\\shell\\FooVerb\\command", nullptr, L"\"C:\\pulse_missing_dir\\gone.exe\" \"%1\"");
+    SetString(L"User\\*\\shell\\FooVerb\\command", nullptr, L"\"C:\\keel_missing_dir\\gone.exe\" \"%1\"");
     SetString(L"User\\*\\shell\\Dup", L"MUIVerb", L"Dup (user)");
     SetString(L"Machine\\*\\shell\\Dup", L"MUIVerb", L"Dup (machine)");
     SetDword(L"Machine\\Directory\\shell\\cmd", L"HideBasedOnVelocityId", 0x639bc8);
@@ -173,43 +173,43 @@ int wmain(int argc, wchar_t** argv) {
     SetString(L"Machine\\Folder\\shell\\opennewwindow", L"MUIVerb", L"new window");
     SetString(L"Machine\\Directory\\shellex\\DragDropHandlers\\Zip", nullptr,
               L"{11111111-2222-3333-4444-555555555555}");
-    SetString(L"Machine\\Applications\\tool.exe\\shell\\open\\command", nullptr, L"\"C:\\pulse_missing_dir\\tool.exe\" \"%1\"");
+    SetString(L"Machine\\Applications\\tool.exe\\shell\\open\\command", nullptr, L"\"C:\\keel_missing_dir\\tool.exe\" \"%1\"");
     SetString(L"Machine\\Applications\\tool.exe", L"NoOpenWith", L"");
-    SetString(L"User\\.pulsetest", nullptr, L"PulseTest.File");
-    SetString(L"User\\.pulsetest\\ShellNew", L"NullFile", L"");
-    SetString(L"User\\PulseTest.File", nullptr, L"Pulse test file");
+    SetString(L"User\\.keeltest", nullptr, L"KeelTest.File");
+    SetString(L"User\\.keeltest\\ShellNew", L"NullFile", L"");
+    SetString(L"User\\KeelTest.File", nullptr, L"Keel test file");
     // .png: HKCU key with an empty default still inherits HKLM's ProgID; the
     // user's choice comes first; printto is never listed.
-    SetString(L"User\\.pulsepng", L"Content Type", L"image/png");
-    SetString(L"Machine\\.pulsepng", nullptr, L"PulsePng.File");
-    SetString(L"Machine\\PulsePng.File\\shell\\printto\\command", nullptr, L"print.exe");
-    SetString(L"Machine\\PulsePng.File\\shell\\Rotate\\command", nullptr, L"rotate.exe");
-    SetString(L"FileExts\\.pulsepng\\UserChoice", L"ProgId", L"PulsePng.Choice");
-    SetString(L"User\\PulsePng.Choice\\shell\\Edit\\command", nullptr, L"edit.exe");
+    SetString(L"User\\.keelpng", L"Content Type", L"image/png");
+    SetString(L"Machine\\.keelpng", nullptr, L"KeelPng.File");
+    SetString(L"Machine\\KeelPng.File\\shell\\printto\\command", nullptr, L"print.exe");
+    SetString(L"Machine\\KeelPng.File\\shell\\Rotate\\command", nullptr, L"rotate.exe");
+    SetString(L"FileExts\\.keelpng\\UserChoice", L"ProgId", L"KeelPng.Choice");
+    SetString(L"User\\KeelPng.Choice\\shell\\Edit\\command", nullptr, L"edit.exe");
     // Inert ShellNew (no creation value), ProgID-scoped ShellNew wins, Folder.
-    SetString(L"Machine\\.pulseinert", nullptr, L"Inert.File");
-    SetString(L"Machine\\.pulseinert\\Inert.File\\ShellNew", L"ItemName", L"x");
-    SetString(L"Machine\\.pulsescoped", nullptr, L"Scoped.File");
-    SetString(L"Machine\\.pulsescoped\\ShellNew", L"NullFile", L"");
-    SetString(L"Machine\\.pulsescoped\\Scoped.File\\ShellNew", L"FileName", L"template.bin");
+    SetString(L"Machine\\.keelinert", nullptr, L"Inert.File");
+    SetString(L"Machine\\.keelinert\\Inert.File\\ShellNew", L"ItemName", L"x");
+    SetString(L"Machine\\.keelscoped", nullptr, L"Scoped.File");
+    SetString(L"Machine\\.keelscoped\\ShellNew", L"NullFile", L"");
+    SetString(L"Machine\\.keelscoped\\Scoped.File\\ShellNew", L"FileName", L"template.bin");
     SetString(L"Machine\\Folder\\ShellNew", L"Directory", L"");
     // .docx-style: no default ProgID, but the user's choice has a ShellNew.
-    SetString(L"Machine\\.pulsedoc\\Pulse.Doc.12\\ShellNew", L"FileName", L"template.docx");
-    SetString(L"Machine\\Pulse.Doc.12", nullptr, L"Pulse document");
-    SetString(L"FileExts\\.pulsedoc\\UserChoice", L"ProgId", L"Pulse.Doc.12");
+    SetString(L"Machine\\.keeldoc\\Keel.Doc.12\\ShellNew", L"FileName", L"template.docx");
+    SetString(L"Machine\\Keel.Doc.12", nullptr, L"Keel document");
+    SetString(L"FileExts\\.keeldoc\\UserChoice", L"ProgId", L"Keel.Doc.12");
     SetString(L"Machine\\Applications\\Some.ProgId.cpp\\shell\\open\\command", nullptr, L"x.exe");
-    // Pulse's 新建 menu: Data bytes, an absolute template, a COM-only creator,
+    // Keel's 新建 menu: Data bytes, an absolute template, a COM-only creator,
     // a disabled entry.
-    SetString(L"Machine\\.pulsedata\\ShellNew", L"Data", L"AB");
-    SetString(L"Machine\\.pulsedata\\ShellNew", L"ItemName", L"A data file");
-    const std::wstring template_path = std::wstring(tmp) + L"pulse_sysctx_template_" +
+    SetString(L"Machine\\.keeldata\\ShellNew", L"Data", L"AB");
+    SetString(L"Machine\\.keeldata\\ShellNew", L"ItemName", L"A data file");
+    const std::wstring template_path = std::wstring(tmp) + L"keel_sysctx_template_" +
                                        std::to_wstring(GetCurrentProcessId()) + L".bin";
     CloseHandle(CreateFileW(template_path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
-    SetString(L"Machine\\.pulsetpl\\ShellNew", L"FileName", template_path);
-    SetString(L"Machine\\.pulsetpl\\ShellNew", L"ItemName", L"B template file");
-    SetString(L"Machine\\.pulselib\\ShellNew", L"Handler", L"{11111111-2222-3333-4444-555555555555}");
-    SetString(L"Machine\\.pulselib\\ShellNew", L"NullFile", L"");
-    SetString(L"Machine\\.pulseoff\\-ShellNew", L"NullFile", L"");
+    SetString(L"Machine\\.keeltpl\\ShellNew", L"FileName", template_path);
+    SetString(L"Machine\\.keeltpl\\ShellNew", L"ItemName", L"B template file");
+    SetString(L"Machine\\.keellib\\ShellNew", L"Handler", L"{11111111-2222-3333-4444-555555555555}");
+    SetString(L"Machine\\.keellib\\ShellNew", L"NullFile", L"");
+    SetString(L"Machine\\.keeloff\\-ShellNew", L"NullFile", L"");
     CreateDirectoryW(roots.sendto_dir.c_str(), nullptr);
     const std::wstring hidden_link = roots.sendto_dir + L"\\Hidden target.lnk";
     CloseHandle(CreateFileW(hidden_link.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_HIDDEN, nullptr));
@@ -250,13 +250,13 @@ int wmain(int argc, wchar_t** argv) {
     const Item* tool = Find(apps, L"tool.exe");
     Check(tool && !tool->enabled && tool->no_open_with && tool->missing, "open with: NoOpenWith = disabled");
     auto news = Enumerate(roots, Scene{L"shellnew", {}, SceneMode::ShellNew});
-    const Item* sn = Find(news, L".pulsetest");
-    Check(sn && sn->enabled && sn->display == L"Pulse test file", "shell new: listed with the ProgID name");
-    Check(Find(news, L".pulseinert") == nullptr, "shell new: keys without a creation value are ignored");
-    const Item* scoped = Find(news, L".pulsescoped");
-    Check(scoped && scoped->key_path == L".pulsescoped\\Scoped.File\\ShellNew", "shell new: .ext\\<ProgID>\\ShellNew wins");
-    const Item* doc = Find(news, L".pulsedoc");
-    Check(doc && doc->display == L"Pulse document", "shell new: ProgID from the user's choice when there is no default");
+    const Item* sn = Find(news, L".keeltest");
+    Check(sn && sn->enabled && sn->display == L"Keel test file", "shell new: listed with the ProgID name");
+    Check(Find(news, L".keelinert") == nullptr, "shell new: keys without a creation value are ignored");
+    const Item* scoped = Find(news, L".keelscoped");
+    Check(scoped && scoped->key_path == L".keelscoped\\Scoped.File\\ShellNew", "shell new: .ext\\<ProgID>\\ShellNew wins");
+    const Item* doc = Find(news, L".keeldoc");
+    Check(doc && doc->display == L"Keel document", "shell new: ProgID from the user's choice when there is no default");
     const Item* nf = Find(news, L"Folder");
     Check(nf && nf->is_protected, "shell new: Folder is listed and protected");
     {
@@ -265,16 +265,16 @@ int wmain(int argc, wchar_t** argv) {
             for (const auto& t : templates) if (t.ext == ext) return &t;
             return nullptr;
         };
-        const NewTemplate* data = find(L".pulsedata");
-        const NewTemplate* tpl = find(L".pulsetpl");
-        const NewTemplate* test = find(L".pulsetest");
+        const NewTemplate* data = find(L".keeldata");
+        const NewTemplate* tpl = find(L".keeltpl");
+        const NewTemplate* test = find(L".keeltest");
         Check(data && data->display == L"A data file" && data->data == std::vector<BYTE>{'A', 'B'},
               "new menu: string Data is written as ANSI bytes");
         Check(tpl && tpl->template_file == template_path, "new menu: absolute FileName resolves to the template");
-        Check(test && test->null_file && test->display == L"Pulse test file", "new menu: NullFile entry with the ProgID name");
-        Check(!find(L".pulselib") && !find(L".pulseoff") && !find(L".pulseinert") && !find(L"Folder"),
+        Check(test && test->null_file && test->display == L"Keel test file", "new menu: NullFile entry with the ProgID name");
+        Check(!find(L".keellib") && !find(L".keeloff") && !find(L".keelinert") && !find(L"Folder"),
               "new menu: COM-only, disabled, inert entries and Folder are left out");
-        Check(!find(L".pulsescoped") && !find(L".pulsedoc"), "new menu: templates that resolve to nothing are left out");
+        Check(!find(L".keelscoped") && !find(L".keeldoc"), "new menu: templates that resolve to nothing are left out");
         Check(data && tpl && test && data < tpl && tpl < test, "new menu: sorted by menu text");
         NewTemplate lnk;
         lnk.ext = L".lnk";
@@ -284,8 +284,8 @@ int wmain(int argc, wchar_t** argv) {
         DeleteFileW(template_path.c_str());
     }
     Check(Find(apps, L"Some.ProgId.cpp") == nullptr, "open with: only Applications\\*.exe");
-    const Scene png = ExtensionScene(roots, L".pulsepng");
-    Check(png.class_keys.size() == 3 && png.class_keys[1] == L"PulsePng.Choice" && png.class_keys[2] == L"PulsePng.File",
+    const Scene png = ExtensionScene(roots, L".keelpng");
+    Check(png.class_keys.size() == 3 && png.class_keys[1] == L"KeelPng.Choice" && png.class_keys[2] == L"KeelPng.File",
           "extension scene: user choice, then the inherited ProgID");
     auto pngs = Enumerate(roots, png);
     Check(Find(pngs, L"Edit") && Find(pngs, L"Rotate") && !Find(pngs, L"printto"), "extension scene: printto hidden");
@@ -383,7 +383,7 @@ int wmain(int argc, wchar_t** argv) {
         Check(handler_deleted && handler_back && Snapshot(roots) == snap && !KeyExists(L"TrashMachine\\*"),
               "delete shellex key with subkeys and put it back");
         Op stray{Action::Restore, Kind::Verb, Root::User, L"*\\shell\\NotInTrash"};
-        Op stray_new{Action::Delete, Kind::ShellNew, Root::User, L".pulsetest\\ShellNew"};
+        Op stray_new{Action::Delete, Kind::ShellNew, Root::User, L".keeltest\\ShellNew"};
         Check(Apply(roots, stray) == OpResult::NotFound && Apply(roots, stray_new) == OpResult::Unsupported &&
                   Snapshot(roots) == snap,
               "restore without a trashed copy reports NotFound; other kinds are refused");
@@ -412,19 +412,19 @@ int wmain(int argc, wchar_t** argv) {
               parsed[1].action == Action::Enable && !parsed[1].planned,
           "batch round trip keeps the verb plan");
     const wchar_t* bad[] = {
-        L"PULSE-SYSCTX 1\ndisable\tverb\tmachine\t..\\..\\Microsoft\\Windows\\shell\\x\n",
-        L"PULSE-SYSCTX 1\ndisable\tverb\tmachine\tC:\\x\\shell\\y\n",
-        L"PULSE-SYSCTX 1\ndisable\tverb\tmachine\t\\*\\shell\\y\n",
-        L"PULSE-SYSCTX 1\ndisable\tverb\tmachine\t*\\shellex\\y\n",
-        L"PULSE-SYSCTX 1\ndisable\tshellex\tmachine\t*\\shell\\ContextMenuHandlers\\y\n",
-        L"PULSE-SYSCTX 1\nremove\tverb\tmachine\t*\\shell\\y\n",  // delete / restore are real ops now
-        L"PULSE-SYSCTX 1\ndisable\tshellnew\tmachine\t.txt\\ShellNew\n",
+        L"KEEL-SYSCTX 1\ndisable\tverb\tmachine\t..\\..\\Microsoft\\Windows\\shell\\x\n",
+        L"KEEL-SYSCTX 1\ndisable\tverb\tmachine\tC:\\x\\shell\\y\n",
+        L"KEEL-SYSCTX 1\ndisable\tverb\tmachine\t\\*\\shell\\y\n",
+        L"KEEL-SYSCTX 1\ndisable\tverb\tmachine\t*\\shellex\\y\n",
+        L"KEEL-SYSCTX 1\ndisable\tshellex\tmachine\t*\\shell\\ContextMenuHandlers\\y\n",
+        L"KEEL-SYSCTX 1\nremove\tverb\tmachine\t*\\shell\\y\n",  // delete / restore are real ops now
+        L"KEEL-SYSCTX 1\ndisable\tshellnew\tmachine\t.txt\\ShellNew\n",
         L"disable\tverb\tmachine\t*\\shell\\y\n",
-        L"PULSE-SYSCTX 1\ndisable\tverb\tmachine\t*\\shell\\y\t99\n",
-        L"PULSE-SYSCTX 1\ndisable\tshellex\tmachine\t*\\shellex\\ContextMenuHandlers\\y\t3\n",
-        L"PULSE-SYSCTX 1\nposition\tshellex\tmachine\t*\\shellex\\ContextMenuHandlers\\y\ttop\n",
-        L"PULSE-SYSCTX 1\nposition\tverb\tmachine\t*\\shell\\y\tleft\n",
-        L"PULSE-SYSCTX 1\nposition\tverb\tmachine\t*\\shell\\y\n",
+        L"KEEL-SYSCTX 1\ndisable\tverb\tmachine\t*\\shell\\y\t99\n",
+        L"KEEL-SYSCTX 1\ndisable\tshellex\tmachine\t*\\shellex\\ContextMenuHandlers\\y\t3\n",
+        L"KEEL-SYSCTX 1\nposition\tshellex\tmachine\t*\\shellex\\ContextMenuHandlers\\y\ttop\n",
+        L"KEEL-SYSCTX 1\nposition\tverb\tmachine\t*\\shell\\y\tleft\n",
+        L"KEEL-SYSCTX 1\nposition\tverb\tmachine\t*\\shell\\y\n",
     };
     bool all_rejected = true;
     for (const auto* b : bad) all_rejected = !ParseBatch(b, parsed) && all_rejected;
@@ -438,14 +438,14 @@ int wmain(int argc, wchar_t** argv) {
         const bool round_trip = ParseBatch(SerializeBatch(trash_ops), back) && back.size() == 2 &&
                                 back[0].action == Action::Delete && back[1].action == Action::Restore &&
                                 back[0].key_path == trash_ops[0].key_path;
-        Check(round_trip && !ParseBatch(L"PULSE-SYSCTX 1\ndelete\tverb\tmachine\t*\\shell\\x\t3\n", back) &&
-                  !ParseBatch(L"PULSE-SYSCTX 1\ndelete\tverb\tmachine\t..\\shell\\x\n", back),
+        Check(round_trip && !ParseBatch(L"KEEL-SYSCTX 1\ndelete\tverb\tmachine\t*\\shell\\x\t3\n", back) &&
+                  !ParseBatch(L"KEEL-SYSCTX 1\ndelete\tverb\tmachine\t..\\shell\\x\n", back),
               "batch: delete / restore round trip; masks and traversal refused");
     }
     std::vector<OpResult> results;
     Check(ParseResults(SerializeResults({OpResult::Ok, OpResult::Conflict, OpResult::AccessDenied}), results) &&
               results.size() == 3 && results[1] == OpResult::Conflict && results[2] == OpResult::AccessDenied &&
-              !ParseResults(L"PULSE-SYSCTX-RESULT 1\nmaybe\n", results) && !ParseResults(L"ok\n", results),
+              !ParseResults(L"KEEL-SYSCTX-RESULT 1\nmaybe\n", results) && !ParseResults(L"ok\n", results),
           "helper result file round trip");
     // The helper refuses per-user ops and malformed input before touching anything.
     wchar_t batch_path[MAX_PATH], result_path[MAX_PATH];
@@ -453,7 +453,7 @@ int wmain(int argc, wchar_t** argv) {
     GetTempFileNameW(tmp, L"psr", 0, result_path);
     {
         HANDLE f = CreateFileW(batch_path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr);
-        const char user_batch[] = "PULSE-SYSCTX 1\ndisable\tverb\tuser\t*\\shell\\FooVerb\n";
+        const char user_batch[] = "KEEL-SYSCTX 1\ndisable\tverb\tuser\t*\\shell\\FooVerb\n";
         DWORD written = 0;
         WriteFile(f, user_batch, sizeof(user_batch) - 1, &written, nullptr);
         CloseHandle(f);
@@ -472,7 +472,7 @@ int wmain(int argc, wchar_t** argv) {
 
     // ---- cleanup -------------------------------------------------------------
     RegDeleteTreeW(HKEY_CURRENT_USER, g_base.c_str());
-    RegDeleteKeyW(HKEY_CURRENT_USER, L"Software\\PulseTest");  // only succeeds when empty
+    RegDeleteKeyW(HKEY_CURRENT_USER, L"Software\\KeelTest");  // only succeeds when empty
     SetFileAttributesW(hidden_link.c_str(), FILE_ATTRIBUTE_NORMAL);
     DeleteFileW(hidden_link.c_str());
     DeleteFileW((roots.sendto_dir + L"\\Visible.lnk").c_str());
