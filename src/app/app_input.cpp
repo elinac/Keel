@@ -5574,7 +5574,7 @@ LRESULT HandleKeyDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
         } else if (wParam == VK_DELETE) {
             DeleteSelected(*s, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
         } else if (wParam == VK_RETURN) {
-            if (!HandleDetailsTreeKey(*s, vm.pane, VK_RETURN)) OpenSelected(*s);
+            if (!HandleDetailsTreeKey(*s, vm.pane, VK_RETURN)) OpenSelected(*s, false, true);
         } else if (alt && wParam == VK_UP) {
             GoUp(*s);
         } else if (alt && wParam == VK_LEFT) {

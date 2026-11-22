@@ -5187,6 +5187,19 @@ BEGIN
     IDS_ACT_SPACE_BREAKDOWN "空间占比"
     IDS_SPACE_UNKNOWN "无法读取"
     IDS_FAVORITES_ITEM_NAME "收藏名称"
+    IDS_EXTRACTING "正在解压"
+    IDS_EXTRACT_DONE "已解压到 {name}"
+    IDS_EXTRACT_FAILED "无法解压"
+    IDS_EXTRACT_CANCELLED "已取消解压"
+    IDS_EXTRACT_SUMMARY "已解压 {ok} 个，失败 {fail} 个，取消 {cancel} 个"
+    IDS_EXTRACT_PASSWORD "压缩包已加密"
+    IDS_EXTRACT_LIBRARY "这台电脑无法读取这种压缩包"
+    IDS_EXTRACT_PATH "压缩包里有不安全的路径"
+    IDS_EXTRACT_NAME "压缩包里有不安全的名称"
+    IDS_EXTRACT_NAME_TAKEN "目标名称已被占用"
+    IDS_EXTRACT_DELETE_FAILED "无法删除 {path}"
+    IDS_EXTRACT_IO "无法写入解压出的文件"
+    IDS_EXTRACT_FORMAT "无法读取这个压缩包"
 END
 
 LANGUAGE 0x09, 0x01
@@ -10373,6 +10386,19 @@ BEGIN
     IDS_ACT_SPACE_BREAKDOWN "Folder space"
     IDS_SPACE_UNKNOWN "Unreadable"
     IDS_FAVORITES_ITEM_NAME "Favorite name"
+    IDS_EXTRACTING "Extracting"
+    IDS_EXTRACT_DONE "Extracted to {name}"
+    IDS_EXTRACT_FAILED "Couldn't extract"
+    IDS_EXTRACT_CANCELLED "Extraction cancelled"
+    IDS_EXTRACT_SUMMARY "Extracted {ok}, failed {fail}, cancelled {cancel}"
+    IDS_EXTRACT_PASSWORD "The archive is encrypted"
+    IDS_EXTRACT_LIBRARY "This computer can't read this archive"
+    IDS_EXTRACT_PATH "The archive contains an unsafe path"
+    IDS_EXTRACT_NAME "The archive contains an unsafe name"
+    IDS_EXTRACT_NAME_TAKEN "That name is already in use"
+    IDS_EXTRACT_DELETE_FAILED "Couldn't delete {path}"
+    IDS_EXTRACT_IO "Couldn't write the extracted files"
+    IDS_EXTRACT_FORMAT "The archive couldn't be read"
 END
 
 // Traditional Chinese (Taiwan), generated from the Simplified entries above.

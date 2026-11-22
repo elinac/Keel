@@ -34,6 +34,7 @@
 #include "app_details_tree.h"
 #include "listing_selection_restore.h"
 #include "arrival_select.h"
+#include "archive_extract_ui.h"
 #include "content_navigation.h"
 #include "content_search_snapshot.h"
 #include "global_search_result_state.h"
@@ -1846,6 +1847,7 @@ static bool ApplyWorkerResultToWindow(AppState& s, app::WorkResult& res, bool ag
             if (!startedRename) {
                 app::RestoreListingSelection(*tab, selection_restore, &pane, &s.places);
                 ApplyArrivalSelection(s, pane, *tab, focusedTab);
+                ApplyExtractSelection(s, pane);
             }
             if (ensurePendingVisible && tab->selected_index >= 0) {
                 CenterResultInPane(s, pane, *tab, tab->selected_index);
@@ -2299,6 +2301,7 @@ static bool ApplyNotifiesToVisible(AppState& s, const std::wstring& path,
         else if (tab->snapshot && tab->EntryCount() != 0 && tab->selected_index < 0)
             tab->FocusFirstEntry();
         ApplyArrivalSelection(s, pane, *tab, &pane == s.pane);
+        ApplyExtractSelection(s, pane);
         if (!store_snap) store_snap = tab->snapshot;
         any = true;
     });
@@ -3280,8 +3283,8 @@ static void OpenThisPcLauncher(AppState& s, const fs::DirEntry& e) {
     }).detach();
 }
 
-void OpenSelected(AppState& s, bool folder_in_new_window) {
-    if(DeferContentSelection(s,[=](AppState& v){OpenSelected(v, folder_in_new_window);})) return;
+void OpenSelected(AppState& s, bool folder_in_new_window, bool extract_archives) {
+    if(DeferContentSelection(s,[=](AppState& v){OpenSelected(v, folder_in_new_window, extract_archives);})) return;
     app::Tab* tab = ActiveTab(s);
     if (!tab || !tab->snapshot) return;
     const auto recycle = app::RecycleSelectionOf(*tab);
@@ -3342,6 +3345,8 @@ void OpenSelected(AppState& s, bool folder_in_new_window) {
                 if (!PostMessageW(hwnd, WM_FTP_OPEN_LOCAL, 0, reinterpret_cast<LPARAM>(payload)))
                     delete payload;
             });
+        } else if (extract_archives && ConsumeExtractOpen(s, full, e)) {
+            return;
         } else {
             s.ops.OpenWith(full);
             RecordRecentOpen(s, full, app::PlaceItemKind::File);
@@ -3375,6 +3380,7 @@ void OpenSelected(AppState& s, bool folder_in_new_window) {
             });
             continue;
         }
+        if (extract_archives && ConsumeExtractOpen(s, full, e)) continue;
         s.ops.OpenWith(full);
         RecordRecentOpen(s, full, app::PlaceItemKind::File);
     }

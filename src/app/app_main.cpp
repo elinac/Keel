@@ -23,6 +23,7 @@ namespace keel::app { bool RunMediaColumnResizeCapture(); }
 #include "app_wall_hint.h"
 #include "arrival_select.h"
 #include "zip_compress_ui.h"
+#include "archive_extract_ui.h"
 #include "folder_alias.h"
 #include "../common/runtime_log.h"
 #include "../index/filename_pinyin.h"
@@ -2526,6 +2527,11 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (s) HandleZipMessage(*s, msg, wParam, lParam);
         return 0;
 
+    case WM_EXTRACT:
+    case WM_EXTRACT_CANCEL:
+        if (s) HandleExtractMessage(*s, msg, wParam, lParam);
+        return 0;
+
     case WM_OPEN_SESSION_WINDOWS:
         if (s) OpenSessionWindows(*s);
         return 0;
@@ -3884,6 +3890,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (s) {
             s->framePump.Stop();
             CancelZipJobs(*s);
+            ShutdownExtractQueue(*s);
             if (last_window) {
                 app::CancelCloudDownloads();  // 下载并预览 reads end with the app
                 app::DeviceRegistry::Instance().Stop();

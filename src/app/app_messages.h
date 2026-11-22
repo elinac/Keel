@@ -121,3 +121,5 @@ constexpr UINT WM_HISTORY_REDO = WM_APP + 144;
 constexpr UINT WM_FTP_OPEN_LOCAL = WM_APP + 145;  // lParam: keel::app::FtpOpenLocalPayload* (heap)
 constexpr UINT WM_SPACE_BREAKDOWN = WM_APP + 146;  // lParam: keel::SpaceReport* (heap)
 constexpr UINT WM_LOCAL_API = WM_APP + 147;  // lParam: shared_ptr<app::LocalApiCall>* (current user pipe)
+constexpr UINT WM_EXTRACT = WM_APP + 148;  // extract queue: lParam owns ExtractNote*
+constexpr UINT WM_EXTRACT_CANCEL = WM_APP + 149;  // the extract snack: cancel this window's queue

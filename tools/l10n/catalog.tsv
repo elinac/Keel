@@ -5212,3 +5212,16 @@ SpaceNeedsFolder	IDS_SPACE_NEEDS_FOLDER	6482	仅本地磁盘和网络文件夹	L
 ActSpaceBreakdown	IDS_ACT_SPACE_BREAKDOWN	6483	空间占比	Folder space	
 SpaceUnknown	IDS_SPACE_UNKNOWN	6484	无法读取	Unreadable	
 FavoritesItemName	IDS_FAVORITES_ITEM_NAME	6485	收藏名称	Favorite name	
+Extracting	IDS_EXTRACTING	6486	正在解压	Extracting	
+ExtractDone	IDS_EXTRACT_DONE	6487	已解压到 {name}	Extracted to {name}	
+ExtractFailed	IDS_EXTRACT_FAILED	6488	无法解压	Couldn't extract	
+ExtractCancelled	IDS_EXTRACT_CANCELLED	6489	已取消解压	Extraction cancelled	
+ExtractSummary	IDS_EXTRACT_SUMMARY	6490	已解压 {ok} 个，失败 {fail} 个，取消 {cancel} 个	Extracted {ok}, failed {fail}, cancelled {cancel}	
+ExtractPassword	IDS_EXTRACT_PASSWORD	6491	压缩包已加密	The archive is encrypted	
+ExtractLibrary	IDS_EXTRACT_LIBRARY	6492	这台电脑无法读取这种压缩包	This computer can't read this archive	
+ExtractPath	IDS_EXTRACT_PATH	6493	压缩包里有不安全的路径	The archive contains an unsafe path	
+ExtractName	IDS_EXTRACT_NAME	6494	压缩包里有不安全的名称	The archive contains an unsafe name	
+ExtractNameTaken	IDS_EXTRACT_NAME_TAKEN	6495	目标名称已被占用	That name is already in use	
+ExtractDeleteFailed	IDS_EXTRACT_DELETE_FAILED	6496	无法删除 {path}	Couldn't delete {path}	
+ExtractIo	IDS_EXTRACT_IO	6497	无法写入解压出的文件	Couldn't write the extracted files	
+ExtractFormat	IDS_EXTRACT_FORMAT	6498	无法读取这个压缩包	The archive couldn't be read	

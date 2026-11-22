@@ -20,7 +20,7 @@ void ExecuteFileClickOpen(AppState& s, const app::FileClickIdentity& item, bool 
     if (!item.Valid() || FileClickIdentityFor(s, item.index) != item) return;
     ActiveTab(s)->SelectOnly(item.index);
     const auto message_time = static_cast<uint32_t>(GetMessageTime());
-    OpenSelected(s, shift);
+    OpenSelected(s, shift, true);
     if (single) s.fileClick.SuppressDoubleClick(message_time);
 }
 

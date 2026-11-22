@@ -598,7 +598,7 @@ if(NOT KEEL_TEST_HOOKS_EFFECTIVE)
     # drivers; the shipped exe carries none of them.
     list(FILTER KEEL_APP_SOURCES EXCLUDE REGEX "/extensions/(native/)?[a-z_]+_probe\\.cpp$")
 endif()
-list(APPEND KEEL_APP_SOURCES src/index/network_agent_client.cpp)
+list(APPEND KEEL_APP_SOURCES src/common/zip_catalog.cpp src/index/network_agent_client.cpp)
 if(KEEL_APP_SOURCES)
     add_executable(keel WIN32 ${KEEL_APP_SOURCES})
     # The assistant's answers are Markdown, parsed by the same md4c as Quick Look.
@@ -914,7 +914,7 @@ add_executable(keel_preview WIN32 src/preview_host/main.cpp src/preview_host/vid
     src/preview_host/folder_thumbnail.cpp
     src/preview_host/svg_raster.cpp src/preview_host/metafile_raster.cpp
     src/preview_host/pdf_raster.cpp src/preview_host/dwg_thumb.cpp
-    src/preview_host/archive_listing.cpp src/preview_host/udf_listing.cpp src/preview_host/psd_raster.cpp
+    src/preview_host/archive_listing.cpp src/common/zip_catalog.cpp src/preview_host/udf_listing.cpp src/preview_host/psd_raster.cpp
     src/preview_host/font_raster.cpp src/preview_host/preview_decoders.cpp
     src/preview_host/jpeg_dc_preview.cpp src/preview_host/jpeg_embedded_preview.cpp src/preview_host/tiff_reduce.cpp
     src/preview_host/preview_properties.cpp src/preview_host/preview_file_utils.cpp
@@ -980,7 +980,7 @@ target_link_libraries(keel_raw_pack_host_test PRIVATE user32)
 add_dependencies(keel_raw_pack_host_test keel_preview)
 
 add_executable(keel_preview_regression_test src/bench/preview_regression_test.cpp
-    src/preview_host/doc_payload.cpp src/preview_host/archive_listing.cpp src/preview_host/udf_listing.cpp)
+    src/preview_host/doc_payload.cpp src/preview_host/archive_listing.cpp src/common/zip_catalog.cpp src/preview_host/udf_listing.cpp)
 target_link_libraries(keel_preview_regression_test PRIVATE ole32 shell32 shlwapi)
 add_dependencies(keel_preview_regression_test keel_preview)
 
@@ -1769,7 +1769,7 @@ target_link_libraries(keel_cloud_preview_test PRIVATE shell32 ole32 uuid)
 add_dependencies(keel_cloud_preview_test keel_preview)
 
 add_executable(keel_archive_integrity_test src/bench/archive_integrity_test.cpp
-    src/preview_host/archive_listing.cpp src/preview_host/udf_listing.cpp)
+    src/preview_host/archive_listing.cpp src/common/zip_catalog.cpp src/preview_host/udf_listing.cpp)
 add_dependencies(keel_archive_integrity_test keel_preview)
 add_executable(keel_document_completeness_test src/bench/document_completeness_test.cpp
     src/preview_host/table_document.cpp src/preview_host/epub_document.cpp
@@ -1838,7 +1838,7 @@ keel_enable_lumatext(keel_preview_integrity_ui_test)
 add_executable(keel_open_with_icons_test src/bench/open_with_icons_test.cpp src/ui/open_with_icons.cpp)
 target_link_libraries(keel_open_with_icons_test PRIVATE ole32 shell32 shlwapi uuid)
 
-add_executable(keel_udf_listing_test src/bench/udf_listing_test.cpp src/preview_host/archive_listing.cpp src/preview_host/udf_listing.cpp)
+add_executable(keel_udf_listing_test src/bench/udf_listing_test.cpp src/preview_host/archive_listing.cpp src/common/zip_catalog.cpp src/preview_host/udf_listing.cpp)
 add_dependencies(keel_udf_listing_test keel_preview)
 add_executable(keel_preview_integrity_test src/bench/preview_integrity_test.cpp)
 # Focused regressions for the October review; no full-suite dependency.
@@ -1851,13 +1851,16 @@ add_executable(keel_places_persistence_audit_test src/bench/places_persistence_a
     src/app/context_menu_prefs.cpp src/app/builtin_menu_items.cpp)
 target_link_libraries(keel_places_persistence_audit_test PRIVATE keel_localization keel_runtime_log user32 shell32 ole32 uuid advapi32 shlwapi netapi32 psapi)
 
+add_executable(keel_extract_test src/bench/extract_test_main.cpp src/app/archive_extract.cpp src/common/zip_catalog.cpp)
+target_link_libraries(keel_extract_test PRIVATE bcrypt)
+
 add_executable(keel_mft_completion_test src/bench/mft_completion_test.cpp src/index/index_mft.cpp)
 add_executable(keel_usn_enum_page_test src/bench/usn_enum_page_test.cpp)
 
 add_executable(keel_preview_format_audit_test src/bench/preview_format_audit_test.cpp
     src/preview_host/psd_raster.cpp src/preview_host/office_doc_model.cpp
     src/preview_host/table_document.cpp src/preview_host/notebook_document.cpp
-    src/preview_host/archive_listing.cpp src/preview_host/udf_listing.cpp
+    src/preview_host/archive_listing.cpp src/common/zip_catalog.cpp src/preview_host/udf_listing.cpp
     src/preview_host/zip_entry.cpp src/preview_host/markdown_document.cpp
     src/preview_host/doc_payload.cpp src/preview_host/office_model.cpp
     src/preview_host/gif_frames.cpp src/preview_host/preview_file_utils.cpp third_party/md4c/md4c.c)

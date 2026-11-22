@@ -79,3 +79,33 @@ _Avoid_: Network-page pin, workspace
 **FTP workspace** *(phase 2, after favorites)*:
 A workspace whose root or panes may mix local/UNC paths with FTP locations.
 _Avoid_: Network-page pin, FTP folder favorite
+
+## 压缩
+
+**压缩包**:
+以 zip、7z、tar、gz、tgz 或 tar.gz 存放的一组文件或单个文件，本身仍是一个文件。
+_Avoid_: 压缩文件, 归档
+
+**套层压缩包**:
+外层是压缩流、里面仍是压缩包的压缩包。tar.gz 和 tgz 是套层压缩包。
+_Avoid_: 双层压缩, 二次压缩
+
+**压缩流**:
+只含一个文件的压缩结果。后缀是 gz 的就是压缩流，不论里面的字节像不像另一份压缩包。
+_Avoid_: 单文件压缩包
+
+**压缩包主名**:
+压缩包去掉类型后缀后的名称。套层压缩包去掉整段类型后缀。
+_Avoid_: 同名, 完整文件名
+
+**解压落点**:
+双击发生时，那个窗格正在列出的可写本地或 UNC 文件夹里，为一次解压新建的文件夹，名称是压缩包主名。
+_Avoid_: 目标文件夹, 当前目录, 解压到当前文件夹
+
+**解压**:
+把压缩包的内容写进一个新的解压落点。
+_Avoid_: 打开
+
+**解压队列**:
+一个窗口里依次进行的各次解压。每个窗口各有一条。
+_Avoid_: 并行解压

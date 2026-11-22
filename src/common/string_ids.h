@@ -5205,5 +5205,18 @@
 #define IDS_ACT_SPACE_BREAKDOWN                                                          6483
 #define IDS_SPACE_UNKNOWN                                                                6484
 #define IDS_FAVORITES_ITEM_NAME                                                          6485
+#define IDS_EXTRACTING                                                                   6486
+#define IDS_EXTRACT_DONE                                                                 6487
+#define IDS_EXTRACT_FAILED                                                               6488
+#define IDS_EXTRACT_CANCELLED                                                            6489
+#define IDS_EXTRACT_SUMMARY                                                              6490
+#define IDS_EXTRACT_PASSWORD                                                             6491
+#define IDS_EXTRACT_LIBRARY                                                              6492
+#define IDS_EXTRACT_PATH                                                                 6493
+#define IDS_EXTRACT_NAME                                                                 6494
+#define IDS_EXTRACT_NAME_TAKEN                                                           6495
+#define IDS_EXTRACT_DELETE_FAILED                                                        6496
+#define IDS_EXTRACT_IO                                                                   6497
+#define IDS_EXTRACT_FORMAT                                                               6498
 
 #endif  // KEEL_STRING_IDS_H

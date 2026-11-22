@@ -5197,6 +5197,19 @@ enum class StringId : UINT {
     ActSpaceBreakdown = IDS_ACT_SPACE_BREAKDOWN,
     SpaceUnknown = IDS_SPACE_UNKNOWN,
     FavoritesItemName = IDS_FAVORITES_ITEM_NAME,
+    Extracting = IDS_EXTRACTING,
+    ExtractDone = IDS_EXTRACT_DONE,
+    ExtractFailed = IDS_EXTRACT_FAILED,
+    ExtractCancelled = IDS_EXTRACT_CANCELLED,
+    ExtractSummary = IDS_EXTRACT_SUMMARY,
+    ExtractPassword = IDS_EXTRACT_PASSWORD,
+    ExtractLibrary = IDS_EXTRACT_LIBRARY,
+    ExtractPath = IDS_EXTRACT_PATH,
+    ExtractName = IDS_EXTRACT_NAME,
+    ExtractNameTaken = IDS_EXTRACT_NAME_TAKEN,
+    ExtractDeleteFailed = IDS_EXTRACT_DELETE_FAILED,
+    ExtractIo = IDS_EXTRACT_IO,
+    ExtractFormat = IDS_EXTRACT_FORMAT,
 };
 
 bool IsLanguageId(std::wstring_view id) noexcept;
