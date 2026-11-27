@@ -15,6 +15,8 @@ void CancelPaneHover(HWND hwnd) {
 }
 int PaneHoverTarget(AppState& s, const ui::WindowViewModel& vm, const ui::HitTestResult& hit,
                     POINT point, WPARAM buttons) {
+    // The switch gates only this dwell. Click, wheel and keys still focus a pane.
+    if (!s.appPrefs.hover_activate) return -1;
     if (vm.pane_slots.size() < 2 || hit.pane_index < 0 ||
         hit.pane_index >= static_cast<int>(vm.pane_slots.size()) ||
         GetForegroundWindow() != s.hwnd || GetFocus() != s.hwnd || GetCapture() ||
@@ -63,7 +65,9 @@ void UpdatePaneHoverActivation(AppState& s, const ui::WindowViewModel& vm,
     if (pending == target+1) return;
     CancelPaneHover(s.hwnd);
     if (SetPropW(s.hwnd,kPaneHoverTarget,reinterpret_cast<HANDLE>(static_cast<INT_PTR>(target+1)))) {
-        if (!SetTimer(s.hwnd,kPaneHoverTimer,200,ActivateHoveredPane)) RemovePropW(s.hwnd,kPaneHoverTarget);
+        // Armed with the delay chosen now. A rest already counting keeps that delay.
+        const UINT delay = static_cast<UINT>(app::NormalizeHoverActivateDelay(s.appPrefs.hover_activate_ms));
+        if (!SetTimer(s.hwnd,kPaneHoverTimer,delay,ActivateHoveredPane)) RemovePropW(s.hwnd,kPaneHoverTarget);
     }
 }
 bool UpdatePointerHover(AppState& s, const ui::HitTestResult& pointer_hit, POINT point) {

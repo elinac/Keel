@@ -69,7 +69,7 @@ constexpr SettingDestination destinations[]={
     {I::SettingsLanguage,0,0},{I::SettingsTextRender,0,0},{I::SettingsUiFontSize,0,0},
     {I::NativeExtensionSettingsTitle,ui::kSettingsPageNativeExtensions,0},
     // 9 文件列表
-    {I::SettingsClickOpen,9,0},{I::SettingsItemCheckboxes,9,0},{I::SettingsBlankClickBack,9,0},
+    {I::SettingsClickOpen,9,0},{I::SettingsHoverActivate,9,0},{I::SettingsHoverActivateDelay,9,0},{I::SettingsItemCheckboxes,9,0},{I::SettingsBlankClickBack,9,0},
     {I::SettingsShowHidden,9,0},{I::SettingsShowProtected,9,0},{I::SettingsFolderSort,9,0},
     {I::SettingsRowHeight,9,0},{I::ListZebraRows,9,0},{I::ListSmartDate,9,0},{I::ListSizeBar,9,0},{I::ListTagNameColor,9,0},
     {I::ListSelectionOutline,9,0},{I::ListThumbnailBadges,9,0},{I::MediaColumnsTitle,9,0},{I::ThumbCache,9,0},{I::AliasMark,9,0},{I::SettingsTreeSticky,9,0},
@@ -125,6 +125,9 @@ std::vector<ui::FluentMenuItem> FilterSettings(const std::wstring& query) {
         case I::SettingsTextRender: haystack += L" " + l10n::Get(I::SettingsTextRenderDesc); break;
         case I::SettingsUiFontSize: haystack += L" " + l10n::Get(I::SettingsUiFontSizeDesc); break;
         case I::SettingsClickOpen: haystack += L" " + l10n::Get(I::SettingsClickOpenDesc); break;
+        case I::SettingsHoverActivate: haystack += L" " + l10n::Get(I::SettingsHoverActivateDesc); break;
+        case I::SettingsHoverActivateDelay: haystack += L" " + l10n::Get(I::SettingsHoverActivateDelayDesc) + L" " +
+            l10n::Get(I::S02S) + L" " + l10n::Get(I::S05S) + L" " + l10n::Get(I::S1S); break;
         case I::SettingsItemCheckboxes: haystack += L" " + l10n::Get(I::SettingsItemCheckboxesDesc); break;
         case I::SettingsBlankClickBack: haystack += L" " + l10n::Get(I::SettingsBlankClickBackDesc); break;
         case I::SettingsShowHidden: haystack += L" " + l10n::Get(I::SettingsShowHiddenDesc); break;

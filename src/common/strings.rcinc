@@ -5200,6 +5200,12 @@ BEGIN
     IDS_EXTRACT_DELETE_FAILED "无法删除 {path}"
     IDS_EXTRACT_IO "无法写入解压出的文件"
     IDS_EXTRACT_FORMAT "无法读取这个压缩包"
+    IDS_SETTINGS_HOVER_ACTIVATE "悬停激活"
+    IDS_SETTINGS_HOVER_ACTIVATE_DESC "鼠标在另一个窗格的列表里停留片刻后，那个窗格成为活动窗格。"
+    IDS_SETTINGS_HOVER_ACTIVATE_DELAY "停留时间"
+    IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC "指针在另一个窗格的列表里停留这么久后，那个窗格成为活动窗格。"
+    IDS_S02_S "0.2 秒"
+    IDS_S1_S "1 秒"
 END
 
 LANGUAGE 0x09, 0x01
@@ -10399,6 +10405,12 @@ BEGIN
     IDS_EXTRACT_DELETE_FAILED "Couldn't delete {path}"
     IDS_EXTRACT_IO "Couldn't write the extracted files"
     IDS_EXTRACT_FORMAT "The archive couldn't be read"
+    IDS_SETTINGS_HOVER_ACTIVATE "Hover to activate"
+    IDS_SETTINGS_HOVER_ACTIVATE_DESC "Resting the pointer on another pane's list makes that pane active."
+    IDS_SETTINGS_HOVER_ACTIVATE_DELAY "Rest time"
+    IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC "How long the pointer rests on another pane's list before that pane becomes active."
+    IDS_S02_S "0.2 s"
+    IDS_S1_S "1 s"
 END
 
 // Traditional Chinese (Taiwan), generated from the Simplified entries above.

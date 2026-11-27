@@ -83,6 +83,9 @@ struct AppPrefs {
     bool single_click_open = false;
     int name_highlight = 0;
     bool hover_select = false;
+    // 悬停激活: resting in another pane's list makes that pane active.
+    bool hover_activate = true;
+    int hover_activate_ms = 200;   // 激活停留: 200 / 500 / 1000
     bool item_checkboxes = false;
     // 同步状态: OneDrive placeholders and SVN working copies.
     bool sync_onedrive = true;
@@ -314,6 +317,9 @@ inline int NormalizePreviewTrigger(int value) noexcept {
 }
 inline int NormalizeHoverPreviewDelay(int ms) noexcept {
     return ms == 300 || ms == 800 ? ms : 500;
+}
+inline int NormalizeHoverActivateDelay(int ms) noexcept {
+    return ms == 500 || ms == 1000 ? ms : 200;
 }
 constexpr int kHoverCardSmall = 0;
 constexpr int kHoverCardMedium = 1;

@@ -5218,5 +5218,11 @@
 #define IDS_EXTRACT_DELETE_FAILED                                                        6496
 #define IDS_EXTRACT_IO                                                                   6497
 #define IDS_EXTRACT_FORMAT                                                               6498
+#define IDS_SETTINGS_HOVER_ACTIVATE                                                      6499
+#define IDS_SETTINGS_HOVER_ACTIVATE_DESC                                                 6500
+#define IDS_SETTINGS_HOVER_ACTIVATE_DELAY                                                6501
+#define IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC                                           6502
+#define IDS_S02_S                                                                        6503
+#define IDS_S1_S                                                                         6504
 
 #endif  // KEEL_STRING_IDS_H

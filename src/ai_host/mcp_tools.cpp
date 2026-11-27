@@ -71,7 +71,7 @@ const char* RunActionsDescription() {
         "Settings (settings.set key and values; switches take true/false): theme light|dark|system, window_effect none|"
         "acrylic|mica|mica_alt, text_rendering auto|sharp|smooth, font_size small|default|large|larger, language system"
         "|zh-CN|zh-TW|en-US, menu_acrylic, row_height compact|standard|roomy, click_to_open double|single, name_highlig"
-        "ht hover|always, hover_select, item_checkboxes, blank_double_click nothing|back|up, show_hidden, show_protecte"
+        "ht hover|always, hover_select, hover_activate, hover_activate_delay 0.2|0.5|1, item_checkboxes, blank_double_click nothing|back|up, show_hidden, show_protecte"
         "d, folders_first top|follow|mixed, smart_dates, zebra_rows, size_bars, tag_name_color, selection_outline, thum"
         "bnail_app_badges, alias_mark, tree_sticky, mtime_marks off|dots|bars|text, mtime_range today|3|7|30, mtime_dim_older, mtime"
         "_bold_today, mtime_folders, mtime_other_views, mtime_flash, onedrive_status, svn_status, startup_open last_tab"

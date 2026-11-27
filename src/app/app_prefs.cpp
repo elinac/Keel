@@ -85,6 +85,8 @@ void AppPrefs::ResetToDefaults() {
     list_mtime_fade = list_mtime_tree = list_mtime_other_views = list_mtime_bold = list_mtime_flash = true;
     sync_onedrive = sync_svn = true;
     single_click_open = hover_select = item_checkboxes = false;
+    hover_activate = true;
+    hover_activate_ms = 200;
     name_highlight = 0;
     folder_sort_mode = 0;
     details_columns = ui::kDetailsColumnsDefault;
@@ -247,13 +249,14 @@ std::wstring AppPrefs::ToJson() const {
         {L"list_mtime_other_views", list_mtime_other_views}, {L"list_mtime_bold", list_mtime_bold},
         {L"list_mtime_flash", list_mtime_flash}, {L"sync_onedrive", sync_onedrive}, {L"sync_svn", sync_svn},
         {L"single_click_open", single_click_open}, {L"hover_select", hover_select},
-        {L"item_checkboxes", item_checkboxes}};
+        {L"hover_activate", hover_activate}, {L"item_checkboxes", item_checkboxes}};
     for (const auto& [name, on] : mtime_flags) {
         out += L",\n  \"";
         out += name;
         out += L"\":";
         out += on ? L"true" : L"false";
     }
+    out += L",\n  \"hover_activate_ms\":" + std::to_wstring(NormalizeHoverActivateDelay(hover_activate_ms));
     out += L",\n  \"vertical_tabs\":";
     out += vertical_tabs ? L"true" : L"false";
     out += L",\n  \"tab_layout\":" + std::to_wstring(tab_layout);
@@ -580,6 +583,9 @@ bool AppPrefs::FromJson(const std::wstring& json) {
     single_click_open = keel::json::ExtractBool(json, L"single_click_open", false);
     name_highlight = std::clamp(keel::json::ExtractInt(json, L"name_highlight", 0), 0, 1);
     hover_select = keel::json::ExtractBool(json, L"hover_select", false);
+    hover_activate = keel::json::ExtractBool(json, L"hover_activate", true);
+    hover_activate_ms = NormalizeHoverActivateDelay(
+        keel::json::ExtractInt(json, L"hover_activate_ms", 200));
     item_checkboxes = keel::json::ExtractBool(json, L"item_checkboxes", false);
     vertical_tabs = keel::json::ExtractBool(json, L"vertical_tabs", false);
     tab_layout = std::clamp(keel::json::ExtractInt(json, L"tab_layout", 0), 0, 2);

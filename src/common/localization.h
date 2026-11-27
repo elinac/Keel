@@ -5210,6 +5210,12 @@ enum class StringId : UINT {
     ExtractDeleteFailed = IDS_EXTRACT_DELETE_FAILED,
     ExtractIo = IDS_EXTRACT_IO,
     ExtractFormat = IDS_EXTRACT_FORMAT,
+    SettingsHoverActivate = IDS_SETTINGS_HOVER_ACTIVATE,
+    SettingsHoverActivateDesc = IDS_SETTINGS_HOVER_ACTIVATE_DESC,
+    SettingsHoverActivateDelay = IDS_SETTINGS_HOVER_ACTIVATE_DELAY,
+    SettingsHoverActivateDelayDesc = IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC,
+    S02S = IDS_S02_S,
+    S1S = IDS_S1_S,
 };
 
 bool IsLanguageId(std::wstring_view id) noexcept;

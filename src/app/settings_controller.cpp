@@ -969,6 +969,12 @@ void SettingsController::BlankClick(int index) {
         SaveAndApply(SettingsEffect::None);
 }
 
+void SettingsController::HoverActivateDelay(int index) {
+    static constexpr int values[] = {200, 500, 1000};
+    if (prefs_ && SelectValue(index, values, prefs_->hover_activate_ms))
+        SaveAndApply(SettingsEffect::None);
+}
+
 void SettingsController::PreviewTrigger(int index) {
     static constexpr int values[] = {kPreviewTriggerHover, kPreviewTriggerSpace};
     if (prefs_ && SelectValue(index, values, prefs_->preview_trigger))
@@ -1326,6 +1332,11 @@ void SettingsController::IntegrationAction(int index) {
 void SettingsController::ToggleUi(int index) {
     if (!prefs_ || !context_) return;
     if (index == 81) { ArrangeMinimized(prefs_->arrange_include_minimized ? 0 : 1); return; }
+    if (index == 82) {
+        prefs_->hover_activate = !prefs_->hover_activate;
+        SaveAndApply(SettingsEffect::None);
+        return;
+    }
     // 修改时间提示 switches and sync status, kept out of the chain below.
     // 77, 78: 鼠标与选择 hover selection and item check boxes; 79: 滚动时固定上级.
     if (index >= 70 && index <= 79) {

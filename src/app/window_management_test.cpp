@@ -424,6 +424,21 @@ void CheckPaneHover(AppState& s, Report& log) {
     log.Check(s.pane==source,"expanded filter retains its pane");
     move(1);
     log.Check(s.pane==PaneAtSlot(s,1),"hover activation resumes after editing or dragging");
+    s.appPrefs.hover_activate = false;
+    FocusPane(s, PaneAtSlot(s, 0));
+    move(1);
+    log.Check(s.pane==PaneAtSlot(s,0), "hover activation stays off when the switch is off");
+    s.appPrefs.hover_activate = true;
+    move(1);
+    log.Check(s.pane==PaneAtSlot(s,1), "hover activation follows the switch");
+    s.appPrefs.hover_activate_ms = 1000;
+    FocusPane(s, PaneAtSlot(s, 0));
+    move(1);
+    log.Check(s.pane==PaneAtSlot(s,0), "a one-second rest does not activate within the short dwell");
+    move(0);
+    s.appPrefs.hover_activate_ms = 200;
+    move(1);
+    log.Check(s.pane==PaneAtSlot(s,1), "the next rest uses the newly chosen time");
     SetCursorPos(original_cursor.x,original_cursor.y);
 
     CheckItemGrip(s, log);

@@ -271,6 +271,7 @@ public:
     void ArrangeMinimized(int index);
     void ExternalOpen(int index);  // plan §6 policy (multi-window M7b)
     void BlankClick(int index);   // 0 nothing, 1 back, 2 up
+    void HoverActivateDelay(int index); // 激活停留: 0.2 / 0.5 / 1 s
     void PreviewTrigger(int index);    // 0 hover card, 1 Space only
     void HoverPreviewDelay(int index); // 0.3 / 0.5 / 0.8 s
     void HoverCardSize(int index);     // 0 small, 1 medium, 2 large, 3 extra large

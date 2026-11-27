@@ -1386,6 +1386,8 @@ struct WindowViewModel {
     bool settings_single_click = false;  // 鼠标与选择
     int settings_name_highlight = 0;
     bool settings_hover_select = false;
+    bool settings_hover_activate = true;
+    int settings_hover_activate_ms = 200;
     bool settings_item_checkboxes = false;
     bool settings_vertical_tabs = false;
     bool settings_tray_hide_empty = false;
@@ -1755,6 +1757,7 @@ struct HitTestResult {
         SidebarBarSwitch,      // 收藏夹 root row: move the list to the 收藏栏; index = run
         FavoritesBarDock,      // 收藏栏's right end: put the list back in the sidebar
         SettingsAssistant,     // Settings > AI 助手: index = AssistantHit
+        SettingsHoverActivateDelay, // 激活停留: 0 = 0.2 s, 1 = 0.5 s, 2 = 1 s
     } region = None;
     SidebarAddAction sidebar_action = SidebarAddAction::None;
     int index = -1;          // tab/row/sidebar item/tray batch/tray item.

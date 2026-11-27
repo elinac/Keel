@@ -5198,4 +5198,10 @@ BEGIN
     IDS_EXTRACT_DELETE_FAILED "無法刪除 {path}"
     IDS_EXTRACT_IO "無法寫入解壓縮出的檔案"
     IDS_EXTRACT_FORMAT "無法讀取這個壓縮檔"
+    IDS_SETTINGS_HOVER_ACTIVATE "懸停啟用"
+    IDS_SETTINGS_HOVER_ACTIVATE_DESC "滑鼠在另一個窗格的清單裡停留片刻後，那個窗格成為活動窗格。"
+    IDS_SETTINGS_HOVER_ACTIVATE_DELAY "停留時間"
+    IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC "指標在另一個窗格的清單裡停留這麼久後，那個窗格成為活動窗格。"
+    IDS_S02_S "0.2 秒"
+    IDS_S1_S "1 秒"
 END

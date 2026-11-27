@@ -366,6 +366,8 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 if(ContainsPt(lay.name_highlight_row[i],x,y)) {r.region=HitTestResult::SettingsNameBand;r.index=i;return r;}
             }
             if(ContainsPt(lay.arrange_minimized_row,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=81;return r;}
+            if(ContainsPt(lay.hover_activate_row,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=82;return r;}
+            for(int i=0;i<3;++i) if(ContainsPt(lay.hover_activate_delay_row[i],x,y)) {r.region=HitTestResult::SettingsHoverActivateDelay;r.index=i;return r;}
             if(ContainsPt(lay.hover_select_row,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=77;return r;}
             if(ContainsPt(lay.item_checkbox_row,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=78;return r;}
             // 修改时间提示 (the hidden rows are empty rects) and sync status.

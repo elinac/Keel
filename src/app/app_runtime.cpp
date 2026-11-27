@@ -2849,6 +2849,8 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     vm.settings_single_click = s.appPrefs.single_click_open;
     vm.settings_name_highlight = s.appPrefs.name_highlight;
     vm.settings_hover_select = s.appPrefs.hover_select;
+    vm.settings_hover_activate = s.appPrefs.hover_activate;
+    vm.settings_hover_activate_ms = app::NormalizeHoverActivateDelay(s.appPrefs.hover_activate_ms);
     vm.settings_item_checkboxes = s.appPrefs.item_checkboxes;
     vm.settings_vertical_tabs = s.appPrefs.vertical_tabs;
     vm.tab_layout = s.appPrefs.tab_layout;

@@ -191,6 +191,17 @@ float LayoutSettingsGeneral(SettingsLayout& l, const WindowViewModel& vm, float 
     } else if (page == 9) {
         section(I::SettingsSecOpenSelect);
         l.click_open_card=row(seg_h); fitted_segments(l.click_open_card,l.click_open_row,{I::ClickOpenDouble,I::ClickOpenSingle});
+        l.hover_activate_row=row(64);
+        if(vm.settings_hover_activate) {
+            l.hover_activate_delay_card=row(seg_h,true);
+            fitted_segments(l.hover_activate_delay_card,l.hover_activate_delay_row,{I::S02S,I::S05S,I::S1S});
+        }
+        // 单击打开的子行另起一条色带，不并进停留时间。
+        if(vm.settings_hover_activate && vm.settings_single_click) {
+            close_band();
+            l.dividers.push_back(D2D1::RectF(left + child_inset + 16*scale, y, right - 16*scale, y));
+            previous_child = false;
+        }
         if(vm.settings_single_click) {
             l.name_highlight_card=row(seg_h,true); fitted_segments(l.name_highlight_card,l.name_highlight_row,{I::NameHighlightHover,I::NameHighlightAlways});
             l.hover_select_row=row(64,true);

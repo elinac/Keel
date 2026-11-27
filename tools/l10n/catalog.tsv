@@ -5225,3 +5225,9 @@ ExtractNameTaken	IDS_EXTRACT_NAME_TAKEN	6495	目标名称已被占用	That name 
 ExtractDeleteFailed	IDS_EXTRACT_DELETE_FAILED	6496	无法删除 {path}	Couldn't delete {path}	
 ExtractIo	IDS_EXTRACT_IO	6497	无法写入解压出的文件	Couldn't write the extracted files	
 ExtractFormat	IDS_EXTRACT_FORMAT	6498	无法读取这个压缩包	The archive couldn't be read	
+SettingsHoverActivate	IDS_SETTINGS_HOVER_ACTIVATE	6499	悬停激活	Hover to activate	
+SettingsHoverActivateDesc	IDS_SETTINGS_HOVER_ACTIVATE_DESC	6500	鼠标在另一个窗格的列表里停留片刻后，那个窗格成为活动窗格。	Resting the pointer on another pane's list makes that pane active.	
+SettingsHoverActivateDelay	IDS_SETTINGS_HOVER_ACTIVATE_DELAY	6501	停留时间	Rest time	
+SettingsHoverActivateDelayDesc	IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC	6502	指针在另一个窗格的列表里停留这么久后，那个窗格成为活动窗格。	How long the pointer rests on another pane's list before that pane becomes active.	
+S02S	IDS_S02_S	6503	0.2 秒	0.2 s	
+S1S	IDS_S1_S	6504	1 秒	1 s	

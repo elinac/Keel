@@ -2780,6 +2780,7 @@ struct SettingsLayout {
     // 鼠标与选择: open mode; name band and hover selection while single-click; check boxes.
     D2D1_RECT_F click_open_card{}, click_open_row[2]{};
     D2D1_RECT_F name_highlight_card{}, name_highlight_row[2]{};
+    D2D1_RECT_F hover_activate_row{}, hover_activate_delay_card{}, hover_activate_delay_row[3]{};
     D2D1_RECT_F hover_select_row{}, item_checkbox_row{};
     D2D1_RECT_F density_row[3]{};
     D2D1_RECT_F folder_sort_card{};

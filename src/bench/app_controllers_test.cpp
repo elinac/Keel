@@ -2639,6 +2639,63 @@ int wmain(int argc, wchar_t** argv) {
     parsed_prefs.list_selection_outline = true;
     parsed_prefs.ResetToDefaults();
     passed &= Report("reset draws no selection outline", !parsed_prefs.list_selection_outline);
+    passed &= Report("hover activation setting has localized text",
+        keel::l10n::Get(keel::l10n::StringId::SettingsHoverActivate) ==
+            L"\u60AC\u505C\u6FC0\u6D3B" &&
+        keel::l10n::Get(keel::l10n::StringId::SettingsHoverActivateDesc) ==
+            L"\u9F20\u6807\u5728\u53E6\u4E00\u4E2A\u7A97\u683C\u7684\u5217\u8868\u91CC\u505C\u7559\u7247\u523B\u540E\uFF0C\u90A3\u4E2A\u7A97\u683C\u6210\u4E3A\u6D3B\u52A8\u7A97\u683C\u3002");
+    passed &= Report("hover activation defaults on", prefs.hover_activate);
+    settings_ui.ToggleUi(82);
+    passed &= Report("hover activation turns off and persists",
+        !prefs.hover_activate && parsed_prefs.FromJson(prefs.ToJson()) &&
+        !parsed_prefs.hover_activate);
+    settings_ui.ToggleUi(82);
+    passed &= Report("hover activation turns back on and persists",
+        prefs.hover_activate && parsed_prefs.FromJson(prefs.ToJson()) &&
+        parsed_prefs.hover_activate);
+    parsed_prefs.hover_activate = false;
+    passed &= Report("legacy preferences keep hover activation on",
+        parsed_prefs.FromJson(L"{}") && parsed_prefs.hover_activate);
+    parsed_prefs.hover_activate = false;
+    parsed_prefs.ResetToDefaults();
+    passed &= Report("reset keeps hover activation on", parsed_prefs.hover_activate);
+    passed &= Report("hover activation rest time has localized text",
+        keel::l10n::Get(keel::l10n::StringId::SettingsHoverActivateDelay) ==
+            L"\u505C\u7559\u65F6\u95F4" &&
+        keel::l10n::Get(keel::l10n::StringId::SettingsHoverActivateDelayDesc) ==
+            L"\u6307\u9488\u5728\u53E6\u4E00\u4E2A\u7A97\u683C\u7684\u5217\u8868\u91CC\u505C\u7559\u8FD9\u4E48\u4E45\u540E\uFF0C\u90A3\u4E2A\u7A97\u683C\u6210\u4E3A\u6D3B\u52A8\u7A97\u683C\u3002" &&
+        keel::l10n::Get(keel::l10n::StringId::S02S) == L"0.2 \u79D2" &&
+        keel::l10n::Get(keel::l10n::StringId::S1S) == L"1 \u79D2");
+    passed &= Report("hover activation rest defaults to 0.2 s", prefs.hover_activate_ms == 200);
+    settings_ui.HoverActivateDelay(1);
+    passed &= Report("hover activation rest of 0.5 s persists",
+        prefs.hover_activate_ms == 500 && parsed_prefs.FromJson(prefs.ToJson()) &&
+        parsed_prefs.hover_activate_ms == 500);
+    settings_ui.HoverActivateDelay(2);
+    passed &= Report("hover activation rest of 1 s persists",
+        prefs.hover_activate_ms == 1000 && parsed_prefs.FromJson(prefs.ToJson()) &&
+        parsed_prefs.hover_activate_ms == 1000);
+    settings_ui.HoverActivateDelay(7);
+    passed &= Report("hover activation rest ignores an out-of-range choice",
+        prefs.hover_activate_ms == 1000);
+    settings_ui.ToggleUi(82);
+    passed &= Report("turning hover activation off keeps the rest time",
+        !prefs.hover_activate && prefs.hover_activate_ms == 1000);
+    settings_ui.ToggleUi(82);
+    settings_ui.HoverActivateDelay(0);
+    passed &= Report("hover activation rest returns to 0.2 s",
+        prefs.hover_activate && prefs.hover_activate_ms == 200 &&
+        parsed_prefs.FromJson(prefs.ToJson()) && parsed_prefs.hover_activate_ms == 200);
+    parsed_prefs.hover_activate_ms = 1000;
+    passed &= Report("legacy preferences keep a 0.2 s hover activation rest",
+        parsed_prefs.FromJson(L"{}") && parsed_prefs.hover_activate_ms == 200);
+    parsed_prefs.hover_activate_ms = 1000;
+    passed &= Report("an unknown hover activation rest falls back to 0.2 s",
+        parsed_prefs.FromJson(L"{\"hover_activate_ms\":42}") && parsed_prefs.hover_activate_ms == 200);
+    parsed_prefs.hover_activate_ms = 1000;
+    parsed_prefs.ResetToDefaults();
+    passed &= Report("reset restores a 0.2 s hover activation rest",
+        parsed_prefs.hover_activate_ms == 200);
     passed &= Report("start in tray setting has localized text",
         keel::l10n::Get(keel::l10n::StringId::SettingsStartInTray) ==
             L"\u5F00\u673A\u81EA\u542F\u65F6\u9690\u85CF\u5230\u6258\u76D8" &&

@@ -748,6 +748,11 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
             // 鼠标与选择: the name band and hover selection only mean something with single-click.
             const I open_modes[]={I::ClickOpenDouble,I::ClickOpenSingle};const int open_values[]={0,1};
             segmented(lay.click_open_card,lay.click_open_row,open_modes,open_values,vm.settings_single_click ? 1 : 0,H::SettingsClickMode,I::SettingsClickOpen,I::SettingsClickOpenDesc,2,L"\xE8B0");
+            toggle(lay.hover_activate_row,I::SettingsHoverActivate,I::SettingsHoverActivateDesc,L"\xE7C9",vm.settings_hover_activate,82);
+            if(vm.settings_hover_activate) {
+                const I delays[]={I::S02S,I::S05S,I::S1S};const int delay_values[]={200,500,1000};
+                segmented(lay.hover_activate_delay_card,lay.hover_activate_delay_row,delays,delay_values,vm.settings_hover_activate_ms,H::SettingsHoverActivateDelay,I::SettingsHoverActivateDelay,I::SettingsHoverActivateDelayDesc,3,L"\xE917");
+            }
             if(vm.settings_single_click) {
                 const I bands[]={I::NameHighlightHover,I::NameHighlightAlways};const int band_values[]={0,1};
                 segmented(lay.name_highlight_card,lay.name_highlight_row,bands,band_values,vm.settings_name_highlight,H::SettingsNameBand,I::SettingsNameHighlight,I::SettingsNameHighlightDesc,2,L"\xE7E6");
