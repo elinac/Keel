@@ -1,0 +1,13 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Geometric K — calm, friendly, app-icon first. Black on white for form check. -->
+  <rect width="256" height="256" fill="#ffffff"/>
+  <!-- Optical padding ~18% -->
+  <g fill="#111111">
+    <!-- Stem -->
+    <rect x="68" y="52" width="36" height="152" rx="10"/>
+    <!-- Upper arm: from mid-stem toward top-right -->
+    <path d="M108 118 L188 52 L214 72 L134 138 Z"/>
+    <!-- Lower arm: from mid-stem toward bottom-right; slightly softer open for dual-pane hint -->
+    <path d="M120 126 L214 184 L188 204 L108 146 Z"/>
+  </g>
+</svg>
