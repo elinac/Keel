@@ -152,12 +152,13 @@ constexpr uint64_t Bits(std::initializer_list<B> items) {
     return bits;
 }
 constexpr uint64_t kAllBits = ~uint64_t{0} >> (64 - kBuiltinMenuItemCount);
-// 精简 keeps the everyday rows; 标准 drops the rarely used pins and
-// selection helpers; 完整 (default) shows everything.
-constexpr uint64_t kSlimHidden = kAllBits & ~Bits({
-    B::CopyPath, B::Undo, B::View, B::Sort, B::Group, B::Refresh, B::NewFolder,
-    B::NewTextFile, B::Paste, B::Properties, B::FolderProperties });
-constexpr uint64_t kStandardHidden = Bits({ B::PinNetwork, B::RecentChanges, B::SelectCommands });
+// 标准：选中项固定区 + 背景常用项；精简再在标准上收起暂存与对侧转移。
+constexpr uint64_t kStandardVisible = Bits({
+    B::CopyPath, B::StageToTray, B::CopyToTarget, B::MoveToTarget, B::Properties, B::Tags,
+    B::View, B::Sort, B::Group, B::Refresh, B::NewFolder, B::NewTextFile, B::Paste, B::FolderProperties,
+});
+constexpr uint64_t kStandardHidden = kAllBits & ~kStandardVisible;
+constexpr uint64_t kSlimHidden = kStandardHidden | Bits({ B::StageToTray, B::CopyToTarget, B::MoveToTarget });
 
 } // namespace
 

@@ -1,4 +1,5 @@
 #include "context_menu_controller.h"
+#include "builtin_menu_items.h"
 #include "../common/context_diagnostics.h"
 #include "../common/localization.h"
 
@@ -109,6 +110,10 @@ ui::FluentMenuItem ShellDisplayEntry(const ShellMenuEntry& entry) {
     row.mnemonic = entry.mnemonic;
     row.enabled = entry.enabled;
     row.icon = entry.icon;
+    row.trailing_command = entry.trailing_command;
+    row.trailing_glyph = entry.trailing_glyph;
+    row.tooltip = entry.tooltip;
+    row.submenu_filter = entry.submenu_filter;
     for (const auto& child : entry.children) {
         if (child.text.empty() || (child.command == 0 && child.children.empty())) continue;
         auto converted = ShellDisplayEntry(child);
@@ -118,6 +123,132 @@ ui::FluentMenuItem ShellDisplayEntry(const ShellMenuEntry& entry) {
 }
 
 } // namespace
+
+std::wstring ContextMenuExtensionsLabel() {
+    auto label = l10n::Get(l10n::StringId::ContextMenuExtensions);
+    return label.empty() ? std::wstring(L"\u6269\u5c55\u2026") : label;
+}
+
+bool ShellMenuFoldEnabled(const ContextMenuPrefs& prefs) {
+    return BuiltinMenuPresetFor(prefs.builtin_hidden) != BuiltinMenuPreset::Full;
+}
+
+std::wstring ShellEntryCatalogKey(const ShellMenuEntry& entry) {
+    const bool flyout = !entry.children.empty();
+    if (!entry.clsid.empty()) return ipc::HandlerCatalogKey(entry.clsid);
+    if (flyout &&
+        ipc::ToLowerVerb(entry.text) == ipc::ToLowerVerb(l10n::Cn(ipc::CompressFlyoutText())))
+        return ipc::CompressCatalogKey();
+    if (!flyout && ipc::IsCompressTopLevel(entry.text)) return ipc::CompressCatalogKey();
+    return ipc::CatalogKey(entry.text, flyout);
+}
+
+bool ShellEntryStaysAtTopLevel(const ShellMenuEntry& entry) {
+    const bool flyout = !entry.children.empty();
+    const auto cat = ipc::ClassifyExplorerItem(entry.verb, entry.text, flyout);
+    return cat == ipc::CtxMenuCategory::OpenWith || cat == ipc::CtxMenuCategory::Share;
+}
+
+std::vector<std::wstring> ResolvedExtensionPins(const ContextMenuPrefs& prefs,
+                                                const std::vector<std::wstring_view>& types) {
+    if (types.empty()) return {};
+    if (types.size() == 1) return prefs.ExtensionPins(types.front());
+    return prefs.ExtensionPinsIntersection(types);
+}
+
+std::vector<ShellMenuEntry> LayoutShellExtensionZone(
+    const ContextMenuPrefs& prefs, std::vector<ShellMenuEntry> entries,
+    const std::vector<std::wstring_view>& pin_types) {
+  const auto pinned_keys = ResolvedExtensionPins(prefs, pin_types);
+  const bool fold = ShellMenuFoldEnabled(prefs);
+  if (entries.empty()) return entries;
+
+  std::unordered_set<std::wstring> pin_set(pinned_keys.begin(), pinned_keys.end());
+  auto take_pinned = [&](std::vector<ShellMenuEntry>& rows) {
+      std::vector<ShellMenuEntry> promoted;
+      promoted.reserve(pinned_keys.size());
+      for (const auto& key : pinned_keys) {
+          for (auto it = rows.begin(); it != rows.end(); ++it) {
+              if (ShellEntryCatalogKey(*it) != key) continue;
+              promoted.push_back(std::move(*it));
+              rows.erase(it);
+              break;
+          }
+      }
+      return promoted;
+  };
+
+  if (!fold) {
+      auto promoted = take_pinned(entries);
+      for (auto& row : promoted) entries.push_back(std::move(row));
+      return entries;
+  }
+
+  std::vector<ShellMenuEntry> top_keep;
+  std::vector<ShellMenuEntry> extension_zone;
+  top_keep.reserve(entries.size());
+  extension_zone.reserve(entries.size());
+  for (auto& entry : entries) {
+      if (ShellEntryStaysAtTopLevel(entry) ||
+          (!pin_set.empty() && pin_set.contains(ShellEntryCatalogKey(entry)))) {
+          top_keep.push_back(std::move(entry));
+          continue;
+      }
+      extension_zone.push_back(std::move(entry));
+  }
+
+  // Pinned rows were pulled into top_keep in traversal order; put them after
+  // open-with / send-to and before the extension flyout.
+  std::vector<ShellMenuEntry> open_share;
+  std::vector<ShellMenuEntry> pinned;
+  open_share.reserve(top_keep.size());
+  pinned.reserve(pinned_keys.size());
+  for (auto& entry : top_keep) {
+      if (ShellEntryStaysAtTopLevel(entry)) open_share.push_back(std::move(entry));
+      else pinned.push_back(std::move(entry));
+  }
+  auto ordered_pins = take_pinned(pinned);
+  for (auto& row : pinned) extension_zone.push_back(std::move(row));
+
+  std::vector<ShellMenuEntry> out;
+  out.reserve(open_share.size() + ordered_pins.size() + (extension_zone.empty() ? 0 : 1));
+  for (auto& row : open_share) out.push_back(std::move(row));
+  for (auto& row : ordered_pins) out.push_back(std::move(row));
+  if (!extension_zone.empty()) {
+      ShellMenuEntry submenu;
+      submenu.text = ContextMenuExtensionsLabel();
+      submenu.children = std::move(extension_zone);
+      out.push_back(std::move(submenu));
+  }
+  return out;
+}
+
+bool SameMenuLabel(std::wstring_view a, std::wstring_view b) {
+    return ipc::ToLowerVerb(a) == ipc::ToLowerVerb(b);
+}
+
+bool IsExtensionsSubmenu(const ui::FluentMenuItem& row) {
+    return !row.text.empty() && SameMenuLabel(row.text, ContextMenuExtensionsLabel());
+}
+
+size_t FindExtensionsRow(const std::vector<ui::FluentMenuItem>& rows) {
+    for (size_t i = 0; i < rows.size(); ++i)
+        if (IsExtensionsSubmenu(rows[i])) return i;
+    return rows.size();
+}
+
+void InsertBeforeManage(std::vector<ui::FluentMenuItem>& rows, ui::FluentMenuItem row) {
+    size_t manage = rows.size();
+    for (size_t i = 0; i < rows.size(); ++i) {
+        if (rows[i].command == CmdSettingsContextMenu) {
+            manage = i;
+            break;
+        }
+    }
+    row.separator_after = true;
+    if (manage > 0) rows[manage - 1].separator_after = true;
+    rows.insert(rows.begin() + static_cast<ptrdiff_t>(manage), std::move(row));
+}
 
 void AppendShellSection(std::vector<ui::FluentMenuItem>& items,
                         const std::vector<ShellMenuEntry>& entries) {
@@ -147,7 +278,7 @@ void AppendShellSection(std::vector<ui::FluentMenuItem>& items,
 
 std::vector<ui::FluentMenuItem> ReconcileCtxDisplay(
     const std::vector<ui::FluentMenuItem>& shown, const std::vector<ui::FluentMenuItem>& fresh,
-    CtxReconcileStats* stats, bool append_late) {
+    CtxReconcileStats* stats, bool append_late, bool fold_shell) {
     auto lower = [](const std::wstring& text) {
         std::wstring out = text;
         for (auto& c : out) c = static_cast<wchar_t>(std::towlower(c));
@@ -189,7 +320,34 @@ std::vector<ui::FluentMenuItem> ReconcileCtxDisplay(
         ui::FluentMenuItem row = fresh[j];
         row.separator_after = false;
         if (result.late == 0 && shown_count > 0) out[shown_count - 1].separator_after = true;
-        out.push_back(std::move(row));
+        if (fold_shell) {
+            if (IsExtensionsSubmenu(row)) {
+                const size_t existing = FindExtensionsRow(out);
+                if (existing < out.size()) {
+                    auto& children = out[existing].children;
+                    std::unordered_set<std::wstring> have;
+                    for (const auto& child : children) have.insert(lower(child.text));
+                    for (auto& child : row.children) {
+                        if (child.text.empty() || !have.insert(lower(child.text)).second) continue;
+                        children.push_back(std::move(child));
+                    }
+                } else {
+                    InsertBeforeManage(out, std::move(row));
+                }
+            } else {
+                size_t existing = FindExtensionsRow(out);
+                if (existing == out.size()) {
+                    ui::FluentMenuItem placeholder;
+                    placeholder.text = ContextMenuExtensionsLabel();
+                    InsertBeforeManage(out, std::move(placeholder));
+                    existing = FindExtensionsRow(out);
+                }
+                if (existing < out.size()) out[existing].children.push_back(std::move(row));
+                else InsertBeforeManage(out, std::move(row));
+            }
+        } else {
+            out.push_back(std::move(row));
+        }
         ++result.late;
     }
     context_diagnostics::Batch diagnostic(L"reconcile");
@@ -304,7 +462,8 @@ void ContextMenuController::StartQuery(
     std::vector<std::wstring> paths, bool background, std::wstring extension,
     bool extended,
     const std::function<std::wstring(const std::wstring&)>& normalize_path,
-    const std::function<void(const std::wstring&)>& prefetch_static) {
+    const std::function<void(const std::wstring&)>& prefetch_static,
+    std::vector<std::wstring> pin_extension_types) {
     if (paths.empty()) return;
     if (normalize_path) {
         for (auto& path : paths) path = normalize_path(path);
@@ -331,6 +490,8 @@ void ContextMenuController::StartQuery(
     extended_ = extended;
     disabled_handlers_ = std::move(disabled_handlers);
     extension_ = std::move(extension);
+    pin_extension_types_ = std::move(pin_extension_types);
+    pin_toggle_keys_.clear();
     if (background && extension_.empty()) extension_ = ipc::kBackgroundVerbKey;
     names_ = CtxNamesFor(paths_, background_);
     context_diagnostics::Batch diagnostic(L"start-query");
@@ -369,6 +530,8 @@ void ContextMenuController::Close() {
     com_items_.clear();
     static_verbs_.clear();
     extension_.clear();
+    pin_extension_types_.clear();
+    pin_toggle_keys_.clear();
     names_ = {};
     query_started_at_ = 0;
     if (drain) {
@@ -426,7 +589,47 @@ std::vector<ui::FluentMenuItem> ContextMenuController::BuildDisplay(
         for (const auto& entry : entries) if (IsNativeNewEntry(entry)) diagnostic.Row(L"drop-native-new-duplicate", entry.text);
         std::erase_if(entries, IsNativeNewEntry);
     }
-    AppendShellSection(display, ApplyExplorerPrefs(prefs, std::move(entries)));
+    std::vector<std::wstring_view> pin_types;
+    pin_types.reserve(pin_extension_types_.size());
+    for (const auto& type : pin_extension_types_) pin_types.push_back(type);
+    auto shell_rows = LayoutShellExtensionZone(prefs, ApplyExplorerPrefs(prefs, std::move(entries)),
+                                               pin_types);
+    pin_toggle_keys_.clear();
+    for (auto& row : shell_rows) {
+        if (row.children.empty() || !SameMenuLabel(row.text, ContextMenuExtensionsLabel())) continue;
+        if (row.children.size() > 12) row.submenu_filter = true;
+        for (auto& child : row.children) {
+            if (child.text.empty()) continue;
+            const int id = CmdPinExtensionBase + static_cast<int>(pin_toggle_keys_.size());
+            if (id > CmdPinExtensionLast) break;
+            const std::wstring key = ShellEntryCatalogKey(child);
+            pin_toggle_keys_.push_back(key);
+            child.trailing_command = id;
+            child.trailing_glyph = L"\xE718";
+            bool pinned = true;
+            if (pin_types.empty()) pinned = prefs.ExtensionPinned(L"*", key);
+            else for (const auto type : pin_types) pinned = pinned && prefs.ExtensionPinned(type, key);
+            child.tooltip = l10n::Get(pinned ? l10n::StringId::ContextMenuUnpinExtension
+                                              : l10n::StringId::ContextMenuPinExtension);
+        }
+    }
+    AppendShellSection(display, shell_rows);
+    for (auto& row : display) {
+        if (IsExtensionsSubmenu(row) && row.children.size() > 12) row.submenu_filter = true;
+    }
+    if (ShellMenuFoldEnabled(prefs) && (MayGrowAfterOpen() || !shell_rows.empty())) {
+        const std::wstring label = ContextMenuExtensionsLabel();
+        const auto found = std::find_if(display.begin(), display.end(),
+                                        [&](const ui::FluentMenuItem& row) {
+                                            return IsExtensionsSubmenu(row);
+                                        });
+        if (found == display.end()) {
+            ui::FluentMenuItem placeholder;
+            placeholder.text = label;
+            if (!display.empty()) display.back().separator_after = true;
+            display.push_back(std::move(placeholder));
+        }
+    }
     ui::FluentMenuItem manage;
     manage.command = CmdSettingsContextMenu;
     manage.text = keel::l10n::Get(keel::l10n::StringId::ManageContext);
@@ -472,8 +675,9 @@ std::vector<ui::FluentMenuItem> ContextMenuController::BuildOpenDisplay(
 std::vector<ui::FluentMenuItem> ContextMenuController::ReconcileDisplay(
     ContextMenuPrefs& prefs, bool& prefs_changed, uint64_t now) {
     if (shown_.empty()) return {};  // not a menu BuildOpenDisplay made
+    const bool fold_shell = ShellMenuFoldEnabled(prefs);
     const auto fresh = BuildDisplay(prefs, base_items_, prefs_changed);
-    auto out = ReconcileCtxDisplay(shown_, fresh, &pending_stats_);
+    auto out = ReconcileCtxDisplay(shown_, fresh, &pending_stats_, true, fold_shell);
     if (pending_stats_.late == 0 || AnswersComplete()) {
         late_since_ = 0;
         return out;
@@ -485,7 +689,7 @@ std::vector<ui::FluentMenuItem> ContextMenuController::ReconcileDisplay(
     }
     // More answers are coming: patch the shown rows, keep the late ones for
     // a single growth step.
-    return ReconcileCtxDisplay(shown_, fresh, &pending_stats_, false);
+    return ReconcileCtxDisplay(shown_, fresh, &pending_stats_, false, fold_shell);
 }
 
 void ContextMenuController::CommitDisplay(std::vector<ui::FluentMenuItem> shown) {
@@ -510,6 +714,24 @@ void ContextMenuController::CommitDisplay(std::vector<ui::FluentMenuItem> shown)
         timing_.late = reconcile_stats_.late;
         timing_.greyed = reconcile_stats_.greyed;
     }
+}
+
+bool ContextMenuController::ToggleExtensionPin(ContextMenuPrefs& prefs, int command) {
+    if (command < CmdPinExtensionBase || command > CmdPinExtensionLast) return false;
+    const size_t index = static_cast<size_t>(command - CmdPinExtensionBase);
+    if (index >= pin_toggle_keys_.size()) return false;
+    const auto& key = pin_toggle_keys_[index];
+    if (key.empty()) return false;
+    auto types = pin_extension_types_;
+    if (types.empty()) types.push_back(L"*");
+    bool pinned = true;
+    for (const auto& type : types) pinned = pinned && prefs.ExtensionPinned(type, key);
+    for (const auto& type : types) {
+        if (pinned) prefs.UnpinExtension(type, key);
+        else prefs.PinExtension(type, key);
+    }
+    if (prefs.persist) prefs.Save();
+    return true;
 }
 
 bool ContextMenuController::ExecuteShellCommand(

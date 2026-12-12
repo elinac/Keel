@@ -6,6 +6,7 @@
 #include "../app/ftp_connections.h"
 #include "../app/ftp_registry.h"
 #include "../fs/ftp_path.h"
+#include "../net/ftp_encoding.h"
 #include "../net/ftp_session.h"
 #include "../ops/ftp_transfer.h"
 
@@ -194,6 +195,7 @@ void TestListFallback() {
     server.AddDir("/docs");
     server.AddFile("/readme.txt", "alpha");
     server.AddFile("/note.md", "0123456789");
+    server.AddFile("/my file.txt", "x");
     auto session = MakeSession(server);
 
     std::vector<keel::fs::DirEntry> rows;
@@ -201,12 +203,53 @@ void TestListFallback() {
     const int mlsd = server.FindCommand("MLSD");
     const int list = server.FindCommand("LIST");
     Check(mlsd >= 0 && list > mlsd, "MLSD tried before LIST");
-    Check(rows.size() == 3, "LIST row count");
+    Check(rows.size() == 4, "LIST row count");
     const auto* note = FindRow(rows, L"note.md");
     Check(note && !note->is_dir && note->size == 10, "LIST file size");
     const auto* docs = FindRow(rows, L"docs");
     Check(docs && docs->is_dir, "LIST dir flag");
+    Check(FindRow(rows, L"my file.txt") != nullptr, "UNIX LIST name with space");
     Check(note && note->full_path == Pp({L"note.md"}), "LIST full_path");
+}
+
+void TestUnixSymlinkList() {
+    FakeFtpServer server;
+    server.Start();
+    server.SetMlsdEnabled(false);
+    server.AddFile("/readme.txt", "alpha");
+    server.AddSymlink("/latest", "readme.txt");
+    auto session = MakeSession(server);
+    std::vector<keel::fs::DirEntry> rows;
+    Check(ListAll(*session, Pp({}), rows) == FtpError::None, "symlink LIST ok");
+    Check(rows.size() == 2, "symlink LIST row count");
+    const auto* link = FindRow(rows, L"latest");
+    Check(link && !link->is_dir, "symlink shows as a file row without the target suffix");
+}
+
+// Windows FTP Service / IIS: MLSD unsupported, LIST is DOS dated lines.
+// User symptom: login/probe succeeds, folder opens empty.
+void TestDosListFallback() {
+    FakeFtpServer server;
+    server.Start();
+    server.SetMlsdEnabled(false);
+    server.SetDosListEnabled(true);
+    server.AddDir("/docs");
+    server.AddFile("/readme.txt", "alpha");
+    server.AddFile("/note.md", "0123456789");
+    server.AddFile("/my file.txt", "x");
+    auto session = MakeSession(server);
+
+    std::vector<keel::fs::DirEntry> rows;
+    Check(ListAll(*session, Pp({}), rows) == FtpError::None, "DOS LIST fallback ok");
+    Check(server.FindCommand("MLSD") >= 0 && server.FindCommand("LIST") > server.FindCommand("MLSD"),
+          "DOS path still tries MLSD then LIST");
+    Check(rows.size() == 4, "DOS LIST row count");
+    const auto* note = FindRow(rows, L"note.md");
+    Check(note && !note->is_dir && note->size == 10, "DOS LIST file size");
+    const auto* docs = FindRow(rows, L"docs");
+    Check(docs && docs->is_dir, "DOS LIST dir flag");
+    Check(FindRow(rows, L"my file.txt") != nullptr, "DOS LIST name with space");
+    Check(note && note->full_path == Pp({L"note.md"}), "DOS LIST full_path");
 }
 
 // ---- UTF-8 and code page ----------------------------------------------------------------------
@@ -255,13 +298,45 @@ void TestUtf8AndCodePage() {
             FakeFtpServer server;
             server.Start();
             server.SetUtf8Enabled(false);
-            server.AddFile("/" + std::string(ansi, static_cast<size_t>(len)), "c");
+            const std::string ansi_name(ansi, static_cast<size_t>(len));
+            server.AddFile("/" + ansi_name, "c");
             auto session = MakeSession(server);
             std::vector<keel::fs::DirEntry> rows;
             Check(ListAll(*session, Pp({}), rows) == FtpError::None, "code page list ok");
             Check(rows.size() == 1 && rows[0].name == name, "code page name decoded via CP_ACP");
+            std::wstring learned;
+            const bool learned_ansi = session->TakeEncodingLearned(learned);
+            // On a UTF-8 system ACP, café bytes are also valid UTF-8 so learning may not fire.
+            if (learned_ansi) {
+                Check(learned == keel::net::kFtpEncodingAnsi, "learned encoding is ansi");
+                Check(session->WireEncoding() == keel::net::kFtpEncodingAnsi, "session keeps ansi encoding");
+            }
+            // Force ansi wire encoding and assert RETR uses ACP bytes (not UTF-8).
+            auto ansi_conn = MakeConn(server);
+            ansi_conn.encoding = keel::net::kFtpEncodingAnsi;
+            auto ansi_session = keel::net::MakeCurlFtpSession(ansi_conn, L"secret");
+            std::atomic_bool cancel{false};
+            const std::wstring local = dir + L"\\ansi-dl.txt";
+            Check(ansi_session->Download(Pp({name}), local, cancel) == FtpError::None,
+                  "download ACP-named file with ansi wire encoding");
+            std::string body;
+            Check(ReadBytes(local, body) && body == "c", "ACP download bytes");
+            Check(server.FindCommand("RETR " + ansi_name) >= 0, "RETR path uses ACP bytes on the wire");
+            const std::string utf8_name = keel::net::EncodeFtpWide(name, keel::net::kFtpEncodingUtf8);
+            if (utf8_name != ansi_name)
+                Check(server.FindCommand("RETR " + utf8_name) < 0, "RETR did not use UTF-8 for ansi connection");
         } else {
             std::printf("note: ANSI code page cannot represent test name; code page case skipped\n");
+        }
+        // Invalid UTF-8 single byte must fall back to ACP and mark ansi.
+        {
+            bool used = false;
+            const char raw[] = {'\xE9'};
+            const std::wstring decoded =
+                keel::net::DecodeFtpBytes(std::string_view(raw, 1), keel::net::kFtpEncodingUtf8, &used);
+            Check(used && !decoded.empty(), "invalid UTF-8 name falls back to ACP and marks ansi");
+            const std::string again = keel::net::EncodeFtpWide(decoded, keel::net::kFtpEncodingAnsi);
+            Check(!again.empty(), "ansi encode of ACP-decoded name is non-empty");
         }
     }
     RemoveTree(dir);
@@ -785,6 +860,8 @@ int wmain() {
     TestLoginAndMlsd();
     TestAuthFailure();
     TestListFallback();
+    TestUnixSymlinkList();
+    TestDosListFallback();
     TestUtf8AndCodePage();
     TestLoginPerOperation();
     TestProgress();

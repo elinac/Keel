@@ -87,6 +87,7 @@ struct AppPrefs {
     bool hover_activate = true;
     int hover_activate_ms = 200;   // 激活停留: 200 / 500 / 1000
     bool item_checkboxes = false;
+    int quick_find_mode = 0;       // 0 快速定位，1 快速过滤，2 传统首字母跳转
     // 同步状态: OneDrive placeholders and SVN working copies.
     bool sync_onedrive = true;
     bool sync_svn = true;
@@ -320,6 +321,9 @@ inline int NormalizeHoverPreviewDelay(int ms) noexcept {
 }
 inline int NormalizeHoverActivateDelay(int ms) noexcept {
     return ms == 500 || ms == 1000 ? ms : 200;
+}
+constexpr int NormalizeQuickFindMode(int mode) noexcept {
+    return mode == 1 || mode == 2 ? mode : 0;
 }
 constexpr int kHoverCardSmall = 0;
 constexpr int kHoverCardMedium = 1;

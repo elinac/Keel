@@ -915,8 +915,10 @@ void MainRenderer::DrawFilterTagSuggestions(const WindowViewModel& vm, const D2D
 D2D1_RECT_F MainRenderer::PaneAddressRect(const D2D1_RECT_F& pane, const PaneViewModel& model, bool zoomed) const {
     const float left = pane.left + 8.0f * scale_;
     float right = zoomed ? PaneZoomChipRect(model, pane).left - 8.0f * scale_ : PaneHeaderTitleRight(model, pane);
-    const float badge = compositor_ ? ChangeBadgeWidth(model.title_change_badge, scale_, compositor_) : 0.0f;
-    if (badge > 0.0f && right - left > badge + 64.0f * scale_) right -= badge + 4.0f * scale_;
+    if (compositor_) {
+        const auto badge = ChangeTitleRect(pane, right, pane_header_height_, model.title_change_badge, scale_, compositor_);
+        if (badge.right > badge.left) right = badge.left - 4.0f * scale_;
+    }
     right = std::max(left, std::min(right, pane.right - 8.0f * scale_));
     const float top = pane.top + 4.0f * scale_;
     const float bottom = pane.top + pane_header_height_ - 4.0f * scale_;
@@ -938,31 +940,12 @@ D2D1_RECT_F MainRenderer::FocusedPaneAddress(const WindowViewModel& vm) const {
     return {};
 }
 
-void MainRenderer::BreadcrumbLayout(const PaneViewModel& vm, float w,
-                                    std::vector<BreadcrumbPlaced>& out, BreadcrumbStrip* strip) const {
-    BreadcrumbLayoutIn(vm, ToolbarLayoutAt(w, 0).address_text, true, out, strip);
-}
-
-void MainRenderer::BreadcrumbLayoutIn(const PaneViewModel& vm, const D2D1_RECT_F& addr, bool track_scroll,
-                                      std::vector<BreadcrumbPlaced>& out, BreadcrumbStrip* strip) const {
-    struct RestoreScroll {
-        float& scroll;
-        float& shown;
-        std::wstring& key;
-        float saved_scroll;
-        float saved_shown;
-        std::wstring saved_key;
-        bool on;
-        ~RestoreScroll() {
-            if (!on) return;
-            scroll = saved_scroll;
-            shown = saved_shown;
-            key = std::move(saved_key);
-        }
-    } restore{crumb_scroll_, crumb_scroll_shown_, crumb_scroll_key_,
-              crumb_scroll_, crumb_scroll_shown_, crumb_scroll_key_, !track_scroll};
+void MainRenderer::BreadcrumbLayoutIn(const PaneViewModel& vm, const D2D1_RECT_F& addr,
+                                      std::vector<BreadcrumbPlaced>& out) const {
     out.clear();
-    if (strip) *strip = BreadcrumbStrip{};
+    const float right = addr.right - 32.0f * scale_;
+    const float avail = right - addr.left - margin_;
+    if (avail <= 0) return;
     auto segments = SplitBreadcrumb(vm.is_query_search && vm.has_search_origin ? vm.search_origin : vm.path);
     // 别名: a folder on the way shows its alias; the click still goes to the real path.
     if (!app::AliasStore::Instance().Empty()) {
@@ -1002,52 +985,12 @@ void MainRenderer::BreadcrumbLayoutIn(const PaneViewModel& vm, const D2D1_RECT_F
     if (segments.empty()) return;
     const float segPad = 8.0f * scale_;
     const float chevronW = 14.0f * scale_;
-    const float avail = std::max(0.0f, addr.right - addr.left - 2 * margin_);
-
     IDWriteFactory2* dwrite = compositor_ ? compositor_->DwriteFactory() : nullptr;
     IDWriteTextFormat* fmt = compositor_ ? compositor_->AddressFormat() : nullptr;
-
-    const float dip_w = scale_ > 0.0f ? (addr.right - addr.left) / scale_ : 0.0f;
-    const size_t keep = dip_w < 220.0f ? 1 : dip_w < 360.0f ? 2 : 0;
-    if (keep && !segments.empty()) {
-        const bool folded = segments.size() > keep;
-        const size_t first = folded ? segments.size() - keep : 0;
-        const float more_width = folded ? (std::min)(24 * scale_, avail) : 0;
-        const size_t count = segments.size() - first;
-        const float gaps = chevronW * static_cast<float>(count - 1 + (folded ? 1 : 0));
-        const bool tail = !vm.is_query_search && (vm.path.empty() || !fs::IsVirtualPath(vm.path));
-        float remaining = (std::max)(0.0f, avail - more_width - gaps - (tail ? chevronW : 0));
-        float x = addr.left + margin_;
-        if (folded) {
-            BreadcrumbPlaced more;
-            more.text = L"\u2026";
-            more.path = vm.is_query_search && vm.has_search_origin ? vm.search_origin : vm.path;
-            more.rc = {x, addr.top + 2 * scale_, x + more_width, addr.bottom - 2 * scale_};
-            out.push_back(std::move(more));
-            x += more_width + chevronW;
-        }
-        for (size_t i = first; i < segments.size(); ++i) {
-            const float natural = MeasureTextWidth(dwrite, fmt, segments[i].text) + segPad * 2 +
-                (segments[i].alias ? kCrumbAliasMarkDip * scale_ : 0);
-            const float cap = i + 1 < segments.size() ? remaining * 0.45f : remaining;
-            const float item_width = (std::min)(natural, cap);
-            BreadcrumbPlaced item;
-            item.text = segments[i].text; item.path = segments[i].path; item.alias = segments[i].alias;
-            item.rc = {x, addr.top + 2 * scale_, x + item_width, addr.bottom - 2 * scale_};
-            out.push_back(std::move(item));
-            remaining -= item_width; x += item_width + chevronW;
-        }
-        crumb_scroll_ = crumb_scroll_shown_ = 0;
-        if (strip) {
-            strip->view = {addr.left + margin_, addr.top, addr.left + margin_ + avail, addr.bottom};
-            strip->width = avail;
-        }
-        return;
-    }
-
-    struct Measured { float w; };
+    const bool trailing_arrow = !vm.is_query_search && (vm.path.empty() || !fs::IsVirtualPath(vm.path));
+    const float tail = trailing_arrow ? chevronW : 0;
     std::vector<float> widths(segments.size(), 0.0f);
-    float total = 0.0f;
+    float total = tail;
     for (size_t i = 0; i < segments.size(); ++i) {
         widths[i] = MeasureTextWidth(dwrite, fmt, segments[i].text) + segPad * 2 +
                     (segments[i].alias ? kCrumbAliasMarkDip * scale_ : 0.0f);
@@ -1060,120 +1003,59 @@ void MainRenderer::BreadcrumbLayoutIn(const PaneViewModel& vm, const D2D1_RECT_F
         ghost_widths[i] = MeasureTextWidth(dwrite, fmt, ghosts[i].text) + segPad * 2;
         ghost_total += ghost_widths[i] + chevronW;
     }
-    // The faint tail stays only when the current folder and all of it fit
-    // in the bar together; otherwise it goes.
-    {
-        float rest = total;
-        for (size_t lead = 0; rest + ghost_total > avail && lead + 1 < segments.size(); ++lead)
-            rest -= widths[lead] + chevronW;
-        if (ghosts.empty() || rest + ghost_total > avail) {
-            ghosts.clear();
-            ghost_total = 0.0f;
+    if (total + ghost_total > avail) ghosts.clear();
+
+    // "This PC" is a synthetic prefix, not a directory above the drive.
+    const size_t last = segments.size() - 1;
+    size_t root = 0;
+    if (total > avail && last && segments.front().path.empty()) {
+        root = 1;
+        total -= widths.front() + chevronW;
+    }
+    float x = addr.left + margin_;
+    auto place = [&](BreadcrumbSegment& seg, float width, bool arrow, bool ghost = false) {
+        const float arrow_w = arrow && right - x > chevronW ? chevronW : 0;
+        const float end = (std::min)(right - arrow_w, x + width);
+        if (end <= x) return;
+        auto& item = out.emplace_back();
+        item.rc = {x, addr.top + 2 * scale_, end, addr.bottom - 2 * scale_};
+        if (arrow_w > 0) item.arrow = {end, item.rc.top, end + arrow_w, item.rc.bottom};
+        item.text = std::move(seg.text);
+        item.path = std::move(seg.path);
+        item.ghost = ghost;
+        item.alias = seg.alias && end - x >= (kCrumbAliasMarkDip + 16) * scale_;
+        item.truncated = end - x + 0.01f < width;
+        x = end + arrow_w;
+    };
+    size_t first = root;
+    if (total > avail && root < last) {
+        const float more = MeasureTextWidth(dwrite, fmt, L"\u2026") + 2 * segPad;
+        const float fixed = more + chevronW + widths.back() + tail;
+        size_t hidden = root;
+        first = last;
+        if (root + 1 < last && widths[root] + chevronW + fixed <= avail) {
+            place(segments[root], widths[root], true);
+            ++hidden;
+            float left = right - x - fixed;
+            while (first > hidden + 1 && widths[first - 1] + chevronW <= left) {
+                --first;
+                left -= widths[first] + chevronW;
+            }
+        }
+        // Preserve a readable current target even in an extremely narrow pane.
+        const float room = right - x - tail - chevronW - 18 * scale_;
+        if (room >= 16 * scale_) {
+            BreadcrumbSegment dots{L"\u2026", {}};
+            place(dots, (std::min)(room, more), true);
+            auto& folded = out.back().folded;
+            folded.reserve(first - hidden);
+            for (size_t i = hidden; i < first; ++i) folded.push_back(std::move(segments[i]));
         }
     }
-    // A path longer than the bar is one strip seen through the bar, resting
-    // on its end; the wheel scrolls it toward the root (ScrollBreadcrumb).
-    const std::wstring key = vm.is_query_search && vm.has_search_origin
-        ? vm.search_origin + L"|" + vm.path : vm.path;
-    if (key != crumb_scroll_key_) {
-        crumb_scroll_key_ = key;
-        crumb_scroll_ = crumb_scroll_shown_ = 0.0f;
-    }
-    const float view_left = addr.left + margin_;
-    const bool trailing_arrow = !vm.is_query_search && (vm.path.empty() || !fs::IsVirtualPath(vm.path));
-    const float width = total + ghost_total + (trailing_arrow ? chevronW : 0.0f);
-    const float overflow = std::max(0.0f, width - avail);
-    crumb_scroll_ = std::clamp(crumb_scroll_, 0.0f, overflow);
-    const float offset = std::clamp(crumb_scroll_shown_, 0.0f, overflow);
-    if (strip) {
-        strip->view = D2D1::RectF(view_left, addr.top, view_left + avail, addr.bottom);
-        strip->overflow = overflow;
-        strip->offset = offset;
-        strip->width = width;
-    }
-
-    float x = std::round(view_left - (overflow - offset));
-    for (size_t i = 0; i < segments.size(); ++i) {
-        if (i > 0) x += chevronW;
-        BreadcrumbPlaced p;
-        p.rc = D2D1::RectF(x, addr.top + 2 * scale_, x + widths[i], addr.bottom - 2 * scale_);
-        p.text = segments[i].text;
-        p.path = segments[i].path;
-        p.alias = segments[i].alias;
-        out.push_back(p);
-        x += widths[i];
-    }
-    for (size_t i = 0; i < ghosts.size(); ++i) {
-        x += chevronW;
-        BreadcrumbPlaced p;
-        p.rc = D2D1::RectF(x, addr.top + 2 * scale_, x + ghost_widths[i], addr.bottom - 2 * scale_);
-        p.text = std::move(ghosts[i].text);
-        p.path = std::move(ghosts[i].path);
-        p.ghost = true;
-        out.push_back(std::move(p));
-        x += ghost_widths[i];
-    }
-}
-
-bool MainRenderer::ScrollBreadcrumb(const WindowViewModel& vm, float window_w, float x, float y, float steps) {
-    if (vm.address_editing || vm.address_searching || steps == 0.0f) return false;
-    const PaneViewModel* pane = &vm.pane;
-    D2D1_RECT_F addr{};
-    for (const auto& slot : vm.pane_slots) {
-        if (!slot.focused) continue;
-        pane = &slot.pane;
-        addr = PaneAddressRect(slot.rect, slot.pane, vm.layout_controls.zoom_index >= 0);
-        break;
-    }
-    if (addr.right <= addr.left) addr = AddressBarRect(window_w);
-    if (addr.right <= addr.left || x < addr.left || x >= addr.right || y < addr.top || y >= addr.bottom)
-        return false;
-    std::vector<BreadcrumbPlaced> placed;
-    BreadcrumbStrip strip;
-    BreadcrumbLayoutIn(*pane, addr, true, placed, &strip);
-    if (strip.overflow <= 0.0f || x >= strip.view.right)
-        return false;
-    // About one segment a notch; a precision touchpad sends fractions.
-    crumb_scroll_ = std::clamp(crumb_scroll_ + steps * 72.0f * scale_, 0.0f, strip.overflow);
-    crumb_hover_left_ = 0;
-    crumb_scroll_shown_ = crumb_scroll_;
-    return true;
-}
-
-bool MainRenderer::DragScrollBreadcrumb(const WindowViewModel& vm, float window_w, float x) {
-    if (vm.address_editing || vm.address_searching) return false;
-    const PaneViewModel* pane = &vm.pane;
-    D2D1_RECT_F addr{};
-    for (const auto& slot : vm.pane_slots) {
-        if (!slot.focused) continue;
-        pane = &slot.pane;
-        addr = PaneAddressRect(slot.rect, slot.pane, vm.layout_controls.zoom_index >= 0);
-        break;
-    }
-    if (addr.right <= addr.left) addr = AddressBarRect(window_w);
-    std::vector<BreadcrumbPlaced> placed;
-    BreadcrumbStrip strip;
-    BreadcrumbLayoutIn(*pane, addr, true, placed, &strip);
-    if (strip.overflow <= 0.0f) return false;
-    const float zone = 28.0f * scale_;
-    float dir = 0.0f;
-    if (x < strip.view.left + zone && crumb_scroll_ < strip.overflow) dir = 1.0f;
-    else if (x >= strip.view.right - zone && x < strip.view.right && crumb_scroll_ > 0.0f) dir = -1.0f;
-    const uint64_t now = GetTickCount64();
-    if (dir == 0.0f || now - crumb_drag_tick_ < 90) return false;
-    crumb_drag_tick_ = now;
-    crumb_scroll_ = std::clamp(crumb_scroll_ + dir * 36.0f * scale_, 0.0f, strip.overflow);
-    crumb_hover_left_ = 0;
-    crumb_scroll_shown_ = crumb_scroll_;
-    return true;
-}
-
-bool MainRenderer::SettleBreadcrumbScroll(uint64_t now_ms) {
-    if (crumb_scroll_ <= 0.0f || crumb_hover_left_ == 0 || now_ms - crumb_hover_left_ < 1500) return false;
-    crumb_scroll_ = 0.0f;
-    crumb_hover_left_ = 0;
-    if (!motion::SystemAnimationsEnabled() || IsHighContrast()) crumb_scroll_shown_ = 0.0f;
-    return true;
+    for (size_t i = first; i <= last; ++i)
+        place(segments[i], widths[i], i < last || !ghosts.empty() || trailing_arrow);
+    for (size_t i = 0; i < ghosts.size(); ++i)
+        place(ghosts[i], ghost_widths[i], i + 1 < ghosts.size() || trailing_arrow, true);
 }
 void MainRenderer::DrawTextRect(ID2D1DeviceContext* dc, IDWriteTextFormat* fmt,
     ID2D1SolidColorBrush* br, std::wstring_view text, float x, float y, float w, float h,
@@ -1586,6 +1468,8 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
                                      brAccent_.get(), 2.0f * scale_);
         }
     }
+
+    if (vm.breadcrumb_menu) DrawBreadcrumbDropMenu(*vm.breadcrumb_menu);
 
     // The dragged tab (multi-window M7h): its window is hidden while it is
     // over this one, so it follows the cursor as a pill, and a hint below
@@ -2059,8 +1943,19 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
             tw = std::max(tw, MeasureLayoutText(compositor_, compositor_->DwriteFactory(), fmt, line));
         const float bw = std::min(tw + 20.0f * scale_, rect.right - 16.0f * scale_);
         const float line_h = 18.0f * scale_;
-        const float bh = tip_lines.size() > 1
+        float bh = tip_lines.size() > 1
             ? 10.0f * scale_ + line_h * static_cast<float>(tip_lines.size()) : 28.0f * scale_;
+        ComPtr<IDWriteTextLayout> wrapped_name;
+        if (vm.hover_region == HitTestResult::BreadcrumbSegment && tw > bw - 20.0f * scale_ &&
+            SUCCEEDED(compositor_->DwriteFactory()->CreateTextLayout(vm.tooltip_text.c_str(),
+                static_cast<UINT32>(vm.tooltip_text.size()), fmt, bw - 20.0f * scale_,
+                rect.bottom - 26.0f * scale_, &wrapped_name))) {
+            wrapped_name->SetWordWrapping(DWRITE_WORD_WRAPPING_CHARACTER);
+            wrapped_name->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_NEAR);
+            DWRITE_TEXT_METRICS metrics{};
+            if (SUCCEEDED(wrapped_name->GetMetrics(&metrics)))
+                bh = (std::min)(rect.bottom - 16.0f * scale_, metrics.height + 10.0f * scale_);
+        }
         const float bx = std::clamp(vm.tooltip_x + 12.0f * scale_, 8.0f * scale_,
             std::max(8.0f * scale_, rect.right - bw - 8.0f * scale_));
         float tipY = vm.hover_region == HitTestResult::StatusBarCancelSearch
@@ -2079,7 +1974,10 @@ void MainRenderer::Render(const WindowViewModel& vm, const D2D1_RECT_F& rect,
         MakeBrush(dc, theme.text, brText_);
         const D2D1_COLOR_F saved_tip_bg = text_background_;
         text_background_ = BlendOver(theme.surface_flyout, theme.bg);
-        if (tip_lines.size() > 1) {
+        if (wrapped_name.get()) {
+            compositor_->DrawTextLayout({bx + 10.0f * scale_, by + 5.0f * scale_},
+                                        wrapped_name.get(), brText_.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
+        } else if (tip_lines.size() > 1) {
             for (size_t li = 0; li < tip_lines.size(); ++li)
                 DrawTextRect(dc, fmt, brText_.get(), tip_lines[li], bx + 10.0f * scale_,
                     by + 5.0f * scale_ + line_h * static_cast<float>(li), bw - 20.0f * scale_, line_h);

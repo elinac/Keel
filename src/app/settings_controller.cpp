@@ -969,6 +969,12 @@ void SettingsController::BlankClick(int index) {
         SaveAndApply(SettingsEffect::None);
 }
 
+void SettingsController::QuickFindMode(int index) {
+    static constexpr int values[] = {0, 1, 2};
+    if (prefs_ && SelectValue(index, values, prefs_->quick_find_mode))
+        SaveAndApply(SettingsEffect::None);
+}
+
 void SettingsController::HoverActivateDelay(int index) {
     static constexpr int values[] = {200, 500, 1000};
     if (prefs_ && SelectValue(index, values, prefs_->hover_activate_ms))
@@ -1476,13 +1482,17 @@ void SettingsController::ToggleUi(int index) {
         context_tab_ = index - 64;
     } else if (index == 67) {
         // The card's 恢复默认 resets Keel's own rows only: shown and order.
-        context_->builtin_hidden = 0;
+        context_->builtin_hidden = BuiltinMenuPresetHidden(BuiltinMenuPreset::Standard);
         context_->ResetBuiltinOrder();
         context_->Save();
         Apply(SettingsEffect::ListStyle);
     } else if (index == 68) {
         // The preview's 恢复默认顺序: the current tab's order only.
         SetMenuOrder({});
+    } else if (index == 69) {
+        context_->ClearExtensionPins();
+        context_->Save();
+        Apply(SettingsEffect::ListStyle);
     } else if (index >= 10 && index < 15) {
         static constexpr ipc::CtxMenuGroup groups[] = {
             ipc::CtxMenuGroup::Software, ipc::CtxMenuGroup::OpenWith,

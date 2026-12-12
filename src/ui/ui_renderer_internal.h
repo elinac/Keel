@@ -2659,7 +2659,7 @@ struct SettingsLayout {
     // switch list (head, presets 3 = 自定义 display only, fixed rows);
     // keel_side the live preview card, present on wide pages only.
     D2D1_RECT_F keel_card{}, keel_restore{}, keel_preset[4]{}, keel_tabs{}, keel_tab[3]{},
-        keel_fixed[2]{}, keel_preview{}, keel_order_reset{};
+        keel_fixed[2]{}, keel_preview{}, keel_order_reset{}, keel_pins{}, keel_pins_clear{};
     D2D1_RECT_F keel_group[2]{}, keel_head{}, keel_rows_top{}, keel_side{}, keel_side_tab{},
         keel_side_note{};
     // The left card's last row, under keel_group[1]: where the entries of
@@ -2844,6 +2844,7 @@ struct SettingsLayout {
     D2D1_RECT_F hints_reset_button{};
     D2D1_RECT_F blank_click_row{};
     D2D1_RECT_F blank_click_choice[3]{};
+    D2D1_RECT_F quick_find_row{}, quick_find_choice[3]{};
     D2D1_RECT_F win_e_row{};
     D2D1_RECT_F this_pc_row{};
     D2D1_RECT_F recycle_bin_row{};
@@ -3443,13 +3444,13 @@ float ChangeBadgeWidth(const ChangeBadge& badge, float scale, Compositor* compos
         compositor->SmallFormat(), badge.label) + (badge.has_deleted ? 48.0f : 34.0f) * scale;
 }
 D2D1_RECT_F ChangeTitleRect(const D2D1_RECT_F& bounds, float text_right, float height,
-                          const ChangeBadge& badge, float scale, Compositor* compositor, const std::wstring& title,
-                          float title_inset = 0.0f) {
+                          const ChangeBadge& badge, float scale, Compositor* compositor,
+                          const std::wstring& = {}) {
     const float width = ChangeBadgeWidth(badge, scale, compositor);
-    if (width <= 0 || text_right - bounds.left < width + 64.0f * scale) return {};
-    const float title_width = MeasureLayoutText(compositor, compositor->DwriteFactory(), compositor->HeaderFormat(), title);
-    const float left = std::min(text_right - width, bounds.left + 14.0f * scale + title_inset + title_width);
-    return D2D1::RectF(left, bounds.top, left + width, bounds.top + height);
+    const float text_left = bounds.left + 8.0f * scale;
+    if (width <= 0 || text_right - text_left <= width + 64.0f * scale) return {};
+    // The address occupies the entire field, independent of the old title length.
+    return D2D1::RectF(text_right - width, bounds.top, text_right, bounds.top + height);
 }
 void DrawChangeBadge(Compositor* compositor, fluent::Painter&, const ChangeBadge& badge,
                      D2D1_RECT_F rc, const Theme& theme, float scale) {

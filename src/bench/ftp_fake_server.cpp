@@ -122,6 +122,11 @@ void FakeFtpServer::AddFile(const std::string& path, std::string data) {
     nodes_[path] = Node{false, std::move(data)};
 }
 
+void FakeFtpServer::AddSymlink(const std::string& path, std::string target) {
+    std::lock_guard<std::mutex> lock(tree_mutex_);
+    nodes_[path] = Node{false, {}, std::move(target)};
+}
+
 bool FakeFtpServer::GetFile(const std::string& path, std::string& data) {
     std::lock_guard<std::mutex> lock(tree_mutex_);
     auto it = nodes_.find(path);
@@ -288,6 +293,18 @@ void FakeFtpServer::Session(SOCKET control, int conn) {
             if (mlsd) {
                 text += std::string("type=") + (node.is_dir ? "dir" : "file") + ";size=" + std::to_string(node.data.size()) +
                         ";modify=" + kModify + "; " + name + "\r\n";
+            } else if (dos_list_enabled_.load()) {
+                // Windows FTP Service / IIS: MM-DD-YY  HH:MMAM|PM  <DIR>|size  name
+                char size_or_dir[24];
+                if (node.is_dir)
+                    std::snprintf(size_or_dir, sizeof(size_or_dir), "%12s", "<DIR>");
+                else
+                    std::snprintf(size_or_dir, sizeof(size_or_dir), "%12llu",
+                                  static_cast<unsigned long long>(node.data.size()));
+                text += std::string("01-18-26  02:45PM ") + size_or_dir + " " + name + "\r\n";
+            } else if (!node.link_target.empty()) {
+                text += "lrwxrwxrwx   1 ftp ftp " + std::to_string(node.link_target.size()) +
+                        " Jan 01  2026 " + name + " -> " + node.link_target + "\r\n";
             } else {
                 text += std::string(node.is_dir ? "drwxr-xr-x" : "-rw-r--r--") + "   1 ftp ftp " +
                         std::to_string(node.data.size()) + " Jan 01  2026 " + name + "\r\n";

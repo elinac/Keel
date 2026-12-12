@@ -30,6 +30,34 @@ void Ranges(std::wstring_view name, std::wstring_view query,
     }
     Check(same, label);
 }
+void QuickFindHighlights() {
+    using namespace keel::ui;
+    const auto matches = std::make_shared<const std::vector<int>>(std::initializer_list<int>{90, 4, 71});
+    QuickFindNameHighlight quick;
+    quick.Prepare(L"aa", matches);
+    auto ranges = quick.Ranges(4, L"Aaa-bAA.txt");
+    Check(ranges.size() == 2 && ranges[0].start == 0 && ranges[0].length == 3 &&
+          ranges[1].start == 5 && ranges[1].length == 2, "quick find merges overlapping hits on unsorted source indices");
+    Check(quick.Ranges(1, L"aa.txt").empty(), "quick find ignores nonmatching source even when text matches");
+    Check(quick.Ranges(4, L"original.txt").empty(), "alias match does not color an unrelated real name");
+    quick.Prepare(L"zgbg #\"项目 存档\" -#旧", matches);
+    ranges = quick.Ranges(71, L"中国报告.txt");
+    Check(ranges.size() == 1 && ranges[0].start == 0 && ranges[0].length == 4,
+          "quick find maps pinyin to characters and skips tag filters");
+    quick.Prepare(L"#报告", matches);
+    Check(quick.Ranges(90, L"报告.txt").empty(), "tag-only quick find has no filename ink");
+    quick.Prepare(L"report*.txt", matches);
+    ranges = quick.Ranges(90, L"Report-foo.txt");
+    const auto visible = VisibleNameMatchRanges(L"Report-foo.txt", L"Re…txt", ranges);
+    Check(visible.size() == 2 && visible[0].start == 0 && visible[0].length == 2 &&
+          visible[1].start == 3 && visible[1].length == 3, "quick find skips the ellipsis and preserves the visible suffix");
+    const auto stem = VisibleNameMatchRanges(L"Report-foo.txt", L"Report-foo", ranges);
+    Check(stem.size() == 1 && stem[0].start == 0 && stem[0].length == 6, "quick find omits a hidden extension");
+    quick.Prepare(L"report*.txt", std::make_shared<const std::vector<int>>(1, 71));
+    Check(quick.Ranges(90, L"Report-foo.txt").empty(), "new match map invalidates previous quick find membership");
+    quick.Prepare({}, {});
+    Check(quick.Ranges(71, L"Report-foo.txt").empty(), "closing quick find clears highlighting");
+}
 bool RectInside(D2D1_RECT_F rect, D2D1_RECT_F field) {
     constexpr float epsilon = 0.01f;
     return std::isfinite(rect.left) && std::isfinite(rect.right) && std::isfinite(rect.top) && std::isfinite(rect.bottom) &&
@@ -76,6 +104,7 @@ void LayoutCase(float width, float scale, bool logical_width) {
 }
 int main() {
     using namespace keel;
+    QuickFindHighlights();
     Ranges(L"报告-中国.txt", L"zhongguo", {{3, 2}}, "full-pinyin highlights original Chinese characters");
     Ranges(L"中国报告.txt", L"zgbg", {{0, 4}}, "initials highlight original character span");
     Ranges(L"重庆音乐.txt", L"chongqing", {{0, 2}}, "polyphonic full-pinyin highlight");

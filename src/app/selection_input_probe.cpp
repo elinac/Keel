@@ -899,6 +899,8 @@ int RunSelectionInputProbe(AppState& s, const wchar_t* output) {
     }
     auto* tab = ActiveTab(s);
     if (!tab || !tab->snapshot || tab->EntryCount() < 3) { std::fclose(log); return 3; }
+    // This probe exercises the traditional repeated-letter cycling contract.
+    s.appPrefs.quick_find_mode = 2;
     tab->ClearSelection();
     SetFocus(s.hwnd);
     SendMessageW(s.hwnd, WM_CHAR, L'a', 0);

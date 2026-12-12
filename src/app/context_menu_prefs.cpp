@@ -61,8 +61,90 @@ void ContextMenuPrefs::ResetToDefaults() {
     item_enabled.clear();
     seen.clear();
     slow_ext.clear();
-    builtin_hidden = 0;
+    // New installs use the recommended Standard fold; Full stays selectable.
+    builtin_hidden = BuiltinMenuPresetHidden(BuiltinMenuPreset::Standard);
     ResetBuiltinOrder();
+    extension_pins.clear();
+}
+
+std::wstring ContextMenuPrefs::NormalizeExtensionPinType(std::wstring_view type) {
+    std::wstring t(type);
+    while (!t.empty() && (t.front() == L' ' || t.front() == L'\t')) t.erase(t.begin());
+    while (!t.empty() && (t.back() == L' ' || t.back() == L'\t')) t.pop_back();
+    if (t.empty() || t == L"*") return L"*";
+    t = ipc::ToLowerVerb(t);
+    if (t.front() != L'.') t.insert(t.begin(), L'.');
+    return t;
+}
+
+bool ContextMenuPrefs::PinExtension(std::wstring_view type, const std::wstring& key) {
+    if (key.empty()) return false;
+    const std::wstring norm_type = NormalizeExtensionPinType(type);
+    auto& list = extension_pins[norm_type];
+    for (const auto& pinned : list)
+        if (pinned == key) return true;
+    if (list.size() >= 3) return false;
+    list.push_back(key);
+    return true;
+}
+
+bool ContextMenuPrefs::UnpinExtension(std::wstring_view type, const std::wstring& key) {
+    if (key.empty()) return false;
+    const std::wstring norm_type = NormalizeExtensionPinType(type);
+    const auto it = extension_pins.find(norm_type);
+    if (it == extension_pins.end()) return false;
+    auto& list = it->second;
+    const auto found = std::find(list.begin(), list.end(), key);
+    if (found == list.end()) return false;
+    list.erase(found);
+    if (list.empty()) extension_pins.erase(it);
+    return true;
+}
+
+bool ContextMenuPrefs::ExtensionPinned(std::wstring_view type, const std::wstring& key) const {
+    if (key.empty()) return false;
+    const std::wstring norm_type = NormalizeExtensionPinType(type);
+    const auto it = extension_pins.find(norm_type);
+    if (it == extension_pins.end()) return false;
+    const auto& list = it->second;
+    return std::find(list.begin(), list.end(), key) != list.end();
+}
+
+std::vector<std::wstring> ContextMenuPrefs::ExtensionPins(std::wstring_view type) const {
+    const std::wstring norm_type = NormalizeExtensionPinType(type);
+    const auto it = extension_pins.find(norm_type);
+    if (it == extension_pins.end()) return {};
+    return it->second;
+}
+
+std::vector<std::wstring> ContextMenuPrefs::ExtensionPinsIntersection(
+    const std::vector<std::wstring_view>& types) const {
+    if (types.empty()) return {};
+    std::vector<std::wstring> out;
+    const auto first = ExtensionPins(types.front());
+    if (first.empty()) return {};
+    if (types.size() == 1) return first;
+    for (const auto& key : first) {
+        bool all = true;
+        for (size_t i = 1; all && i < types.size(); ++i)
+            all = ExtensionPinned(types[i], key);
+        if (all) out.push_back(key);
+    }
+    return out;
+}
+
+void ContextMenuPrefs::ClearExtensionPins(std::wstring_view type) {
+    if (type.empty()) {
+        extension_pins.clear();
+        return;
+    }
+    extension_pins.erase(NormalizeExtensionPinType(type));
+}
+
+size_t ContextMenuPrefs::ExtensionPinCount() const {
+    size_t n = 0;
+    for (const auto& kv : extension_pins) n += kv.second.size();
+    return n;
 }
 
 bool ContextMenuPrefs::CategoryEnabled(ipc::CtxMenuCategory c) const {
@@ -358,7 +440,32 @@ std::wstring ContextMenuPrefs::ToJson() const {
         ++se;
         out += (se == slow_ext.size()) ? L"\n" : L",\n";
     }
-    out += L"  }\n}\n";
+    out += L"  }";
+    if (!extension_pins.empty()) {
+        out += L",\n  \"extension_pins\":{\n";
+        bool first_type = true;
+        for (const auto& [type_key, keys] : extension_pins) {
+            if (keys.empty()) continue;
+            if (!first_type) out += L",\n";
+            first_type = false;
+            std::wstring type_esc;
+            keel::json::Escape(type_key, type_esc);
+            out += L"    \"";
+            out += type_esc;
+            out += L"\":[";
+            for (size_t i = 0; i < keys.size(); ++i) {
+                std::wstring key_esc;
+                keel::json::Escape(keys[i], key_esc);
+                if (i) out += L",";
+                out += L"\"";
+                out += key_esc;
+                out += L"\"";
+            }
+            out += L"]";
+        }
+        out += first_type ? L"\n  }" : L"\n  }";
+    }
+    out += L"\n}\n";
     return out;
 }
 
@@ -443,6 +550,26 @@ bool ContextMenuPrefs::FromJson(const std::wstring& json) {
     // Purge disable state older builds persisted for SendTo (#77): the
     // exemption above keeps it clear, so this migration is idempotent.
     slow_ext.erase(ipc::SendToHandlerCatalogKey());
+
+    extension_pins.clear();
+    keel::json::ForEachMember(ExtractObject(json, L"extension_pins"),
+        [&](const std::wstring& type_key, const std::wstring& block) {
+            if (type_key.empty() || block.empty() || block.front() != L'[') return;
+            const std::wstring norm_type = NormalizeExtensionPinType(type_key);
+            auto& list = extension_pins[norm_type];
+            keel::json::ForEachElement(block, [&](const std::wstring& raw) {
+                if (list.size() >= 3) return;
+                size_t pos = 0;
+                while (pos < raw.size() && iswspace(raw[pos])) ++pos;
+                if (pos >= raw.size() || raw[pos] != L'"') return;
+                ++pos;
+                const std::wstring key = keel::json::UnescapeString(raw, pos);
+                if (key.empty()) return;
+                if (std::find(list.begin(), list.end(), key) != list.end()) return;
+                list.push_back(key);
+            });
+        });
+
     const int version = keel::json::ExtractInt(json, L"version", 1);
     if (version < 2) {
         // Drop the old heuristic's verdicts (every entry there was recorded

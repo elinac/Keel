@@ -2723,8 +2723,16 @@ void MainRenderer::DrawMorphIcon(const ListEntryView& entry, const PaneViewModel
     }
 }
 
+static std::vector<NameMatchRange> QuickFileRanges(const QuickFindNameHighlight& quick, int src,
+                                                  const ListEntryView& entry, const std::wstring& shown) {
+    // Wildcards match the full filename even when the extension is hidden.
+    auto ranges = quick.Ranges(src, entry.name);
+    if (!ranges.empty() && entry.hidden_ext) return VisibleNameMatchRanges(entry.name, shown, ranges);
+    return ranges;
+}
+
 void MainRenderer::DrawMorphFrom(const PaneViewModel& vm, const motion::ViewMorphMotion& morph,
-                                 const D2D1_RECT_F& viewport, const Theme& theme) {
+                                 const D2D1_RECT_F& viewport, const Theme& theme, const QuickFindNameHighlight& quick) {
     ID2D1DeviceContext* dc = compositor_ ? compositor_->Dc() : nullptr;
     const float alpha = morph.FromOpacity();
     const auto& from = morph.FromLayout();
@@ -2765,12 +2773,14 @@ void MainRenderer::DrawMorphFrom(const PaneViewModel& vm, const motion::ViewMorp
         const D2D1_RECT_F name = layout.NameRect(i);
         const D2D1_RECT_F moved = D2D1::RectF(name.left + dx, name.top + dy,
                                               name.right + dx, name.bottom + dy);
+        const auto shown = ShownName(e);
+        const auto quick_matches = QuickFileRanges(quick, src, e, shown);
         if (grid) {
-            DrawCenteredIconName(ShownName(e), moved, theme.text, theme, kNoMatches, nullptr,
-                                 layout.Metrics().name_lines);
+            DrawCenteredIconName(shown, moved, theme.text, theme, kNoMatches, nullptr,
+                                 layout.Metrics().name_lines, nullptr, false, quick_matches);
         } else {
-            DrawTruncatedName(ShownName(e), moved.left, moved.top, std::max(1.0f, moved.right - moved.left),
-                              std::max(1.0f, moved.bottom - moved.top), theme, false, kNoMatches);
+            DrawTruncatedName(shown, moved.left, moved.top, std::max(1.0f, moved.right - moved.left),
+                              std::max(1.0f, moved.bottom - moved.top), theme, false, kNoMatches, false, quick_matches);
         }
         if (details) {
             const D2D1_RECT_F row = layout.ItemRect(i);
@@ -3047,6 +3057,11 @@ void MainRenderer::DrawPane(const WindowViewModel& vm, const D2D1_RECT_F& rect, 
 void MainRenderer::DrawPaneEmptyState(const WindowViewModel& vm, const PaneViewModel& pane,
                                       const D2D1_RECT_F& bounds, int pane_index,
                                       const Theme& theme) {
+    if (!pane.quick_find_text.empty()) {
+        painter_.DrawText(l10n::Get(l10n::StringId::QuickFindNoMatch), bounds,
+                          compositor_->TextFormat(), theme.text_secondary, fluent::HorizontalAlignment::Center);
+        return;
+    }
     if (pane.dup_funnel.on) return;   // 重复文件 tab: the pass cards above say how far it is
     if (pane.is_changes) {
         const std::wstring& message = !pane.change_empty_text.empty() ? pane.change_empty_text :
@@ -3264,15 +3279,12 @@ void MainRenderer::DrawSinglePane(const WindowViewModel& vm, const PaneViewModel
     // A narrow pane's opened size slider takes the title's place.
     const bool sizePopup = sizeButtonRc.right > sizeButtonRc.left && sizeSliderRc.right > sizeSliderRc.left &&
                            pane.header_controls_opacity > 0.5f;
-    const float textLeft = x + 8.0f * scale_;
     const bool zoomed = vm.layout_controls.zoom_index >= 0;
     const auto zoomChip = PaneZoomChipRect(pane,bounds);
-    const float textRight = std::max(textLeft, zoomed ? zoomChip.left-8*scale_ : PaneHeaderTitleRight(pane, bounds));
-    const float badgeWidth = ChangeBadgeWidth(pane.title_change_badge, scale_, compositor_);
-    D2D1_RECT_F titleBadge{};
-    if (badgeWidth > 0.0f && textRight - textLeft > badgeWidth + 64.0f * scale_)
-        titleBadge = D2D1::RectF(textRight - badgeWidth, y, textRight, y + pane_header_height_);
     if (!sizePopup) {
+        const float textRight = zoomed ? zoomChip.left - 8 * scale_ : PaneHeaderTitleRight(pane, bounds);
+        const auto titleBadge = ChangeTitleRect(bounds, textRight, pane_header_height_,
+                                                pane.title_change_badge, scale_, compositor_);
         DrawPaneAddress(vm, pane, pane_rect, pane_index, focused, theme);
         DrawChangeBadge(compositor_, painter_, pane.title_change_badge, titleBadge, theme, scale_);
     }
@@ -4075,9 +4087,21 @@ IDWriteTextFormat* MainRenderer::NameSemiboldFormat() {
     return bold;
 }
 
+void MainRenderer::ApplyQuickFindInk(IDWriteTextLayout* layout, const std::vector<NameMatchRange>& ranges,
+                                     const Theme& theme, float opacity) {
+    if (ranges.empty()) return;
+    // Color only: adding spacing would move row actions and change cached icon line breaks.
+    const auto ink = IsHighContrast() ? theme.accent : theme.bg.r < .5f
+        ? MixColor(theme.accent, HexColor(0xFFFFFF), .47f)
+        : MixColor(theme.accent, HexColor(0x000000), .22f);
+    MakeBrush(compositor_->Dc(), WithAlpha(ink, opacity), brTagDot_);
+    if (!brTagDot_.get()) return;
+    for (const auto& range : ranges) layout->SetDrawingEffect(brTagDot_.get(), {range.start, range.length});
+}
+
 bool MainRenderer::DrawTruncatedName(const std::wstring& name, float x, float y, float w, float h,
                                      const Theme& theme, bool selected, const std::vector<NameMatchRange>& matches,
-                                     bool dim_extension) {
+                                     bool dim_extension, const std::vector<NameMatchRange>& quick) {
     ++frame_perf_.name_draws;
     (void)selected;
     if (!compositor_ || !compositor_->Dc() || !compositor_->DwriteFactory() ||
@@ -4134,6 +4158,8 @@ bool MainRenderer::DrawTruncatedName(const std::wstring& name, float x, float y,
     frame_perf_.name_fit_us += static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(name_draw_start - name_fit_start).count());
     const D2D1_RECT_F rc = D2D1::RectF(x, y, x + w, y + h);
     const auto visible_matches = VisibleNameMatchRanges(name, shown, matches);
+    const auto visible_quick = VisibleNameMatchRanges(name, shown, quick);
+    const bool has_highlight = !visible_matches.empty() || !visible_quick.empty();
     // The extension is drawn a step dimmer so the distinguishing stem reads first.
     size_t ext_at = std::wstring::npos;
     if (dim_extension && !IsHighContrast()) {
@@ -4148,7 +4174,7 @@ bool MainRenderer::DrawTruncatedName(const std::wstring& name, float x, float y,
     // across the boundary (including the dot's ink and the stem's last glyph).
     // LumaText locates the extension with that layout's caret before drawing it.
     bool drawn = false;
-    if (visible_matches.empty() && !IsHighContrast()) {
+    if (!has_highlight && !IsHighContrast()) {
         drawn = ext_at != std::wstring::npos
             ? compositor_->DrawLumaTextSplit(shown, fmt, rc, brText_->GetColor(),
                   static_cast<std::uint32_t>(ext_at), ext_color, theme.bg)
@@ -4156,7 +4182,7 @@ bool MainRenderer::DrawTruncatedName(const std::wstring& name, float x, float y,
                   DWRITE_TEXT_ALIGNMENT_LEADING);
     }
     ComPtr<IDWriteTextLayout> highlighted;
-    if (!drawn && (!visible_matches.empty() || ext_at != std::wstring::npos) &&
+    if (!drawn && (has_highlight || ext_at != std::wstring::npos) &&
         SUCCEEDED(factory->CreateTextLayout(shown.c_str(),
         static_cast<UINT32>(shown.size()), fmt, w, h, &highlighted))) {
         highlighted->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
@@ -4177,6 +4203,7 @@ bool MainRenderer::DrawTruncatedName(const std::wstring& name, float x, float y,
             y_snap += std::round(baseline) - baseline;
         }
         DrawNameHighlightBackground(compositor_, highlighted.get(), {x, y_snap}, rc, visible_matches, theme, scale_);
+        ApplyQuickFindInk(highlighted.get(), visible_quick, theme, theme.text.a);
         compositor_->DrawTextLayout({x, y_snap}, highlighted.get(), brText_.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
     } else if (!drawn) {
         dc->DrawText(shown.c_str(), (UINT32)shown.size(), fmt, &rc, brText_.get(),
@@ -4191,6 +4218,7 @@ namespace {
 struct IconNameText {
     std::wstring shown;                    // lines joined by U+2028
     std::vector<NameMatchRange> matches;   // search hits, in `shown` positions
+    std::vector<NameMatchRange> quick;
     bool truncated = false;
 };
 
@@ -4279,9 +4307,8 @@ IconNameLayout LayoutIconName(Compositor* compositor, IDWriteFactory2* factory, 
 // width (the list redraws every frame while it scrolls or animates).
 IconNameText FitIconName(Compositor* compositor, IDWriteFactory2* factory, IDWriteTextFormat* fmt,
                          const std::wstring& name, float width, int max_lines,
-                         const std::vector<NameMatchRange>& matches) {
-    IconNameText out{name, matches, false};
-    if (!factory || !fmt || name.empty()) return out;
+                         const std::vector<NameMatchRange>& matches, const std::vector<NameMatchRange>& quick = {}) {
+    if (!factory || !fmt || name.empty()) return {name, matches, quick, false};
     using NameLru = std::list<const std::wstring*>;
     struct CachedName { IconNameLayout layout; NameLru::iterator position; size_t bytes; };
     static thread_local NameLru lru;
@@ -4319,19 +4346,19 @@ IconNameText FitIconName(Compositor* compositor, IDWriteFactory2* factory, IDWri
         }
     } else lru.splice(lru.end(), lru, it->second.position);
     const IconNameLayout& layout = it == cache.end() ? uncached : it->second.layout;
-    out.shown = layout.shown;
-    out.truncated = layout.truncated;
-    out.matches.clear();
-    for (const auto& match : matches) {
-        for (const auto& piece : layout.pieces) {
-            const size_t a = std::max<size_t>(match.start, piece.source);
-            const size_t b = std::min<size_t>(match.start + match.length, piece.source + piece.length);
-            if (a < b)
-                out.matches.push_back({static_cast<UINT32>(piece.shown + a - piece.source),
-                                       static_cast<UINT32>(b - a)});
+    const auto visible = [&](const std::vector<NameMatchRange>& ranges) {
+        std::vector<NameMatchRange> mapped;
+        for (const auto& match : ranges) {
+            for (const auto& piece : layout.pieces) {
+                const size_t a = std::max<size_t>(match.start, piece.source);
+                const size_t b = std::min<size_t>(match.start + match.length, piece.source + piece.length);
+                if (a < b)
+                    mapped.push_back({static_cast<UINT32>(piece.shown + a - piece.source), static_cast<UINT32>(b - a)});
+            }
         }
-    }
-    return out;
+        return mapped;
+    };
+    return {layout.shown, visible(matches), visible(quick), layout.truncated};
 }
 
 // Name lines for a folder's icon grids (AutoIconNameLines), measured on up to
@@ -4808,13 +4835,13 @@ void MainRenderer::DimNameExtension(IDWriteTextLayout* layout, const std::wstrin
 bool MainRenderer::DrawCenteredIconName(const std::wstring& name, const D2D1_RECT_F& bounds,
                                         const D2D1_COLOR_F& color, const Theme& theme, const std::vector<NameMatchRange>& matches,
                                         bool* truncated, int max_lines, float* text_height,
-                                        bool dim_extension) {
+                                        bool dim_extension, const std::vector<NameMatchRange>& quick) {
     if (truncated) *truncated = false;
     if (!compositor_ || !compositor_->Dc() || !compositor_->DwriteFactory() || name.empty()) return false;
     const float width = std::max(1.0f, bounds.right - bounds.left);
     const float height = std::max(1.0f, bounds.bottom - bounds.top);
     const IconNameText fit = FitIconName(compositor_, compositor_->DwriteFactory(),
-        compositor_->FileNameFormat(), name, width, std::max(1, max_lines), matches);
+        compositor_->FileNameFormat(), name, width, std::max(1, max_lines), matches, quick);
     if (truncated) *truncated = fit.truncated;
     ComPtr<IDWriteTextLayout> layout;
     float measured_height = height;
@@ -4874,6 +4901,7 @@ bool MainRenderer::DrawCenteredIconName(const std::wstring& name, const D2D1_REC
     }
     DrawNameHighlightBackground(compositor_, layout.get(), {bounds.left, bounds.top}, bounds, fit.matches, theme, scale_);
     if (dim_extension) DimNameExtension(layout.get(), name, fit.shown, color);
+    ApplyQuickFindInk(layout.get(), fit.quick, theme, color.a);
     MakeBrush(compositor_->Dc(), color, brText_);
     compositor_->DrawTextLayout(D2D1::Point2F(bounds.left, bounds.top), layout.get(),
                                       brText_.get(), D2D1_DRAW_TEXT_OPTIONS_CLIP);
@@ -4885,7 +4913,8 @@ float MainRenderer::DrawExpandedIconName(const std::wstring& name, const D2D1_RE
                                         const D2D1_COLOR_F& color, const Theme& theme,
                                         const std::vector<NameMatchRange>& matches, bool pane_focused,
                                         const D2D1_RECT_F& view, const std::wstring& note,
-                                        const D2D1_COLOR_F& note_color, bool dim_extension) {
+                                        const D2D1_COLOR_F& note_color, bool dim_extension,
+                                        const std::vector<NameMatchRange>& quick) {
     auto* dc = compositor_ ? compositor_->Dc() : nullptr;
     if (!dc || !compositor_->DwriteFactory() || name.empty()) return 0.0f;
     constexpr int kExpandedLines = 6;
@@ -4900,7 +4929,7 @@ float MainRenderer::DrawExpandedIconName(const std::wstring& name, const D2D1_RE
     const float cell_w = std::max(1.0f, bounds.right - bounds.left);
     float width = cell_w;
     IconNameText fit = FitIconName(compositor_, compositor_->DwriteFactory(), compositor_->FileNameFormat(),
-                                   name, width, std::min(kExpandedLines, room), matches);
+                                   name, width, std::min(kExpandedLines, room), matches, quick);
     if (fit.truncated) {
         // Longer than six lines at the cell width: widen like the rename
         // field, to two cells (280 dip at most), inside the list.
@@ -4908,7 +4937,7 @@ float MainRenderer::DrawExpandedIconName(const std::wstring& name, const D2D1_RE
                                      std::max(1.0f, view.right - view.left - 2.0f * edge)});
         width = std::max(cell_w, wide);
         fit = FitIconName(compositor_, compositor_->DwriteFactory(), compositor_->FileNameFormat(),
-                          name, width, room, matches);
+                          name, width, room, matches, quick);
     }
     // Lines the list had no room for: the caller may glide the list up.
     float overflow = 0.0f;
@@ -4961,6 +4990,7 @@ float MainRenderer::DrawExpandedIconName(const std::wstring& name, const D2D1_RE
     dc->DrawRoundedRectangle(D2D1::RoundedRect(plate, radius, radius), brFillInput_.get(), scale_);
     DrawNameHighlightBackground(compositor_, layout.get(), {text.left, text.top}, plate, fit.matches, theme, scale_);
     if (dim_extension) DimNameExtension(layout.get(), name, fit.shown, color);
+    ApplyQuickFindInk(layout.get(), fit.quick, theme, color.a);
     MakeBrush(dc, color, brText_);
     compositor_->DrawTextLayout(D2D1::Point2F(text.left, text.top), layout.get(), brText_.get(),
                        D2D1_DRAW_TEXT_OPTIONS_CLIP);
@@ -5303,6 +5333,9 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
     if (pane_index >= 0 && pane_index < static_cast<int>(hover_names_.size()))
         hover_names_[static_cast<size_t>(pane_index)] = {};
     const auto highlight_terms = NameHighlightTerms(vm.filter_text, vm.is_search ? vm.search_query : L" ");
+    auto& quick = quick_find_names_[pane_index >= 0 && pane_index < static_cast<int>(quick_find_names_.size())
+                                  ? static_cast<size_t>(pane_index) : 0];
+    quick.Prepare(vm.quick_find_text, vm.quick_find_matches);
     MakeBrush(dc, theme.fill_hover, brFillHover_);
     MakeBrush(dc, pane_focused ? theme.fill_selected : theme.fill_selected_inactive, brFillSelected_);
     MakeBrush(dc, theme.accent, brAccent_);
@@ -5475,6 +5508,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
         D2D1_RECT_F bounds{};
         D2D1_COLOR_F color{};
         std::vector<NameMatchRange> matches;
+        std::vector<NameMatchRange> quick;
         std::wstring note;          // a folder's size, kept under the name
         D2D1_COLOR_F note_color{};
         bool dim_extension = false;
@@ -6230,6 +6264,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                 : alias_both ? e.alias + L"\u2003\u2003" + shown_name : e.alias;
             static const std::vector<NameMatchRange> kNoAliasMatches;
             const auto name_matches = has_alias ? kNoAliasMatches : NameMatchRanges(shown_name, highlight_terms);
+            auto quick_matches = has_alias ? quick.Ranges(src, e.alias) : QuickFileRanges(quick, src, e, shown_name);
             if (iconGrid && tagDotCount > 0) {
                 const float fullNameW = MeasureLayoutText(
                     compositor_, compositor_->DwriteFactory(), compositor_->FileNameFormat(), shown_name) +
@@ -6347,11 +6382,16 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                     if (hover || selected || IsHighContrast()) {  // high contrast: names always
                         Theme on_photo = theme;
                         if (!IsHighContrast()) on_photo.text = D2D1::ColorF(1.0f, 1.0f, 1.0f, cut ? 0.6f : 1.0f);
+                        if (alias_both) {
+                            const auto offset = static_cast<UINT32>(alias_line.size() - shown_name.size());
+                            for (const auto& range : QuickFileRanges(quick, src, e, shown_name))
+                                quick_matches.push_back({offset + range.start, range.length});
+                        }
                         const float line = std::min(18.0f * scale_, thumbRect.bottom - thumbRect.top);
                         MakeBrush(dc, on_photo.text, brText_);
                         name_truncated = DrawTruncatedName(has_alias ? alias_line : shown_name, thumbRect.left + 6.0f * scale_,
                             thumbRect.bottom - 4.0f * scale_ - line, std::max(1.0f, thumbRect.right - thumbRect.left - 12.0f * scale_),
-                            line, on_photo, false, name_matches, false);
+                            line, on_photo, false, name_matches, false, quick_matches);
                     }
                 } else if (iconGrid && tagDotCount == 0) {
                     // A folder showing its size keeps the last line for it.
@@ -6359,7 +6399,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                     const int name_lines = wall_rows ? 1 : layout.Metrics().name_lines;
                     DrawCenteredIconName(has_alias ? e.alias : shown_name, nameRc, nameColor, theme, name_matches,
                                          &name_truncated, size_line ? std::max(1, name_lines - 1) : name_lines,
-                                         nullptr, !e.is_dir && !has_alias && !e.hidden_ext);
+                                         nullptr, !e.is_dir && !has_alias && !e.hidden_ext, quick_matches);
                     // The single selected item shows its whole name on top of
                     // the rows below (drawn after every row), a folder's size
                     // under it.
@@ -6373,6 +6413,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                                                            nameRc.right + row_dx, nameRc.bottom + row_dy);
                         expanded_name.color = nameColor;
                         expanded_name.matches = name_matches;
+                        expanded_name.quick = std::move(quick_matches);
                         expanded_name.note.clear();
                         if (size_line) {
                             const auto size = vm.folder_size_labels.find(src);
@@ -6396,7 +6437,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                                                             compositor_->FileNameFormat(), e.alias) + 1.0f;
                     const float shown_w = std::min(trail.name_w, alias_w);
                     DrawTruncatedName(e.alias, trail.name_x, textY, shown_w, textH, name_theme,
-                                      selected, kNoAliasMatches, false);
+                                      selected, kNoAliasMatches, false, quick_matches);
                     const float real_x = trail.name_x + shown_w + 8.0f * scale_;
                     const float real_w = trail.name_x + trail.name_w - real_x;
                     if (alias_both && real_w >= 28.0f * scale_) {
@@ -6405,6 +6446,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                         IDWriteTextFormat* small_format = compositor_->SmallFormat();
                         IDWriteFactory2* dwrite = compositor_->DwriteFactory();
                         const D2D1_COLOR_F faint = WithAlpha(theme.text_secondary, cut ? 0.35f : 0.62f);
+                        const auto real_quick = QuickFileRanges(quick, src, e, shown_name);
                         ComPtr<IDWriteTextLayout> real_layout;
                         if (small_format && dwrite) {
                             const std::wstring fitted = FitHighlightedFileName(compositor_, dwrite, small_format, shown_name,
@@ -6415,6 +6457,8 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                                 real_layout->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_LEADING);
                                 real_layout->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
                                 MakeBrush(dc, faint, brText_);
+                                ApplyQuickFindInk(real_layout.get(), VisibleNameMatchRanges(shown_name, fitted, real_quick),
+                                                  theme, faint.a);
                                 compositor_->DrawTextLayout({real_x, textY}, real_layout.get(), brText_.get(),
                                                    D2D1_DRAW_TEXT_OPTIONS_CLIP);
                             }
@@ -6423,7 +6467,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                             Theme real_theme = theme;
                             real_theme.text = faint;
                             DrawTruncatedName(shown_name, real_x, textY, real_w, textH, real_theme,
-                                              selected, kNoAliasMatches, false);
+                                              selected, kNoAliasMatches, false, real_quick);
                         }
                     }
                     name_truncated = true;   // the row tooltip names the real item
@@ -6449,12 +6493,12 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                                       nullptr);
                         dc->SetTransform(D2D1::Matrix3x2F::Translation(0.0f, nm.dy) * before);
                         name_truncated = DrawTruncatedName(shown_name, trail.name_x, textY, trail.name_w, textH, name_theme,
-                                                           selected, name_matches, detailsView && !e.is_dir && !e.hidden_ext);
+                                                           selected, name_matches, detailsView && !e.is_dir && !e.hidden_ext, quick_matches);
                         dc->SetTransform(before);
                         dc->PopLayer();
                     } else {
                         name_truncated = DrawTruncatedName(shown_name, trail.name_x, textY, trail.name_w, textH, name_theme,
-                                                           selected, name_matches, detailsView && !e.is_dir && !e.hidden_ext);
+                                                           selected, name_matches, detailsView && !e.is_dir && !e.hidden_ext, quick_matches);
                     }
                     name_semibold_ = false;
                     // Icon grids with tag dots keep the name on one line; the
@@ -6469,6 +6513,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
                                                            nameRc.right + row_dx, nameRc.bottom + row_dy);
                         expanded_name.color = nameColor;
                         expanded_name.matches = name_matches;
+                        expanded_name.quick = std::move(quick_matches);
                         expanded_name.note.clear();
                     }
                 }
@@ -7199,7 +7244,8 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
             const float name_x = std::min(name_home.right, name_home.left + dx);
             const float name_right = detailsColumns.DividerX(0) - margin_;
             DrawTruncatedName(e.name, name_x, name_home.top + dy, std::max(1.0f, name_right - name_x),
-                              std::max(1.0f, name_home.bottom - name_home.top), theme, false, kNoMatches, false);
+                              std::max(1.0f, name_home.bottom - name_home.top), theme, false, kNoMatches, false,
+                              quick.Ranges(src, e.name));
             dc->PopAxisAlignedClip();
         }
         // The stack's lower edge: a hairline, then a soft shadow over the rows.
@@ -7244,7 +7290,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
         dc->PushAxisAlignedClip(D2D1::RectF(x, y, x + w, y + h), D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
         const float overflow = DrawExpandedIconName(expanded_name.name, expanded_name.bounds, expanded_name.color, theme,
                              expanded_name.matches, pane_focused, viewport, expanded_name.note,
-                             expanded_name.note_color, expanded_name.dim_extension);
+                             expanded_name.note_color, expanded_name.dim_extension, expanded_name.quick);
         dc->PopAxisAlignedClip();
         if (pane_focused && overflow > 0.0f) {
             expanded_overflow_px_ = overflow;
@@ -7312,7 +7358,7 @@ void MainRenderer::DrawList(const PaneViewModel& vm, float x, float y, float w, 
     } else if (pane_index >= 0 && pane_index < static_cast<int>(rename_pop_.size())) {
         rename_pop_[static_cast<size_t>(pane_index)] = {};
     }
-    if (morphing) DrawMorphFrom(vm, *morph, viewport, theme);
+    if (morphing) DrawMorphFrom(vm, *morph, viewport, theme, quick);
     if (shift) shift->EndFrame();
     DrawGroupHeaders(vm, layout, viewport, theme, hover_region, hover_control_index, pane_index);
 

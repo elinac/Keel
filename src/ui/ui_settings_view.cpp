@@ -1477,6 +1477,7 @@ float MainRenderer::SettingsDestinationOffset(const WindowViewModel& vm, int set
     case I::SettingsHoverActivateDelay:
         target=l.hover_activate_delay_card.bottom>l.hover_activate_delay_card.top ? l.hover_activate_delay_card : l.hover_activate_row;break;
     case I::SettingsItemCheckboxes: target=l.item_checkbox_row;break;
+    case I::SettingsQuickFindMode: target=l.quick_find_row;break;
     case I::ListMtimeHint: target=l.mtime_style_card;break;
     case I::ListMtimeRange: target=vm.settings_mtime.style ? l.mtime_range_card : l.mtime_style_card;break;
     case I::ListMtimePalette: target=vm.settings_mtime.style ? l.mtime_palette_card : l.mtime_style_card;break;

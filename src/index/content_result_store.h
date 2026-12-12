@@ -32,6 +32,8 @@ public:
     bool Filtering() const;
     bool Sorting() const;
     bool Get(size_t index, Row& row) const;
+    // Copies a resident row under the cache lock. Unlike Get, a miss never queues I/O.
+    bool TryGetCached(size_t index, Row& row) const;
     bool Ready(size_t index) const;
     void Prefetch(size_t index) const;
     void SetFilter(Filter filter);

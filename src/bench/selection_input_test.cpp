@@ -1,5 +1,7 @@
 #include "../app/list_type_ahead.h"
 #include "../app/preview_selection_follow.h"
+#include "../app/quick_find_cursor.h"
+#include "../ui/quick_find_layout.h"
 #include <vector>
 #include <cstdio>
 
@@ -25,6 +27,22 @@ int main() {
     type = {};
     check(type.Find(L'a', 10000, 0, 5, at) == 1, "new search begins after current selection");
     check(type.Find(L'b', 10100, 3, 5, at) == 2, "external selection change clears prefix");
+    using keel::app::QuickFindOrdinal;
+    const std::vector<int> ranked{5, 8, 1};
+    check(QuickFindOrdinal(ranked, 1, 1) == 0 && QuickFindOrdinal(ranked, 5, -1) == 2,
+          "quick find wraps in match order, not source order");
+    check(QuickFindOrdinal(ranked, 8, 0) == 1 && QuickFindOrdinal(ranked, 7, 0) == -1,
+          "only an actual match has a current ordinal");
+    check(QuickFindOrdinal({}, 1, 1) == -1 && QuickFindOrdinal(ranked, -1, -1) == 2,
+          "empty query result cannot open stale selection");
+    const auto full = keel::ui::LayoutQuickFind({0, 0, 800, 600}, {}, 2, 56);
+    check(full.card.right == 776 && full.card.bottom == 576 && full.card.left == 216 &&
+          full.card.top == 504, "quick find keeps 12 DIP inset and 280 by 36 DIP size");
+    const auto narrow = keel::ui::LayoutQuickFind({50, 60, 215, 360}, {50, 300, 215, 332}, 1, 84);
+    check(narrow.card.left >= 50 && narrow.card.bottom <= 300 &&
+          narrow.edit.right - narrow.edit.left >= 40 && narrow.edit.right <= narrow.toggle.left &&
+          narrow.toggle.right <= narrow.close.left && narrow.close.right <= 215,
+          "narrow bar avoids the selected row and preserves controls without overlap");
     keel::app::PreviewSelectionFollow follow;
     follow.Reset(L"a");
     check(!follow.Observe(L"a", 1000), "unchanged selection does not reset preview navigation");

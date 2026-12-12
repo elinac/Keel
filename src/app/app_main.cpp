@@ -9,6 +9,7 @@
 #include "../common/app_identity.h"
 namespace keel::app { bool RunMediaColumnResizeCapture(); }
 #include "../ui/edit_host.h"
+#include "app_quick_find.h"
 #include "quick_access.h"
 #include "pane_close.h"
 #include "picker_host_mode.h"
@@ -678,10 +679,12 @@ void Render(AppState& s) {
     // Partial redraw: only a quiet window repaints just the damage; anything
     // floating or moving besides the hover plates makes it a whole frame.
     RECT damage_px{};
-    bool partial = explorer_frame.empty() && t_paint_damage && !app_motion && s.compositor.CanPresentPartial() && !s.shot.active &&
+    bool partial = s.quickFind.surfaces.empty() && vm.pane.quick_find_text.empty() &&
+                   explorer_frame.empty() && t_paint_damage && !app_motion && s.compositor.CanPresentPartial() && !s.shot.active &&
                    !hover_card.visible && !hover_card.dwell && !s.themeReveal.start &&
                    s.renameIndex < 0 && !s.notification_toast.IsVisible() &&
-                   s.renderer.PartialRedrawSafe(vm);
+                   s.renderer.PartialRedrawSafe(vm) && std::none_of(vm.pane_slots.begin(), vm.pane_slots.end(),
+                       [](const auto& slot) { return !slot.pane.quick_find_text.empty(); });
     if (partial) {
         RECT client{0, 0, s.compositor.Width(), s.compositor.Height()};
         partial = IntersectRect(&damage_px, t_paint_damage, &client) && !EqualRect(&damage_px, &client);
@@ -708,6 +711,7 @@ void Render(AppState& s) {
     }
     const auto overlay_start = std::chrono::steady_clock::now();
     TickDragLanding(s);
+    DrawQuickFind(s, vm, theme);
     s.renderer.DrawHoverPreview(hover_card, rect, theme, hc);  // also the dwell line, and stops a video
     s.renderer.DrawStarFlight(theme);
     AfterHoverPreviewDraw(s);
@@ -2269,6 +2273,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         }
         EnsureEditVisuals(*s);
         if (s->hwndAddressEdit) SendMessageW(s->hwndAddressEdit, WM_SETFONT, (WPARAM)s->editFont, TRUE);
+        if (s->quickFind.edit) SendMessageW(s->quickFind.edit, WM_SETFONT, (WPARAM)s->editFont, TRUE);
         if (s->hwndRenameEdit) SendMessageW(s->hwndRenameEdit, WM_SETFONT, (WPARAM)s->editFont, TRUE);
         if (s->hwndTagRenameEdit) SendMessageW(s->hwndTagRenameEdit, WM_SETFONT, (WPARAM)s->editFont, TRUE);
         if (s->hwndWorkspaceRenameEdit) SendMessageW(s->hwndWorkspaceRenameEdit, WM_SETFONT, (WPARAM)s->editFont, TRUE);
@@ -2874,7 +2879,6 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 dirty = !s->tooltipText.empty() || dirty;
             }
             if (UpdateTeachTip(*s)) dirty = true;
-            if (s->renderer.SettleBreadcrumbScroll(GetTickCount64())) dirty = true;   // 地址栏 back to its end
             // Staging tray: notice items moved or deleted outside Keel.
             if (!s->tray.batches().empty() && GetTickCount64() - s->trayProbeAt >= 2000) {
                 s->trayProbeAt = GetTickCount64();
@@ -2910,6 +2914,8 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         POINT pt{};
         GetCursorPos(&pt);
         ScreenToClient(hwnd, &pt);
+        if (!s->quickFind.surfaces.empty() && !GetCapture() &&
+            QuickFindPointer(*s, msg, pt.x, pt.y)) return TRUE;
         if (!s->sidebarResizing && AiAssistantSetCursor(*s, pt.x, pt.y)) return TRUE;
         if (s->sidebarResizing || SidebarResizeHit(*s, pt.x, pt.y)) {
             SetCursor(LoadCursorW(nullptr, IDC_SIZEWE));
@@ -3005,6 +3011,8 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         if (GetCapture() == hwnd) ReleaseCapture();
         break;
     case WM_MOUSEMOVE:
+        if (s && !s->quickFind.surfaces.empty() && !GetCapture() &&
+            QuickFindPointer(*s, msg, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         if (s) keel::HoldPreviewMouseMove(*s, POINT{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)});
         if (s) keel::UpdateSidebarPeek(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         if (HandleSidebarResize(s, hwnd, msg, lParam)) return 0;
@@ -3015,12 +3023,14 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         return HandleMouseLeave(s, hwnd, msg, wParam, lParam);
 
     case WM_LBUTTONDOWN:
+        if (s && QuickFindPointer(*s, msg, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         if (s && !s->deferredFileActivation && s->hwndSettingsSearchEdit &&
             GetFocus() == s->hwndSettingsSearchEdit) SetFocus(hwnd);
         if (HandleSidebarResize(s, hwnd, msg, lParam)) return 0;
         return HandleLButtonDown(s, hwnd, msg, wParam, lParam);
 
     case WM_LBUTTONDBLCLK:
+        if (s && QuickFindPointer(*s, msg, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         return HandleLButtonDblClk(s, hwnd, msg, wParam, lParam);
 
     case WM_LBUTTONUP:
@@ -3033,23 +3043,27 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         return HandleCaptureChanged(s, hwnd, msg, wParam, lParam);
 
     case WM_RBUTTONDOWN:
+        if (s && QuickFindPointer(*s, msg, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         if (s && GetFocus() == s->hwndSettingsSearchEdit) SetFocus(hwnd);
         return HandleRButtonDown(s, hwnd, msg, wParam, lParam);
 
     case WM_MBUTTONDOWN:
+        if (s && QuickFindPointer(*s, msg, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         if (s && GetFocus() == s->hwndSettingsSearchEdit) SetFocus(hwnd);
         break;
 
     case WM_MBUTTONUP:
+        if (s && QuickFindPointer(*s, msg, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         if (s && keel::HandleTabMiddleClick(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         if (s && keel::HandleFolderMiddleClick(*s, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         break;
 
     case WM_RBUTTONUP:
+        if (s && QuickFindPointer(*s, msg, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam))) return 0;
         return HandleRButtonUp(s, hwnd, msg, wParam, lParam);
 
     case WM_MOUSEWHEEL:
-    case WM_MOUSEHWHEEL:   // only the 地址栏 takes the sideways wheel
+    case WM_MOUSEHWHEEL:
         return HandleMouseWheel(s, hwnd, msg, wParam, lParam);
 
     case WM_APPCOMMAND:
@@ -3110,6 +3124,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
 
     case WM_KEYDOWN:
         if (s && HandleGlobalSearchHotkeyCapture(*s, static_cast<UINT>(wParam))) return 0;
+        if (s && QuickFindKey(*s, wParam)) return 0;
 
         // Shift flips the shelf's copy / move label live.
         if (s && wParam == VK_SHIFT && !s->tray.batches().empty()) {
@@ -3126,6 +3141,11 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         break;
 
     case WM_COMMAND: {
+        if (s && s->quickFind.edit && reinterpret_cast<HWND>(lParam) == s->quickFind.edit &&
+            HIWORD(wParam) == EN_CHANGE) {
+            SyncQuickFindEdit(*s);
+            return 0;
+        }
         if (s && reinterpret_cast<HWND>(lParam) == s->hwndSettingsSearchEdit && HIWORD(wParam) == EN_CHANGE) { SyncSettingsSearch(*s); return 0; }
         if (s && reinterpret_cast<HWND>(lParam) == s->hwndFilterEdit &&
             HIWORD(wParam) == EN_CHANGE) {
@@ -3983,6 +4003,7 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
                 DestroyWindow(s->hwndTagRenameEdit);
                 s->hwndTagRenameEdit = nullptr;
             }
+            if (s->quickFind.edit) DestroyWindow(s->quickFind.edit);
             if (s->hwndFilterEdit) {
                 DestroyWindow(s->hwndFilterEdit);
                 s->hwndFilterEdit = nullptr;

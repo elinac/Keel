@@ -290,6 +290,11 @@ inline ToolbarSelectionChip MakeToolbarSelectionChip(const ToolbarLayout& l, flo
                                                      int action_count) {
     ToolbarSelectionChip out;
     D2D1_RECT_F anchor = l.commands[4].right > l.commands[4].left ? l.commands[4] : l.create;
+    // With no visible pins, a new selection must still clear the navigation
+    // buttons sharing the New row.
+    for (const auto& nav : l.navigation)
+        if (nav.bottom > l.create.top && nav.top < l.create.bottom && nav.right > nav.left &&
+            nav.right > anchor.right) anchor = nav;
     for (const D2D1_RECT_F& pin : l.pins) if (pin.right > pin.left) anchor = pin;
     // A moved view on the left participates in the same occupied span.
     float limit = l.overflow.left - 10*scale;

@@ -93,7 +93,8 @@ void ApplyCtxLayoutSeed(AppState& s, CtxLayoutSeed& seed);
 void SaveCtxLayoutIfDirty(AppState& s);
 void DiscardCtxLayoutSave();
 void StartCtxQuery(AppState& s, std::vector<std::wstring> paths,
-                          bool background, const std::wstring& ext);
+                          bool background, const std::wstring& ext,
+                          std::vector<std::wstring> pin_types = {});
 void MaybePrefetchHoverCtxMenu(AppState& s);
 void PumpShellMenuMessages(AppState& s);
 void WaitForShellMenuReady(AppState& s);
@@ -112,6 +113,8 @@ void ShowKeyboardContextMenu(AppState& s);
 std::vector<uint64_t> DissolveFolders(AppState& s, app::Tab& tab, const std::vector<std::wstring>& folders,
                                       uint64_t group, const std::wstring& label);
 void ShowBackgroundContextMenu(AppState& s, POINT screen_pt);
+void ShowBreadcrumbAncestors(AppState& s, const std::vector<ui::BreadcrumbSegment>& folded, POINT anchor);
+bool UpdateBreadcrumbDrag(AppState& s, ui::HitTestResult& hit, POINT pt, uint64_t now);
 void ShowBreadcrumbChildren(AppState& s, std::wstring path, POINT screen_pt);
 void ShowBreadcrumbMenu(AppState& s, std::wstring path, POINT screen_pt);
 void ShowNewDropdown(AppState& s);

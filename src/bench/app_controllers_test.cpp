@@ -1744,7 +1744,37 @@ bool TestCompatibleFolderUpgrade() {
     return ok;
 }
 
+static bool TestQuickFindPrefs() {
+    using namespace keel::app;
+    AppPrefs prefs, loaded;
+    prefs.persist = loaded.persist = false;
+    ContextMenuPrefs context;
+    context.persist = false;
+    keel::index::IndexClient index;
+    keel::index::NetworkAgentClient network;
+    SettingsController settings;
+    settings.BindUi(prefs, context, index, network, {});
+    bool ok = Report("new profiles use quick locate", prefs.quick_find_mode == 0);
+    for (int mode : {1, 2, 0}) {
+        settings.QuickFindMode(mode);
+        loaded.quick_find_mode = -1;
+        ok &= Report("file list typing mode survives JSON round trip", prefs.quick_find_mode == mode &&
+                     loaded.FromJson(prefs.ToJson()) && loaded.quick_find_mode == mode);
+    }
+    settings.QuickFindMode(2);
+    settings.QuickFindMode(3);
+    ok &= Report("invalid segment does not override the preference", prefs.quick_find_mode == 2);
+    prefs.ResetToDefaults();
+    ok &= Report("reset restores quick locate", prefs.quick_find_mode == 0);
+    for (const auto* json : {L"{}", L"{\"quick_find_mode\":-1}", L"{\"quick_find_mode\":3}"}) {
+        loaded.quick_find_mode = 1;
+        ok &= Report("missing or invalid mode uses quick locate", loaded.FromJson(json) && loaded.quick_find_mode == 0);
+    }
+    return ok;
+}
+
 int wmain(int argc, wchar_t** argv) {
+    if (argc == 2 && std::wstring_view(argv[1]) == L"--quick-find-prefs") return TestQuickFindPrefs() ? 0 : 1;
     if (argc == 2 && std::wstring_view(argv[1]) == L"--pack-auto-update") {
         keel::l10n::Initialize(GetModuleHandleW(nullptr), L"zh-CN");
         return TestPackAutoUpdate() ? 0 : 1;
@@ -2142,6 +2172,7 @@ int wmain(int argc, wchar_t** argv) {
 
     bool passed = true;
 
+    passed &= TestQuickFindPrefs();
     {
         keel::app::UncProbeScheduler probes;
         const uint64_t first = probes.Begin();

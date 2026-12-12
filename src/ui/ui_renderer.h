@@ -26,6 +26,8 @@
 
 namespace keel::ui {
 
+struct QuickFindLayout;
+
 class MainRenderer {
     friend struct TitleLayoutTestAccess;
     friend struct FilenameRenderTest;
@@ -60,6 +62,9 @@ public:
     // Also stops the card's video when the view is no longer visible.
     void DrawHoverPreview(const HoverPreviewView& view, const D2D1_RECT_F& client,
                           const Theme& theme, bool high_contrast);
+    void DrawQuickFindBar(const QuickFindLayout& bar, const Theme& theme, std::wstring_view text,
+                          std::wstring_view count, bool filtering, bool empty, HWND editor,
+                          D2D1_POINT_2F pointer);
     // Motion v2 "star": a star arcs from (x, y) client px into the sidebar's
     // 已加星标 row; DrawStarFlight paints it over everything (ui_sidebar.cpp).
     void LaunchStarFlight(float x, float y);
@@ -731,39 +736,22 @@ public:
     D2D1_RECT_F NewArrowSegment(const D2D1_RECT_F& create, bool compact) const;
     static constexpr const wchar_t* kNewFolderGlyph = L"\xE8F4";
 
-    // One placed breadcrumb segment. A path too long for the bar is one strip
-    // that scrolls under the wheel: segments outside `BreadcrumbStrip::view`
-    // are still placed (clipped when drawn, skipped by hit testing).
+    // Names and arrows share this geometry with hit testing and drag targets.
     struct BreadcrumbPlaced {
         D2D1_RECT_F rc{};
+        D2D1_RECT_F arrow{};
         std::wstring text;
         std::wstring path;
+        std::vector<BreadcrumbSegment> folded;
+        bool truncated = false;
         bool alias = false;
         bool ghost = false;  // past the current folder, to a selected tree row's folder
     };
-    // Shared by DrawToolbar, HitTest and the drop-target logic so the three
-    // can never disagree about segment positions.
-    struct BreadcrumbStrip {
-        D2D1_RECT_F view{};     // the part of the address bar the strip shows through
-        float overflow = 0.0f;  // strip width past the view (0: the path fits)
-        float offset = 0.0f;    // shown scroll: 0 = the end in view, overflow = the root
-        float width = 0.0f;     // whole strip
-    };
-    void BreadcrumbLayout(const PaneViewModel& vm, float w,
-                          std::vector<BreadcrumbPlaced>& out, BreadcrumbStrip* strip = nullptr) const;
-    // `track_scroll` is the focused pane: other panes lay out at the end of
-    // the path and leave the shared scroll where it was.
-    void BreadcrumbLayoutIn(const PaneViewModel& vm, const D2D1_RECT_F& addr, bool track_scroll,
-                            std::vector<BreadcrumbPlaced>& out, BreadcrumbStrip* strip = nullptr) const;
-    // Address bar out of edit mode, path longer than the bar: the wheel
-    // (`steps` = notches, positive = toward the root) scrolls it. False when
-    // the path fits, the bar is being edited or the point is outside it.
-    bool ScrollBreadcrumb(const WindowViewModel& vm, float window_w, float x, float y, float steps);
-    // Files dragged to either end of a scrolled path: page that way (paced).
-    bool DragScrollBreadcrumb(const WindowViewModel& vm, float window_w, float x);
-    // The pointer left the address bar 1.5 s ago: scroll back to the end.
-    // Called from the UI timer; true when it started moving back.
-    bool SettleBreadcrumbScroll(uint64_t now_ms);
+    void BreadcrumbLayoutIn(const PaneViewModel& vm, const D2D1_RECT_F& addr,
+                            std::vector<BreadcrumbPlaced>& out) const;
+    bool HitBreadcrumb(const PaneViewModel& pane, const D2D1_RECT_F& addr,
+                       float x, float y, HitTestResult& hit) const;
+    void DrawBreadcrumbDropMenu(const BreadcrumbDropMenu& menu);
 
     void Render(const WindowViewModel& vm, const D2D1_RECT_F& rect, const Theme& theme);
     void InvalidateWallpaper() { material_.Invalidate(); }
@@ -1067,7 +1055,7 @@ private:
     // The previous view's labels, and items that have no place in the new
     // view, fading out where they were at the start of a view switch.
     void DrawMorphFrom(const PaneViewModel& vm, const motion::ViewMorphMotion& morph,
-                       const D2D1_RECT_F& viewport, const Theme& theme);
+                       const D2D1_RECT_F& viewport, const Theme& theme, const QuickFindNameHighlight& quick);
     bool DrawEmptyStateSvg(const D2D1_RECT_F& bounds, float opacity = 1.0f);
     bool EnsureEmptyStateSvg();
     bool DrawNoSelectionSvg(const D2D1_RECT_F& bounds, float opacity = 1.0f);
@@ -1083,16 +1071,19 @@ private:
     bool DrawProviderLogo(int resource_id, bool dark, const D2D1_RECT_F& bounds);
     bool DrawFluentSvg(int resource_id, const D2D1_RECT_F& bounds, float opacity = 1.0f,
                        const D2D1_COLOR_F* foreground = nullptr, bool colorful = false);
+    void ApplyQuickFindInk(IDWriteTextLayout* layout, const std::vector<NameMatchRange>& ranges,
+                           const Theme& theme, float opacity);
     // Returns true when the name had to be shortened with an ellipsis.
     bool DrawTruncatedName(const std::wstring& name, float x, float y, float w, float h,
-                           const Theme& theme, bool selected, const std::vector<NameMatchRange>& matches, bool dim_extension = false);
+                           const Theme& theme, bool selected, const std::vector<NameMatchRange>& matches,
+                           bool dim_extension = false, const std::vector<NameMatchRange>& quick = {});
     // Icon-grid name: up to `max_lines` centered lines; a longer name keeps
     // its end ("a…z.ext"). Returns (and sets `truncated`) when it was elided.
     bool DrawCenteredIconName(const std::wstring& name, const D2D1_RECT_F& bounds,
                               const D2D1_COLOR_F& color, const Theme& theme,
                               const std::vector<NameMatchRange>& matches, bool* truncated = nullptr,
                               int max_lines = kIconGridNameLines, float* text_height = nullptr,
-                              bool dim_extension = false);
+                              bool dim_extension = false, const std::vector<NameMatchRange>& quick = {});
     void DimNameExtension(IDWriteTextLayout* layout, const std::wstring& name,
                           const std::wstring& shown, const D2D1_COLOR_F& color);
     // The selected item's whole name (up to 6 lines) on an opaque plate that
@@ -1101,7 +1092,8 @@ private:
                               const D2D1_COLOR_F& color, const Theme& theme,
                               const std::vector<NameMatchRange>& matches, bool pane_focused,
                               const D2D1_RECT_F& view, const std::wstring& note = {},
-                              const D2D1_COLOR_F& note_color = {}, bool dim_extension = false);
+                              const D2D1_COLOR_F& note_color = {}, bool dim_extension = false,
+                              const std::vector<NameMatchRange>& quick = {});
     // Title-bar product mark from the app icon resource (nullptr until loaded).
     ID2D1Bitmap* LogoBitmap();
 
@@ -1261,14 +1253,6 @@ private:
     mutable int tab_scroll_active_ = -1;
     mutable float tab_rows_width_ = 0;
     mutable int tab_rows_mode_ = -1, tab_rows_limit_ = 0;
-    // Address bar scroll (see ScrollBreadcrumb): target and shown offsets,
-    // eased per frame; a new path starts at its end again.
-    mutable float crumb_scroll_ = 0.0f;
-    mutable float crumb_scroll_shown_ = 0.0f;
-    mutable std::wstring crumb_scroll_key_;
-    uint64_t crumb_scroll_tick_ = 0;     // last eased frame (motion clock)
-    uint64_t crumb_hover_left_ = 0;      // GetTickCount64 when the pointer left (0: over it)
-    uint64_t crumb_drag_tick_ = 0;       // drag paging pace
     float tab_freeze_w_ = 0.0f, tab_freeze_active_w_ = 0.0f;
     size_t tab_freeze_count_ = 0;
     std::array<uint64_t, 8> folder_size_pending_since_{};
@@ -1415,6 +1399,7 @@ private:
     std::array<uint32_t, 8> painted_columns_{};
     struct HoverNamePaint { int source = -1; bool truncated = true; };
     std::array<HoverNamePaint, 8> hover_names_{};   // per pane, see HoveredNameTruncated
+    std::array<QuickFindNameHighlight, 8> quick_find_names_{};
     float tray_icon_dip_ = 48.0f;
     // Staging tray card text: 13 px semibold name, 11 px folder line.
     mutable ComPtr<IDWriteTextFormat> tray_name_format_;

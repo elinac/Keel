@@ -223,6 +223,8 @@ float LayoutSettingsGeneral(SettingsLayout& l, const WindowViewModel& vm, float 
                 fitted_segments(l.blank_click_row,l.blank_click_choice,{I::SettingsBlankClickOff,I::Back,I::Up});
             }
         }
+        l.quick_find_row = row(64);
+        fitted_segments(l.quick_find_row, l.quick_find_choice, {I::QuickLocate, I::QuickFilter, I::QuickFindLegacy});
 
         section(I::SettingsSecVisibleItems);
         l.hidden_files_row=row(64);

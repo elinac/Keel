@@ -74,8 +74,9 @@ int wmain() {
         using app::BuiltinMenuItem;
         using app::BuiltinMenuPreset;
         app::ContextMenuPrefs fresh;
-        check(fresh.builtin_hidden == 0 && app::BuiltinMenuPresetFor(fresh.builtin_hidden) == BuiltinMenuPreset::Full,
-            "CMI-B01 defaults keep every Keel row (preset 完整)");
+        fresh.ResetToDefaults();
+        check(app::BuiltinMenuPresetFor(fresh.builtin_hidden) == BuiltinMenuPreset::Standard,
+            "CMI-B01 defaults use the recommended Standard fold");
         app::ContextMenuPrefs hide;
         hide.SetBuiltinVisible(BuiltinMenuItem::Paste, false);
         hide.SetBuiltinVisible(BuiltinMenuItem::View, false);
@@ -94,11 +95,33 @@ int wmain() {
             presets &= app::RowActionMask(hidden) == app::kRowActionsAll;
             presets &= app::BuiltinMenuPresetFor(hidden | app::BuiltinMenuBit(BuiltinMenuItem::RowStar)) == preset;
         }
+        const uint64_t standard = app::BuiltinMenuPresetHidden(BuiltinMenuPreset::Standard);
         const uint64_t slim = app::BuiltinMenuPresetHidden(BuiltinMenuPreset::Slim);
+        const auto mask_hidden = [&](uint64_t mask, BuiltinMenuItem item) {
+            return (mask & app::BuiltinMenuBit(item)) != 0;
+        };
+        const auto mask_shows = [&](uint64_t mask, BuiltinMenuItem item) { return !mask_hidden(mask, item); };
+        presets &= app::BuiltinMenuPresetHidden(BuiltinMenuPreset::Full) == 0;
+        presets &= mask_shows(standard, BuiltinMenuItem::CopyPath) && mask_shows(standard, BuiltinMenuItem::StageToTray) &&
+            mask_shows(standard, BuiltinMenuItem::CopyToTarget) && mask_shows(standard, BuiltinMenuItem::MoveToTarget) &&
+            mask_shows(standard, BuiltinMenuItem::Properties) && mask_shows(standard, BuiltinMenuItem::Tags);
+        presets &= mask_hidden(standard, BuiltinMenuItem::SetAlias) && mask_hidden(standard, BuiltinMenuItem::Terminal) &&
+            mask_hidden(standard, BuiltinMenuItem::PinWorkspace) && mask_hidden(standard, BuiltinMenuItem::Undo) &&
+            mask_hidden(standard, BuiltinMenuItem::OpenInNewTab) && mask_hidden(standard, BuiltinMenuItem::QuickAccess) &&
+            mask_hidden(standard, BuiltinMenuItem::PinNetwork) && mask_hidden(standard, BuiltinMenuItem::RecentChanges) &&
+            mask_hidden(standard, BuiltinMenuItem::SelectCommands) && mask_hidden(standard, BuiltinMenuItem::BatchRename) &&
+            mask_hidden(standard, BuiltinMenuItem::CompareSideBySide) && mask_hidden(standard, BuiltinMenuItem::CopyToWindow) &&
+            mask_hidden(standard, BuiltinMenuItem::MoveToWindow);
+        presets &= mask_shows(standard, BuiltinMenuItem::View) && mask_shows(standard, BuiltinMenuItem::Refresh) &&
+            mask_shows(standard, BuiltinMenuItem::NewFolder) && mask_shows(standard, BuiltinMenuItem::Paste) &&
+            mask_shows(standard, BuiltinMenuItem::FolderProperties);
+        presets &= mask_hidden(slim, BuiltinMenuItem::StageToTray) && mask_hidden(slim, BuiltinMenuItem::CopyToTarget) &&
+            mask_hidden(slim, BuiltinMenuItem::MoveToTarget);
+        presets &= mask_shows(slim, BuiltinMenuItem::CopyPath) && mask_shows(slim, BuiltinMenuItem::Properties) &&
+            mask_shows(slim, BuiltinMenuItem::Tags);
         presets &= (slim & app::BuiltinMenuBit(BuiltinMenuItem::Paste)) == 0 &&
-            (slim & app::BuiltinMenuBit(BuiltinMenuItem::Properties)) == 0 &&
             (slim & app::BuiltinMenuBit(BuiltinMenuItem::PinNetwork)) != 0;
-        check(presets, "CMI-B04 presets round-trip; 精简 keeps paste and properties");
+        check(presets, "CMI-B04 presets round-trip; 标准/精简固定区掩码");
         bool fixed_ok = true, separators_ok = true;
         for (int surface = 0; surface < static_cast<int>(app::BuiltinMenuSurface::Count); ++surface) {
             for (const uint64_t hidden : { uint64_t{0}, slim, ~uint64_t{0} }) {
@@ -243,6 +266,60 @@ int wmain() {
         ordered.ResetToDefaults();
         check(!ordered.BuiltinOrderCustom(BuiltinMenuSurface::Item) && !ordered.BuiltinOrderCustom(BuiltinMenuSurface::RowButtons),
             "CMI-O08 restore defaults also restores the order");
+    }
+    {
+        using app::ContextMenuPrefs;
+        const auto h1 = ipc::HandlerCatalogKey(L"{11111111-1111-1111-1111-111111111111}");
+        const auto h2 = ipc::HandlerCatalogKey(L"{22222222-2222-2222-2222-222222222222}");
+        const auto h3 = ipc::HandlerCatalogKey(L"{33333333-3333-3333-3333-333333333333}");
+        const auto h4 = ipc::HandlerCatalogKey(L"{44444444-4444-4444-4444-444444444444}");
+        ContextMenuPrefs pins;
+        check(pins.PinExtension(L".zip", h1) && pins.PinExtension(L".ZIP", h2) &&
+            pins.PinExtension(L"zip", h3) && pins.ExtensionPins(L".zip").size() == 3,
+            "CMI-P01 type keys normalize to lower dotted extension");
+        check(!pins.PinExtension(L".zip", h4) && pins.ExtensionPins(L".zip").size() == 3,
+            "CMI-P02 fourth pin is rejected at hard cap 3");
+        check(pins.PinExtension(L".zip", h2) && pins.ExtensionPins(L".zip").size() == 3,
+            "CMI-P03 duplicate pin returns success without growing the list");
+        ContextMenuPrefs mixed;
+        mixed.PinExtension(L"*", L"v:7-zip");
+        mixed.PinExtension(L".txt", L"v:edit");
+        ContextMenuPrefs roundtrip;
+        check(roundtrip.FromJson(pins.ToJson()) && roundtrip.ExtensionPins(L".zip") == pins.ExtensionPins(L".zip"),
+            "CMI-P04a extension_pins JSON round-trip for one type");
+        ContextMenuPrefs roundtrip_mixed;
+        check(roundtrip_mixed.FromJson(mixed.ToJson()) && roundtrip_mixed.ExtensionPins(L"*") == mixed.ExtensionPins(L"*") &&
+            roundtrip_mixed.ExtensionPins(L".txt") == mixed.ExtensionPins(L".txt") &&
+            roundtrip_mixed.ExtensionPins(L".zip").empty(),
+            "CMI-P04b JSON keeps types isolated");
+        ContextMenuPrefs empty;
+        check(empty.FromJson(LR"({"version":4,"categories":{}})") && empty.ExtensionPins(L".zip").empty(),
+            "CMI-P05 missing extension_pins loads empty");
+        pins.ClearExtensionPins(L".zip");
+        pins.ClearExtensionPins(L".zip");
+        check(pins.ExtensionPins(L".zip").empty() && mixed.ExtensionPins(L"*").size() == 1 &&
+            mixed.ExtensionPins(L".txt").size() == 1,
+            "CMI-P06 clear one type leaves other types intact");
+        ContextMenuPrefs multi;
+        multi.PinExtension(L".zip", h1);
+        multi.PinExtension(L".zip", h2);
+        multi.PinExtension(L".7z", h1);
+        multi.PinExtension(L".7z", L"v:unique");
+        const auto both = multi.ExtensionPinsIntersection({L".zip", L".7z"});
+        check(both.size() == 1 && both[0] == h1,
+            "CMI-P07 multi-select intersection keeps keys pinned on every type");
+        multi.ResetToDefaults();
+        check(multi.extension_pins.empty(), "CMI-P08 ResetToDefaults clears extension pins");
+        check(ContextMenuPrefs::NormalizeExtensionPinType(L"") == L"*" &&
+            multi.PinExtension(L"*", L"v:folder") && multi.ExtensionPinned(L"*", L"v:folder"),
+            "CMI-P09 folder / no-extension type uses asterisk");
+        check(multi.ExtensionPinCount() == 1, "CMI-P10a pin count tracks active pins");
+        multi.PinExtension(L".zip", h1);
+        multi.PinExtension(L".zip", h2);
+        check(multi.ExtensionPinCount() == 3, "CMI-P10b pin count sums across types");
+        multi.ClearExtensionPins();
+        check(multi.ExtensionPinCount() == 0 && multi.extension_pins.empty(),
+            "CMI-P10c ClearExtensionPins clears every type");
     }
     if (base.parent_path() != parent || !base.filename().wstring().starts_with(L"context-menu-identity-")) return 1;
     std::error_code error; stdfs::remove_all(base, error);

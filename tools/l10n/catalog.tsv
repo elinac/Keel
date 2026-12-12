@@ -1069,6 +1069,12 @@ SplitSwapTopBottom	IDS_SPLIT_SWAP_TB	2568	上下对调	Swap top and bottom	上�
 ContextOrderReset	IDS_CONTEXT_ORDER_RESET	2569	恢复默认顺序	Restore order	恢復預設順序
 ContextOrderHint	IDS_CONTEXT_ORDER_HINT	2570	按住 ⋮⋮ 上下拖动，可调整菜单顺序	Drag ⋮⋮ up or down to reorder	按住 ⋮⋮ 上下拖曳，可調整選單順序
 ContextOrderHintRow	IDS_CONTEXT_ORDER_HINT_ROW	2571	按住图标左右拖动，可调整顺序	Drag an icon left or right to reorder	按住圖示左右拖曳，可調整順序
+ContextMenuExtensions	IDS_CONTEXT_MENU_EXTENSIONS	6700	扩展…	Extensions…	擴充…
+ContextMenuPinExtension	IDS_CONTEXT_MENU_PIN_EXTENSION	6701	钉选到一级菜单	Pin to top level	釘選到一級選單
+ContextMenuUnpinExtension	IDS_CONTEXT_MENU_UNPIN_EXTENSION	6702	从一级菜单取消钉选	Unpin from top level	從一級選單取消釘選
+ContextMenuExtensionPins	IDS_CONTEXT_MENU_EXTENSION_PINS	6703	钉选扩展	Pinned extensions	釘選擴充
+ContextMenuExtensionPinsDesc	IDS_CONTEXT_MENU_EXTENSION_PINS_DESC	6704	已按文件类型钉到一级的扩展（最多各 3 条）。	Extensions pinned to the top level by file type (up to 3 each).	已依檔案類型釘到一級的擴充（每種最多 3 項）。
+ContextMenuClearExtensionPins	IDS_CONTEXT_MENU_CLEAR_EXTENSION_PINS	6705	清除全部钉选	Clear all pins	清除全部釘選
 SettingsRemoveServerError	IDS_SETTINGS_REMOVE_SERVER_ERROR	1672	无法移除服务器文件夹。	Could not remove the server folder.	無法移除伺服器資料夾。
 SettingsAddServerError	IDS_SETTINGS_ADD_SERVER_ERROR	1673	无法添加服务器文件夹。	Could not add the server folder.	無法新增伺服器資料夾。
 SettingsOperationError	IDS_SETTINGS_OPERATION_ERROR	1674	操作未完成。管理员授权可能已取消，或索引服务无法更新配置。	The operation did not complete. Administrator approval may have been cancelled, or the indexing service could not update its configuration.	操作未完成。管理員授權可能已取消，或索引服務無法更新設定。
@@ -1696,7 +1702,7 @@ YouCanAssignItToAnyAction	IDS_YOU_CAN_ASSIGN_IT_TO_ANY_ACTION	2895	可以把它�
 PickTheModifiersDigits	IDS_PICK_THE_MODIFIERS_DIGITS	2896	选择修饰键；数字 	Pick the modifiers; digits 	
 Stay	IDS_STAY	2897	 不变。	 stay.	
 NeedsCtrlOrAlt	IDS_NEEDS_CTRL_OR_ALT	2898	至少要有 Ctrl 或 Alt	Needs Ctrl or Alt	
-WithShiftAloneOrNoModifierDigitsAreTypedAndJumpToNames	IDS_WITH_SHIFT_ALONE_OR_NO_MODIFIER_DIGITS_ARE_TYPED_AND_JUMP_TO_NAMES	2899	只用 Shift 或不加修饰键，数字会被当成输入和首字母跳转。	With Shift alone or no modifier, digits are typed and jump to names.	
+WithShiftAloneOrNoModifierDigitsAreTypedAndJumpToNames	IDS_WITH_SHIFT_ALONE_OR_NO_MODIFIER_DIGITS_ARE_TYPED_AND_JUMP_TO_NAMES	2899	只按 Shift 或不加修饰键时，数字键用于输入或在列表中查找文件。	With Shift alone or no modifier, number keys are used to type or find files in the list.	只按 Shift 或不加修飾鍵時，數字鍵用於輸入或在清單中尋找檔案。
 ThisIsTheCurrentSetting	IDS_THIS_IS_THE_CURRENT_SETTING	2900	这是当前设置	This is the current setting	
 NothingToChange	IDS_NOTHING_TO_CHANGE	2901	无需修改。	Nothing to change.	
 CombinationsDoNotWork	IDS_COMBINATIONS_DO_NOT_WORK	2902	 个组合不可用	 combinations do not work	
@@ -1730,7 +1736,7 @@ ThatIsAFixedKeyOrANumberedGroupItCannotBeReplaced	IDS_THAT_IS_AFIXED_KEY_OR_ANUM
 AnotherProgramRegisteredItSoKeelNeverReceivesIt	IDS_ANOTHER_PROGRAM_REGISTERED_IT_SO_KEEL_NEVER_RECEIVES_IT	2930	系统拒绝注册这个全局热键，未提供占用程序名称。请选择其他组合。	Windows rejected this global hotkey registration without identifying an owner. Choose another combination.	系統拒絕註冊這個全域快速鍵，未提供占用程式名稱。請選擇其他組合。
 ASystemWideHotkeyNeedsCtrlAltOrWin	IDS_ASYSTEM_WIDE_HOTKEY_NEEDS_CTRL_ALT_OR_WIN	2931	全局热键至少要有 Ctrl、Alt 或 Win	A system-wide hotkey needs Ctrl, Alt or Win	
 ASingleLetterOrDigitCannotBeAShortcut	IDS_ASINGLE_LETTER_OR_DIGIT_CANNOT_BE_ASHORTCUT	2932	单个字母或数字不能做快捷键	A single letter or digit cannot be a shortcut	
-TheyJumpToFileNamesAddCtrlOrAlt	IDS_THEY_JUMP_TO_FILE_NAMES_ADD_CTRL_OR_ALT	2933	它们用于按文件名首字母跳转，请加上 Ctrl 或 Alt。	They jump to file names; add Ctrl or Alt.	
+TheyJumpToFileNamesAddCtrlOrAlt	IDS_THEY_JUMP_TO_FILE_NAMES_ADD_CTRL_OR_ALT	2933	这些键用于在列表中查找文件，请加上 Ctrl 或 Alt。	These keys find files in the list. Add Ctrl or Alt.	這些鍵用於在清單中尋找檔案，請加上 Ctrl 或 Alt。
 InAppShortcutsCannotUseWin	IDS_IN_APP_SHORTCUTS_CANNOT_USE_WIN	2934	程序内快捷键不能用 Win 键	In-app shortcuts cannot use Win	
 WindowsHandlesWinCombinationsTheSystemWideHotkeyCanUseThem	IDS_WINDOWS_HANDLES_WIN_COMBINATIONS_THE_SYSTEM_WIDE_HOTKEY_CAN_USE_THEM	2935	Win 组合由 Windows 处理；全局热键可以用。	Windows handles Win combinations; the system-wide hotkey can use them.	
 NeedsCtrl	IDS_NEEDS_CTRL	2936	至少要有 Ctrl	Needs Ctrl	
@@ -5231,3 +5237,9 @@ SettingsHoverActivateDelay	IDS_SETTINGS_HOVER_ACTIVATE_DELAY	6501	停留时间	R
 SettingsHoverActivateDelayDesc	IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC	6502	指针在另一个窗格的列表里停留这么久后，那个窗格成为活动窗格。	How long the pointer rests on another pane's list before that pane becomes active.	
 S02S	IDS_S02_S	6503	0.2 秒	0.2 s	
 S1S	IDS_S1_S	6504	1 秒	1 s	
+SettingsQuickFindMode	IDS_SETTINGS_QUICK_FIND_MODE	6505	文件列表键入行为	Typing in the file list	檔案清單鍵入行為
+SettingsQuickFindModeDesc	IDS_SETTINGS_QUICK_FIND_MODE_DESC	6506	键入名称时如何查找项目。	How to find items as you type.	鍵入名稱時如何尋找項目。
+QuickLocate	IDS_QUICK_LOCATE	6507	快速定位	Quick locate	快速定位
+QuickFilter	IDS_QUICK_FILTER	6508	快速过滤	Quick filter	快速篩選
+QuickFindLegacy	IDS_QUICK_FIND_LEGACY	6509	传统首字母跳转	Classic first-letter jump	傳統首字母跳轉
+QuickFindNoMatch	IDS_QUICK_FIND_NO_MATCH	6510	无匹配项	No matches	沒有相符項目

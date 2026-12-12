@@ -15,18 +15,22 @@ std::vector<NameMatchRange> RangesFromMask(const std::vector<bool>& mask) {
     }
     return ranges;
 }
-}
 
-std::vector<index::Term> NameHighlightTerms(std::wstring_view filter, std::wstring_view search) {
+std::vector<index::Term> FilterHighlightTerms(std::wstring_view filter, bool quick_find) {
     std::vector<index::Term> terms;
     // Pane filters join non-tag tokens into one filename pattern, unlike search's AND tokens.
     std::wstring filter_name;
     for (size_t i = 0; i < filter.size();) {
         while (i < filter.size() && std::iswspace(filter[i])) ++i;
         const size_t start = i;
-        while (i < filter.size() && !std::iswspace(filter[i])) ++i;
+        bool quoted = false;
+        while (i < filter.size() && (quoted || !std::iswspace(filter[i]))) {
+            if (quick_find && filter[i] == L'"') quoted = !quoted;
+            ++i;
+        }
         const auto token = filter.substr(start, i - start);
         if (token.empty() || (token.front() == L'#' && token.size() > 1)) continue;
+        if (quick_find && token.size() > 2 && token.starts_with(L"-#")) continue;
         if (!filter_name.empty()) filter_name += L' ';
         filter_name += token;
     }
@@ -35,8 +39,15 @@ std::vector<index::Term> NameHighlightTerms(std::wstring_view filter, std::wstri
         term.name = index::Fold(filter_name);
         term.name_how = filter_name.find_first_of(L"*?") == std::wstring::npos
             ? index::NameHow::Substring : index::NameHow::Wildcard;
+        term.pinyin = quick_find && term.name_how == index::NameHow::Substring && index::PinyinEligible(term.name);
         terms.push_back(std::move(term));
     }
+    return terms;
+}
+}
+
+std::vector<index::Term> NameHighlightTerms(std::wstring_view filter, std::wstring_view search) {
+    auto terms = FilterHighlightTerms(filter, false);
     const auto query = index::ParseQuery(search);
     for (const auto& group : query.groups) for (const auto& term : group) {
         if (term.name.empty() || term.name_not || term.name_in_path ||
@@ -46,24 +57,51 @@ std::vector<index::Term> NameHighlightTerms(std::wstring_view filter, std::wstri
     return terms;
 }
 
+void QuickFindNameHighlight::Prepare(std::wstring_view text, const std::shared_ptr<const std::vector<int>>& matches) {
+    if (text.empty() || !matches || matches->empty()) {
+        if (!text_.empty()) *this = {};
+        return;
+    }
+    if (text_ == text && matches_.lock() == matches) return;
+    text_ = text;
+    matches_ = matches;
+    terms_ = FilterHighlightTerms(text, true);
+    source_bits_.clear();
+    if (terms_.empty()) return;
+    // Navigation order is not sorted. Index the immutable result once, in sparse blocks of 64 rows.
+    for (int source : *matches) {
+        if (source >= 0) source_bits_[source / 64] |= uint64_t{1} << (source % 64);
+    }
+}
+
+std::vector<NameMatchRange> QuickFindNameHighlight::Ranges(int source, std::wstring_view name) const {
+    if (source < 0 || terms_.empty()) return {};
+    const auto block = source_bits_.find(source / 64);
+    if (block == source_bits_.end() || !(block->second & (uint64_t{1} << (source % 64)))) return {};
+    return NameMatchRanges(name, terms_);
+}
+
 std::vector<NameMatchRange> NameMatchRanges(std::wstring_view name, const std::vector<index::Term>& terms) {
     if (name.empty() || terms.empty()) return {};
     std::vector<bool> mask(name.size(), false);
     const auto folded = index::Fold(name);
     for (const auto& term : terms) {
-        if (!index::MatchName(name.data(), static_cast<uint32_t>(name.size()), term)) continue;
+        // The substring scan below already checks for a hit; MatchName would also run pinyin twice.
+        if (term.name_how != index::NameHow::Substring &&
+            !index::MatchName(name.data(), static_cast<uint32_t>(name.size()), term)) continue;
         if (term.pinyin && term.name_how == index::NameHow::Substring &&
             folded.find(term.name) == std::wstring::npos) {
             const auto match = index::FindPinyinMatch(name, term.name);
             if (match && match.start + match.length <= mask.size())
                 std::fill(mask.begin() + match.start, mask.begin() + match.start + match.length, true);
+            continue;
         }
         for (size_t i = 0; i < term.name.size();) {
             const size_t start = i;
             if (term.name_how == index::NameHow::Wildcard) {
                 while (i < term.name.size() && term.name[i] != L'*' && term.name[i] != L'?') ++i;
             } else i = term.name.size();
-            const auto literal = term.name.substr(start, i - start);
+            const auto literal = std::wstring_view(term.name).substr(start, i - start);
             if (!literal.empty()) for (size_t at = 0; (at = folded.find(literal, at)) != std::wstring::npos; ++at) {
                 std::fill(mask.begin() + at, mask.begin() + at + literal.size(), true);
             }

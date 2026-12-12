@@ -48,6 +48,12 @@ public:
     }
     // Fake backend maps RNFR paths to root\\<id>; set from a keel:ftp: anchor path.
     virtual void SetQuoteContext(const std::wstring& /*keel_anchor*/) {}
+    // Wire encoding for remote paths (utf8 / ansi). Learned ANSI after a listing decode.
+    virtual std::wstring WireEncoding() const { return L"utf8"; }
+    // Absolute FTP path "/a/b" as on-the-wire bytes for RETR/STOR/QUOTE.
+    virtual std::string EncodeRemoteAbsolute(std::wstring_view abs) const;
+    // True once after Enumerate learns ansi; caller should persist and refresh the session.
+    virtual bool TakeEncodingLearned(std::wstring& /*out_encoding*/) { return false; }
 };
 
 // One login + PWD against a connection record (the connect dialog's 测试连接 and sign-in check).

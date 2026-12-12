@@ -75,6 +75,18 @@ bool HasLayoutTiles(const FluentMenuItem& it) {
     return !it.quick_swatches.empty() && !it.quick_swatches.front().label.empty();
 }
 
+std::wstring FoldFilterQuery(std::wstring query) {
+    for (auto& c : query) c = static_cast<wchar_t>(std::towlower(c));
+    return query;
+}
+
+bool RowMatchesFilter(const FluentMenuItem& item, const std::wstring& folded_query) {
+    if (folded_query.empty()) return true;
+    std::wstring hay = item.text;
+    for (auto& c : hay) c = static_cast<wchar_t>(std::towlower(c));
+    return hay.find(folded_query) != std::wstring::npos;
+}
+
 float SwatchSpacingDip(const FluentMenuItem& it) {
     if (HasLayoutTiles(it)) return 94.0f;
     return SwatchStripHasGlyphs(it) ? 44.0f : 28.0f;
@@ -560,6 +572,21 @@ LRESULT CALLBACK FluentMenu::MenuWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPA
     case WM_CAPTURECHANGED:
         if (!is_sub && self->bar_drag_ && reinterpret_cast<HWND>(lParam) != hwnd) self->BarRelease();
         break;
+    case WM_MBUTTONUP:
+    case WM_RBUTTONUP:
+        if (!is_sub && self->open_ && !self->animating_out_ && !self->bar_drag_) {
+            const int x = GET_X_LPARAM(lParam) - kShadowMargin;
+            const float y = static_cast<float>(GET_Y_LPARAM(lParam) - kShadowMargin) - self->FilterHeaderPx();
+            if (x < 0 || x >= self->model_.WidthPx() || y < 0 || y >= self->BodyHeightPx()) break;
+            const auto* row = self->model_.At(self->model_.HitTestRow(y + self->scroll_y_));
+            if (!row || !row->enabled) break;
+            const int command = msg == WM_MBUTTONUP ? row->middle_command : row->context_command;
+            if (!command) break;
+            self->result_ = command;
+            self->Dismiss();
+            return 0;
+        }
+        break;
     case WM_LBUTTONUP: {
         self->drag_row_ = -1;
         if (GetCapture() == hwnd && !self->bar_drag_) ReleaseCapture();
@@ -862,6 +889,14 @@ bool FluentMenu::RenderSub() {
     const size_t depth = SubmenuDepth();
     const SubmenuState* child = depth < deeper_subs_.size() ? deeper_subs_[depth].get() : nullptr;
     const int hover = sub_->hover >= 0 ? sub_->hover : child ? child->parent_row : -1;
+    if (sub_->filter_enabled) {
+        const std::wstring saved = filter_query_;
+        filter_query_ = sub_->filter_query;
+        const bool drawn = RenderSurface(sub_->model, hover, sub_->hover_swatch, SubFilterHeaderPx(),
+                                         true, sub_->surf);
+        filter_query_ = saved;
+        return drawn;
+    }
     return RenderSurface(sub_->model, hover, sub_->hover_swatch, 0.0f, false, sub_->surf);
 }
 
@@ -1062,7 +1097,8 @@ bool FluentMenu::RenderSurface(const FluentMenuModel& model, int hover_row, int 
             if (it->trailing_command && i == hover_row && it->enabled) {
                 const float right = static_cast<float>(kShadowMargin + cw) - 8.0f * scale_;
                 const float glyph_top = y + (model.RowHeightPx(i) - 20.0f * scale_) * 0.5f;
-                painter_.DrawGlyph(L"\xE711", D2D1::RectF(right - 20.0f * scale_,
+                const wchar_t* glyph = it->trailing_glyph.empty() ? L"\xE711" : it->trailing_glyph.c_str();
+                painter_.DrawGlyph(glyph, D2D1::RectF(right - 20.0f * scale_,
                     glyph_top, right, glyph_top + 20.0f * scale_), theme.text_secondary);
             }
             if (!it->quick_swatches.empty()) {
@@ -1314,6 +1350,9 @@ void FluentMenu::CloseSubmenusFrom(size_t depth) {
         state->animating = false;
         state->dx = state->dy = 0;
         state->alpha = 255;
+        state->filter_enabled = false;
+        state->filter_query.clear();
+        state->filter_source.clear();
         state->plate.Hide();
         if (state->hwnd) ShowWindow(state->hwnd, SW_HIDE);
     }
@@ -1359,16 +1398,39 @@ void FluentMenu::OpenSubmenu(int row, size_t depth) {
     const bool was_shown = sub_->parent_row >= 0 && IsWindowVisible(sub_->hwnd);
     const int shown_y = sub_->y + sub_->dy;
     const int shown_x = sub_->x + sub_->dx;
-    sub_->model.SetItems(it->children);
-    sub_->model.Layout(compositor_->DwriteFactory(), scale_);
+    sub_->filter_enabled = it->submenu_filter && it->children.size() > 12;
+    if (sub_->filter_enabled) {
+        sub_->filter_source = it->children;
+        sub_->filter_query.clear();
+        const std::wstring folded = FoldFilterQuery(sub_->filter_query);
+        std::vector<FluentMenuItem> filtered;
+        filtered.reserve(sub_->filter_source.size());
+        for (const auto& child : sub_->filter_source) {
+            if (RowMatchesFilter(child, folded)) filtered.push_back(child);
+        }
+        if (filtered.empty()) {
+            FluentMenuItem none;
+            none.text = keel::l10n::Get(keel::l10n::StringId::MenuTypeSearch).c_str();
+            none.enabled = false;
+            filtered.push_back(std::move(none));
+        }
+        sub_->model.SetItems(std::move(filtered));
+        sub_->model.Layout(compositor_->DwriteFactory(), scale_);
+    } else {
+        sub_->filter_source.clear();
+        sub_->filter_query.clear();
+        sub_->model.SetItems(it->children);
+        sub_->model.Layout(compositor_->DwriteFactory(), scale_);
+    }
     sub_->parent_row = row;
-    sub_->hover = -1;
+    sub_->hover = sub_->filter_enabled ? sub_->model.FirstEnabled() : -1;
     sub_->hover_swatch = -1;
     sub_pending_row_ = -1;
 
     const int content_w = sub_->model.WidthPx();
     const int w = content_w + kShadowMargin * 2;
-    const int h = sub_->model.HeightPx() + kShadowMargin * 2;
+    const int filter_header = static_cast<int>(std::lround(SubFilterHeaderPx()));
+    const int h = sub_->model.HeightPx() + filter_header + kShadowMargin * 2;
     const int overlap = (int)std::lround(4.0f * scale_);
     // First child row lines up with the header row.
     const int parent_x = parent ? parent->x : base_x_;
@@ -1448,7 +1510,7 @@ void FluentMenu::CloseSubmenu() {
 
 void FluentMenu::OnSubMouse(POINT client_pt, bool button_up) {
     if (!open_ || animating_out_ || sub_->parent_row < 0) return;
-    const float y = (float)client_pt.y - (float)kShadowMargin;
+    const float y = (float)client_pt.y - (float)kShadowMargin - SubFilterHeaderPx();
     int row = sub_->model.HitTestRow(y);
     const FluentMenuItem* it = sub_->model.At(row);
     if (it && (!it->enabled || it->heading)) {
@@ -1806,6 +1868,62 @@ float FluentMenu::FilterHeaderPx() const {
     return 44.0f * scale_;
 }
 
+float FluentMenu::SubFilterHeaderPx() const {
+    return sub_->filter_enabled ? 44.0f * scale_ : 0.0f;
+}
+
+void FluentMenu::RefreshSubmenuFilter() {
+    if (!sub_->filter_enabled || !compositor_) return;
+    const std::wstring folded = FoldFilterQuery(sub_->filter_query);
+    std::vector<FluentMenuItem> items;
+    items.reserve(sub_->filter_source.size());
+    for (const auto& item : sub_->filter_source) {
+        if (RowMatchesFilter(item, folded)) items.push_back(item);
+    }
+    if (items.empty()) {
+        FluentMenuItem none;
+        none.text = sub_->filter_query.empty()
+            ? keel::l10n::Get(keel::l10n::StringId::MenuTypeSearch).c_str()
+            : keel::l10n::Get(keel::l10n::StringId::MenuNoMatch).c_str();
+        none.enabled = false;
+        items.push_back(std::move(none));
+    }
+    sub_->model.SetItems(std::move(items));
+    sub_->model.Layout(compositor_->DwriteFactory(), scale_);
+    sub_->hover = sub_->model.FirstEnabled();
+    sub_->hover_swatch = -1;
+    if (!sub_->hwnd) return;
+    const int header = static_cast<int>(std::lround(SubFilterHeaderPx()));
+    const int w = sub_->model.WidthPx() + kShadowMargin * 2;
+    const int h = sub_->model.HeightPx() + header + kShadowMargin * 2;
+    SetWindowPos(sub_->hwnd, nullptr, sub_->x + sub_->dx, sub_->y + sub_->dy, w, h,
+                 SWP_NOACTIVATE | SWP_NOZORDER);
+    if (RenderSub()) PresentSub(255);
+}
+
+bool FluentMenu::HandleSubFilterKey(UINT msg, WPARAM wParam) {
+    if (!sub_->filter_enabled || animating_out_ || filter_fn_) return false;
+    if (msg == WM_CHAR || msg == WM_SYSCHAR) {
+        const wchar_t ch = static_cast<wchar_t>(wParam);
+        if (ch < 32 || ch == 127) return false;
+        sub_->filter_query.push_back(ch);
+        RefreshSubmenuFilter();
+        return true;
+    }
+    if (msg != WM_KEYDOWN && msg != WM_SYSKEYDOWN) return false;
+    if (wParam == VK_BACK && !sub_->filter_query.empty()) {
+        sub_->filter_query.pop_back();
+        RefreshSubmenuFilter();
+        return true;
+    }
+    if (wParam == VK_ESCAPE && !sub_->filter_query.empty()) {
+        sub_->filter_query.clear();
+        RefreshSubmenuFilter();
+        return true;
+    }
+    return false;
+}
+
 bool FluentMenu::IsPaletteHwnd(HWND hwnd) const {
     if (!hwnd) return false;
     if (hwnd == hwnd_ || hwnd == edit_ || hwnd == external_edit_ || hwnd == first_sub_.hwnd) return true;
@@ -2004,6 +2122,9 @@ void FluentMenu::PasteFilterText() {
 
 bool FluentMenu::HandleFilterKey(UINT msg, WPARAM wParam) {
     if (filter_composing_) return false;
+    if (!filter_fn_ && sub_->filter_enabled && sub_->parent_row >= 0 &&
+        HandleSubFilterKey(msg, wParam))
+        return true;
     if (!filter_fn_ || animating_out_) return false;
     if (msg == WM_CHAR || msg == WM_SYSCHAR)
         return AppendFilterChar(static_cast<wchar_t>(wParam));

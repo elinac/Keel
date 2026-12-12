@@ -348,7 +348,25 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
             }
             ly+=8*scale;
             l.keel_card=D2D1::RectF(list_left,top,list_right,ly);
-            float bottom=std::max(ly,l.keel_tabs.bottom);
+            // Pins overview under the Keel card (clear when any pin exists).
+            float pins_bottom=ly;
+            {
+                const float py=ly+14*scale;
+                const auto desc=l10n::Get(l10n::StringId::ContextMenuExtensionPinsDesc);
+                const float head_h=40*scale;
+                const float desc_w=list_right-list_left-24*scale;
+                const float desc_h=SysCtxWrappedHeight(painter,desc,desc_w,scale);
+                const float count_h=22*scale;
+                pins_bottom=py+head_h+desc_h+count_h+16*scale;
+                l.keel_pins=D2D1::RectF(list_left,py,list_right,pins_bottom);
+                if(vm.settings_extension_pin_count>0) {
+                    const float clear_w=SysCtxHeaderButtonWidth(painter,
+                        l10n::Get(l10n::StringId::ContextMenuClearExtensionPins),scale);
+                    l.keel_pins_clear=D2D1::RectF(list_right-10*scale-clear_w,py+8*scale,
+                        list_right-10*scale,py+8*scale+kSysCtxHeaderButtonDip*scale);
+                }
+            }
+            float bottom=std::max(pins_bottom,l.keel_tabs.bottom);
             if(wide) {
                 // Right card: 实时预览 head, the menu, a note on what it shows.
                 const float side_left=right-side_w;
@@ -363,7 +381,7 @@ SettingsLayout MakeSettingsLayout(const WindowViewModel& vm, const D2D1_RECT_F& 
                 const float note_h=SysCtxWrappedHeight(painter,KeelMenuSideNote(),note_w-48*scale,scale)+24*scale;
                 l.keel_side_note=D2D1::RectF(l.keel_preview.left,l.keel_preview.bottom+10*scale,l.keel_preview.right,
                                               l.keel_preview.bottom+10*scale+note_h);
-                l.keel_side=D2D1::RectF(side_left,top,right,std::max(l.keel_side_note.bottom+16*scale,ly));
+                l.keel_side=D2D1::RectF(side_left,top,right,std::max(l.keel_side_note.bottom+16*scale,pins_bottom));
                 bottom=std::max(bottom,l.keel_side.bottom);
             }
             y=bottom;

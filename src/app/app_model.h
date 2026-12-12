@@ -33,6 +33,7 @@ namespace keel { struct ContentSizeSummary; struct ContentSelectionRestore; }
 namespace keel::app {
 struct ContentNavigationState;
 struct MediaColumnsState;
+struct QuickFindViewCache;
 
 // When navigating from a descendant to one of its ancestors, returns the
 // immediate child of the destination that the user just left. Empty means the
@@ -104,6 +105,26 @@ struct Tab {
     std::array<std::array<float, 4>, 3> media_column_widths{};
     std::array<float, 4> search_column_dividers{};
     std::wstring filter_text;
+    struct QuickFind {
+        std::wstring text;
+        std::wstring path;
+        bool filtering = false;
+
+        // Keep identities, not row numbers, across refreshes and re-sorts.
+        struct Origin {
+            float x = 0, y = 0;
+            std::unordered_set<std::wstring> keys;
+            std::wstring focus;
+            fs::SnapshotPtr all_rows;
+            uint64_t content_order = 0;
+            bool all_content = false;
+        } origin;
+        std::weak_ptr<const ui::PaneViewModel::FilterMap> ranked;
+        int cursor_source = -1;
+        int ordinal = -1;
+    } quick_find;
+    bool QuickFindActive() const { return !quick_find.text.empty() && quick_find.path == current_path; }
+    bool QuickFiltering() const { return quick_find.filtering && QuickFindActive(); }
     bool show_hidden_files = false;
     // Column (Miller) view toggle and user-dragged widths in DIP
     // (slot 0 = child column, slot k = k-th ancestor; see ColumnStripWidthDip).
@@ -256,6 +277,7 @@ struct Tab {
     mutable uint64_t view_cache_places_revision = 0;
     mutable std::wstring view_cache_filter_text;
     mutable std::shared_ptr<const ui::PaneViewModel::FilterMap> view_filter_map;
+    mutable std::shared_ptr<QuickFindViewCache> view_quick_find;
     mutable std::shared_ptr<const ui::PaneViewModel::TagDots> view_tag_dots;
     mutable std::shared_ptr<ui::RowPresentationCache> view_row_cache;
     // Group spans over view rows; rebuilt when any input below changes.
@@ -450,6 +472,9 @@ struct FolderCompareResult {
 };
 FolderCompareResult CompareFolderTabs(const Tab& a, const Tab& b);
 void FillPaneViewModel(ui::PaneViewModel& out, const Pane& pane,
+                       const PlacesCatalog* places = nullptr);
+// When publishing a live pane, reconcile its selection with a quick filter.
+void FillPaneViewModel(ui::PaneViewModel& out, Pane& pane,
                        const PlacesCatalog* places = nullptr);
 // Task 46: the 重复文件 tab dresses its pane (banner, funnel, chips) on top of
 // the ai-list view. Registered by dup::Start, so tests link without it.
@@ -713,7 +738,7 @@ void RefreshSidebarDriveCapacity(std::vector<SidebarEntry>& drives);
 // View-model builders.
 // ---------------------------------------------------------------------------
 std::wstring FindGitRoot(const std::wstring& path);
-ui::WindowViewModel BuildWindowViewModel(const Pane& pane,
+ui::WindowViewModel BuildWindowViewModel(Pane& pane,
                                          const SidebarModel& sidebar, bool focused, bool maximized, bool dark,
                                          const PlacesCatalog* places = nullptr,
                                          uint32_t sidebar_collapsed_mask = 0,

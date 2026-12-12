@@ -181,6 +181,8 @@ enum MenuCmd : int {
     CmdFtpDisconnect = 5205,
     CmdFtpEdit = 5206,
     CmdFtpRemove = 5207,
+    CmdPinExtensionBase = 5800, // +0..99 toggle 钉选扩展 for rows in the extensions flyout
+    CmdPinExtensionLast = 5899,
     CmdShellStaticBase = 6000,
     CmdShellComBase = 8000,
     CmdShellComLast = CmdShellComBase + 0x7FFF, // live and predicted Shell menu IDs
@@ -200,6 +202,11 @@ struct ShellMenuEntry {
     std::wstring handler;   // handler display name for the settings catalog
     wchar_t mnemonic = 0;   // access key from the Explorer label ("&X"), 0 = none
     common::MenuIconRef icon;  // app icon (handler bitmap / verb Icon value)
+    // Hover pin control inside the 右键扩展区 (CmdPinExtensionBase + n).
+    int trailing_command = 0;
+    std::wstring trailing_glyph;
+    std::wstring tooltip;
+    bool submenu_filter = false;
 };
 
 // Explorer's access keys for the built-in rows that mirror its own verbs
@@ -260,6 +267,20 @@ void AppendShellSection(std::vector<ui::FluentMenuItem>& items,
 // Host still returns the full list; call this in the UI process.
 std::vector<ShellMenuEntry> ApplyExplorerPrefs(const ContextMenuPrefs& prefs,
                                                const std::vector<ShellMenuEntry>& entries);
+
+// Localized 「扩展…」 flyout label (右键扩展区 submenu header).
+std::wstring ContextMenuExtensionsLabel();
+// Stable catalog key for a shell row (handler CLSID / compress / verb text).
+std::wstring ShellEntryCatalogKey(const ShellMenuEntry& entry);
+// Slim / Standard / custom masks fold third-party Shell verbs into the extension
+// zone; Full keeps the Explorer layout flat.
+bool ShellMenuFoldEnabled(const ContextMenuPrefs& prefs);
+// Open-with and send-to / share stay at top level; pinned keys come before the
+// extension submenu; `pin_types` is one extension, several for mixed multi-select,
+// or a location verb key (``:folder``, ``:bg``, …).
+std::vector<ShellMenuEntry> LayoutShellExtensionZone(
+    const ContextMenuPrefs& prefs, std::vector<ShellMenuEntry> entries,
+    const std::vector<std::wstring_view>& pin_types);
 
 inline constexpr int kMaxShellNewItems = 64;
 static_assert(CmdIndexBase + 48 <= CmdShellNewBase && CmdShellNewBase + kMaxShellNewItems <= CmdCopyToWindowBase);

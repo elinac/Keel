@@ -5,6 +5,7 @@
 // Tests only: built when KEEL_TEST_FAKE_FTP=<root> is set.
 #include "ftp_session.h"
 
+#include "ftp_encoding.h"
 #include "../fs/ftp_path.h"
 
 #include <windows.h>
@@ -196,6 +197,10 @@ private:
 };
 
 } // namespace
+
+std::string FtpSession::EncodeRemoteAbsolute(std::wstring_view abs) const {
+    return EncodeFtpAbsolutePath(abs, WireEncoding());
+}
 
 std::unique_ptr<FtpSession> MakeFakeFtpSession(const std::wstring& root) {
     return std::make_unique<FakeFtpSession>(root);

@@ -125,22 +125,6 @@ void ShowTitleTabOverflow(AppState& state, POINT anchor) {
     for (size_t i = 0; i < state.window_tabs.items.size(); ++i)
         if (state.window_tabs.items[i].get() == selected) { SwitchTab(state, i); break; }
 }
-static void ShowBreadcrumbAncestors(AppState& s, const std::wstring& path, POINT anchor) {
-    if (!EnsureMenu(s)) return;
-    const auto ancestors = ui::SplitBreadcrumb(path);
-    std::vector<ui::FluentMenuItem> items;
-    for (size_t i = 0; i + 1 < ancestors.size(); ++i) {
-        ui::FluentMenuItem item;
-        item.command = static_cast<int>(i) + 1;
-        item.text = ancestors[i].text;
-        item.glyph = L"\xE8B7";
-        items.push_back(std::move(item));
-    }
-    if (items.empty()) return;
-    const int command = s.menu->TrackPopup(anchor, std::move(items));
-    if (command > 0 && static_cast<size_t>(command) < ancestors.size())
-        NavigateTo(s, ancestors[static_cast<size_t>(command - 1)].path);
-}
 // The split New button. On the network page and a server's share list it is
 // 连接服务器 (main part: the dialog, chevron: its menu).
 static void PressNewButton(AppState& s, bool arrow) {
@@ -222,6 +206,22 @@ bool UpdateSplitterDrag(AppState& s, int mx, int my) {
     return true;
 }
 bool TickDropEdgeScroll(AppState& s, POINT point) {
+    // A stationary OLE pointer need not send another DragOver. Re-resolve
+    // after the dwell and at menu edges; never scroll the list underneath.
+    auto& menu = s.breadcrumbDropMenu;
+    if (!menu.items.empty()) {
+        const uint64_t now = GetTickCount64();
+        if (!menu.rows) return now - menu.since >= 500;
+        if (now - menu.scroll_tick < 180 || point.x < menu.bounds.left || point.x >= menu.bounds.right ||
+            point.y < menu.bounds.top || point.y >= menu.bounds.bottom) return false;
+        const float edge = 8 * s.scale;
+        if (point.y < menu.bounds.top + edge && menu.first > 0) --menu.first;
+        else if (point.y >= menu.bounds.bottom - edge &&
+                 menu.first + menu.rows < static_cast<int>(menu.items.size())) ++menu.first;
+        else return false;
+        menu.scroll_tick = now;
+        return true;
+    }
     const auto vm = BuildVm(s, false);
     const auto bounds = D2D1::RectF(0, 0, static_cast<float>(s.compositor.Width()),
                                   static_cast<float>(s.compositor.Height()));
@@ -269,6 +269,7 @@ bool TickDropEdgeScroll(AppState& s, POINT point) {
 }
 
 void ClearDropFeedback(AppState& s) {
+    s.breadcrumbDropMenu = {};
     HoverPaneLayoutControls(s, ui::HitTestResult{});
     ui::SetDragVisualFeedback({});
     s.dropLaunchProgram.clear();
@@ -483,15 +484,14 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
     ui::WindowViewModel vm = BuildVm(s);
     D2D1_RECT_F rect = D2D1::RectF(0, 0, (float)s.compositor.Width(), (float)s.compositor.Height());
     ui::HitTestResult hit = s.renderer.HitTest(vm, rect, (float)pt.x, (float)pt.y);
+    if (UpdateBreadcrumbDrag(s, hit, pt, GetTickCount64())) {
+        s.springRow = s.springTab = -1;
+        HoverPaneLayoutControls(s, ui::HitTestResult{});
+        return RejectDropTarget(s);
+    }
     HoverPaneLayoutControls(s, hit, true);
     const std::wstring layout_drop_path = PaneLayoutDropPath(s, hit);
     const bool layout_drop = hit.region == ui::HitTestResult::PaneLayoutCell || hit.region == ui::HitTestResult::PaneLayoutPeek;
-    // Near either end of a long path in the 地址栏: page it that way.
-    if ((hit.region == ui::HitTestResult::AddressBar || hit.region == ui::HitTestResult::BreadcrumbSegment) &&
-        s.renderer.DragScrollBreadcrumb(vm, rect.right, (float)pt.x)) {
-        InvalidateRect(s.hwnd, nullptr, FALSE);
-        hit = s.renderer.HitTest(vm, rect, (float)pt.x, (float)pt.y);
-    }
     if ((hit.region == ui::HitTestResult::SidebarWorkspaceAction || hit.region == ui::HitTestResult::SidebarItemExpand) &&
         WorkspaceIndexFromPath(hit.path) >= 0) hit.region = ui::HitTestResult::SidebarItem;
     DWORD toolbar_effect = DROPEFFECT_NONE;
@@ -682,9 +682,11 @@ static DWORD ResolveDropTargetImpl(AppState& s, const std::vector<std::wstring>&
             NavigateTo(s, parent);
             return DROPEFFECT_NONE;
         }
-    } else if (hit.region == ui::HitTestResult::BreadcrumbSegment && !hit.path.empty()) {
+    } else if (hit.region == ui::HitTestResult::BreadcrumbSegment || hit.region == ui::HitTestResult::BreadcrumbArrow) {
+        if (hit.path.empty()) return RejectDropTarget(s);
         s.dropDestDir = hit.path;
         s.dropBreadcrumb = hit.index;
+        s.dropPaneIndex = hit.pane_index;
         destName = BaseName(hit.path);
         s.springRow = -1;
     } else if ((hit.region == ui::HitTestResult::SidebarHeader ||
@@ -3664,15 +3666,16 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
             // One branch on purpose: this else-if chain is at MSVC's nesting limit (C1061).
             PressNewButton(*s, hit.region == ui::HitTestResult::NewButtonArrow);
         } else if (hit.region == ui::HitTestResult::BreadcrumbSegment ||
+                   hit.region == ui::HitTestResult::BreadcrumbOverflow ||
                    hit.region == ui::HitTestResult::BreadcrumbArrow) {
             if (hit.pane_index >= 0) {
                 if (app::Pane* pane = PaneAtSlot(*s, hit.pane_index))
                     if (pane != s->pane) FocusPane(*s, pane);
             }
-            if (hit.region == ui::HitTestResult::BreadcrumbArrow) {
+            if (hit.region != ui::HitTestResult::BreadcrumbSegment) {
                 POINT anchor{static_cast<LONG>(hit.control_bounds.left), static_cast<LONG>(hit.control_bounds.bottom)};
                 ClientToScreen(hwnd, &anchor);
-                if (hit.index == -2) ShowBreadcrumbAncestors(*s, hit.path, anchor);
+                if (hit.region == ui::HitTestResult::BreadcrumbOverflow) ShowBreadcrumbAncestors(*s, hit.folded, anchor);
                 else ShowBreadcrumbChildren(*s, hit.path, anchor);
                 return 0;
             }
@@ -3984,11 +3987,7 @@ LRESULT HandleLButtonDown(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARA
                 if (app::Pane* pane = PaneAtSlot(*s, hit.pane_index))
                     if (pane != s->pane) FocusPane(*s, pane);
             }
-            if (s->addressSearching) {
-                SetForegroundWindow(GetAncestor(s->hwndAddressEdit, GA_ROOT));
-                SetFocus(s->hwndAddressEdit);
-            }
-            else ShowOmnibar(*s, OmnibarMode::Path);
+            ShowAddressEditor(*s);
         } else if (hit.region == ui::HitTestResult::SearchFilter) {
             POINT corners[] = {
                 {static_cast<LONG>(std::lround(hit.control_bounds.left)),
@@ -5168,24 +5167,6 @@ LRESULT HandleMouseWheel(AppState* s, HWND hwnd, UINT msg, WPARAM wParam, LPARAM
             ScreenToClient(hwnd, &wp);
             if (AiAssistantWheel(*s, wp.x, wp.y, GET_WHEEL_DELTA_WPARAM(wParam), msg == WM_MOUSEHWHEEL))
                 return 0;   // Keel 助手's conversation scrolls
-        }
-        {
-            // 地址栏 out of edit mode: a path longer than the bar scrolls under
-            // the wheel, and under a touchpad's sideways swipe.
-            POINT ap{GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)};
-            ScreenToClient(hwnd, &ap);
-            const float width = static_cast<float>(s->compositor.Width());
-            const ui::WindowViewModel wheel_vm = BuildVm(*s, false);
-            D2D1_RECT_F addr = s->renderer.FocusedPaneAddress(wheel_vm);
-            if (addr.right <= addr.left) addr = s->renderer.AddressBarRect(width);
-            const float notches = static_cast<float>(GET_WHEEL_DELTA_WPARAM(wParam)) / static_cast<float>(WHEEL_DELTA);
-            if (static_cast<float>(ap.y) >= addr.top && static_cast<float>(ap.y) < addr.bottom &&
-                static_cast<float>(ap.x) >= addr.left && static_cast<float>(ap.x) < addr.right &&
-                s->renderer.ScrollBreadcrumb(BuildVm(*s, false), width, static_cast<float>(ap.x),
-                                             static_cast<float>(ap.y), msg == WM_MOUSEHWHEEL ? -notches : notches)) {
-                InvalidateRect(hwnd, nullptr, FALSE);
-                return 0;
-            }
         }
         {
             // Overflowing tab strip scrolls under the wheel, on any page.

@@ -761,6 +761,10 @@ void MainRenderer::DrawSettingsCore(const WindowViewModel& vm, const D2D1_RECT_F
             toggle(lay.item_checkbox_row,I::SettingsItemCheckboxes,I::SettingsItemCheckboxesDesc,L"\xE73A",vm.settings_item_checkboxes,78);
             const I blank_click[]={I::SettingsBlankClickOff,I::Back,I::Up};const int blank_click_values[]={0,1,2};
             segmented(lay.blank_click_row,lay.blank_click_choice,blank_click,blank_click_values,vm.settings_blank_click_action,H::SettingsBlankClick,I::SettingsBlankClickBack,I::SettingsBlankClickBackDesc,3,L"\xE72B");
+            const I find_modes[] = {I::QuickLocate, I::QuickFilter, I::QuickFindLegacy};
+            const int find_values[] = {0, 1, 2};
+            segmented(lay.quick_find_row, lay.quick_find_choice, find_modes, find_values, vm.settings_quick_find_mode,
+                      H::SettingsQuickFindMode, I::SettingsQuickFindMode, I::SettingsQuickFindModeDesc, 3, L"\xE721");
         }
         toggle(lay.hidden_files_row,I::SettingsShowHidden,I::SettingsShowHiddenDesc,L"\xED1A",vm.settings_show_hidden_files,5);
         // Hidden + system entries: File Explorer keeps these behind a second option.

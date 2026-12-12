@@ -9,6 +9,11 @@
 
 namespace keel::ui {
 namespace {
+float BreadcrumbTextLeft(const D2D1_RECT_F& rc, float scale) {
+    // Keep room for the ellipsis glyph when the usual insets no longer fit.
+    return rc.left + std::clamp((rc.right - rc.left - 14 * scale) * 0.5f, 0.0f, 8 * scale);
+}
+
 // Toolbar motion (keel_motion_v2, the sidebar's and menus' plate): one hover
 // plate per row glides between the buttons under the pointer - the navigation
 // buttons, the address bar's breadcrumb segments, and the command row - and
@@ -472,69 +477,10 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
     if (!searchOverlay && AddressBarRect(rect.right).right - AddressBarRect(rect.right).left > 8.0f * scale_) {
         // Breadcrumb address bar: segments clickable, empty area -> edit mode.
         D2D1_RECT_F addrRc = AddressBarRect(rect.right);
-        // Frame precedes inline refresh/search buttons so it cannot paint over them.
-        // A long path scrolled toward its root eases there, and back to its
-        // end 1.5 s after the pointer leaves (SettleBreadcrumbScroll).
-        const bool addr_hot = IsHovered(vm, HitTestResult::AddressBar) ||
-                              IsHovered(vm, HitTestResult::BreadcrumbSegment) ||
-                              IsHovered(vm, HitTestResult::BreadcrumbArrow);
-        if (addr_hot) crumb_hover_left_ = 0;
-        else if (crumb_scroll_ > 0.0f && crumb_hover_left_ == 0) crumb_hover_left_ = GetTickCount64();
-        if (std::fabs(crumb_scroll_ - crumb_scroll_shown_) > 0.25f) {
-            const float dt = crumb_scroll_tick_ && motion_now_ > crumb_scroll_tick_
-                ? (std::min)(50.0f, static_cast<float>(motion_now_ - crumb_scroll_tick_))
-                : (crumb_scroll_tick_ ? 0.0f : 16.0f);
-            crumb_scroll_shown_ += (crumb_scroll_ - crumb_scroll_shown_) * (1.0f - std::exp(-dt / 70.0f));
-            if (std::fabs(crumb_scroll_ - crumb_scroll_shown_) <= 0.25f) crumb_scroll_shown_ = crumb_scroll_;
-            crumb_scroll_tick_ = motion_now_;
-            toolbar_moving = true;
-        } else {
-            crumb_scroll_shown_ = crumb_scroll_;
-            crumb_scroll_tick_ = 0;
-        }
         dc->PushAxisAlignedClip(addrRc, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
         if (!vm.address_editing || vm.address_searching) {
             std::vector<BreadcrumbPlaced> placed;
-            BreadcrumbStrip strip;
-            BreadcrumbLayout(vm.pane, rect.right, placed, &strip);
-            // The strip shows through the bar; an end with more path past it fades.
-            struct StripScope {
-                ID2D1DeviceContext* dc;
-                bool clip = false, layer = false;
-                ~StripScope() {
-                    if (layer) dc->PopLayer();
-                    if (clip) dc->PopAxisAlignedClip();
-                }
-            } strip_scope{dc};
-            if (strip.overflow > 0.0f) {
-                const D2D1_RECT_F view = D2D1::RectF(strip.view.left - 2.0f * scale_, addrRc.top,
-                                                     strip.view.right + 2.0f * scale_, addrRc.bottom);
-                dc->PushAxisAlignedClip(view, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-                strip_scope.clip = true;
-                const bool more_left = strip.offset < strip.overflow - 0.5f;
-                const bool more_right = strip.offset > 0.5f;
-                const float view_w = view.right - view.left;
-                const float f = view_w > 0.0f ? (std::min)(0.3f, 26.0f * scale_ / view_w) : 0.0f;
-                if ((more_left || more_right) && f > 0.0f) {
-                    const D2D1_GRADIENT_STOP stops[] = {
-                        {0.0f, D2D1::ColorF(0, 0, 0, more_left ? 0.0f : 1.0f)},
-                        {f, D2D1::ColorF(0, 0, 0, 1.0f)},
-                        {1.0f - f, D2D1::ColorF(0, 0, 0, 1.0f)},
-                        {1.0f, D2D1::ColorF(0, 0, 0, more_right ? 0.0f : 1.0f)}};
-                    ComPtr<ID2D1GradientStopCollection> collection;
-                    ComPtr<ID2D1LinearGradientBrush> mask;
-                    if (SUCCEEDED(dc->CreateGradientStopCollection(stops, 4, &collection)) &&
-                        SUCCEEDED(dc->CreateLinearGradientBrush(
-                            D2D1::LinearGradientBrushProperties(D2D1::Point2F(view.left, 0.0f),
-                                                                D2D1::Point2F(view.right, 0.0f)),
-                            collection.get(), &mask))) {
-                        dc->PushLayer(D2D1::LayerParameters1(view, nullptr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
-                                                             D2D1::IdentityMatrix(), 1.0f, mask.get()),
-                                      nullptr);
-                        strip_scope.layer = true;
-                    }
-                }
-            }
+            BreadcrumbLayoutIn(vm.pane, ToolbarLayoutAt(rect.right, 0).address_text, placed);
             if (plates) {
                 const int hot_i = vm.breadcrumb_hover >= 0 && vm.breadcrumb_hover < static_cast<int>(placed.size()) &&
                                   vm.breadcrumb_hover != vm.breadcrumb_drop ? vm.breadcrumb_hover : -1;
@@ -607,15 +553,14 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
                         seg.rc.right - seg.rc.left, seg.rc.bottom - seg.rc.top,
                         theme.radius_control * scale_);
                 }
-                if (i + 1 < placed.size() || (!vm.pane.is_query_search &&
-                    (vm.pane.path.empty() || !fs::IsVirtualPath(vm.pane.path)))) {
-                    const float chX = seg.rc.right;
+                if (seg.arrow.right > seg.arrow.left) {
+                    const float chX = seg.arrow.left;
                     if (IsHovered(vm, HitTestResult::BreadcrumbArrow, static_cast<int>(i))) {
                         MakeBrush(dc, theme.fill_hover, brFillHover_);
                         FillRoundedRect(dc, brFillHover_.get(), chX, seg.rc.top,
-                            14.0f * scale_, seg.rc.bottom - seg.rc.top, theme.radius_control * scale_);
+                            seg.arrow.right - chX, seg.rc.bottom - seg.rc.top, theme.radius_control * scale_);
                     }
-                    DrawIconText(chX, addrRc.top, 14.0f * scale_, addrRc.bottom - addrRc.top,
+                    DrawIconText(chX, addrRc.top, seg.arrow.right - chX, addrRc.bottom - addrRc.top,
                         kIconChevronRight, L">", seg.ghost ? WithAlpha(theme.text_secondary, 0.55f)
                                                            : theme.text_secondary, kIconSmall);
                 }
@@ -629,7 +574,7 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
                     if (tint_brush.get()) FillRoundedRect(dc, tint_brush.get(), seg.rc.left, seg.rc.top,
                         seg.rc.right - seg.rc.left, seg.rc.bottom - seg.rc.top, theme.radius_control * scale_);
                 }
-                float text_left = seg.rc.left + 8 * scale_;
+                float text_left = BreadcrumbTextLeft(seg.rc, scale_);
                 if (seg.alias) {
                     // 别名 crumb: the mark, then the alias.
                     const float m = kAliasMarkDip * scale_;
@@ -646,26 +591,6 @@ void MainRenderer::DrawToolbar(const WindowViewModel& vm, const D2D1_RECT_F& rec
                 DrawTextEndEllipsis(compositor_, compositor_->AddressFormat(), brText_.get(), seg.text,
                     text_left, seg.rc.top, (std::max)(0.0f, seg.rc.right - text_left),
                     seg.rc.bottom - seg.rc.top);
-            }
-            if (strip_scope.layer) { dc->PopLayer(); strip_scope.layer = false; }
-            if (strip_scope.clip) { dc->PopAxisAlignedClip(); strip_scope.clip = false; }
-            if (strip.overflow > 0.0f && addr_hot && strip.width > 0.0f) {
-                // Where in the path the bar is: a short thumb along its foot.
-                const float track = 120.0f * scale_;
-                const float view_w = strip.view.right - strip.view.left;
-                const float thumb = (std::max)(18.0f * scale_, track * (std::min)(1.0f, view_w / strip.width));
-                const float track_left = std::round((strip.view.left + strip.view.right - track) * 0.5f);
-                const float tx = std::round(track_left + (track - thumb) * (1.0f - strip.offset / strip.overflow));
-                painter_.FillRoundedRect(D2D1::RectF(tx, addrRc.bottom - 4.0f * scale_, tx + thumb,
-                                                     addrRc.bottom - 2.0f * scale_),
-                                         scale_, WithAlpha(theme.text_secondary, 0.45f));
-            }
-            if (placed.empty() && !vm.pane.path.empty()) {
-                MakeBrush(dc, theme.text, brText_);
-                DrawTextRect(dc, compositor_->AddressFormat(), brText_.get(), vm.pane.path,
-                    addrRc.left + 12.0f * scale_, addrRc.top,
-                    addrRc.right - addrRc.left - 18.0f * scale_,
-                    addrRc.bottom - addrRc.top);
             }
         }
         dc->PopAxisAlignedClip();
@@ -1280,6 +1205,28 @@ void MainRenderer::DrawFavoritesBar(const WindowViewModel& vm, const D2D1_RECT_F
     }
 }
 
+void MainRenderer::DrawBreadcrumbDropMenu(const BreadcrumbDropMenu& menu) {
+    painter_.DrawMenuSurface(menu.bounds);
+    for (int row = 0; row < menu.rows; ++row) {
+        const int index = row + menu.first;
+        const float y = menu.bounds.top + row * menu.row_height;
+        fluent::MenuItemSpec item;
+        item.bounds = {menu.bounds.left + 4 * scale_, y, menu.bounds.right - 4 * scale_, y + menu.row_height};
+        item.glyph = L"\xE8B7";
+        item.text = menu.items[static_cast<size_t>(index)].text;
+        item.state.hovered = index == menu.hover;
+        painter_.DrawMenuItem(item);
+    }
+    if (menu.items.size() > static_cast<size_t>(menu.rows)) {
+        fluent::ScrollbarSpec bar;
+        bar.viewport = menu.bounds;
+        bar.offset = menu.first * menu.row_height;
+        bar.viewport_extent = menu.bounds.bottom - menu.bounds.top;
+        bar.content_extent = static_cast<float>(menu.items.size()) * menu.row_height;
+        painter_.DrawScrollbar(bar);
+    }
+}
+
 void MainRenderer::DrawPaneAddress(const WindowViewModel& vm, const PaneViewModel& pane,
                                    const D2D1_RECT_F& pane_rect, int pane_index, bool focused,
                                    const Theme& theme) {
@@ -1290,25 +1237,21 @@ void MainRenderer::DrawPaneAddress(const WindowViewModel& vm, const PaneViewMode
     const bool here = vm.hover_pane_index == pane_index;
     const bool hot = here && (IsHovered(vm, HitTestResult::AddressBar) ||
                                IsHovered(vm, HitTestResult::BreadcrumbSegment) ||
+                               IsHovered(vm, HitTestResult::BreadcrumbOverflow) ||
                                IsHovered(vm, HitTestResult::BreadcrumbArrow));
     const D2D1_COLOR_F fill = (focused && vm.address_editing && !vm.address_searching) || hot
-        ? theme.fill_input : WithAlpha(theme.fill_input, 0.72f);
+        ? theme.fill_input : WithAlpha(theme.fill_input, theme.fill_input.a * 0.72f);
     painter_.FillRoundedRect(addr, theme.radius_control * scale_, fill);
     painter_.StrokeRoundedRect(addr, theme.radius_control * scale_,
                                hot ? theme.accent : theme.stroke_card, scale_);
     if (focused && vm.address_editing && !vm.address_searching) return;
     std::vector<BreadcrumbPlaced> placed;
-    BreadcrumbStrip strip;
-    BreadcrumbLayoutIn(pane, addr, focused, placed, &strip);
+    BreadcrumbLayoutIn(pane, addr, placed);
     dc->PushAxisAlignedClip(addr, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-    if (strip.overflow > 0.0f) {
-        const D2D1_RECT_F view = D2D1::RectF(strip.view.left, addr.top, strip.view.right, addr.bottom);
-        dc->PushAxisAlignedClip(view, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-    }
     for (size_t i = 0; i < placed.size(); ++i) {
         const auto& seg = placed[i];
         const bool hover = here && (int)i == vm.breadcrumb_hover;
-        if ((int)i == vm.breadcrumb_drop && here) {
+        if ((int)i == vm.breadcrumb_drop && vm.breadcrumb_drop_pane == pane_index) {
             MakeBrush(dc, theme.accent, brAccent_);
             dc->DrawRoundedRectangle(D2D1::RoundedRect(seg.rc, theme.radius_control * scale_,
                                                        theme.radius_control * scale_),
@@ -1319,19 +1262,18 @@ void MainRenderer::DrawPaneAddress(const WindowViewModel& vm, const PaneViewMode
                             seg.rc.right - seg.rc.left, seg.rc.bottom - seg.rc.top,
                             theme.radius_control * scale_);
         }
-        if (i + 1 < placed.size() || (!pane.is_query_search &&
-            (pane.path.empty() || !fs::IsVirtualPath(pane.path)))) {
-            const float chX = seg.rc.right;
+        if (seg.arrow.right > seg.arrow.left) {
+            const float chX = seg.arrow.left;
             if (here && IsHovered(vm, HitTestResult::BreadcrumbArrow, static_cast<int>(i))) {
                 MakeBrush(dc, theme.fill_hover, brFillHover_);
                 FillRoundedRect(dc, brFillHover_.get(), chX, seg.rc.top,
-                                14.0f * scale_, seg.rc.bottom - seg.rc.top, theme.radius_control * scale_);
+                                seg.arrow.right - chX, seg.rc.bottom - seg.rc.top, theme.radius_control * scale_);
             }
-            DrawIconText(chX, addr.top, 14.0f * scale_, addr.bottom - addr.top,
+            DrawIconText(chX, addr.top, seg.arrow.right - chX, addr.bottom - addr.top,
                          kIconChevronRight, L">",
                          seg.ghost ? WithAlpha(theme.text_secondary, 0.55f) : theme.text_secondary, kIconSmall);
         }
-        float text_left = seg.rc.left + 8 * scale_;
+        float text_left = BreadcrumbTextLeft(seg.rc, scale_);
         if (seg.alias) {
             const float m = kAliasMarkDip * scale_;
             const float my = std::round((seg.rc.top + seg.rc.bottom - m) * 0.5f);
@@ -1344,15 +1286,7 @@ void MainRenderer::DrawPaneAddress(const WindowViewModel& vm, const PaneViewMode
                             text_left, seg.rc.top, (std::max)(0.0f, seg.rc.right - text_left),
                             seg.rc.bottom - seg.rc.top);
     }
-    if (strip.overflow > 0.0f) dc->PopAxisAlignedClip();
     dc->PopAxisAlignedClip();
-    if (placed.empty() && !pane.path.empty()) {
-        MakeBrush(dc, theme.text, brText_);
-        DrawTextEndEllipsis(compositor_, compositor_->AddressFormat(), brText_.get(), pane.path,
-                            addr.left + 12.0f * scale_, addr.top,
-                            (std::max)(0.0f, addr.right - addr.left - 20.0f * scale_),
-                            addr.bottom - addr.top);
-    }
 }
 
 }

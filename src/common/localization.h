@@ -1060,6 +1060,12 @@ enum class StringId : UINT {
     ContextOrderReset = IDS_CONTEXT_ORDER_RESET,
     ContextOrderHint = IDS_CONTEXT_ORDER_HINT,
     ContextOrderHintRow = IDS_CONTEXT_ORDER_HINT_ROW,
+    ContextMenuExtensions = IDS_CONTEXT_MENU_EXTENSIONS,
+    ContextMenuPinExtension = IDS_CONTEXT_MENU_PIN_EXTENSION,
+    ContextMenuUnpinExtension = IDS_CONTEXT_MENU_UNPIN_EXTENSION,
+    ContextMenuExtensionPins = IDS_CONTEXT_MENU_EXTENSION_PINS,
+    ContextMenuExtensionPinsDesc = IDS_CONTEXT_MENU_EXTENSION_PINS_DESC,
+    ContextMenuClearExtensionPins = IDS_CONTEXT_MENU_CLEAR_EXTENSION_PINS,
     SettingsRemoveServerError = IDS_SETTINGS_REMOVE_SERVER_ERROR,
     SettingsAddServerError = IDS_SETTINGS_ADD_SERVER_ERROR,
     SettingsOperationError = IDS_SETTINGS_OPERATION_ERROR,
@@ -5216,6 +5222,12 @@ enum class StringId : UINT {
     SettingsHoverActivateDelayDesc = IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC,
     S02S = IDS_S02_S,
     S1S = IDS_S1_S,
+    SettingsQuickFindMode = IDS_SETTINGS_QUICK_FIND_MODE,
+    SettingsQuickFindModeDesc = IDS_SETTINGS_QUICK_FIND_MODE_DESC,
+    QuickLocate = IDS_QUICK_LOCATE,
+    QuickFilter = IDS_QUICK_FILTER,
+    QuickFindLegacy = IDS_QUICK_FIND_LEGACY,
+    QuickFindNoMatch = IDS_QUICK_FIND_NO_MATCH,
 };
 
 bool IsLanguageId(std::wstring_view id) noexcept;

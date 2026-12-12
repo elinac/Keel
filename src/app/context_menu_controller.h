@@ -28,15 +28,13 @@ struct CtxReconcileStats {
 // menu ever moves (右键菜单优化方案 §4.1 L3). Rows match by label (first
 // unused, case-insensitive): a match takes the fresh command, state and
 // flyout; a shown row without one stays where it is, greyed. Fresh rows nobody
-// showed are appended, flat and with their own flyouts, as a last section
-// below everything shown: the menu only grows downwards, and the stored
-// layout puts them in place next time. No 「更多」 flyout: hiding rows is the
-// user's call (管理右键项). The shown rows keep their separators, except that
-// the last one gains one before appended rows. With `append_late` off the
-// late rows are only counted (withheld) and the shown rows just patched.
+// showed are appended below the shown rows (into the 右键扩展区 flyout when
+// folding is on). The shown rows keep their separators, except that the last
+// one gains one before appended rows. With `append_late` off the late rows are
+// only counted (withheld) and the shown rows just patched.
 std::vector<ui::FluentMenuItem> ReconcileCtxDisplay(
     const std::vector<ui::FluentMenuItem>& shown, const std::vector<ui::FluentMenuItem>& fresh,
-    CtxReconcileStats* stats = nullptr, bool append_late = true);
+    CtxReconcileStats* stats = nullptr, bool append_late = true, bool fold_shell = false);
 
 class ContextMenuController {
 public:
@@ -65,7 +63,8 @@ public:
                     std::vector<std::wstring> paths, bool background,
                     std::wstring extension, bool extended,
                     const std::function<std::wstring(const std::wstring&)>& normalize_path,
-                    const std::function<void(const std::wstring&)>& prefetch_static);
+                    const std::function<void(const std::wstring&)>& prefetch_static,
+                    std::vector<std::wstring> pin_extension_types = {});
     void Close();
     void WaitUntilReady(HWND hwnd, const std::function<void()>& pump_messages,
                         uint32_t timeout_ms = 15000);
@@ -95,6 +94,8 @@ public:
     bool ExecuteShellCommand(int command,
         const std::function<void()>& wait_until_ready,
         const std::function<void()>& refresh_folder);
+    // Trailing pin on an extensions-flyout row (CmdPinExtensionBase..Last).
+    bool ToggleExtensionPin(ContextMenuPrefs& prefs, int command);
 
     bool RequestStaticPrefetch(const std::wstring& extension);
     // A cached type is read again at most every kStaticRevalidateMs: verbs a
@@ -207,6 +208,9 @@ private:
     std::vector<StaticVerb> menu_static_verbs_;
     bool display_snapshot_valid_ = false;
     std::wstring extension_;
+    std::vector<std::wstring> pin_extension_types_;
+    // Filled while const BuildDisplay paints the extensions flyout.
+    mutable std::vector<std::wstring> pin_toggle_keys_;
     std::vector<ui::FluentMenuItem> base_items_;
     std::vector<ui::FluentMenuItem> shown_;  // rows on screen (BuildOpenDisplay)
     bool may_grow_at_open_ = false;          // MayGrowAfterOpen at the first frame

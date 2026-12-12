@@ -1,15 +1,24 @@
 #include "app_input.h"
 #include "app_commands.h"
 #include "app_navigation.h"
+#include "quick_find_prefs.h"
 
 namespace keel {
 bool HandleListCharacter(AppState& s, wchar_t ch) {
+    // TranslateMessage can queue more than one character for the old focus
+    // (an IME commit or a surrogate pair) before the editor appears.
+    if (s.quickFind.edit && GetFocus() == s.quickFind.edit && (ch >= L' ' || ch == L'\b')) {
+        SendMessageW(s.quickFind.edit, WM_CHAR, ch, 1);
+        return true;
+    }
     // Native text editors own their input; shortcuts never become a prefix.
     if (GetFocus() != s.hwnd || (GetKeyState(VK_CONTROL) & 0x8000) ||
         (GetKeyState(VK_MENU) & 0x8000) || ch <= L' ' ||
         s.renameIndex >= 0 || s.filterEditing || !s.tagRenameId.empty()) return false;
     auto* tab = ActiveTab(s);
-    if (!tab || tab->loading || !tab->snapshot || tab->content_results || IsSettingsTab(tab)) return false;
+    if (!tab || tab->loading || (!tab->snapshot && !tab->content_results) || IsSettingsTab(tab)) return false;
+    if (QuickFindMode(s) != 2) return TypeQuickFind(s, ch);
+    if (tab->content_results) return false;
     if (s.listTypeAheadTab != tab || s.listTypeAheadFolder != tab->current_path) {
         s.listTypeAhead = {};
         s.listTypeAheadTab = tab;

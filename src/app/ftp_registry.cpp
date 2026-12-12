@@ -442,6 +442,23 @@ net::FtpError FtpRegistry::ListFolder(const std::wstring& path, std::vector<fs::
         },
         bridge.Flag());
     NoteResult(path, error);
+    std::wstring learned;
+    if (session->TakeEncodingLearned(learned)) {
+        const auto parsed = fs::ParseFtpPath(path);
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (parsed) {
+            if (const FtpConnection* conn = connections_.FindById(parsed->id)) {
+                if (conn->encoding != learned) {
+                    FtpConnection updated = *conn;
+                    updated.encoding = learned;
+                    connections_.Upsert(updated);
+                    SaveUnlocked();
+                }
+            }
+            // Rebuild the curl session so RETR/STOR pick up the learned wire encoding.
+            RetireSessionUnlocked(parsed->id);
+        }
+    }
     if (error == net::FtpError::None && bridge.Flag().load()) return net::FtpError::Cancelled;
     return error;
 }
@@ -512,30 +529,17 @@ net::FtpError FtpRegistry::Quote(const std::wstring& anchor_path, const std::vec
 
 net::FtpError FtpRegistry::Rename(const std::wstring& from, const std::wstring& to,
                                   const std::function<bool()>& cancelled) {
-    const std::string rnfr = [&] {
-        const auto parsed = fs::ParseFtpPath(from);
-        if (!parsed) return std::string();
-        const std::wstring abs = fs::FtpRemoteAbsolute(*parsed);
-        const int bytes = WideCharToMultiByte(CP_UTF8, 0, abs.c_str(), static_cast<int>(abs.size()), nullptr, 0, nullptr,
-                                              nullptr);
-        if (bytes <= 0) return std::string();
-        std::string out(static_cast<size_t>(bytes), '\0');
-        WideCharToMultiByte(CP_UTF8, 0, abs.c_str(), static_cast<int>(abs.size()), out.data(), bytes, nullptr,
-                            nullptr);
-        return out;
-    }();
-    const std::string rnto = [&] {
-        const auto parsed = fs::ParseFtpPath(to);
-        if (!parsed) return std::string();
-        const std::wstring abs = fs::FtpRemoteAbsolute(*parsed);
-        const int bytes = WideCharToMultiByte(CP_UTF8, 0, abs.c_str(), static_cast<int>(abs.size()), nullptr, 0, nullptr,
-                                              nullptr);
-        if (bytes <= 0) return std::string();
-        std::string out(static_cast<size_t>(bytes), '\0');
-        WideCharToMultiByte(CP_UTF8, 0, abs.c_str(), static_cast<int>(abs.size()), out.data(), bytes, nullptr,
-                            nullptr);
-        return out;
-    }();
+    net::FtpSession* session = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        session = SessionForPath(from);
+    }
+    if (!session) return net::FtpError::Failed;
+    const auto from_parsed = fs::ParseFtpPath(from);
+    const auto to_parsed = fs::ParseFtpPath(to);
+    if (!from_parsed || !to_parsed) return net::FtpError::NotFound;
+    const std::string rnfr = session->EncodeRemoteAbsolute(fs::FtpRemoteAbsolute(*from_parsed));
+    const std::string rnto = session->EncodeRemoteAbsolute(fs::FtpRemoteAbsolute(*to_parsed));
     if (rnfr.empty() || rnto.empty()) return net::FtpError::NotFound;
     std::string reply;
     return Quote(from, {"RNFR " + rnfr, "RNTO " + rnto}, reply, cancelled);
@@ -544,12 +548,14 @@ net::FtpError FtpRegistry::Rename(const std::wstring& from, const std::wstring& 
 net::FtpError FtpRegistry::Delete(const std::wstring& path, const std::function<bool()>& cancelled) {
     const auto parsed = fs::ParseFtpPath(path);
     if (!parsed || parsed->IsRoot()) return net::FtpError::NotFound;
-    const std::wstring abs = fs::FtpRemoteAbsolute(*parsed);
-    const int bytes = WideCharToMultiByte(CP_UTF8, 0, abs.c_str(), static_cast<int>(abs.size()), nullptr, 0, nullptr,
-                                          nullptr);
-    if (bytes <= 0) return net::FtpError::Failed;
-    std::string utf8(static_cast<size_t>(bytes), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, abs.c_str(), static_cast<int>(abs.size()), utf8.data(), bytes, nullptr, nullptr);
+    net::FtpSession* session = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        session = SessionForPath(path);
+    }
+    if (!session) return net::FtpError::Failed;
+    const std::string wire = session->EncodeRemoteAbsolute(fs::FtpRemoteAbsolute(*parsed));
+    if (wire.empty()) return net::FtpError::Failed;
     bool is_dir = false;
     {
         const std::wstring parent = [&] {
@@ -570,20 +576,22 @@ net::FtpError FtpRegistry::Delete(const std::wstring& path, const std::function<
         }
     }
     std::string reply;
-    return Quote(path, {std::string(is_dir ? "RMD " : "DELE ") + utf8}, reply, cancelled);
+    return Quote(path, {std::string(is_dir ? "RMD " : "DELE ") + wire}, reply, cancelled);
 }
 
 net::FtpError FtpRegistry::MakeDirectory(const std::wstring& path, const std::function<bool()>& cancelled) {
     const auto parsed = fs::ParseFtpPath(path);
     if (!parsed) return net::FtpError::NotFound;
-    const std::wstring abs = fs::FtpRemoteAbsolute(*parsed);
-    const int bytes = WideCharToMultiByte(CP_UTF8, 0, abs.c_str(), static_cast<int>(abs.size()), nullptr, 0, nullptr,
-                                          nullptr);
-    if (bytes <= 0) return net::FtpError::Failed;
-    std::string utf8(static_cast<size_t>(bytes), '\0');
-    WideCharToMultiByte(CP_UTF8, 0, abs.c_str(), static_cast<int>(abs.size()), utf8.data(), bytes, nullptr, nullptr);
+    net::FtpSession* session = nullptr;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        session = SessionForPath(path);
+    }
+    if (!session) return net::FtpError::Failed;
+    const std::string wire = session->EncodeRemoteAbsolute(fs::FtpRemoteAbsolute(*parsed));
+    if (wire.empty()) return net::FtpError::Failed;
     std::string reply;
-    return Quote(path, {"MKD " + utf8}, reply, cancelled);
+    return Quote(path, {"MKD " + wire}, reply, cancelled);
 }
 
 } // namespace keel::app

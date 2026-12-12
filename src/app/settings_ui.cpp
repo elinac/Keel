@@ -3,6 +3,7 @@
 #include "dialog_management_ui.h"
 #include "dialog_management_controller.h"
 #include "picker_appearance.h"
+#include "quick_find_prefs.h"
 #include "app_messages.h"
 #include "../common/windows_compat.h"
 #include "../common/localization.h"
@@ -70,6 +71,7 @@ constexpr SettingDestination destinations[]={
     {I::NativeExtensionSettingsTitle,ui::kSettingsPageNativeExtensions,0},
     // 9 文件列表
     {I::SettingsClickOpen,9,0},{I::SettingsHoverActivate,9,0},{I::SettingsHoverActivateDelay,9,0},{I::SettingsItemCheckboxes,9,0},{I::SettingsBlankClickBack,9,0},
+    {I::SettingsQuickFindMode,9,0},
     {I::SettingsShowHidden,9,0},{I::SettingsShowProtected,9,0},{I::SettingsFolderSort,9,0},
     {I::SettingsRowHeight,9,0},{I::ListZebraRows,9,0},{I::ListSmartDate,9,0},{I::ListSizeBar,9,0},{I::ListTagNameColor,9,0},
     {I::ListSelectionOutline,9,0},{I::ListThumbnailBadges,9,0},{I::MediaColumnsTitle,9,0},{I::ThumbCache,9,0},{I::AliasMark,9,0},{I::SettingsTreeSticky,9,0},
@@ -130,6 +132,10 @@ std::vector<ui::FluentMenuItem> FilterSettings(const std::wstring& query) {
             l10n::Get(I::S02S) + L" " + l10n::Get(I::S05S) + L" " + l10n::Get(I::S1S); break;
         case I::SettingsItemCheckboxes: haystack += L" " + l10n::Get(I::SettingsItemCheckboxesDesc); break;
         case I::SettingsBlankClickBack: haystack += L" " + l10n::Get(I::SettingsBlankClickBackDesc); break;
+        case I::SettingsQuickFindMode:
+            haystack += L" " + l10n::Get(I::SettingsQuickFindModeDesc) + L" " + l10n::Get(I::QuickLocate) +
+                        L" " + l10n::Get(I::QuickFilter) + L" " + l10n::Get(I::QuickFindLegacy);
+            break;
         case I::SettingsShowHidden: haystack += L" " + l10n::Get(I::SettingsShowHiddenDesc); break;
         case I::SettingsShowProtected: haystack += L" " + l10n::Get(I::SettingsShowProtectedDesc); break;
         case I::SettingsFolderSort: haystack += L" " + l10n::Get(I::SettingsFolderSortDesc); break;
@@ -399,6 +405,20 @@ void SysCtxAction(AppState& s,int index) {
 }
 }
 
+int QuickFindMode(const AppState& s) {
+    return app::NormalizeQuickFindMode(s.appPrefs.quick_find_mode);
+}
+
+void SetQuickFindMode(AppState& s, int mode) {
+    const int previous = QuickFindMode(s);
+    s.settings.QuickFindMode(mode);
+    if (previous == QuickFindMode(s)) return;
+    app::ForEachWindowSharingCore(s, [](AppState& window) {
+        if (QuickFindMode(window) == 2) DisableQuickFind(window);
+        if (window.hwnd && IsSettingsTab(ActiveTab(window))) InvalidateRect(window.hwnd, nullptr, FALSE);
+    });
+}
+
 void FillSettingsSearchVm(AppState& s, ui::WindowViewModel& vm) {
     vm.settings_search_query = s.settingsSearchQuery;
     vm.settings_search_edit_visible = s.hwndSettingsSearchEdit && IsWindowVisible(s.hwndSettingsSearchEdit);
@@ -464,6 +484,7 @@ bool HandleSettingsControl(AppState& s,const H& hit) {
     case H::SettingsNewTabOpen: s.settings.NewTabOpen(hit.index);break;
     case H::SettingsExternalOpen: s.settings.ExternalOpen(hit.index);break;
     case H::SettingsDensity: s.settings.RowHeight(hit.index);break;
+    case H::SettingsQuickFindMode: SetQuickFindMode(s, hit.index);break;
     case H::SettingsTextRender: s.settings.TextRendering(hit.index);break;
     case H::SettingsSearchResult: OpenSettingsSearchResult(s, hit.index); break;
     case H::SettingsSearchClear:

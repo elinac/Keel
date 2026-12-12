@@ -135,8 +135,8 @@ void MainRenderer::DrawSettingsKeelMenu(const WindowViewModel& vm,const D2D1_REC
         const std::wstring keys=l10n::Get(l10n::StringId::Text3350).c_str()+std::to_wstring(total)+l10n::Get(l10n::StringId::Items_2).c_str()+
                                 std::to_wstring(total-off)+l10n::Get(l10n::StringId::Shown).c_str()+std::to_wstring(off)+l10n::Get(l10n::StringId::Hidden_3).c_str();
         painter_.DrawText(keys,D2D1::RectF(h.left+24*s+title_w,h.top,l.keel_restore.left-8*s,h.bottom),compositor_->SmallFormat(),theme.text_secondary);
-        // 恢复默认: the page's quiet head button, live once something changed.
-        bool any=vm.settings_builtin_hidden!=0;
+        // 恢复默认: live once the preset or order leaves Standard defaults.
+        bool any=app::BuiltinMenuPresetFor(vm.settings_builtin_hidden)!=app::BuiltinMenuPreset::Standard;
         for(int i=0;i<static_cast<int>(app::BuiltinMenuSurface::Count);++i) any|=KeelMenuOrderCustom(vm,static_cast<app::BuiltinMenuSurface>(i));
         const auto& r=l.keel_restore;
         if(any && hot_hit(67)) painter_.FillRoundedRect(r,6*s,theme.fill_hover);
@@ -220,6 +220,31 @@ void MainRenderer::DrawSettingsKeelMenu(const WindowViewModel& vm,const D2D1_REC
         const auto label=app::BuiltinMenuRowLabel(row);
         painter_.DrawText(label,D2D1::RectF(text_left,r.top,std::max(text_left+40*s,badge_right-6*s),r.bottom),compositor_->TextFormat(),
                           on ? theme.text : theme.text_secondary);
+    }
+
+    // ---- pinned extensions overview ----
+    if(l.keel_pins.bottom>l.keel_pins.top) {
+        const auto& pins=l.keel_pins;
+        card(pins);
+        const auto title=l10n::Get(I::ContextMenuExtensionPins);
+        painter_.DrawText(title,D2D1::RectF(pins.left+14*s,pins.top,pins.right-14*s,pins.top+40*s),title_format,theme.text);
+        if(l.keel_pins_clear.right>l.keel_pins_clear.left) {
+            const auto& clear=l.keel_pins_clear;
+            if(hot_hit(kSettingsMenuClearExtensionPins)) painter_.FillRoundedRect(clear,6*s,theme.fill_hover);
+            const float mid=(clear.top+clear.bottom)*0.5f;
+            DrawIconText(clear.left+6*s,mid-8*s,16*s,16*s,L"\xE74D",L"",theme.text_secondary,0.62f);
+            painter_.DrawText(l10n::Get(I::ContextMenuClearExtensionPins),
+                              D2D1::RectF(clear.left+24*s,clear.top,clear.right-4*s,clear.bottom),
+                              compositor_->SmallFormat(),theme.text_secondary);
+        }
+        hline(pins.left,pins.right,pins.top+40*s,theme.stroke_divider);
+        const auto desc=l10n::Get(I::ContextMenuExtensionPinsDesc);
+        painter_.DrawWrappedCaption(desc,D2D1::Point2F(pins.left+14*s,pins.top+48*s),
+                                    pins.right-pins.left-28*s,theme.text_secondary);
+        const float desc_h=SysCtxWrappedHeight(&painter_,desc,pins.right-pins.left-28*s,s);
+        const std::wstring count=std::to_wstring(vm.settings_extension_pin_count)+l10n::Get(I::Items).c_str();
+        painter_.DrawText(count,D2D1::RectF(pins.left+14*s,pins.top+48*s+desc_h,pins.right-14*s,pins.bottom-8*s),
+                          compositor_->SmallFormat(),theme.text_secondary);
     }
 
     // ---- right card: live preview ----

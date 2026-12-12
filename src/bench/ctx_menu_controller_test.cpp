@@ -9,6 +9,7 @@
 #include "../app/ctx_menu_timing.h"
 
 #include <windows.h>
+#include <algorithm>
 #include <cstdio>
 #include <string>
 #include <string_view>
@@ -835,6 +836,126 @@ int wmain(int argc, wchar_t** argv) {
         Check(loaded.FromJson(catalog_prefs.ToJson()) && loaded.seen.size() == 400 &&
               !loaded.RowEnabled(L"v:catalog-0", category, false),
               "loading oversized legacy catalog enforces bound without dropping overrides");
+    }
+
+    {
+        app::ContextMenuPrefs fold;
+        fold.persist = false;
+        fold.builtin_hidden = app::BuiltinMenuPresetHidden(app::BuiltinMenuPreset::Standard);
+        app::ShellMenuEntry seven;
+        seven.text = L"7-Zip";
+        seven.command = 13001;
+        seven.clsid = L"{23170F69-40C1-278A-1000-000100020000}";
+        seven.from_com = true;
+        app::ShellMenuEntry open_with;
+        open_with.text = L"打开方式";
+        open_with.command = 13002;
+        open_with.verb = L"openas";
+        open_with.from_com = false;
+        fold.PinExtension(L".zip", app::ShellEntryCatalogKey(seven));
+        const auto folded = app::LayoutShellExtensionZone(fold, { seven, open_with }, { L".zip" });
+        Check(folded.size() == 2 && folded[0].text == open_with.text && folded[1].text == seven.text,
+              "standard fold keeps open-with and pinned software at top level");
+        fold.ClearExtensionPins();
+        const auto nested = app::LayoutShellExtensionZone(fold, { seven, open_with }, { L".zip" });
+        Check(nested.size() == 2 && nested[0].text == open_with.text &&
+              nested[1].text == app::ContextMenuExtensionsLabel() && nested[1].children.size() == 1 &&
+              nested[1].children[0].text == seven.text,
+              "unpinned software lands in the extensions flyout");
+        fold.builtin_hidden = 0;
+        const auto flat = app::LayoutShellExtensionZone(fold, { seven, open_with }, { L".zip" });
+        Check(flat.size() == 2 && flat[0].text == seven.text && flat[1].text == open_with.text,
+              "full preset keeps Explorer-flat shell rows");
+        std::vector<ui::FluentMenuItem> shown(3);
+        shown[0].command = 1;
+        shown[0].text = L"打开";
+        shown[1].text = app::ContextMenuExtensionsLabel();
+        shown[2].command = app::CmdSettingsContextMenu;
+        shown[2].text = L"管理右键项…";
+        std::vector<ui::FluentMenuItem> fresh = shown;
+        ui::FluentMenuItem seven_row;
+        seven_row.command = 13001;
+        seven_row.text = L"7-Zip";
+        fresh[1].children.push_back(std::move(seven_row));
+        ui::FluentMenuItem late;
+        late.command = 13003;
+        late.text = L"Huorong";
+        fresh.push_back(std::move(late));
+        app::CtxReconcileStats stats;
+        const auto grown = app::ReconcileCtxDisplay(shown, fresh, &stats, true, true);
+        const auto ext = std::find_if(grown.begin(), grown.end(), [](const ui::FluentMenuItem& row) {
+            return !row.children.empty() || row.text == app::ContextMenuExtensionsLabel();
+        });
+        const bool huorong_top = std::any_of(grown.begin(), grown.end(),
+            [](const ui::FluentMenuItem& row) { return row.text == L"Huorong"; });
+        const bool huorong_child = ext != grown.end() && std::any_of(ext->children.begin(), ext->children.end(),
+            [](const ui::FluentMenuItem& row) { return row.text == L"Huorong"; });
+        Check(stats.late >= 1 && huorong_child && !huorong_top,
+              "late shell rows merge into the extensions flyout instead of the top level");
+    }
+
+    {
+        app::ContextMenuPrefs prefs;
+        prefs.persist = false;
+        prefs.builtin_hidden = app::BuiltinMenuPresetHidden(app::BuiltinMenuPreset::Standard);
+        app::ShellMenuEntry flyout;
+        flyout.text = app::ContextMenuExtensionsLabel();
+        for (int i = 0; i < 3; ++i) {
+            app::ShellMenuEntry child;
+            child.text = L"Ext-" + std::to_wstring(i);
+            child.command = app::CmdShellComBase + 40 + i;
+            child.clsid = L"{00000000-0000-0000-0000-00000000000" + std::to_wstring(i) + L"}";
+            child.from_com = true;
+            flyout.children.push_back(std::move(child));
+        }
+        std::vector<std::wstring> pin_keys;
+        for (auto& child : flyout.children) {
+            const int id = app::CmdPinExtensionBase + static_cast<int>(pin_keys.size());
+            pin_keys.push_back(app::ShellEntryCatalogKey(child));
+            child.trailing_command = id;
+        }
+        Check(flyout.children[0].trailing_command == app::CmdPinExtensionBase &&
+              flyout.children[2].trailing_command == app::CmdPinExtensionBase + 2,
+              "extensions flyout rows carry sequential pin trailing commands");
+        flyout.submenu_filter = flyout.children.size() > 12;
+        Check(!flyout.submenu_filter, "extensions flyout search stays off at twelve rows or fewer");
+        for (int i = 3; i < 13; ++i) {
+            app::ShellMenuEntry child;
+            child.text = L"Ext-" + std::to_wstring(i);
+            child.command = app::CmdShellComBase + 50 + i;
+            flyout.children.push_back(std::move(child));
+        }
+        Check(flyout.children.size() > 12, "extensions flyout filter threshold fixture");
+        app::ContextMenuController controller;
+        constexpr uint32_t token = 81;
+        app::ContextMenuController::ShellOperations operations;
+        operations.query = [](std::vector<std::wstring>, HWND, bool, bool,
+                              std::vector<std::wstring>) { return token; };
+        controller.SetShellOperations(std::move(operations));
+        controller.StartQuery(prefs, nullptr, {L"C:\\file.zip"}, false, L".zip", false, {}, {},
+                              {L".zip"});
+        std::vector<keel::ops::ShellMenuItem> shell_rows;
+        for (int i = 0; i < 15; ++i) {
+            shell_rows.push_back(Row(static_cast<uint32_t>(20 + i), L"{BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB}",
+                                     L"", (L"FoldSoft-" + std::to_wstring(i)).c_str()));
+        }
+        controller.CompleteComQuery(token, shell_rows, 120, false);
+        bool changed = false;
+        const auto display = controller.BuildOpenDisplay(prefs, {}, changed);
+        const auto ext = std::find_if(display.begin(), display.end(), [&](const ui::FluentMenuItem& row) {
+            return row.text == app::ContextMenuExtensionsLabel();
+        });
+        const bool has_pins = ext != display.end() && !ext->children.empty() &&
+                              ext->children.front().trailing_command == app::CmdPinExtensionBase;
+        Check(has_pins && ext->submenu_filter && ext->children.size() > 12,
+              "folded shell list assigns extension pins and enables submenu search");
+        if (has_pins) {
+            prefs.ClearExtensionPins();
+            const int pin_cmd = ext->children.front().trailing_command;
+            Check(controller.ToggleExtensionPin(prefs, pin_cmd) &&
+                      prefs.ExtensionPins(L".zip").size() == 1,
+                  "extension pin trailing command updates prefs for the active type");
+        }
     }
 
     {

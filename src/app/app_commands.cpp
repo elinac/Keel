@@ -2690,7 +2690,8 @@ void DiscardCtxLayoutSave() { g_ctx_layout_saver.Discard(); }
 // target is unchanged): keel_shell starts building the COM menu while the
 // Fluent menu fades in.
 void StartCtxQuery(AppState& s, std::vector<std::wstring> paths,
-                          bool background, const std::wstring& ext) {
+                          bool background, const std::wstring& ext,
+                          std::vector<std::wstring> pin_types) {
     // 网盘程序入口 rows (shell:::{CLSID}) are programs, not files: no shell
     // verbs for them, and no leftover verbs of the previous target either.
     const size_t asked = paths.size();
@@ -2699,12 +2700,24 @@ void StartCtxQuery(AppState& s, std::vector<std::wstring> paths,
         s.context_menu.Close();
         return;
     }
+    if (pin_types.empty()) {
+        if (background) pin_types.push_back(app::ContextMenuPrefs::NormalizeExtensionPinType(L"*"));
+        else for (const auto& path : paths) {
+            const DWORD attr = GetFileAttributesW(path.c_str());
+            if (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY))
+                pin_types.push_back(app::ContextMenuPrefs::NormalizeExtensionPinType(L"*"));
+            else {
+                const wchar_t* dot = PathFindExtensionW(path.c_str());
+                pin_types.push_back(app::ContextMenuPrefs::NormalizeExtensionPinType(dot ? dot : L""));
+            }
+        }
+    }
     s.context_menu.StartQuery(s.ctxMenuPrefs, s.hwnd, std::move(paths),
         background, ext, (GetKeyState(VK_SHIFT) & 0x8000) != 0,
         ClipboardPath, [&s](const std::wstring& extension) {
             // A phone's menu is the shell's own: no registry verbs to read.
             if (!std::wstring_view(extension).starts_with(kDeviceVerbKeyPrefix)) PrefetchStaticVerbs(s, extension);
-        });
+        }, std::move(pin_types));
 }
 
 // Phone items go to the host as shell ids; their menu rows are cached apart
@@ -2838,6 +2851,7 @@ static void LogCtxTiming(AppState& s, int cmd) {
 // Dispatch for the merged Explorer rows. Returns true when cmd was a shell
 // row (or the menu was dismissed) and no built-in dispatch should run.
 bool HandleShellMenuCommand(AppState& s, int cmd) {
+    if (s.context_menu.ToggleExtensionPin(s.ctxMenuPrefs, cmd)) return true;
     return s.context_menu.ExecuteShellCommand(cmd,
         [&s] { WaitForShellMenuReady(s); }, [&s] { ScheduleFolderRefresh(s); });
 }

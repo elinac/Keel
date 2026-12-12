@@ -1062,6 +1062,12 @@
 #define IDS_CONTEXT_ORDER_RESET                                                          2569
 #define IDS_CONTEXT_ORDER_HINT                                                           2570
 #define IDS_CONTEXT_ORDER_HINT_ROW                                                       2571
+#define IDS_CONTEXT_MENU_EXTENSIONS                                                      6700
+#define IDS_CONTEXT_MENU_PIN_EXTENSION                                                   6701
+#define IDS_CONTEXT_MENU_UNPIN_EXTENSION                                                 6702
+#define IDS_CONTEXT_MENU_EXTENSION_PINS                                                  6703
+#define IDS_CONTEXT_MENU_EXTENSION_PINS_DESC                                             6704
+#define IDS_CONTEXT_MENU_CLEAR_EXTENSION_PINS                                            6705
 #define IDS_SETTINGS_REMOVE_SERVER_ERROR                                                 1672
 #define IDS_SETTINGS_ADD_SERVER_ERROR                                                    1673
 #define IDS_SETTINGS_OPERATION_ERROR                                                     1674
@@ -5224,5 +5230,11 @@
 #define IDS_SETTINGS_HOVER_ACTIVATE_DELAY_DESC                                           6502
 #define IDS_S02_S                                                                        6503
 #define IDS_S1_S                                                                         6504
+#define IDS_SETTINGS_QUICK_FIND_MODE                                                     6505
+#define IDS_SETTINGS_QUICK_FIND_MODE_DESC                                                6506
+#define IDS_QUICK_LOCATE                                                                 6507
+#define IDS_QUICK_FILTER                                                                 6508
+#define IDS_QUICK_FIND_LEGACY                                                            6509
+#define IDS_QUICK_FIND_NO_MATCH                                                          6510
 
 #endif  // KEEL_STRING_IDS_H

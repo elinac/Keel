@@ -1174,6 +1174,7 @@ void LoadVirtualView(AppState& s, app::Tab& tab, const std::wstring& path, PathL
     tab.explorer_handoff.reset();
     if (_wcsicmp(tab.current_path.c_str(), path.c_str()) != 0)
         tab.create_rename_intents.clear();
+    if (tab.quick_find.path != path) tab.quick_find = {};
     tab.current_path = path;
     tab.loading = false;
     tab.pending_generation = 0;
@@ -1451,6 +1452,7 @@ void StartLoadingPath(AppState& s, app::Tab& tab, const std::wstring& path, Path
     std::erase_if(s.pendingIndexSearches,[&](const auto& item){return item.second.query.session_id==tab.search_session_id;});
     tab.filename_live_generation=0;
     tab.search_retaining_results = false;
+    if (tab.quick_find.path != normalized) tab.quick_find = {};
     tab.current_path = normalized;
     tab.group_by = FolderGroupFor(s, normalized);
     if (const auto git = s.gitRoots.find(normalized); git != s.gitRoots.end())

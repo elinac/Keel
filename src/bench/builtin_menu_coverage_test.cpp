@@ -137,6 +137,20 @@ int main() {
         "all optional rows can be hidden while Open and four fixed edit buttons remain");
     rows = {Row(CmdOpen), Row(CmdCut), Row(CmdCopy), Row(CmdDelete), Row(CmdRename)};
     ApplyBuiltinMenuPrefs(rows, prefs); check(rows.size() == 5, "fixed commands also survive as standalone rows");
+    prefs.builtin_hidden = BuiltinMenuPresetHidden(BuiltinMenuPreset::Standard);
+    rows = BuildItemMenu(false, L"", false);
+    ApplyBuiltinMenuPrefs(rows, prefs, BuiltinMenuSurface::Item);
+    check(Has(rows, CmdCopyPath) && Has(rows, CmdProperties) && Has(rows, CmdTags) &&
+        !Has(rows, CmdOpenTerminal) && !Has(rows, CmdPinWorkspace) && !Has(rows, CmdUndo) &&
+        WellFormed(rows), "standard preset shortens item menu fixed zone without breaking tags");
+    rows = BuildItemMenu(false, L"", false);
+    rows.push_back(Row(CmdStageToTray));
+    rows.push_back(Row(CmdCopyToTarget));
+    prefs.builtin_hidden = BuiltinMenuPresetHidden(BuiltinMenuPreset::Slim);
+    ApplyBuiltinMenuPrefs(rows, prefs, BuiltinMenuSurface::Item);
+    check(Has(rows, CmdCopyPath) && Has(rows, CmdTags) && !Has(rows, CmdStageToTray) &&
+        !Has(rows, CmdCopyToTarget) && WellFormed(rows),
+        "slim preset drops tray and pane transfers but keeps copy path and tags");
     prefs.builtin_hidden = 0;
     prefs.SetBuiltinOrder(BuiltinMenuSurface::Item, {BuiltinMenuItem::StageToTray, BuiltinMenuItem::CopyPath, BuiltinMenuItem::Properties});
     rows = {Row(CmdOpen), Row(CmdCopyPath), Row(CmdStageToTray), Row(CmdProperties)};

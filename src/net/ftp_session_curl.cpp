@@ -7,6 +7,7 @@
 #include "ftp_session.h"
 
 #include "ftp_cert.h"
+#include "ftp_encoding.h"
 #include "../fs/ftp_path.h"
 
 #include <cstdio>
@@ -108,15 +109,8 @@ std::wstring Utf8ToWide(std::string_view utf8) {
     return out;
 }
 
-// 服务器未启用 UTF-8 时名字是系统 ANSI 代码页字节，严格 UTF-8 失败后回退。
-std::wstring DecodeFtpName(std::string_view raw) {
-    std::wstring name = Utf8ToWide(raw);
-    if (!name.empty() || raw.empty()) return name;
-    const int chars = MultiByteToWideChar(CP_ACP, 0, raw.data(), static_cast<int>(raw.size()), nullptr, 0);
-    if (chars <= 0) return {};
-    name.resize(static_cast<size_t>(chars));
-    MultiByteToWideChar(CP_ACP, 0, raw.data(), static_cast<int>(raw.size()), name.data(), chars);
-    return name;
+std::wstring DecodeFtpName(std::string_view raw, std::wstring_view preferred, bool* used_ansi = nullptr) {
+    return DecodeFtpBytes(raw, preferred, used_ansi);
 }
 
 std::string UrlPathEscape(std::string_view segment) {
@@ -409,9 +403,9 @@ std::string LeafPinFromCertInfo(CURL* easy) {
     return certs.front().pin;
 }
 
-std::wstring TrimReply(std::string_view text) {
+std::wstring TrimReply(std::string_view text, std::wstring_view encoding) {
     while (!text.empty() && (text.back() == '\r' || text.back() == '\n' || text.back() == ' ')) text.remove_suffix(1);
-    return DecodeFtpName(text);
+    return DecodeFtpName(text, encoding);
 }
 
 // Last 4xx/5xx control reply in the header log libcurl hands over for FTP.
@@ -430,7 +424,7 @@ std::string LastErrorReply(const std::string& headers) {
     return last;
 }
 
-std::wstring PwdFromReplies(const std::string& headers) {
+std::wstring PwdFromReplies(const std::string& headers, std::wstring_view encoding) {
     size_t start = 0;
     std::string found;
     while (start < headers.size()) {
@@ -445,10 +439,10 @@ std::wstring PwdFromReplies(const std::string& headers) {
         }
         start = end + 1;
     }
-    return DecodeFtpName(found);
+    return DecodeFtpName(found, encoding);
 }
 
-bool ParseMlsdLine(std::string_view line, fs::DirEntry& entry) {
+bool ParseMlsdLine(std::string_view line, fs::DirEntry& entry, std::wstring_view encoding, bool* used_ansi) {
     if (line.empty()) return false;
     // Facts contain no spaces; everything after the first space is the (possibly spaced) name.
     const size_t sp = line.find(' ');
@@ -479,7 +473,7 @@ bool ParseMlsdLine(std::string_view line, fs::DirEntry& entry) {
         if (semi == std::string_view::npos) break;
         pos = semi + 1;
     }
-    entry.name = DecodeFtpName(name);
+    entry.name = DecodeFtpName(name, encoding, used_ansi);
     if (entry.name.empty()) return false;
     entry.is_dir = is_dir;
     entry.attrs = is_dir ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL;
@@ -489,63 +483,147 @@ bool ParseMlsdLine(std::string_view line, fs::DirEntry& entry) {
     return true;
 }
 
-bool ParseUnixListLine(std::string_view line, fs::DirEntry& entry) {
-    if (line.size() < 10) return false;
-    if (line[0] != 'd' && line[0] != '-') return false;
-    const bool is_dir = line[0] == 'd';
-    // Skip mode string; scan from end for name.
-    size_t end = line.size();
-    while (end > 0 && line[end - 1] == '\r') --end;
-    size_t pos = line.find_last_of(' ', end - 1);
-    if (pos == std::string_view::npos || pos + 1 >= end) return false;
-    const std::string_view name = line.substr(pos + 1, end - pos - 1);
+// Windows FTP Service / IIS LIST: "MM-DD-YY  HH:MMAM       <DIR>          name"
+// or "MM-DD-YY  HH:MMPM                1234 name" (size right-padded).
+bool ParseDosListLine(std::string_view line, fs::DirEntry& entry, std::wstring_view encoding, bool* used_ansi) {
+    auto is_digit = [](unsigned char c) { return c >= '0' && c <= '9'; };
+    size_t i = 0;
+    while (i < line.size() && line[i] == ' ') ++i;
+    auto consume_digits = [&](size_t min_n, size_t max_n) {
+        size_t n = 0;
+        while (i < line.size() && is_digit(static_cast<unsigned char>(line[i])) && n < max_n) {
+            ++i;
+            ++n;
+        }
+        return n >= min_n;
+    };
+    if (!consume_digits(1, 2) || i >= line.size() || line[i++] != '-') return false;
+    if (!consume_digits(1, 2) || i >= line.size() || line[i++] != '-') return false;
+    if (!consume_digits(2, 4)) return false;
+    if (i >= line.size() || line[i++] != ' ') return false;
+    while (i < line.size() && line[i] == ' ') ++i;
+    if (!consume_digits(1, 2) || i >= line.size() || line[i++] != ':') return false;
+    if (!consume_digits(2, 2)) return false;
+    if (i < line.size() && line[i] == ' ') ++i;
+    if (i + 1 >= line.size()) return false;
+    const char ampm = static_cast<char>(std::toupper(static_cast<unsigned char>(line[i])));
+    const char marker = static_cast<char>(std::toupper(static_cast<unsigned char>(line[i + 1])));
+    if ((ampm != 'A' && ampm != 'P') || marker != 'M') return false;
+    i += 2;
+    while (i < line.size() && line[i] == ' ') ++i;
+    bool is_dir = false;
+    uint64_t size = 0;
+    constexpr std::string_view kDir = "<DIR>";
+    if (line.substr(i).starts_with(kDir)) {
+        is_dir = true;
+        i += kDir.size();
+    } else {
+        const size_t start = i;
+        while (i < line.size() && is_digit(static_cast<unsigned char>(line[i]))) ++i;
+        if (i == start) return false;
+        std::from_chars(line.data() + start, line.data() + i, size);
+    }
+    while (i < line.size() && line[i] == ' ') ++i;
+    if (i >= line.size()) return false;
+    const std::string_view name = line.substr(i);
     if (name == "." || name == "..") return false;
-    std::string_view rest = line.substr(0, pos);
-    size_t tok_end = rest.find_last_not_of(' ');
-    if (tok_end == std::string_view::npos) return false;
-    rest = rest.substr(0, tok_end + 1);
-    pos = rest.find_last_of(' ');
-    if (pos == std::string_view::npos) return false;
-    const std::string_view time_or_year = rest.substr(pos + 1);
-    rest = rest.substr(0, pos);
-    tok_end = rest.find_last_not_of(' ');
-    if (tok_end == std::string_view::npos) return false;
-    rest = rest.substr(0, tok_end + 1);
-    pos = rest.find_last_of(' ');
-    if (pos == std::string_view::npos) return false;
-    const std::string_view day = rest.substr(pos + 1);
-    rest = rest.substr(0, pos);
-    tok_end = rest.find_last_not_of(' ');
-    if (tok_end == std::string_view::npos) return false;
-    rest = rest.substr(0, tok_end + 1);
-    pos = rest.find_last_of(' ');
-    if (pos == std::string_view::npos) return false;
-    const std::string_view mon = rest.substr(pos + 1);
-    entry.name = DecodeFtpName(name);
+    entry.name = DecodeFtpName(name, encoding, used_ansi);
     if (entry.name.empty()) return false;
     entry.is_dir = is_dir;
     entry.attrs = is_dir ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL;
-    entry.size = 0;
-    if (!is_dir) {
-        rest = rest.substr(0, pos);
-        tok_end = rest.find_last_not_of(' ');
-        if (tok_end != std::string_view::npos) {
-            rest = rest.substr(0, tok_end + 1);
-            pos = rest.find_last_of(' ');
-            if (pos != std::string_view::npos) {
-                uint64_t parsed = 0;
-                const auto sz = rest.substr(pos + 1);
-                std::from_chars(sz.data(), sz.data() + sz.size(), parsed);
-                entry.size = parsed;
-            }
+    entry.size = is_dir ? 0 : size;
+    entry.mtime = {};
+    entry.ctime = {};
+    return true;
+}
+
+bool LooksLikeUnixMonth(std::string_view tok) {
+    if (tok.size() != 3) return false;
+    for (char c : tok) {
+        if (!std::isalpha(static_cast<unsigned char>(c))) return false;
+    }
+    return true;
+}
+
+bool LooksLikeUnixDay(std::string_view tok) {
+    if (tok.empty() || tok.size() > 2) return false;
+    for (char c : tok) {
+        if (c < '0' || c > '9') return false;
+    }
+    return true;
+}
+
+bool LooksLikeUnixTimeOrYear(std::string_view tok) {
+    if (tok.size() == 4) {
+        for (char c : tok) {
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
+    }
+    if (tok.size() == 5 && tok[2] == ':') {
+        return (tok[0] >= '0' && tok[0] <= '9') && (tok[1] >= '0' && tok[1] <= '9') &&
+               (tok[3] >= '0' && tok[3] <= '9') && (tok[4] >= '0' && tok[4] <= '9');
+    }
+    return false;
+}
+
+// UNIX ls -l (and IIS StyleUnix): name may contain spaces; symlinks use 'l' and " -> ".
+bool ParseUnixListLine(std::string_view line, fs::DirEntry& entry, std::wstring_view encoding, bool* used_ansi) {
+    if (line.size() < 10) return false;
+    const char kind = line[0];
+    if (kind != 'd' && kind != '-' && kind != 'l') return false;
+    const bool is_dir = kind == 'd';
+
+    std::vector<std::string_view> tokens;
+    tokens.reserve(16);
+    size_t i = 0;
+    while (i < line.size()) {
+        while (i < line.size() && line[i] == ' ') ++i;
+        if (i >= line.size()) break;
+        const size_t start = i;
+        while (i < line.size() && line[i] != ' ') ++i;
+        tokens.emplace_back(line.substr(start, i - start));
+    }
+    // perms links owner [group] size month day time name...
+    if (tokens.size() < 8) return false;
+    size_t month_i = 0;
+    for (size_t t = 4; t + 2 < tokens.size(); ++t) {
+        if (LooksLikeUnixMonth(tokens[t]) && LooksLikeUnixDay(tokens[t + 1]) &&
+            LooksLikeUnixTimeOrYear(tokens[t + 2])) {
+            month_i = t;
+            break;
         }
     }
-    entry.mtime = FileTimeFromListToken(mon, day, time_or_year);
+    if (month_i == 0 || month_i < 4) return false;
+    const size_t name_i = month_i + 3;
+    if (name_i >= tokens.size()) return false;
+    const size_t name_byte = static_cast<size_t>(tokens[name_i].data() - line.data());
+    std::string_view name = line.substr(name_byte);
+    while (!name.empty() && (name.back() == '\r' || name.back() == ' ')) name.remove_suffix(1);
+    if (kind == 'l') {
+        const size_t arrow = name.find(" -> ");
+        if (arrow != std::string_view::npos) name = name.substr(0, arrow);
+    }
+    if (name.empty() || name == "." || name == "..") return false;
+
+    uint64_t size = 0;
+    if (!is_dir && month_i >= 1) {
+        const auto sz = tokens[month_i - 1];
+        std::from_chars(sz.data(), sz.data() + sz.size(), size);
+    }
+
+    entry.name = DecodeFtpName(name, encoding, used_ansi);
+    if (entry.name.empty()) return false;
+    entry.is_dir = is_dir;
+    entry.attrs = is_dir ? FILE_ATTRIBUTE_DIRECTORY : FILE_ATTRIBUTE_NORMAL;
+    entry.size = is_dir ? 0 : size;
+    entry.mtime = FileTimeFromListToken(tokens[month_i], tokens[month_i + 1], tokens[month_i + 2]);
     entry.ctime = entry.mtime;
     return true;
 }
 
-std::vector<fs::DirEntry> ParseListingText(const std::string& text, bool mlsd) {
+std::vector<fs::DirEntry> ParseListingText(const std::string& text, bool mlsd, std::wstring_view encoding,
+                                           bool* used_ansi) {
     std::vector<fs::DirEntry> out;
     size_t line_start = 0;
     while (line_start < text.size()) {
@@ -555,7 +633,9 @@ std::vector<fs::DirEntry> ParseListingText(const std::string& text, bool mlsd) {
         if (!line.empty() && line.back() == '\r') line.remove_suffix(1);
         line_start = line_end + 1;
         fs::DirEntry entry;
-        const bool ok = mlsd ? ParseMlsdLine(line, entry) : ParseUnixListLine(line, entry);
+        const bool ok = mlsd ? ParseMlsdLine(line, entry, encoding, used_ansi)
+                             : (ParseUnixListLine(line, entry, encoding, used_ansi) ||
+                                ParseDosListLine(line, entry, encoding, used_ansi));
         if (ok) out.push_back(std::move(entry));
     }
     return out;
@@ -566,6 +646,19 @@ public:
     CurlFtpSession(keel::app::FtpConnection conn, std::wstring password)
         : conn_(std::move(conn)), password_(std::move(password)) {}
 
+    std::wstring WireEncoding() const override { return conn_.encoding; }
+
+    std::string EncodeRemoteAbsolute(std::wstring_view abs) const override {
+        return EncodeFtpAbsolutePath(abs, conn_.encoding);
+    }
+
+    bool TakeEncodingLearned(std::wstring& out_encoding) override {
+        if (!encoding_learned_) return false;
+        encoding_learned_ = false;
+        out_encoding = conn_.encoding;
+        return true;
+    }
+
     FtpError Enumerate(const std::wstring& folder, const FtpBatchSink& sink,
                        const std::atomic_bool& cancel) override {
         if (cancel.load()) return FtpError::Cancelled;
@@ -573,7 +666,7 @@ public:
         if (!parsed) return FtpError::NotFound;
 
         std::string url = BuildBaseUrl(conn_);
-        AppendRemotePath(url, WideToUtf8(fs::FtpRemoteAbsolute(*parsed)));
+        AppendRemotePath(url, EncodeFtpAbsolutePath(fs::FtpRemoteAbsolute(*parsed), conn_.encoding));
 
         // 没有结尾斜杠时 libcurl 把最后一段当文件名，会列出上级目录。
         if (url.back() != '/') url += '/';
@@ -588,34 +681,46 @@ public:
         XferContext xfer{&cancel, nullptr};
         ApplyCommonOptions(easy, conn_, password_, url, xfer, buffer);
         QuoteList utf8_opts;
-        utf8_opts.Add("*OPTS UTF8 ON");
-        curl_easy_setopt(easy, CURLOPT_QUOTE, utf8_opts.get());
+        if (!FtpUsesAnsiEncoding(conn_.encoding)) utf8_opts.Add("*OPTS UTF8 ON");
+        if (utf8_opts.get()) curl_easy_setopt(easy, CURLOPT_QUOTE, utf8_opts.get());
         curl_easy_setopt(easy, CURLOPT_CUSTOMREQUEST, "MLSD");
 
         MultiRunner runner;
         FtpError result = FtpError::Failed;
         CURLcode code = runner.Run(easy, cancel);
+        // Prefer MLSD only when at least one row parses. An OK body that yields
+        // zero rows (banner / wrong dialect) falls through to LIST — IIS never
+        // speaks MLSD, and empty folders still list as empty via LIST.
+        bool mlsd_usable = false;
+        bool used_ansi = false;
         if (code == CURLE_OK && !buffer.bytes.empty()) {
-            result = EmitRows(*parsed, ParseListingText(buffer.bytes, true), sink, cancel);
+            auto mlsd_rows = ParseListingText(buffer.bytes, true, conn_.encoding, &used_ansi);
+            if (!mlsd_rows.empty()) {
+                result = EmitRows(*parsed, std::move(mlsd_rows), sink, cancel);
+                mlsd_usable = result == FtpError::None || result == FtpError::Cancelled;
+            }
         }
-        if (result != FtpError::None) {
+        if (!mlsd_usable) {
             if (cancel.load()) {
                 curl_easy_cleanup(easy);
                 return FtpError::Cancelled;
             }
             buffer.bytes.clear();
+            used_ansi = false;
             curl_easy_setopt(easy, CURLOPT_CUSTOMREQUEST, nullptr);
             curl_easy_setopt(easy, CURLOPT_DIRLISTONLY, 0L);
             curl_easy_setopt(easy, CURLOPT_FTP_FILEMETHOD, CURLFTPMETHOD_SINGLECWD);
             code = runner.Run(easy, cancel);
             if (code == CURLE_OK) {
-                result = EmitRows(*parsed, ParseListingText(buffer.bytes, false), sink, cancel);
+                result = EmitRows(*parsed, ParseListingText(buffer.bytes, false, conn_.encoding, &used_ansi),
+                                  sink, cancel);
             } else if (cancel.load()) {
                 result = FtpError::Cancelled;
             } else {
                 result = MapCurlCode(code);
             }
         }
+        if (used_ansi) NoteAnsiEncoding();
 
         curl_easy_cleanup(easy);
         if (cancel.load() && result == FtpError::None) return FtpError::Cancelled;
@@ -662,7 +767,7 @@ public:
         curl_easy_setopt(easy, CURLOPT_UPLOAD, 0L);
 
         QuoteList quote;
-        quote.Add("*OPTS UTF8 ON");
+        if (!FtpUsesAnsiEncoding(conn_.encoding)) quote.Add("*OPTS UTF8 ON");
         for (const auto& command : commands) quote.Add(command);
         curl_easy_setopt(easy, CURLOPT_QUOTE, quote.get());
 
@@ -685,7 +790,7 @@ private:
         if (!parsed || parsed->IsRoot()) return FtpError::NotFound;
 
         std::string url = BuildBaseUrl(conn_);
-        AppendRemotePath(url, WideToUtf8(fs::FtpRemoteAbsolute(*parsed)));
+        AppendRemotePath(url, EncodeFtpAbsolutePath(fs::FtpRemoteAbsolute(*parsed), conn_.encoding));
 
         SlotGuard slot(HostSlotKey(conn_), cancel);
         if (!slot.held()) return FtpError::Cancelled;
@@ -697,8 +802,8 @@ private:
         ApplyCommonOptions(easy, conn_, password_, url, xfer, unused);
         curl_easy_setopt(easy, CURLOPT_CUSTOMREQUEST, nullptr);
         QuoteList utf8_opts;
-        utf8_opts.Add("*OPTS UTF8 ON");
-        curl_easy_setopt(easy, CURLOPT_QUOTE, utf8_opts.get());
+        if (!FtpUsesAnsiEncoding(conn_.encoding)) utf8_opts.Add("*OPTS UTF8 ON");
+        if (utf8_opts.get()) curl_easy_setopt(easy, CURLOPT_QUOTE, utf8_opts.get());
 
         FILE* file = nullptr;
         if (upload) {
@@ -769,8 +874,15 @@ private:
         return cancel.load() ? FtpError::Cancelled : FtpError::None;
     }
 
+    void NoteAnsiEncoding() {
+        if (FtpUsesAnsiEncoding(conn_.encoding)) return;
+        conn_.encoding = kFtpEncodingAnsi;
+        encoding_learned_ = true;
+    }
+
     keel::app::FtpConnection conn_;
     std::wstring password_;
+    bool encoding_learned_ = false;
 };
 
 } // namespace
@@ -835,12 +947,12 @@ FtpProbeResult ProbeFtpConnection(const keel::app::FtpConnection& conn, const st
     }
     if (code == CURLE_OK) {
         out.error = FtpError::None;
-        out.current_dir = PwdFromReplies(headers);
+        out.current_dir = PwdFromReplies(headers, conn.encoding);
         return out;
     }
     out.error = MapCurlCode(code);
     const std::string reply = LastErrorReply(headers);
-    out.server_reply = TrimReply(reply.empty() ? error_text : reply);
+    out.server_reply = TrimReply(reply.empty() ? error_text : reply, conn.encoding);
 
     const bool tls_verify_failure = code == CURLE_PEER_FAILED_VERIFICATION || code == CURLE_SSL_PINNEDPUBKEYNOTMATCH ||
                                     code == CURLE_SSL_INVALIDCERTSTATUS || code == CURLE_SSL_CERTPROBLEM;

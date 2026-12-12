@@ -8,6 +8,7 @@
 #include "../ipc/ctx_menu_util.h"
 #include "builtin_menu_items.h"
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -58,6 +59,7 @@ struct ContextMenuPrefs {
     uint64_t builtin_hidden = 0;
     // Their order per BuiltinMenuSurface; empty = table order.
     BuiltinMenuOrder builtin_order[static_cast<size_t>(BuiltinMenuSurface::Count)];
+    std::unordered_map<std::wstring, std::vector<std::wstring>> extension_pins;
 
     void ResetToDefaults();
     // Re-keys the seen catalog through CatalogKey and carries the per-item
@@ -97,6 +99,19 @@ struct ContextMenuPrefs {
     // Stores `order`; the table order is stored as empty.
     void SetBuiltinOrder(BuiltinMenuSurface surface, const BuiltinMenuOrder& order);
     void ResetBuiltinOrder();
+
+    // Per file-type extension pins (catalog keys), at most 3 per type. Type keys
+    // are lower-case dotted extensions (".zip") or "*" for folders / no extension.
+    static std::wstring NormalizeExtensionPinType(std::wstring_view type);
+    // false when the type already has 3 pins; true for success or duplicate key.
+    bool PinExtension(std::wstring_view type, const std::wstring& key);
+    bool UnpinExtension(std::wstring_view type, const std::wstring& key);
+    bool ExtensionPinned(std::wstring_view type, const std::wstring& key) const;
+    std::vector<std::wstring> ExtensionPins(std::wstring_view type) const;
+    std::vector<std::wstring> ExtensionPinsIntersection(
+        const std::vector<std::wstring_view>& types) const;
+    void ClearExtensionPins(std::wstring_view type = {});
+    size_t ExtensionPinCount() const;
 
     std::wstring ToJson() const;
     bool FromJson(const std::wstring& json);

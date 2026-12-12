@@ -17,6 +17,15 @@ int main() {
         std::vector<std::wstring>{L"sort", L"filter", L"group"}, "hiding a control preserves its saved position");
     check(app::ReorderVisibleToolbarViews({L"sort", L"filter", L"group"}, {L"group", L"filter"}) ==
         std::vector<std::wstring>{L"sort", L"group", L"filter"}, "visible drag reorders around hidden saved slot");
+    for (float scale : {1.0f, 1.5f, 2.0f}) {
+        const auto row = ui::MakeToolbarLayout(940 * scale, scale, 44 * scale, 8 * scale,
+            147 * scale, 220 * scale, 0, 0, 34 * scale, 34 * scale, 34 * scale, 0,
+            ui::SelectionChipSpan(scale, 60 * scale, 1), {}, true, true);
+        const auto chip = ui::MakeToolbarSelectionChip(row, scale, 60 * scale, 1).chip;
+        for (const auto& nav : row.navigation)
+            check(chip.right <= chip.left || nav.right <= nav.left || chip.left >= nav.right,
+                  "quick locate selection does not cover navigation buttons on a single row");
+    }
     std::array<int, 3> permutation{0, 1, 2};
     size_t cases = 0;
     do {

@@ -72,7 +72,8 @@ struct FluentMenuItem {
     float glyph_scale = 1.0f;      // Per-item visual scale inside the fixed icon slot.
     bool accent_glyph = false;     // Glyph drawn in the accent colour (assistant hand-off).
     bool shortcut_inline = false; // Search paths follow a shared, compact filename column.
-    int trailing_command = 0;     // Optional hover-revealed close action at the right edge.
+    int trailing_command = 0;     // Optional hover-revealed action at the right edge.
+    std::wstring trailing_glyph;  // Empty draws the close ×; pin uses Segoe E718.
     std::wstring tooltip;
     // Keyboard access key like a native menu's "&X" (case-insensitive). 0 falls
     // back to a trailing "(X)" in text, which Explorer's CJK labels keep.
@@ -86,6 +87,10 @@ struct FluentMenuItem {
     uint16_t match_start = 0;
     uint16_t match_length = 0;
     int drag_command = 0;         // optional toolbar drag identity; never dispatched as a command
+    int middle_command = 0;       // optional alternative actions on a main menu row
+    int context_command = 0;
+    // When the flyout has many rows (右键扩展区), typing filters children.
+    bool submenu_filter = false;
 };
 
 // Access key of a row: explicit mnemonic, else trailing "(X)" / "（X）" in text
@@ -345,6 +350,9 @@ private:
     int InvokeAt(int row, float client_x) const;
     int InvokeAt(const FluentMenuModel& model, int row, float client_x) const;
     float FilterHeaderPx() const;
+    float SubFilterHeaderPx() const;
+    void RefreshSubmenuFilter();
+    bool HandleSubFilterKey(UINT msg, WPARAM wParam);
     bool AppendFilterChar(wchar_t ch);
     bool TakeEmptyFilterKey(const std::wstring& typed);
     bool HandleFilterKey(UINT msg, WPARAM wParam);
@@ -441,6 +449,9 @@ private:
         BYTE alpha = 255;
         int pending_row = -1;
         std::chrono::steady_clock::time_point pending_since;
+        bool filter_enabled = false;
+        std::wstring filter_query;
+        std::vector<FluentMenuItem> filter_source;
     };
     SubmenuState first_sub_;
     std::vector<std::unique_ptr<SubmenuState>> deeper_subs_;

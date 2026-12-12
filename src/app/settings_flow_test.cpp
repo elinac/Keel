@@ -4,6 +4,7 @@
 #include "app_input.h"
 #include "app_ops_ui.h"
 #include "global_search_controller.h"
+#include "quick_find_prefs.h"
 #include "../ui/ui_renderer_internal.h"
 #include "../ui/tab_pager_layout.h"
 #include <fstream>
@@ -1134,7 +1135,47 @@ int RunStableEntryRegistrationTest(const wchar_t* output) {
 
 #endif
 #ifdef KEEL_WITH_SELFTEST
+static int RunQuickFindSettingsTest(AppState& s, const wchar_t* output) {
+    using I = l10n::StringId;
+    std::ofstream log{std::filesystem::path(output)};
+    int failures = 0;
+    const auto check = [&](bool ok, const char* label) {
+        log << (ok ? "[PASS] " : "[FAIL] ") << label << '\n';
+        if (!ok) ++failures;
+    };
+    s.appPrefs.persist = false;
+    OpenSettingsTab(s, 9);
+    SetQuickFindMode(s, 1);
+    check(BuildVm(s, false).settings_quick_find_mode == 1, "mode changed outside settings reaches the selected segment");
+    const auto language = l10n::preference();
+    for (const auto* locale : {L"zh-CN", L"zh-TW", L"en-US"}) {
+        l10n::SetLanguage(locale);
+        for (auto id : {I::QuickLocate, I::QuickFilter, I::QuickFindLegacy}) {
+            check(TestSettingsFilter(l10n::Get(id), I::SettingsQuickFindMode), "mode name finds the file list setting");
+        }
+    }
+    l10n::SetLanguage(l10n::LanguageId(language));
+    ui::fluent::Painter painter(&s.compositor);
+    painter.SetScale(s.scale);
+    for (float width : {620.0f, 1280.0f}) {
+        const auto window = D2D1::RectF(0, 0, width * s.scale, 820 * s.scale);
+        auto vm = BuildVm(s, false);
+        vm.settings_scroll = s.renderer.SettingsDestinationOffset(vm, static_cast<int>(I::SettingsQuickFindMode),
+                                                                 window.right, window.bottom);
+        const auto layout = ui::MakeSettingsLayout(vm, window, s.scale, s.renderer.TitleBarHeight(), 28 * s.scale, &painter);
+        for (int mode : {2, 0, 1}) {
+            const auto r = layout.quick_find_choice[mode];
+            const auto hit = s.renderer.HitTest(vm, window, (r.left + r.right) / 2, (r.top + r.bottom) / 2);
+            check(hit.region == ui::HitTestResult::SettingsQuickFindMode && hit.index == mode &&
+                  HandleSettingsControl(s, hit) && QuickFindMode(s) == mode &&
+                  BuildVm(s, false).settings_quick_find_mode == mode, "segment hit updates mode and settings UI");
+        }
+    }
+    return failures ? 1 : 0;
+}
+
 int RunSettingsFlowTest(AppState& s,const wchar_t* output) {
+    if (GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_QUICK_FIND", nullptr, 0)) return RunQuickFindSettingsTest(s, output);
     if (GetEnvironmentVariableW(L"KEEL_TEST_SETTINGS_SEARCH", nullptr, 0)) return RunSettingsSearchTest(s, output);
     if (GetEnvironmentVariableW(L"KEEL_TEST_ASSISTANT_TOGGLE_HIT", nullptr, 0))
         return RunAssistantToggleHitTest(output);

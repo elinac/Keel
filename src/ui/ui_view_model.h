@@ -46,6 +46,7 @@ namespace keel::ui {
 inline constexpr int kSettingsMenuFixedHit = 99990;
 inline constexpr int kSettingsMenuRowHit = 100000;
 inline constexpr int kSettingsMenuOrderReset = 68;
+inline constexpr int kSettingsMenuClearExtensionPins = 69;
 enum class PaneHeaderIcon;
 
 inline constexpr unsigned kSettingsContextExpandedMask = 0x1f00u;
@@ -279,6 +280,9 @@ struct PaneViewModel {
     std::wstring change_time_label, change_type_label;
     bool change_has_more = false;
     std::wstring filter_text;
+    std::wstring quick_find_text;
+    // Source indices in navigation order (prefixes first), not display order.
+    std::shared_ptr<const FilterMap> quick_find_matches;
     float filter_expand = 0.0f;
     float header_controls_opacity = 1.0f;
     bool size_control = false;     // main window panes: icon views get the header size slider, the segment a photo wall button
@@ -453,20 +457,19 @@ struct PaneViewModel {
     }
 
     size_t EntryCount() const {
-        if(content_results) return content_results->Count();
         if (filter_map) return filter_map->size();
-        if (!filter_text.empty()) return filter_map ? filter_map->size() : 0;
+        if (content_results) return content_results->Count();
+        if (!filter_text.empty()) return 0;
         return snapshot ? snapshot->size() : entries.size();
     }
 
     int SourceIndex(int view_row) const {
         if (view_row < 0) return -1;
-        if(content_results) return view_row;
-        if (filter_map || !filter_text.empty()) {
-            if (!filter_map || view_row >= static_cast<int>(filter_map->size())) return -1;
+        if (filter_map) {
+            if (view_row >= static_cast<int>(filter_map->size())) return -1;
             return (*filter_map)[static_cast<size_t>(view_row)];
         }
-        return view_row;
+        return content_results || filter_text.empty() ? view_row : -1;
     }
 
     // Spans for layout, or null when this view is not drawn grouped (List; a
@@ -481,8 +484,7 @@ struct PaneViewModel {
     int ViewIndex(int source_index) const {
         if (source_index < 0) return -1;
         if (tree) return tree->ViewOf(source_index);
-        if (content_results || (!filter_map && filter_text.empty())) return source_index;
-        if (!filter_map) return -1;
+        if (!filter_map) return content_results || filter_text.empty() ? source_index : -1;
         const auto it = std::lower_bound(filter_map->begin(), filter_map->end(), source_index);
         return it != filter_map->end() && *it == source_index
             ? static_cast<int>(it - filter_map->begin()) : -1;
@@ -499,6 +501,17 @@ struct BreadcrumbSegment {
 // Splits "C:\Users\TestUser" into [{C:\, C:\}, {Users, C:\Users}, ...].
 // UNC roots split into a server segment plus a share segment. Pure; unit-tested.
 std::vector<BreadcrumbSegment> SplitBreadcrumb(const std::wstring& path);
+
+// DragOver must return to OLE, so the spring-loaded menu lives on the
+// existing drop surface instead of running a second modal message loop.
+struct BreadcrumbDropMenu {
+    std::vector<BreadcrumbSegment> items;
+    D2D1_RECT_F anchor{}, bounds{};
+    int pane = -1;
+    int first = 0, rows = 0, hover = -1;
+    float row_height = 0;
+    uint64_t since = 0, scroll_tick = 0;
+};
 
 struct SidebarItem {
     int workspace_index = -1;
@@ -1185,6 +1198,8 @@ struct WindowViewModel {
     int breadcrumb_hover = -1;    // placed segment under the mouse
     bool drag_folders_active = false;
     int breadcrumb_drop = -1;     // placed segment under a drag
+    int breadcrumb_drop_pane = -1;
+    const BreadcrumbDropMenu* breadcrumb_menu = nullptr;
     int sidebar_drop_index = -1;  // sidebar item under a drag
     int tab_drop_index = -1;      // a tab dragged from another window lands before this tab (M6b)
     int tab_file_drop = -1;       // a file drag rests on this tab; it opens when the progress is full (M6e)
@@ -1389,6 +1404,7 @@ struct WindowViewModel {
     bool settings_hover_activate = true;
     int settings_hover_activate_ms = 200;
     bool settings_item_checkboxes = false;
+    int settings_quick_find_mode = 0;
     bool settings_vertical_tabs = false;
     bool settings_tray_hide_empty = false;
     // 文件操作 → 网络位置 (AppPrefs lan_discovery ...).
@@ -1475,6 +1491,7 @@ struct WindowViewModel {
     // in settings_items.
     int settings_context_tab = 0;
     uint64_t settings_builtin_hidden = 0;
+    int settings_extension_pin_count = 0;
     size_t settings_builtin_first = 0;
     // Keel menu order per BuiltinMenuSurface (normalized), and the preview
     // row being dragged: BuiltinMenuItem or -1, pointer position in px (y,
@@ -1758,6 +1775,9 @@ struct HitTestResult {
         FavoritesBarDock,      // 收藏栏's right end: put the list back in the sidebar
         SettingsAssistant,     // Settings > AI 助手: index = AssistantHit
         SettingsHoverActivateDelay, // 激活停留: 0 = 0.2 s, 1 = 0.5 s, 2 = 1 s
+        SettingsQuickFindMode, // 文件列表键入行为：定位、过滤、传统首字母跳转
+        BreadcrumbOverflow,
+        QuickFindBar,
     } region = None;
     SidebarAddAction sidebar_action = SidebarAddAction::None;
     int index = -1;          // tab/row/sidebar item/tray batch/tray item.
@@ -1773,6 +1793,7 @@ struct HitTestResult {
     // only, so its tooltips read this.
     std::wstring label;
     D2D1_RECT_F control_bounds{};
+    std::vector<ui::BreadcrumbSegment> folded;
 };
 
 class MainRenderer;

@@ -12,6 +12,7 @@
 #include "../ui/file_operation_dialog.h"
 #include "../ui/quick_preview_window.h"
 #include "list_type_ahead.h"
+#include "app_quick_find.h"
 #include "preview_selection_follow.h"
 #include "list_selection_gesture.h"
 #include "file_click_gesture.h"
@@ -276,6 +277,7 @@ struct AppState : AppCoreOwner {
     // so the preview steps to the neighbouring file instead of closing.
     int quickPreviewAnchorView = -1;
     app::PreviewSelectionFollow quickPreviewSelection;
+    QuickFindHost quickFind;
     app::ListTypeAhead listTypeAhead;
     const app::Tab* listTypeAheadTab = nullptr;
     std::wstring listTypeAheadFolder;
@@ -742,6 +744,7 @@ struct AppState : AppCoreOwner {
     std::unique_ptr<ui::FluentMenu> menu;
     ui::WindowDropTarget* dropTarget = nullptr; // ref held by RegisterDragDrop
     int breadcrumbHover = -1;
+    ui::BreadcrumbDropMenu breadcrumbDropMenu;
     int hoverRegion = 0;
     int hoverControlIndex = -1;
     int hoverSubIndex = -1;

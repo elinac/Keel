@@ -36,6 +36,8 @@ public:
 
     void SetCredentials(std::string user, std::string pass);
     void SetMlsdEnabled(bool enabled) { mlsd_enabled_ = enabled; }
+    // When true, LIST uses Windows FTP Service / IIS DOS lines instead of UNIX.
+    void SetDosListEnabled(bool enabled) { dos_list_enabled_ = enabled; }
     void SetUtf8Enabled(bool enabled) { utf8_enabled_ = enabled; }
     // While held, data phases stop after the first chunk (up to kGateChunk bytes).
     void HoldTransfers(bool hold);
@@ -43,6 +45,8 @@ public:
     // Paths are absolute with '/', bytes are sent verbatim (UTF-8 unless the test says otherwise).
     void AddDir(const std::string& path);
     void AddFile(const std::string& path, std::string data);
+    // UNIX LIST only: emits an `l` line with "name -> target".
+    void AddSymlink(const std::string& path, std::string target);
     bool GetFile(const std::string& path, std::string& data);
     bool Exists(const std::string& path);
 
@@ -62,6 +66,7 @@ private:
     struct Node {
         bool is_dir = false;
         std::string data;
+        std::string link_target; // non-empty => UNIX symlink listing row
     };
 
     void AcceptLoop();
@@ -95,6 +100,7 @@ private:
     std::string pass_ = "secret";
 
     std::atomic_bool mlsd_enabled_{true};
+    std::atomic_bool dos_list_enabled_{false};
     std::atomic_bool utf8_enabled_{true};
     std::atomic_int next_conn_{1};
     std::atomic_int logins_{0};

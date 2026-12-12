@@ -392,14 +392,16 @@ DWORD ContentResultStore::Error() const { return impl_->error; }
 bool ContentResultStore::Filtering() const { return impl_->filtering; }
 bool ContentResultStore::Sorting() const { return impl_->sorting; }
 bool ContentResultStore::Get(size_t index,Row& row) const {
-    {
-        std::lock_guard lock(impl_->mu);
-        const auto found=impl_->pages.find(index/kPageSize);
-        if(found!=impl_->pages.end() && index%kPageSize<found->second.size()) {
-            row=found->second[index%kPageSize]; return true;
-        }
-    }
-    Prefetch(index); return false;
+    if (TryGetCached(index, row)) return true;
+    Prefetch(index);
+    return false;
+}
+bool ContentResultStore::TryGetCached(size_t index, Row& row) const {
+    std::lock_guard lock(impl_->mu);
+    const auto found = impl_->pages.find(index / kPageSize);
+    if (found == impl_->pages.end() || index % kPageSize >= found->second.size()) return false;
+    row = found->second[index % kPageSize];
+    return true;
 }
 bool ContentResultStore::Ready(size_t index) const {
     std::lock_guard lock(impl_->mu);

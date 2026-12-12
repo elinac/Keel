@@ -1,6 +1,8 @@
 #pragma once
 #include "ui_compositor.h"
 #include "../index/index_query.h"
+#include <memory>
+#include <unordered_map>
 #include <vector>
 
 namespace keel::ui {
@@ -9,6 +11,18 @@ inline constexpr float kNameHighlightPaddingDip = 2.0f;
 struct NameMatchRange {
     UINT32 start = 0;
     UINT32 length = 0;
+};
+
+class QuickFindNameHighlight {
+public:
+    void Prepare(std::wstring_view text, const std::shared_ptr<const std::vector<int>>& matches);
+    std::vector<NameMatchRange> Ranges(int source, std::wstring_view name) const;
+
+private:
+    std::wstring text_;
+    std::weak_ptr<const std::vector<int>> matches_;
+    std::unordered_map<int, uint64_t> source_bits_;
+    std::vector<index::Term> terms_;
 };
 
 std::vector<index::Term> NameHighlightTerms(std::wstring_view filter, std::wstring_view search);

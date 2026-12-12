@@ -32,6 +32,7 @@
 #include "git_ui.h"
 #include "sync_status_ui.h"
 #include "mtime_hint_prefs.h"
+#include "quick_find_prefs.h"
 #include "app_details_tree.h"
 #include "folder_sizes_ui.h"
 #include "update_status.h"
@@ -1090,6 +1091,7 @@ void FillPaneSlots(AppState& s, ui::WindowViewModel& vm) {
             // SettingsController::ToggleUi).
             vm.settings_builtin_first = vm.settings_items.size();
             vm.settings_builtin_hidden = s.ctxMenuPrefs.builtin_hidden;
+            vm.settings_extension_pin_count = static_cast<int>(s.ctxMenuPrefs.ExtensionPinCount());
             vm.settings_context_tab = s.settings.ContextTab();
             static const int shot_context_tab = [] {
                 wchar_t v[4]{};
@@ -2215,6 +2217,10 @@ static std::wstring ContextStatusHint(AppState& s, StatusHintAction& action) {
     if (!s.appPrefs.show_hints) return {};
     if (!s.dropBadge.empty())
         return l10n::Get(s.trayDragOut ? I::HintTrayDragOut : I::HintDrag);
+    if (tab->QuickFindActive() && s.quickFind.owner == tab) {
+        return app::KeyCapText(VK_TAB) + L" " + l10n::Get(tab->QuickFiltering() ? I::QuickLocate : I::QuickFilter) +
+               L"  ·  " + app::KeyCapText(VK_ESCAPE) + L" " + l10n::Get(I::Close);
+    }
     if (s.addressSearching) {
         // Typing a search: surface the keys the search box understands.
         const auto sep = L"  \u00B7  ";
@@ -2852,6 +2858,7 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     vm.settings_hover_activate = s.appPrefs.hover_activate;
     vm.settings_hover_activate_ms = app::NormalizeHoverActivateDelay(s.appPrefs.hover_activate_ms);
     vm.settings_item_checkboxes = s.appPrefs.item_checkboxes;
+    vm.settings_quick_find_mode = QuickFindMode(s);
     vm.settings_vertical_tabs = s.appPrefs.vertical_tabs;
     vm.tab_layout = s.appPrefs.tab_layout;
     vm.tab_max_rows = s.appPrefs.tab_max_rows;
@@ -3127,6 +3134,8 @@ ui::WindowViewModel BuildVm(AppState& s, bool probe_details) {
     }
     vm.breadcrumb_hover = s.breadcrumbHover;
     vm.breadcrumb_drop = s.dropBreadcrumb;
+    vm.breadcrumb_drop_pane = s.dropPaneIndex;
+    if (s.breadcrumbDropMenu.rows > 0) vm.breadcrumb_menu = &s.breadcrumbDropMenu;
     vm.drag_folders_active = s.dragFilesOver;
     vm.sidebar_drop_index = s.dropSidebar;
     vm.tab_drop_index = s.tabDropIndex;
@@ -3669,6 +3678,8 @@ std::wstring TooltipForHover(AppState& s) {
         if (!tab || s.hoverControlIndex < 0 || s.hoverControlIndex >= static_cast<int>(tab->EntryCount())) return L"";
         return DescribeFolderSize(s, EntryFullPath(*tab, s.hoverControlIndex));
     }
+    case R::BreadcrumbSegment: return s.hoverLabel;
+    case R::QuickFindBar: return s.hoverLabel;
     case R::AddressSearch: return text(s.appPrefs.show_hints ? I::TipxSearch : I::Search);
     case R::AddressSearchScope: {
         const auto* tab = ActiveTab(s);
@@ -3745,6 +3756,7 @@ std::wstring TooltipForHover(AppState& s) {
     case R::SettingsNewTabOpen: return text(I::SettingsNewTabOpen);
     case R::SettingsExternalOpen: return text(I::SettingsExternalOpen);
     case R::SettingsBlankClick: return text(I::SettingsBlankClickBack);
+    case R::SettingsQuickFindMode: return text(I::SettingsQuickFindMode);
     case R::SettingsHomeFolder:
         return text(s.hoverControlIndex == 1 ? I::ThisPc : I::SettingsHomeFolderPick);
     case R::SettingsThumbCache: return text(I::ThumbCacheTooltip);

@@ -41,6 +41,40 @@
 
 namespace keel::app {
 
+struct QuickFindViewCache {
+    using Map = ui::PaneViewModel::FilterMap;
+    std::wstring text;
+    std::shared_ptr<const Map> base;
+    std::shared_ptr<const ui::ListGroups> base_groups;
+    std::shared_ptr<const ui::DetailsTreeRows> base_tree;
+    std::weak_ptr<index::ContentResultStore> content;
+    uint64_t content_revision = 0;
+    uint64_t alias_revision = 0;
+    bool retaining = false;
+    std::shared_ptr<Map> ranked = std::make_shared<Map>();
+    std::shared_ptr<Map> visible = std::make_shared<Map>();
+    std::shared_ptr<ui::ListGroups> groups;
+    std::shared_ptr<ui::DetailsTreeRows> tree;
+    uint64_t checked_selection = UINT64_MAX;
+
+    bool Contains(int source) const {
+        if (tree) return tree->ViewOf(source) >= 0;
+        return std::binary_search(visible->begin(), visible->end(), source);
+    }
+};
+
+namespace {
+void FillListRows(ui::PaneViewModel& out, const Tab* tab, const PlacesCatalog* places);
+
+// Snapshot restoration may stage identities before the new mapping is built.
+// Never use a previous query's row numbers to reject the new selection.
+bool CanSelect(const Tab& tab, int source) {
+    if (!tab.EntryVisible(source)) return false;
+    const auto& cache = tab.view_quick_find;
+    return !tab.QuickFiltering() || !cache || cache->text != tab.quick_find.text || cache->Contains(source);
+}
+}
+
 std::wstring NavigationReturnChildName(const std::wstring& from_path,
                                        const std::wstring& destination_path) {
     if (from_path.empty() || destination_path.empty() ||
@@ -110,6 +144,7 @@ void Tab::NavigateTo(const std::wstring& path) {
         search_origin_path.clear();
         search_origin_valid = false;
     }
+    if (quick_find.path != path) quick_find = {};
     current_path = path;
     ClearSelection();
     scroll_y = 0.0f;
@@ -171,6 +206,7 @@ void Tab::SetSnapshot(fs::SnapshotPtr value) {
     view_cache_places_revision = 0;
     view_cache_filter_text.clear();
     view_filter_map.reset();
+    view_quick_find.reset();
     view_tag_dots.reset();
     view_row_cache.reset();
     view_groups.reset();
@@ -247,7 +283,10 @@ void Tab::RememberContentSelection() {
     if (order != content_order_revision) return;
     for (int selected_row : SelectedIndices()) {
         index::ContentResultStore::Row row;
-        if (!content_results->Get(static_cast<size_t>(selected_row), row)) { content_selected_paths.clear(); return; }
+        if (!content_results->TryGetCached(static_cast<size_t>(selected_row), row)) {
+            content_selected_paths.clear();
+            return;
+        }
         content_selected_paths.push_back(row.entry.full_path);
         if (selected_row == selected_index) content_focus_path = row.entry.full_path;
     }
@@ -280,7 +319,7 @@ void Tab::MaterializeSelection() {
     selected.clear();
     const int n = CountBound();
     selected.reserve(static_cast<size_t>(n));
-    for (int i = 0; i < n; ++i) if (EntryVisible(i)) selected.insert(i);
+    for (int i = 0; i < n; ++i) if (CanSelect(*this, i)) selected.insert(i);
 }
 
 void Tab::FocusFirstEntry() {
@@ -294,7 +333,7 @@ void Tab::SelectOnly(int index) {
     selected.clear();
     all_selected = false;
     const int n = CountBound();
-    if (index < 0 || index >= n || !EntryVisible(index)) {
+    if (index < 0 || index >= n || !CanSelect(*this, index)) {
         selected_index = -1;
         selection_anchor = -1;
         return;
@@ -308,7 +347,7 @@ void Tab::ToggleSelect(int index) {
     RememberSelection remember{*this};
     ++selection_revision;
     const int n = CountBound();
-    if (index < 0 || index >= n || !EntryVisible(index)) return;
+    if (index < 0 || index >= n || !CanSelect(*this, index)) return;
     MaterializeSelection();
     if (selected.contains(index)) {
         selected.erase(index);
@@ -371,13 +410,23 @@ void Tab::SelectRange(int from, int to, const ui::PaneViewModel* view) {
             if (group_index < groups->size() && (*groups)[group_index].collapsed) continue;
         }
         const int source = view ? view->SourceIndex(row) : row;
-        if (EntryVisible(source)) selected.insert(source);
+        if (CanSelect(*this, source)) selected.insert(source);
     }
     selected_index = selected.contains(to) ? to : -1;
     if (selection_anchor < 0) selection_anchor = from;
 }
 
 void Tab::SelectAll() {
+    if (QuickFiltering()) {
+        if (view_quick_find && view_quick_find->text == quick_find.text) {
+            SelectIndices(*view_quick_find->visible);
+        } else {
+            std::vector<int> visible;
+            CollectFilterMatches(*this, nullptr, visible);
+            SelectIndices(visible);
+        }
+        return;
+    }
     RememberSelection remember{*this};
     ++selection_revision;
     // Tree placeholders never count as selected, so list the real rows.
@@ -412,7 +461,7 @@ void Tab::SelectIndices(const std::vector<int>& indices) {
     selected.reserve(indices.size());
     int focus = -1;
     for (int index : indices) {
-        if (index < 0 || index >= n || !EntryVisible(index)) continue;
+        if (index < 0 || index >= n || !CanSelect(*this, index)) continue;
         // Details tree "more" rows take focus alone, never in a group.
         if (TreeEntries() && tree->IsPlaceholder(static_cast<size_t>(index))) continue;
         if (selected.insert(index).second && focus < 0) focus = index;
@@ -422,7 +471,7 @@ void Tab::SelectIndices(const std::vector<int>& indices) {
         selection_anchor = -1;
         return;
     }
-    if (static_cast<int>(selected.size()) == n) {
+    if (static_cast<int>(selected.size()) == n && !QuickFiltering()) {
         all_selected = true;
         selected.clear();
     }
@@ -443,20 +492,20 @@ void Tab::InvertIndices(const std::vector<int>& universe) {
     std::unordered_set<int> uni;
     uni.reserve(universe.size());
     for (int index : universe) {
-        if (index >= 0 && index < n && EntryVisible(index) &&
+        if (index >= 0 && index < n && CanSelect(*this, index) &&
             !(TreeEntries() && tree->IsPlaceholder(static_cast<size_t>(index)))) uni.insert(index);
     }
     if (uni.empty()) return;
     std::unordered_set<int> next;
     next.reserve(selected.size() + uni.size());
     for (int index : selected) {
-        if (!uni.contains(index)) next.insert(index);
+        if (!uni.contains(index) && CanSelect(*this, index)) next.insert(index);
     }
     for (int index : uni) {
         if (!selected.contains(index)) next.insert(index);
     }
     selected = std::move(next);
-    all_selected = static_cast<int>(selected.size()) == n;
+    all_selected = static_cast<int>(selected.size()) == n && !QuickFiltering();
     if (all_selected) selected.clear();
     if (all_selected) {
         if (selected_index < 0 || selected_index >= n) selected_index = 0;
@@ -484,8 +533,8 @@ void Tab::AddRange(int from, int to, const ui::PaneViewModel* view) {
     MaterializeSelection();
     std::unordered_set<int> base = std::move(selected);
     SelectRange(from, to, view);
-    for (int index : base) selected.insert(index);
-    if (static_cast<int>(selected.size()) == n) {
+    for (int index : base) if (CanSelect(*this, index)) selected.insert(index);
+    if (static_cast<int>(selected.size()) == n && !QuickFiltering()) {
         all_selected = true;
         selected.clear();
     }
@@ -511,7 +560,7 @@ void Tab::MoveFocus(int index, bool extend, const ui::PaneViewModel* view) {
 }
 
 bool Tab::IsSelected(int index) const {
-    if (index < 0 || index >= CountBound() || !EntryVisible(index)) return false;
+    if (index < 0 || index >= CountBound() || !CanSelect(*this, index)) return false;
     if (all_selected) return true;
     return selected.contains(index);
 }
@@ -524,6 +573,15 @@ int Tab::SelectedCount() const {
 std::vector<int> Tab::SelectedIndices() const {
     const int n = CountBound();
     std::vector<int> out;
+    if (QuickFiltering()) {
+        const auto& cache = view_quick_find;
+        if (!cache || cache->text != quick_find.text ||
+            (content_results && cache->content_revision != content_results->Revision())) return out;
+        if (all_selected) out = *cache->visible;
+        else for (int index : selected) if (cache->Contains(index)) out.push_back(index);
+        std::sort(out.begin(), out.end());
+        return out;
+    }
     if (all_selected) {
         out.reserve(static_cast<size_t>(n));
         for (int i = 0; i < n; ++i) if (EntryVisible(i)) out.push_back(i);
@@ -579,7 +637,7 @@ void Tab::RemapSelection(const std::vector<std::wstring>& names, const std::wstr
     }
     std::unordered_set<std::wstring> want(names.begin(), names.end());
     for (int i = 0; i < n; ++i) {
-        if (!EntryVisible(i) || !want.contains(EntryAt(static_cast<size_t>(i)).name)) continue;
+        if (!CanSelect(*this, i) || !want.contains(EntryAt(static_cast<size_t>(i)).name)) continue;
         selected.insert(i);
         if (EntryAt(static_cast<size_t>(i)).name == focus_name) selected_index = i;
     }
@@ -589,7 +647,7 @@ void Tab::RemapSelection(const std::vector<std::wstring>& names, const std::wstr
     }
     if (selected_index < 0) selected_index = *selected.begin();
     selection_anchor = selected_index;
-    if (static_cast<int>(selected.size()) == n) {
+    if (static_cast<int>(selected.size()) == n && !QuickFiltering()) {
         all_selected = true;
         selected.clear();
     }
@@ -603,6 +661,7 @@ std::wstring Tab::GoBack() {
     forward_search_origins.push(CurrentSearchOrigin(*this));
     ++view_generation;
     current_path = back_stack.top();
+    if (quick_find.path != current_path) quick_find = {};
     RestoreHistoryOrigin(*this, back_search_origins.top());
     back_stack.pop();
     back_search_origins.pop();
@@ -624,6 +683,7 @@ std::wstring Tab::GoForward() {
     back_search_origins.push(CurrentSearchOrigin(*this));
     ++view_generation;
     current_path = forward_stack.top();
+    if (quick_find.path != current_path) quick_find = {};
     RestoreHistoryOrigin(*this, forward_search_origins.top());
     forward_stack.pop();
     forward_search_origins.pop();
@@ -1614,7 +1674,7 @@ static std::wstring PaneHeaderText(const Tab& tab) {
     return text;
 }
 
-static std::wstring StatusText(const Tab& tab) {
+static std::wstring StatusText(const Tab& tab, const ui::PaneViewModel& pane) {
     if (tab.search_content_active || tab.content_results) {
         wchar_t count[128]{};
         swprintf_s(count,l10n::Get(l10n::StringId::ContentStatusMatches).c_str(),tab.search_total);
@@ -1646,7 +1706,7 @@ static std::wstring StatusText(const Tab& tab) {
     }
     wchar_t buf[128];
     swprintf_s(buf, l10n::Get(l10n::StringId::StatusItemsFormat).c_str(),
-        tab.directory_count + tab.file_count);
+        tab.QuickFiltering() ? pane.EntryCount() : tab.directory_count + tab.file_count);
     return buf;
 }
 
@@ -1991,7 +2051,36 @@ index::ContentResultStore::Filter ContentFilter(const std::wstring& text, const 
     };
 }
 
-void CollectFilterMatches(const Tab& tab, const PlacesCatalog* places, std::vector<int>& out) {
+namespace {
+struct ListingFilter {
+    std::wstring name;
+    std::vector<FilterTagTerm> tags;
+    NamePattern pattern;
+
+    explicit ListingFilter(const std::wstring& text) : pattern(Parse(text), true) {}
+
+    std::wstring_view Parse(const std::wstring& text) {
+        ParseFilterText(text, name, tags);
+        if (name.empty() && tags.empty()) name = ToLowerCopy(text);
+        return name;
+    }
+
+    bool Matches(const Tab& tab, const fs::DirEntry& entry, const PlacesCatalog* places) const {
+        if (!pattern.Matches(entry.name)) {
+            const auto& aliases = AliasStore::Instance();
+            if (aliases.Empty() || !AliasStore::AliasMatches(aliases.Find(EntryPathOf(tab, entry)), name))
+                return false;
+        }
+        return tags.empty() || (places && TagTermsMatch(*places, places->TagsForPath(EntryPathOf(tab, entry)), tags));
+    }
+
+    bool Prefix(std::wstring_view value) const {
+        return value.size() >= name.size() && std::equal(name.begin(), name.end(), value.begin(),
+            [](wchar_t a, wchar_t b) { return a == std::towlower(b); });
+    }
+};
+
+void CollectBaseMatches(const Tab& tab, const PlacesCatalog* places, std::vector<int>& out) {
     out.clear();
     if (!tab.snapshot) return;
     const int n = static_cast<int>(tab.EntryCount());
@@ -2001,29 +2090,14 @@ void CollectFilterMatches(const Tab& tab, const PlacesCatalog* places, std::vect
         for (int i = 0; i < n; ++i) if (tab.EntryVisible(i)) out.push_back(i);
         return;
     }
-    std::wstring name_needle;
-    std::vector<FilterTagTerm> tag_terms;
-    ParseFilterText(tab.filter_text, name_needle, tag_terms);
-    if (name_needle.empty() && tag_terms.empty())
-        name_needle = ToLowerCopy(tab.filter_text);
-    const NamePattern pattern(name_needle, true);
+    const ListingFilter filter(tab.filter_text);
     const auto* rows = tab.TreeEntries();
     if (!rows) rows = tab.snapshot.get();
     const int available = static_cast<int>((std::min)(static_cast<size_t>(n), rows->size()));
     out.reserve(static_cast<size_t>(n));
     for (int i = 0; i < available; ++i) {
         const auto& e = (*rows)[static_cast<size_t>(i)];
-        if (!tab.EntryVisible(i)) continue;
-        bool name_ok = pattern.Matches(e.name);
-        // 别名: the filter also finds an item by its alias, or its pinyin.
-        if (!name_ok && !name_needle.empty() && !AliasStore::Instance().Empty()) {
-            const std::wstring alias = AliasStore::Instance().Find(EntryPathOf(tab, e));
-            name_ok = AliasStore::AliasMatches(alias, name_needle);
-        }
-        bool tag_ok = tag_terms.empty();
-        if (!tag_ok && places && name_ok)
-            tag_ok = TagTermsMatch(*places, places->TagsForPath(EntryPathOf(tab, e)), tag_terms);
-        if (name_ok && tag_ok) out.push_back(i);
+        if (tab.EntryVisible(i) && filter.Matches(tab, e, places)) out.push_back(i);
     }
     // Maps cached by each tab should not retain a full-directory allocation
     // after a selective query. Keep dense results and small reusable buffers.
@@ -2031,16 +2105,170 @@ void CollectFilterMatches(const Tab& tab, const PlacesCatalog* places, std::vect
         std::vector<int>(out.begin(), out.end()).swap(out);
 }
 
+template<class Visit>
+void VisitVisibleRows(const Tab& tab, const ui::PaneViewModel& view, Visit visit) {
+    const auto* groups = view.Groups();
+    size_t group = 0;
+    const int count = static_cast<int>(std::min(view.EntryCount(), static_cast<size_t>(INT_MAX)));
+    for (int row = 0; row < count; ++row) {
+        if (groups) {
+            while (row >= (*groups)[group].first + (*groups)[group].count) ++group;
+            if ((*groups)[group].collapsed) continue;
+        }
+        const int source = view.SourceIndex(row);
+        if (source < 0 || static_cast<size_t>(source) >= view.snapshot->size()) continue;
+        if (view.tree && tab.tree->IsPlaceholder(static_cast<size_t>(source))) continue;
+        visit(source, groups ? &(*groups)[group] : nullptr);
+    }
+}
+
+void MatchQuickFind(const Tab& tab, const ui::PaneViewModel& view, QuickFindViewCache& cache) {
+    if (tab.search_retaining_results) return;
+    const ListingFilter filter(cache.text);
+    std::vector<int> contains;
+    if (view.Groups()) cache.groups = std::make_shared<ui::ListGroups>();
+    if (view.tree) {
+        cache.tree = std::make_shared<ui::DetailsTreeRows>();
+        cache.tree->view_of_source.assign(view.snapshot->size(), -1);
+        cache.tree->revision = view.tree->revision;
+    }
+    const auto match = [&](int source, const fs::DirEntry& entry, const ui::ListGroup* group) {
+        if (!filter.Matches(tab, entry, view.tag_catalog)) return;
+        (filter.Prefix(entry.name) ? *cache.ranked : contains).push_back(source);
+        const int position = static_cast<int>(cache.visible->size());
+        cache.visible->push_back(source);
+        if (group) {
+            if (cache.groups->empty() || cache.groups->back().key != group->key) {
+                auto& span = cache.groups->emplace_back(*group);
+                span.first = position;
+                span.sample = source;
+                span.count = 0;
+                span.bytes = 0;
+            }
+            auto& span = cache.groups->back();
+            ++span.count;
+            if (!entry.is_dir) span.bytes += entry.size;
+        }
+        if (view.tree) {
+            // A parent may not match. Present a flat result rather than
+            // attaching a child to the previous unrelated matching folder.
+            cache.tree->rows.emplace_back();
+            cache.tree->view_of_source[static_cast<size_t>(source)] = position;
+        }
+    };
+    if (const auto& store = view.content_results) {
+        using Store = index::ContentResultStore;
+        const size_t count = std::min(view.EntryCount(), static_cast<size_t>(INT_MAX));
+        // Skip non-resident pages, including holes before a scrollbar jump.
+        Store::Row row;
+        size_t remaining = store->CachedRows();
+        for (size_t page = 0; page < count && remaining; page += Store::kPageSize) {
+            const size_t end = std::min(count, page + Store::kPageSize);
+            for (size_t i = page; i < end && remaining; ++i) {
+                if (!store->TryGetCached(i, row)) break;
+                match(static_cast<int>(i), row.entry, nullptr);
+                --remaining;
+            }
+        }
+        if (store->Revision() != cache.content_revision) {
+            cache.visible->clear();
+            cache.ranked->clear();
+            return;
+        }
+    } else if (view.snapshot) {
+        VisitVisibleRows(tab, view, [&](int source, const ui::ListGroup* group) {
+            match(source, (*view.snapshot)[static_cast<size_t>(source)], group);
+        });
+    }
+    cache.ranked->insert(cache.ranked->end(), contains.begin(), contains.end());
+}
+
+void ApplyQuickFind(const Tab& tab, ui::PaneViewModel& view) {
+    auto& cache = tab.view_quick_find;
+    if (!tab.QuickFindActive()) {
+        cache.reset();
+        view.quick_find_matches.reset();
+        view.quick_find_text.clear();
+        return;
+    }
+    view.quick_find_text = tab.quick_find.text;
+    const auto revision = view.content_results ? view.content_results->Revision() : 0;
+    const auto alias_revision = AliasStore::Instance().Revision();
+    if (!cache || cache->text != view.quick_find_text || cache->base != view.filter_map ||
+        cache->base_groups != view.groups || cache->base_tree != view.tree ||
+        cache->content.lock() != view.content_results || cache->content_revision != revision ||
+        cache->alias_revision != alias_revision || cache->retaining != tab.search_retaining_results) {
+        cache = std::make_shared<QuickFindViewCache>();
+        cache->text = view.quick_find_text;
+        cache->base = view.filter_map;
+        cache->base_groups = view.groups;
+        cache->base_tree = view.tree;
+        cache->content = view.content_results;
+        cache->content_revision = revision;
+        cache->alias_revision = alias_revision;
+        cache->retaining = tab.search_retaining_results;
+        MatchQuickFind(tab, view, *cache);
+    }
+    view.quick_find_matches = cache->ranked;
+    if (!tab.quick_find.filtering) return;
+    view.filter_map = cache->visible;
+    view.groups = cache->groups;
+    view.tree = cache->tree;
+}
+} // namespace
+
+void CollectFilterMatches(const Tab& tab, const PlacesCatalog* places, std::vector<int>& out) {
+    if (!tab.QuickFindActive()) return CollectBaseMatches(tab, places, out);
+    ui::PaneViewModel view;
+    FillListRows(view, &tab, places);
+    if (tab.QuickFiltering()) out = *view.filter_map;
+    else if (tab.content_results) CollectBaseMatches(tab, places, out);
+    else {
+        out.clear();
+        if (view.snapshot) VisitVisibleRows(tab, view, [&](int source, const ui::ListGroup*) { out.push_back(source); });
+    }
+}
+
 namespace {
 PaneDecorator g_dup_decorator = nullptr;
 MediaPaneDecorator g_media_decorator = nullptr;
-void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const PlacesCatalog* places);
+void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const PlacesCatalog* places, Tab* live);
+
+void RestrictQuickSelection(Tab& tab) {
+    auto& cache = *tab.view_quick_find;
+    if (cache.checked_selection == tab.selection_revision) return;
+    const int old_focus = tab.selected_index;
+    const int old_anchor = tab.selection_anchor;
+    const bool all = tab.all_selected;
+    const size_t before = tab.selected.size();
+    if (all) {
+        tab.all_selected = false;
+        tab.selected = std::unordered_set<int>(cache.visible->begin(), cache.visible->end());
+    } else {
+        std::erase_if(tab.selected, [&](int source) { return !cache.Contains(source); });
+    }
+    if (!tab.selected.contains(old_focus)) {
+        tab.selected_index = -1;
+        if (!tab.selected.empty()) {
+            for (int source : *cache.ranked) {
+                if (tab.selected.contains(source)) { tab.selected_index = source; break; }
+            }
+        }
+    }
+    if (!cache.Contains(old_anchor)) tab.selection_anchor = tab.selected_index;
+    if (all || before != tab.selected.size() || old_focus != tab.selected_index ||
+        old_anchor != tab.selection_anchor || (tab.HasCaret() && !cache.Contains(tab.caret_index))) {
+        ++tab.selection_revision;
+        tab.RememberContentSelection();
+    }
+    cache.checked_selection = tab.selection_revision;
+}
 } // namespace
 
 void SetDupPaneDecorator(PaneDecorator decorator) { g_dup_decorator = decorator; }
 void SetMediaPaneDecorator(MediaPaneDecorator decorator) { g_media_decorator = decorator; }
 
-void FillPaneViewModel(ui::PaneViewModel& out, const Pane& pane, const PlacesCatalog* places) {
+static void FillPane(ui::PaneViewModel& out, const Pane& pane, const PlacesCatalog* places, Tab* live) {
     out.banner_action_labels[0].clear();
     out.banner_action_labels[1].clear();
     out.dup_funnel = {};
@@ -2048,7 +2276,7 @@ void FillPaneViewModel(ui::PaneViewModel& out, const Pane& pane, const PlacesCat
     out.dup_empty_title.clear();
     out.media_columns = 0;
     out.media_cell = nullptr;
-    FillPaneViewModelBody(out, pane, places);
+    FillPaneViewModelBody(out, pane, places, live);
     const Tab* tab = pane.ActiveTab();
     if (g_media_decorator && tab) g_media_decorator(*tab, out);
     // A media column order without those columns on screen (switched off,
@@ -2058,13 +2286,20 @@ void FillPaneViewModel(ui::PaneViewModel& out, const Pane& pane, const PlacesCat
         g_dup_decorator(tab->current_path, out);
 }
 
+void FillPaneViewModel(ui::PaneViewModel& out, const Pane& pane, const PlacesCatalog* places) {
+    FillPane(out, pane, places, nullptr);
+}
+
+void FillPaneViewModel(ui::PaneViewModel& out, Pane& pane, const PlacesCatalog* places) {
+    FillPane(out, pane, places, pane.ActiveTab());
+}
+
 namespace {
-void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const PlacesCatalog* places) {
+void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const PlacesCatalog* places, Tab* live) {
     const Tab* tab = pane.ActiveTab();
     if (!tab) return;
     out.path = tab->virtual_title.empty() ? DisplayPath(tab->current_path) : tab->virtual_title;
     out.header_text = PaneHeaderText(*tab);
-    out.filter_text = tab->filter_text;
     out.filter_expand = pane.filter_expand;
     out.header_controls_opacity = pane.header_animation.opacity;
     out.size_control = true;
@@ -2072,7 +2307,6 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
     out.banner_title = tab->banner_title;
     out.banner_message = tab->banner_message;
     out.banner_kind = tab->net_readonly ? 2 : 0;  // refined below, once the view kind is known
-    out.filter_map.reset();
     out.tag_dots.reset();
     out.loading = tab->loading;
     out.search_retaining_results = tab->search_retaining_results;
@@ -2142,7 +2376,6 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
         out.banner_actions[1] = banner.actions[1];
         out.banner_dismissible = banner.dismissible;
     }
-    out.content_results = tab->content_results;
     out.search_snippets = tab->search_snippets;
     out.recent_filter = tab->recent_filter;
     out.recent_total = out.is_recent && places ? places->recent_items.size() : 0;
@@ -2162,6 +2395,8 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
     if (virtual_kind == L"ai-list")
         out.type_column_label = tab->virtual_type_column.empty() ? l10n::Get(l10n::StringId::AiClReasonColumn)
                                                                  : tab->virtual_type_column;
+    FillListRows(out, tab, places);
+    if (live && live->QuickFiltering()) RestrictQuickSelection(*live);
     out.selected_index = tab->selected_index;
     out.selected_count = tab->SelectedCount();
     // A lone details-tree "more" row is keyboard focus, not a selection.
@@ -2176,7 +2411,6 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
     out.focus_ring_source = tab->HasCaret() && !tab->IsSelected(tab->caret_index) ? tab->caret_index : -1;
     out.scroll_y = tab->scroll_y;
     out.scroll_x = tab->scroll_x;
-    out.view_mode = tab->view_mode;
     out.icon_dip = tab->icon_dip;
     out.wall = tab->wall;
     out.wall_view_identity = reinterpret_cast<uintptr_t>(tab);
@@ -2213,6 +2447,31 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
                   [](const auto& a, const auto& b) { return a.letter < b.letter; });
     }
     out.focused = pane.focused;
+    out.tree_selection_dir.clear();
+    out.tree_selection_rel.clear();
+    // One child row selected: the breadcrumb continues to its folder.
+    if (out.tree && tab->SelectedCount() == 1 && tab->selected_index >= 0 &&
+        tab->selected_index < static_cast<int>(tab->EntryCount()) &&
+        !tab->tree->IsPlaceholder(static_cast<size_t>(tab->selected_index))) {
+        const std::wstring full = tab->EntryAt(tab->selected_index).full_path;
+        const size_t slash = full.find_last_of(L'\\');
+        const std::wstring& here = tab->current_path;
+        const size_t base = here.size() + (here.ends_with(L'\\') ? 0 : 1);
+        if (slash != std::wstring::npos && slash > base &&
+            _wcsnicmp(full.c_str(), here.c_str(), here.size()) == 0) {
+            out.tree_selection_dir = full.substr(0, slash);
+            out.tree_selection_rel = full.substr(base, slash - base);
+        }
+    }
+}
+
+void FillListRows(ui::PaneViewModel& out, const Tab* tab, const PlacesCatalog* places) {
+    out.view_mode = tab->view_mode;
+    out.filter_text = tab->filter_text;
+    out.filter_map.reset();
+    out.tree.reset();
+    out.groups.reset();
+    out.content_results = tab->content_results;
     out.snapshot = tab->snapshot;
     out.tag_catalog = places;
     const uint64_t places_revision = places ? places->TagRevision() : 0;
@@ -2226,6 +2485,7 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
         tab->view_cache_places_revision = places_revision;
         tab->view_tag_dots = std::move(dots_by_row);
         tab->view_filter_map.reset();
+        tab->view_quick_find.reset();
         tab->view_row_cache = std::make_shared<ui::RowPresentationCache>();
         tab->view_row_cache->snapshot = tab->snapshot;
     }
@@ -2239,7 +2499,7 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
         (!tab->ShowsEveryEntry() || !tab->filter_text.empty())) {
         if (!tab->view_filter_map || tab->view_cache_filter_text != tab->filter_text) {
             auto filtered = std::make_shared<ui::PaneViewModel::FilterMap>();
-            CollectFilterMatches(*tab, places, *filtered);
+            CollectBaseMatches(*tab, places, *filtered);
             tab->view_cache_filter_text = tab->filter_text;
             tab->view_filter_map = std::move(filtered);
         }
@@ -2376,21 +2636,8 @@ void FillPaneViewModelBody(ui::PaneViewModel& out, const Pane& pane, const Place
         out.filter_map = tab->tree->map;
         out.tree = tab->tree->rows;
         out.groups.reset();
-        // One child row selected: the breadcrumb continues to its folder.
-        if (tab->SelectedCount() == 1 && tab->selected_index >= 0 &&
-            tab->selected_index < static_cast<int>(tab->EntryCount()) &&
-            !tab->tree->IsPlaceholder(static_cast<size_t>(tab->selected_index))) {
-            const std::wstring full = tab->EntryAt(tab->selected_index).full_path;
-            const size_t slash = full.find_last_of(L'\\');
-            const std::wstring& here = tab->current_path;
-            const size_t base = here.size() + (here.ends_with(L'\\') ? 0 : 1);
-            if (slash != std::wstring::npos && slash > base &&
-                _wcsnicmp(full.c_str(), here.c_str(), here.size()) == 0) {
-                out.tree_selection_dir = full.substr(0, slash);
-                out.tree_selection_rel = full.substr(base, slash - base);
-            }
-        }
     }
+    ApplyQuickFind(*tab, out);
 }
 } // namespace
 
@@ -2570,7 +2817,7 @@ static void AppendSidebarTags(ui::SidebarGroup& out, const PlacesCatalog& places
     out.items.push_back(std::move(all));
 }
 
-ui::WindowViewModel BuildWindowViewModel(const Pane& pane,
+ui::WindowViewModel BuildWindowViewModel(Pane& pane,
                                          const SidebarModel& sidebar, bool focused,
                                          bool maximized, bool dark, const PlacesCatalog* places,
                                          uint32_t sidebar_collapsed_mask,
@@ -2605,6 +2852,8 @@ ui::WindowViewModel BuildWindowViewModel(const Pane& pane,
     vm.dark = dark;
     vm.can_go_back = tab->CanGoBack();
     vm.can_go_forward = tab->CanGoForward();
+    FillPaneViewModel(vm.pane, pane, places);
+    vm.pane.focused = focused;
     vm.paste_target = !tab->current_path.empty() && !tab->net_readonly && !IsUncServerRoot(tab->current_path) &&
         (!fs::IsVirtualPath(tab->current_path) || fs::IsFtpPath(tab->current_path));
     {   // Cut / copy / rename / delete by what is selected (a drive, a share, ...).
@@ -2616,10 +2865,7 @@ ui::WindowViewModel BuildWindowViewModel(const Pane& pane,
     }
     vm.clipboard_files = ops::ClipboardHasPasteableFiles();
 
-    FillPaneViewModel(vm.pane, pane, places);
-    vm.pane.focused = focused;
-
-    vm.status.status_text = StatusText(*tab);
+    vm.status.status_text = StatusText(*tab, vm.pane);
     vm.status.selection_text = SelectionText(*tab);
     vm.status.query_active=tab->search_content_active;
     vm.status.query_cancellable = !tab->search_content_stopped &&

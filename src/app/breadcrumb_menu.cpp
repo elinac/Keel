@@ -64,6 +64,86 @@ void ShowBreadcrumbMenu(AppState& s, std::wstring path, POINT screen_pt) {
     RunPathCommand(s, path, filesystem, command);
 }
 
+void ShowBreadcrumbAncestors(AppState& s, const std::vector<ui::BreadcrumbSegment>& folded, POINT anchor) {
+    if (folded.empty() || !EnsureMenu(s)) return;
+    s.context_menu.Close();
+    const int count = static_cast<int>(folded.size());
+    std::vector<ui::FluentMenuItem> items;
+    items.reserve(folded.size());
+    for (const auto& seg : folded) {
+        auto& item = items.emplace_back();
+        item.text = seg.text;
+        item.glyph = L"\xE8B7";
+        item.command = static_cast<int>(items.size());
+        item.middle_command = item.command + count;
+        item.context_command = item.command + 2 * count;
+    }
+    s.menu->SetMaxVisibleRows(10);
+    const int command = s.menu->TrackPopup(ui::FluentMenu::CardOrigin(anchor), std::move(items));
+    if (command <= 0 || command > 3 * count) return;
+    const auto& path = folded[static_cast<size_t>((command - 1) % count)].path;
+    if (command <= count) NavigateTo(s, path);
+    else if (command <= 2 * count) NewBackgroundTab(s, path);
+    else {
+        GetCursorPos(&anchor);
+        ShowBreadcrumbMenu(s, path, anchor);
+    }
+}
+
+// A menu row becomes a normal breadcrumb drop so all destination checks and
+// copy/move semantics stay in ResolveDropTarget. The trigger itself takes no drop.
+bool UpdateBreadcrumbDrag(AppState& s, ui::HitTestResult& hit, POINT pt, uint64_t now) {
+    auto& menu = s.breadcrumbDropMenu;
+    const float x = static_cast<float>(pt.x), y = static_cast<float>(pt.y);
+    if (menu.rows && x >= menu.bounds.left && x < menu.bounds.right &&
+        y >= menu.bounds.top && y < menu.bounds.bottom) {
+        // Only the drag timer may scroll; resolving the final Drop must
+        // preserve the row the user saw when releasing the mouse.
+        const int row = static_cast<int>((y - menu.bounds.top) / menu.row_height);
+        menu.hover = menu.first + (std::min)(row, menu.rows - 1);
+        hit = {};
+        hit.region = ui::HitTestResult::BreadcrumbSegment;
+        hit.pane_index = menu.pane;
+        hit.path = menu.items[static_cast<size_t>(menu.hover)].path;
+        return hit.path.empty();
+    }
+    if (hit.region != ui::HitTestResult::BreadcrumbOverflow || hit.folded.empty()) {
+        if (!menu.items.empty()) {
+            menu = {};
+            InvalidateRect(s.hwnd, nullptr, FALSE);
+        }
+        return false;
+    }
+    if (menu.pane != hit.pane_index || menu.items.size() != hit.folded.size() ||
+        menu.anchor.left != hit.control_bounds.left || menu.anchor.top != hit.control_bounds.top ||
+        menu.items.back().path != hit.folded.back().path) {
+        menu = {};
+        menu.anchor = hit.control_bounds;
+        menu.pane = hit.pane_index;
+        menu.items = std::move(hit.folded);
+        menu.since = now;
+    }
+    menu.hover = -1;
+    if (!menu.rows && now - menu.since >= 500) {
+        const float width = static_cast<float>(s.compositor.Width());
+        const float height = static_cast<float>(s.compositor.Height());
+        const float w = (std::min)(width, 260 * s.scale);
+        const float left = std::clamp(menu.anchor.left, 0.0f, width - w);
+        menu.row_height = static_cast<float>(app::MenuRowHeightDip(
+            app::EffectiveRowHeightDip(s.appPrefs.row_height, s.appPrefs.ui_font_scale))) * s.scale;
+        const int limit = (std::min)(10, static_cast<int>(menu.items.size()));
+        const float below = height - menu.anchor.bottom;
+        const bool above = below < limit * menu.row_height && menu.anchor.top > below;
+        const float space = above ? menu.anchor.top : below;
+        menu.rows = std::clamp(static_cast<int>(space / menu.row_height), 0, limit);
+        const float h = menu.rows * menu.row_height;
+        const float top = above ? menu.anchor.top - h : menu.anchor.bottom;
+        menu.bounds = {left, top, left + w, top + h};
+        menu.scroll_tick = now;
+    }
+    return true;
+}
+
 namespace {
 using app::BreadcrumbJob;
 std::shared_ptr<app::BreadcrumbCache> BreadcrumbJobs() {

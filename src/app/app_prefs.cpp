@@ -87,6 +87,7 @@ void AppPrefs::ResetToDefaults() {
     single_click_open = hover_select = item_checkboxes = false;
     hover_activate = true;
     hover_activate_ms = 200;
+    quick_find_mode = 0;
     name_highlight = 0;
     folder_sort_mode = 0;
     details_columns = ui::kDetailsColumnsDefault;
@@ -257,6 +258,7 @@ std::wstring AppPrefs::ToJson() const {
         out += on ? L"true" : L"false";
     }
     out += L",\n  \"hover_activate_ms\":" + std::to_wstring(NormalizeHoverActivateDelay(hover_activate_ms));
+    out += L",\n  \"quick_find_mode\":" + std::to_wstring(NormalizeQuickFindMode(quick_find_mode));
     out += L",\n  \"vertical_tabs\":";
     out += vertical_tabs ? L"true" : L"false";
     out += L",\n  \"tab_layout\":" + std::to_wstring(tab_layout);
@@ -587,6 +589,7 @@ bool AppPrefs::FromJson(const std::wstring& json) {
     hover_activate_ms = NormalizeHoverActivateDelay(
         keel::json::ExtractInt(json, L"hover_activate_ms", 200));
     item_checkboxes = keel::json::ExtractBool(json, L"item_checkboxes", false);
+    quick_find_mode = NormalizeQuickFindMode(keel::json::ExtractInt(json, L"quick_find_mode", 0));
     vertical_tabs = keel::json::ExtractBool(json, L"vertical_tabs", false);
     tab_layout = std::clamp(keel::json::ExtractInt(json, L"tab_layout", 0), 0, 2);
     tab_max_rows = std::clamp(keel::json::ExtractInt(json, L"tab_max_rows", 3), 2, 4);

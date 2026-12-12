@@ -12,6 +12,12 @@ struct FluentMenuTestPeer {
         menu.ScrollTo(menu.MaxScrollPx());
         return menu.scroll_y_ > 0 && menu.model_.RowTopPx(menu.model_.Count() - 1) - menu.scroll_y_ < menu.ViewportPx();
     }
+    static void Click(FluentMenu& menu, int row, UINT message) {
+        const int y = FluentMenu::kShadowMargin + static_cast<int>(
+            menu.model_.RowTopPx(row) + menu.model_.RowHeightPx(row) * 0.5f - menu.scroll_y_);
+        SendMessageW(menu.hwnd_, message, 0, MAKELPARAM(FluentMenu::kShadowMargin + 30, y));
+        if (!menu.animating_out_) menu.Dismiss();
+    }
     static bool Snapshot(FluentMenu& menu, const std::wstring& path) {
         std::vector<FluentMenuItem> items;
         for (int i = 0; i < menu.model_.Count(); ++i) items.push_back(*menu.model_.At(i));
@@ -75,6 +81,67 @@ int main() {
         std::cout << (ok ? "[PASS] " : "[FAIL] ") << name << std::endl;
         failures += !ok;
     };
+    for (float scale : {1.0f, 1.5f}) {
+        s.renderer.SetScale(scale);
+        s.compositor.RecreateTextFormats(scale);
+        ui::PaneViewModel pane;
+        pane.path = L"D:\\projects\\a very long parent folder\\skins\\Test";
+        std::vector<ui::MainRenderer::BreadcrumbPlaced> placed;
+        auto layout = [&](float width) {
+            s.renderer.BreadcrumbLayoutIn(pane, {0, 0, width * scale, 32 * scale}, placed);
+        };
+        layout(1200);
+        const auto count = ui::SplitBreadcrumb(pane.path).size();
+        check(placed.size() == count, "roomy address shows all levels");
+        const float natural = placed.back().rc.right - placed.back().rc.left;
+        bool reserved = true, root_two = false, root_one = false, tail_only = false, truncated = false;
+        for (int width = 800; width >= 100; width -= 2) {
+            layout(static_cast<float>(width));
+            if (placed.empty()) { reserved = false; break; }
+            const auto& last = placed.back();
+            reserved &= last.text == L"Test" && last.rc.right + (14 + 32) * scale <= width * scale + 0.01f;
+            const bool full_name = last.rc.right - last.rc.left >= natural - 0.01f;
+            if (!root_two && placed.size() == 4 && placed[0].text == L"D:" && placed[1].text == L"\u2026" &&
+                placed[2].text == L"skins" && full_name) {
+                root_two = true;
+                const D2D1_RECT_F addr{0, 0, width * scale, 32 * scale};
+                ui::HitTestResult more, arrow, blank;
+                check(s.renderer.HitBreadcrumb(pane, addr, placed[1].rc.left + 1, 16 * scale, more) &&
+                      more.region == ui::HitTestResult::BreadcrumbOverflow && more.folded.size() == 2 &&
+                      more.folded[0].path == L"D:\\projects" &&
+                      more.folded[1].path == L"D:\\projects\\a very long parent folder",
+                      "overflow contains only hidden directories, ordered from root");
+                check(s.renderer.HitBreadcrumb(pane, addr, last.rc.right, 16 * scale, arrow) &&
+                      arrow.region == ui::HitTestResult::BreadcrumbArrow && arrow.path == pane.path &&
+                      !s.renderer.HitBreadcrumb(pane, addr, last.arrow.right, 16 * scale, blank),
+                      "terminal arrow is half-open and followed by edit space");
+            }
+            if (placed.size() == 3 && placed[0].text == L"D:" && placed[1].text == L"\u2026" &&
+                full_name && root_two) root_one = true;
+            if (placed.size() == 2 && placed.front().text == L"\u2026" && root_one) {
+                if (full_name) tail_only = true;
+                else if (tail_only) truncated = true;
+            }
+        }
+        check(reserved, "last arrow ends before a 32 DIP address edit area at every width");
+        check(root_two && root_one && tail_only && truncated, "collapse ancestors before shortening the current name");
+        layout(1200);
+        check(placed.size() == count, "widening restores every breadcrumb");
+        pane.path = L"D:\\" + std::wstring(120, L'x');
+        layout(200);
+        ui::HitTestResult name;
+        check(s.renderer.HitBreadcrumb(pane, {0, 0, 200 * scale, 32 * scale}, placed.back().rc.left + 1,
+                                       16 * scale, name) && name.label == std::wstring(120, L'x') &&
+              name.path == pane.path, "truncated name retains full tooltip and destination");
+        ApplyHoverTarget(s, name);
+        check(TooltipForHover(s) == std::wstring(120, L'x'), "hover tooltip exposes the complete folder name");
+        ApplyHoverTarget(s, {});
+        pane.path = L"D:\\\u2026\\Test";
+        layout(1200);
+        check(placed[placed.size() - 2].folded.empty(), "a real ellipsis directory is not an overflow button");
+    }
+    s.renderer.SetScale(1);
+    s.compositor.RecreateTextFormats(1);
     auto wait_probe = [&] {
         for (int i = 0; i < 300; ++i) {
             if (s.addressPathOpen) {
@@ -86,6 +153,9 @@ int main() {
         return false;
     };
     ShowAddressEditor(s);
+    DWORD start_sel = 0, end_sel = 0;
+    SendMessageW(s.hwndAddressEdit, EM_GETSEL, reinterpret_cast<WPARAM>(&start_sel), reinterpret_cast<LPARAM>(&end_sel));
+    check(start_sel == 0 && end_sel == ClipboardPath(origin).size(), "path editor selects the complete address");
     const std::wstring quoted = L" \t\"" + file.wstring() + L"\"\r\n";
     check(AddressNavigationTarget(quoted) == file.wstring(), "quoted pasted path is cleaned");
     SetWindowTextW(s.hwndAddressEdit, quoted.c_str());
@@ -133,6 +203,64 @@ int main() {
         segment_hit |= hit.region == ui::HitTestResult::BreadcrumbSegment && fs::NormalizePath(hit.path) == origin;
     }
     check(arrow_hit && segment_hit, "current folder arrow and name have separate hit targets");
+    const auto blank = s.renderer.HitTest(vm, D2D1::RectF(0, 0, 1100, 720),
+                                         bar.right - 32, (bar.top + bar.bottom) / 2);
+    check(blank.region == ui::HitTestResult::AddressBar, "reserved edit space is not a breadcrumb");
+    auto badged = vm;
+    for (auto& slot : badged.pane_slots) {
+        slot.pane.header_text = L"Test";
+        slot.pane.title_change_badge = {L"Today", L"", 6, true, 0};
+    }
+    const auto field = s.renderer.FocusedPaneAddress(badged);
+    bool badge_clear = true;
+    for (float x = field.left; x < field.right; ++x)
+        badge_clear &= s.renderer.HitTest(badged, D2D1::RectF(0, 0, 1100, 720), x,
+            (field.top + field.bottom) / 2).region != ui::HitTestResult::ChangeBadge;
+    check(badge_clear && field.right < bar.right, "change badge does not steal the address hit area");
+    ui::HitTestResult more;
+    more.region = ui::HitTestResult::BreadcrumbOverflow;
+    more.control_bounds = {50, 50, 90, 80};
+    more.pane_index = 0;
+    for (int i = 0; i < 15; ++i)
+        more.folded.push_back({std::to_wstring(i), origin + L"\\" + std::to_wstring(i)});
+    auto drag = more;
+    check(UpdateBreadcrumbDrag(s, drag, {60, 60}, 100) && !s.breadcrumbDropMenu.rows,
+          "dragging across overflow does not drop into the current pane");
+    drag = more;
+    check(UpdateBreadcrumbDrag(s, drag, {60, 60}, 1100) && s.breadcrumbDropMenu.rows == 10,
+          "hover opens bounded non-modal ancestor targets");
+    drag = {};
+    const auto& menu = s.breadcrumbDropMenu;
+    check(!UpdateBreadcrumbDrag(s, drag, {60, static_cast<LONG>(menu.bounds.top + 1.5f * menu.row_height)}, 1200) &&
+          drag.region == ui::HitTestResult::BreadcrumbSegment && drag.path == more.folded[1].path &&
+          drag.pane_index == 0, "drag resolves the menu row instead of the list underneath");
+    const POINT bottom{60, static_cast<LONG>(menu.bounds.bottom - 1)};
+    s.breadcrumbDropMenu.scroll_tick = GetTickCount64() - 200;
+    check(TickDropEdgeScroll(s, bottom) && !UpdateBreadcrumbDrag(s, drag, bottom, GetTickCount64()) &&
+          drag.path == more.folded[10].path, "hovering the drag menu edge scrolls to the next hidden level");
+    check(ResolveDropTarget(s, {file.wstring()}, bottom, MK_CONTROL, DROPEFFECT_COPY, 0) == DROPEFFECT_COPY &&
+          s.dropDestDir == more.folded[10].path, "drop resolution uses the scrolled ancestor row");
+    ClearDropFeedback(s);
+    check(s.breadcrumbDropMenu.items.empty(), "drag cancellation clears the menu");
+    for (UINT message : {WM_LBUTTONUP, WM_MBUTTONUP, WM_RBUTTONUP}) {
+        if (!EnsureMenu(s)) return 2;
+        ui::FluentMenuItem item{1, L"Test"};
+        item.middle_command = 2;
+        item.context_command = 3;
+        bool clicked = false;
+        menu_step = [&] {
+            if (!s.menu->IsOpen() || clicked) return;
+            clicked = true;
+            ui::FluentMenuTestPeer::Click(*s.menu, 0, message);
+        };
+        const auto click_timer = SetTimer(nullptr, 0, 100, MenuTick);
+        if (!click_timer) return 2;
+        const int command = s.menu->TrackPopup({100, 100}, {item});
+        KillTimer(nullptr, click_timer);
+        menu_step = {};
+        check(command == (message == WM_LBUTTONUP ? 1 : message == WM_MBUTTONUP ? 2 : 3),
+              "left, middle and right clicks select distinct menu actions");
+    }
     bool selected = false;
     const auto deadline = GetTickCount64() + 4000;
     menu_step = [&] {

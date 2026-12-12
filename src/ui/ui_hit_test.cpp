@@ -22,6 +22,31 @@
 
 namespace keel::ui {
 
+bool MainRenderer::HitBreadcrumb(const PaneViewModel& pane, const D2D1_RECT_F& addr,
+                                 float x, float y, HitTestResult& hit) const {
+    std::vector<BreadcrumbPlaced> placed;
+    BreadcrumbLayoutIn(pane, addr, placed);
+    for (size_t i = 0; i < placed.size(); ++i) {
+        auto& seg = placed[i];
+        const bool arrow = ContainsPt(seg.arrow, x, y);
+        if (!arrow && !ContainsPt(seg.rc, x, y)) continue;
+        hit.index = static_cast<int>(i);
+        if (!seg.folded.empty()) {
+            hit.region = HitTestResult::BreadcrumbOverflow;
+            hit.control_bounds = seg.rc;
+            hit.control_bounds.right = seg.arrow.right;
+            hit.folded = std::move(seg.folded);
+        } else {
+            hit.region = arrow ? HitTestResult::BreadcrumbArrow : HitTestResult::BreadcrumbSegment;
+            hit.control_bounds = arrow ? seg.arrow : seg.rc;
+            hit.path = std::move(seg.path);
+            if (!arrow && seg.truncated) hit.label = std::move(seg.text);
+        }
+        return true;
+    }
+    return false;
+}
+
 bool MainRenderer::TabItemRect(const WindowViewModel& vm, float window_w, int index,
                                D2D1_RECT_F* out) const {
     if (!out || index < 0 || index >= static_cast<int>(vm.tabs.size())) return false;
@@ -613,6 +638,9 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 for (int i = 0; i < 3; ++i) if (ContainsPt(lay.blank_click_choice[i], x, y)) {
                     r.region = HitTestResult::SettingsBlankClick; r.index = i; return r;
                 }
+                for (int i = 0; i < 3; ++i) if (ContainsPt(lay.quick_find_choice[i], x, y)) {
+                    r.region = HitTestResult::SettingsQuickFindMode; r.index = i; return r;
+                }
                 if (ContainsPt(lay.change_tracking_row, x, y)) {
                     r.region = HitTestResult::SettingsToggle; r.index = 8; return r;
                 }
@@ -746,12 +774,15 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                     }
                 }
             } else if (vm.settings_page == 2) {
-                // Keel menu card: presets 60-62, tabs 64-66, restore 67.
+                // Keel menu card: presets 60-62, tabs 64-66, restore 67, clear pins 69.
                 for(int i=0;i<3;++i) {
                     if(ContainsPt(lay.keel_preset[i],x,y)) {r.region=HitTestResult::SettingsToggle;r.index=60+i;return r;}
                     if(ContainsPt(lay.keel_tab[i],x,y)) {r.region=HitTestResult::SettingsToggle;r.index=64+i;return r;}
                 }
                 if(ContainsPt(lay.keel_restore,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=67;return r;}
+                if(ContainsPt(lay.keel_pins_clear,x,y)) {
+                    r.region=HitTestResult::SettingsToggle;r.index=kSettingsMenuClearExtensionPins;return r;
+                }
                 // Preview rows: press to drag (kSettingsMenuRowHit + item);
                 // the fixed rows only report hover. 68 restores the tab's order.
                 if(ContainsPt(lay.keel_order_reset,x,y)) {r.region=HitTestResult::SettingsToggle;r.index=kSettingsMenuOrderReset;return r;}
@@ -1079,36 +1110,7 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 r.control_bounds=AddressFavoritesRect(rect.right);
                 return r;
             }
-            if (!vm.address_editing && x < toolbar.address.right-(FavoritesButtonShown() ? 28*scale_ : 0)) {
-                std::vector<BreadcrumbPlaced> placed;
-                BreadcrumbStrip strip;
-                BreadcrumbLayout(vm.pane,rect.right,placed,&strip);
-                // A scrolled-away part of a long path is not clickable.
-                const bool in_view=strip.overflow<=0.0f || (x>=strip.view.left && x<strip.view.right);
-                if (in_view && !placed.empty() && placed.front().text == L"\u2026" &&
-                    (toolbar.merged_search || toolbar.navigation_tier == NavigationTier::Narrow)) {
-                    auto more = placed.front().rc;
-                    if (placed.size() > 1) more.right = placed[1].rc.left;
-                    if (ContainsPt(more, x, y)) {
-                        r.region = HitTestResult::BreadcrumbArrow; r.index = -2;
-                        r.path = placed.front().path; r.control_bounds = more; return r;
-                    }
-                }
-                if (in_view) for (size_t i=0;i<placed.size();++i) {
-                    if (i+1==placed.size() && (vm.pane.is_query_search ||
-                        (!vm.pane.path.empty() && fs::IsVirtualPath(vm.pane.path)))) break;
-                    auto arrow = placed[i].rc;
-                    arrow.left = arrow.right;
-                    arrow.right = i+1<placed.size() ? placed[i+1].rc.left : arrow.left+14.0f*scale_;
-                    if (ContainsPt(arrow,x,y)) {
-                        r.region=HitTestResult::BreadcrumbArrow; r.index=(int)i;
-                        r.path=placed[i].path; r.control_bounds=arrow; return r;
-                    }
-                }
-                if (in_view) for (size_t i=0;i<placed.size();++i) if (ContainsPt(placed[i].rc,x,y)) {
-                    r.region=HitTestResult::BreadcrumbSegment; r.index=(int)i; r.path=placed[i].path; break;
-                }
-            }
+            if (!vm.address_editing) HitBreadcrumb(vm.pane, toolbar.address_text, x, y, r);
             return r;
         }
         if (toolbar.sort.right>toolbar.sort.left && ContainsPt(toolbar.sort,x,y)) {r.region=HitTestResult::ToolbarSort; return r;}
@@ -1580,7 +1582,11 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 out.region = sizeHits[i]; out.index = paneIndex; return out;
             }
         }
-        if (compositor_ && ContainsPt(ChangeTitleRect(paneRc, PaneHeaderTitleRight(paneVm, paneRc), pane_header_height_, paneVm.title_change_badge, scale_, compositor_, paneVm.header_text), x, y)) {
+        const bool zoomed = vm.layout_controls.zoom_index >= 0;
+        const float title_right = zoomed ? PaneZoomChipRect(paneVm, paneRc).left - 8 * scale_
+                                         : PaneHeaderTitleRight(paneVm, paneRc);
+        if (compositor_ && ContainsPt(ChangeTitleRect(paneRc, title_right, pane_header_height_,
+            paneVm.title_change_badge, scale_, compositor_), x, y)) {
             out.region = HitTestResult::ChangeBadge; out.index = -1; return out;
         }
         if ((vm.pane_slots.size() > 1 || vm.layout_controls.zoom_index >= 0 || (focused && paneVm.header_controls_opacity > 0.05f))) {
@@ -1600,48 +1606,11 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
                 return out;
             }
         }
-        const bool zoomed = vm.layout_controls.zoom_index >= 0;
         const D2D1_RECT_F addrBand = PaneAddressBand(paneRect, paneVm, zoomed);
         if (ContainsPt(addrBand, x, y)) {
             const bool editing = focused && vm.address_editing && !vm.address_searching;
-            if (!editing) {
-                std::vector<BreadcrumbPlaced> placed;
-                BreadcrumbStrip strip;
-                const D2D1_RECT_F addr = PaneAddressRect(paneRect, paneVm, zoomed);
-                BreadcrumbLayoutIn(paneVm, addr, focused, placed, &strip);
-                const bool in_view = strip.overflow <= 0.0f || (x >= strip.view.left && x < strip.view.right);
-                if (in_view && !placed.empty() && placed.front().text == L"\u2026") {
-                    auto more = placed.front().rc;
-                    if (placed.size() > 1) more.right = placed[1].rc.left;
-                    if (ContainsPt(more, x, y)) {
-                        out.region = HitTestResult::BreadcrumbArrow;
-                        out.index = -2;
-                        out.path = placed.front().path;
-                        out.control_bounds = more;
-                        return out;
-                    }
-                }
-                if (in_view) for (size_t i = 0; i < placed.size(); ++i) {
-                    if (i + 1 == placed.size() && (paneVm.is_query_search ||
-                        (!paneVm.path.empty() && fs::IsVirtualPath(paneVm.path)))) break;
-                    auto arrow = placed[i].rc;
-                    arrow.left = arrow.right;
-                    arrow.right = i + 1 < placed.size() ? placed[i + 1].rc.left : arrow.left + 14.0f * scale_;
-                    if (ContainsPt(arrow, x, y)) {
-                        out.region = HitTestResult::BreadcrumbArrow;
-                        out.index = static_cast<int>(i);
-                        out.path = placed[i].path;
-                        out.control_bounds = arrow;
-                        return out;
-                    }
-                }
-                if (in_view) for (size_t i = 0; i < placed.size(); ++i) if (ContainsPt(placed[i].rc, x, y)) {
-                    out.region = HitTestResult::BreadcrumbSegment;
-                    out.index = static_cast<int>(i);
-                    out.path = placed[i].path;
-                    return out;
-                }
-            }
+            if (!editing && HitBreadcrumb(paneVm, PaneAddressRect(paneRect, paneVm, zoomed), x, y, out))
+                return out;
             out.region = HitTestResult::AddressBar;
             out.control_bounds = addrBand;
             return out;
@@ -1835,7 +1804,8 @@ HitTestResult MainRenderer::HitTest(const WindowViewModel& vm, const D2D1_RECT_F
             return out;
         }
         if (y >= listTop && y < paneRc.bottom) {
-            if (paneVm.search_retaining_results) {
+            if (paneVm.search_retaining_results ||
+                (!paneVm.quick_find_text.empty() && paneVm.EntryCount() == 0)) {
                 out.region = HitTestResult::Pane;
                 return out;
             }

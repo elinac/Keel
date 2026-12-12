@@ -2435,7 +2435,7 @@ foreach(unified_target IN LISTS unified_targets)
     endif()
 endforeach()
 
-foreach(address_test address_completion address_features create_progress details_tree_refresh)
+foreach(address_test address_completion address_features create_progress details_tree_refresh quick_find_ui)
     add_executable(keel_${address_test}_test src/bench/${address_test}_test.cpp $<TARGET_OBJECTS:keel>)
     # Resolve after dialog modules append their libraries to Keel.
     target_link_libraries(keel_${address_test}_test PRIVATE "$<TARGET_PROPERTY:keel,LINK_LIBRARIES>")
@@ -2541,6 +2541,11 @@ target_link_libraries(keel_listing_filter_perf_test PRIVATE ${KEEL_LISTING_TEST_
 target_include_directories(keel_listing_filter_perf_test PRIVATE "${CMAKE_BINARY_DIR}/generated")
 target_sources(keel_listing_filter_perf_test PRIVATE src/app/git_status.cpp src/app/tag_query.cpp)
 target_sources(keel_selection_caps_test PRIVATE src/app/git_status.cpp src/app/tag_query.cpp)
+
+add_executable(keel_quick_find_test src/bench/quick_find_test.cpp ${KEEL_LISTING_TEST_SOURCES}
+    src/app/entry_sort.cpp src/fs/fs_snapshot.cpp src/app/git_status.cpp src/app/tag_query.cpp)
+target_link_libraries(keel_quick_find_test PRIVATE ${KEEL_LISTING_TEST_LIBS})
+target_include_directories(keel_quick_find_test PRIVATE "${CMAKE_BINARY_DIR}/generated")
 
 if(EXISTS "${CMAKE_BINARY_DIR}/listing_filter_baseline_app_model.cpp")
 get_target_property(KEEL_FILTER_BASELINE_SOURCES keel_listing_filter_perf_test SOURCES)
