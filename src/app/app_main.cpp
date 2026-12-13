@@ -132,6 +132,7 @@ namespace keel::app { bool RunMediaColumnResizeCapture(); }
 #include "hover_motion_test.h"
 #include "reopen_closed.h"
 #include "tray_controller.h"
+#include "debug_m7r2.h"
 #include "window_management_ui.h"
 #include "ai_launcher.h"
 #include "ai_service.h"
@@ -605,10 +606,13 @@ void Render(AppState& s) {
 
 
     if (s.compositor.NeedsRecovery()) {
+        keel::debug_m7r2::Window("render_needs_recovery", s.hwnd);
         if (!s.compositor.Recover()) {
+            keel::debug_m7r2::Window("render_recover_failed", s.hwnd);
             if (s.hwnd) SetTimer(s.hwnd, kTimerGraphicsRetry, kGraphicsRetryMs, nullptr);
             return;
         }
+        keel::debug_m7r2::Window("render_recover_ok", s.hwnd);
         if (s.hwnd) KillTimer(s.hwnd, kTimerGraphicsRetry);
         s.compositor.RecreateTextFormats(s.scale);
         s.renderer.SetCompositor(&s.compositor);
@@ -621,9 +625,14 @@ void Render(AppState& s) {
         int w = rc.right;
         int h = rc.bottom;
         if (w != s.compositor.Width() || h != s.compositor.Height()) {
+            keel::debug_m7r2::Window("render_resize_mismatch", s.hwnd,
+                                    static_cast<uint64_t>(w), static_cast<uint64_t>(h));
             s.compositor.Resize(w, h);
             // No target to draw into: the repaint it asked for rebuilds first.
-            if (s.compositor.NeedsRecovery()) return;
+            if (s.compositor.NeedsRecovery()) {
+                keel::debug_m7r2::Window("render_resize_needs_recovery", s.hwnd);
+                return;
+            }
         }
     }
 
@@ -738,6 +747,7 @@ void Render(AppState& s) {
     s.timing.draw_ms = std::chrono::duration<double, std::milli>(draw_end - draw_start).count();
     if (end_hr == D2DERR_RECREATE_TARGET || end_hr == DXGI_ERROR_DEVICE_REMOVED ||
         end_hr == DXGI_ERROR_DEVICE_RESET || end_hr == DXGI_ERROR_DRIVER_INTERNAL_ERROR) {
+        keel::debug_m7r2::Hr("render_enddraw_device_lost", s.hwnd, end_hr);
         s.compositor.NotifyDeviceLost(end_hr);
         trace_explorer_frame_failure(end_hr, E_PENDING, false);
         CompleteExplorerFrame(s, explorer_frame, false);
@@ -752,6 +762,13 @@ void Render(AppState& s) {
     HRESULT presented_hr = S_FALSE;
     if (!hidden_capture) presented_hr = s.compositor.Present(partial ? &damage_px : nullptr);
     else s.compositor.ForceFullFrame();
+    if (!hidden_capture && (FAILED(presented_hr) || presented_hr == DXGI_STATUS_OCCLUDED ||
+                            s.compositor.NeedsRecovery())) {
+        keel::debug_m7r2::Hr(s.compositor.NeedsRecovery() ? "present_needs_recovery"
+                               : presented_hr == DXGI_STATUS_OCCLUDED ? "present_occluded"
+                                                                      : "present_failed",
+                             s.hwnd, presented_hr);
+    }
     if (!app::ExplorerNavigationLease::FrameSucceeded(end_hr, presented_hr, hidden_capture))
         trace_explorer_frame_failure(end_hr, presented_hr, hidden_capture);
     CompleteExplorerFrame(s, explorer_frame, app::ExplorerNavigationLease::FrameSucceeded(end_hr, presented_hr, hidden_capture));
@@ -2198,7 +2215,9 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             return result;
         }
         if (wParam == HTMINBUTTON) {
+            keel::debug_m7r2::Window("htminbutton_before", hwnd);
             ShowWindow(hwnd, SW_MINIMIZE);
+            keel::debug_m7r2::Window("htminbutton_after", hwnd);
             return 0;
         }
         if (wParam == HTMAXBUTTON) {
@@ -2305,6 +2324,8 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
 
     case WM_SHOWWINDOW:
         // Sent before the window becomes visible; restore full rate right away.
+        keel::debug_m7r2::Window(wParam ? "wm_showwindow_show" : "wm_showwindow_hide", hwnd,
+                                 static_cast<uint64_t>(lParam));
         if (s && wParam && !IsIconic(hwnd)) {
             NoteUiActivity(*s, hwnd, true);
             if (!HiddenFrameBaselineForTest()) InvalidateRect(hwnd, nullptr, FALSE);
@@ -2314,6 +2335,23 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
             SyncUiTimerRate(*s, hwnd, false);
         }
         break;
+
+    case WM_SYSCOMMAND: {
+        const WPARAM cmd = wParam & 0xFFF0;
+        if (cmd == SC_MINIMIZE || cmd == SC_RESTORE || cmd == SC_MAXIMIZE || cmd == SC_CLOSE) {
+            const char* name = cmd == SC_MINIMIZE ? "wm_syscommand_minimize"
+                : cmd == SC_RESTORE ? "wm_syscommand_restore"
+                : cmd == SC_MAXIMIZE ? "wm_syscommand_maximize" : "wm_syscommand_close";
+            keel::debug_m7r2::Window(name, hwnd, static_cast<uint64_t>(wParam));
+            const LRESULT result = DefWindowProcW(hwnd, msg, wParam, lParam);
+            keel::debug_m7r2::Window(cmd == SC_MINIMIZE ? "wm_syscommand_minimize_after"
+                : cmd == SC_RESTORE ? "wm_syscommand_restore_after"
+                : cmd == SC_MAXIMIZE ? "wm_syscommand_maximize_after" : "wm_syscommand_close_after",
+                hwnd, static_cast<uint64_t>(result));
+            return result;
+        }
+        break;
+    }
 
     case WM_MOUSEACTIVATE:
         // Single click opens: the click that brings the window forward only selects.
@@ -2332,6 +2370,8 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
         break;
 
     case WM_ACTIVATE:
+        keel::debug_m7r2::Window(LOWORD(wParam) == WA_INACTIVE ? "wm_activate_inactive" : "wm_activate_active",
+                                 hwnd, static_cast<uint64_t>(LOWORD(wParam)));
         if (s && LOWORD(wParam) == WA_INACTIVE) {
             CancelFileClick(*s);
             keel::CloseSidebarPeek(*s);
@@ -2376,6 +2416,10 @@ LRESULT CALLBACK WndProcImpl(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) 
 
     case WM_SIZE: {
         if (s) {
+            const char* size_name = wParam == SIZE_MINIMIZED ? "wm_size_minimized"
+                : wParam == SIZE_MAXIMIZED ? "wm_size_maximized"
+                : wParam == SIZE_RESTORED ? "wm_size_restored" : "wm_size_other";
+            keel::debug_m7r2::Window(size_name, hwnd, LOWORD(lParam), HIWORD(lParam));
             if (wParam == SIZE_MINIMIZED) s->detailsPreview.Close();
             s->compositor.Resize(LOWORD(lParam), HIWORD(lParam));
             s->maximized = (wParam == SIZE_MAXIMIZED);

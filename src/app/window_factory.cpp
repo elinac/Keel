@@ -4,6 +4,7 @@
 
 #include "app_messages.h"
 #include "app_state.h"
+#include "debug_m7r2.h"
 #include "single_instance_coordinator.h"
 #include "window_placement.h"
 
@@ -68,6 +69,7 @@ RECT CascadedRect(const AppState& from) {
 }  // namespace
 
 HWND OpenKeelWindow(AppState& from, const WindowInit& init) {
+    debug_m7r2::Window("open_keel_window_from", from.hwnd);
     ReleaseRetiredWindowStates();
     auto owned = std::make_unique<AppState>(from.core);
     AppState* const state = owned.get();
@@ -126,6 +128,8 @@ HWND OpenKeelWindow(AppState& from, const WindowInit& init) {
     // Existing windows can keep posting animation frames ahead of WM_PAINT.
     // Submit this visible window's first frame before returning to that queue.
     RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+    debug_m7r2::Window("open_keel_window_created", hwnd);
+    debug_m7r2::Window("open_keel_window_opener_after", from.hwnd);
     return hwnd;
 }
 

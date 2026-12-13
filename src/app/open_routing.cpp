@@ -5,6 +5,7 @@
 #include "../common/localization.h"
 #include "app_messages.h"
 #include "closed_windows.h"
+#include "debug_m7r2.h"
 #include "default_file_manager.h"
 #include "external_open.h"
 #include "tray_reveal.h"
@@ -157,6 +158,10 @@ ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& raw, bo
         // OpenFolderInNewTab restores a minimized or hidden window (a fresh
         // start from the tray included) and brings an open folder forward.
         target = windows[decision.window];
+        debug_m7r2::Window(decision.action == app::ExternalOpenAction::Activate
+                               ? "external_activate_begin"
+                               : "external_tab_or_batch_begin",
+                           target->hwnd, static_cast<uint64_t>(decision.action));
         if (launch) {
             if (decision.action != app::ExternalOpenAction::Activate) OpenTabAt(*target, path);
             // Taskbar activation preserves the existing tabs even when normal
@@ -165,13 +170,18 @@ ExternalOpenResult OpenExternalFolder(AppState& mru, const std::wstring& raw, bo
             RevealWindow(*target);
         } else OpenFolderInNewTab(*target, raw, reveal);
         opened = decision.action != app::ExternalOpenAction::Activate;
+        debug_m7r2::Window("external_activate_or_tab_after", target->hwnd);
         break;
     case app::ExternalOpenAction::NewWindow:
+        debug_m7r2::Window("external_new_window_begin", mru.hwnd,
+                           static_cast<uint64_t>(snapshot.size()));
         if ((target = open_window(mru, nullptr, 0)) != nullptr) {
             opened = true;
             into = windows.front()->hwnd;
             if (!this_pc) SelectLaunchedFile(*target, raw, reveal);
             RevealWindow(*target);
+            debug_m7r2::Window("external_new_window_done", target->hwnd);
+            debug_m7r2::Window("external_new_window_mru_after", mru.hwnd);
         }
         break;
     case app::ExternalOpenAction::PromoteBatch: {

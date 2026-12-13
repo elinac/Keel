@@ -1,6 +1,7 @@
 #include "picker_proof_trace.h"
 // ui_compositor.cpp
 #include "ui_compositor.h"
+#include "../app/debug_m7r2.h"
 #include "../common/windows_compat.h"
 #include "../common/localization.h"
 #include "lumatext_renderer.h"
@@ -490,6 +491,7 @@ void Compositor::ResizeSwapChain() {
     HRESULT hr = swapChain_->ResizeBuffers(0, (UINT)width_, (UINT)height_,
         DXGI_FORMAT_UNKNOWN, 0);
     if (FAILED(hr)) {
+        keel::debug_m7r2::Hr("compositor_resize_buffers_failed", hwnd_, hr);
         CheckGraphics(hr, L"ResizeBuffers");
         NotifyDeviceLost(hr);
         return;
@@ -749,9 +751,10 @@ HRESULT Compositor::Present(const RECT* dirty) {
     return present_status;
 }
 
-void Compositor::NotifyDeviceLost(HRESULT) {
+void Compositor::NotifyDeviceLost(HRESULT hr) {
     if (device_lost_) return;
     device_lost_ = true;
+    keel::debug_m7r2::Hr("compositor_device_lost", hwnd_, hr);
     if (hwnd_) InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
@@ -759,11 +762,14 @@ bool Compositor::Recover() {
     if (!device_lost_) return true;
     const HWND hwnd = hwnd_;
     if (!hwnd) return false;
+    keel::debug_m7r2::Window("compositor_recover_begin", hwnd);
     Shutdown();
     if (!Init(hwnd)) {
         device_lost_ = true;
+        keel::debug_m7r2::Window("compositor_recover_init_failed", hwnd);
         return false;
     }
+    keel::debug_m7r2::Window("compositor_recover_ok", hwnd);
     return true;
 }
 
